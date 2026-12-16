@@ -113,7 +113,7 @@ function mostrar(mallas: Mesh[], ver: boolean) {
   for (const m of mallas) m.visible = ver
 }
 
-/** El estudio, la portada. Hace con el .glb horneado lo que `Cabin` con la cabaña. */
+/** El estudio, la portada: carga el .glb horneado y le pone la luz por zonas. */
 export function Cuarto({ onListo }: { onListo?: () => void }) {
   const gltf = useGLTF(CUARTO, undefined, undefined, conKTX2)
   const { scene } = gltf
