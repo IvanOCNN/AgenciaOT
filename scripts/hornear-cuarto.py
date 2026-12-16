@@ -362,7 +362,7 @@ def armar_uv(copias, tamanos):
     seleccionar(copias)
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
-    # 66° está medido en `hornear-luz.py`: subirlo da islas más irregulares y peor empacadas.
+    # 66° está medido: subirlo da islas más irregulares y peor empacadas.
     bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.0, scale_to_bounds=False)
     bpy.ops.object.mode_set(mode='OBJECT')
 
@@ -482,7 +482,7 @@ def informe_de_islas(copias):
 
 def dispositivo(args):
     """CUDA antes que OptiX: en la 1050 Ti el kernel de OptiX no compila y el
-    horneado sale negro sin avisar. Ver `hornear-luz.py`."""
+    horneado sale negro sin avisar."""
     escena = bpy.context.scene
     escena.render.engine = 'CYCLES'
     if args.dispositivo == 'CPU':
@@ -797,8 +797,8 @@ def main():
     cuarto = bpy.data.collections['Cuarto']
     quietos = [o for o in cuarto.all_objects if o.type == 'MESH' and o.visible_get()]
 
-    # El plano de la carga: la obra sola, sin muebles. `hornear-contorno.mjs
-    # --cuarto` le saca las aristas y le raya las superficies grandes.
+    # El plano de la carga: la obra sola, sin muebles. `hornear-contorno.mjs`
+    # le saca las aristas.
     if not args.nombre and not (args.islas or args.zonas):
         obra = [copiar(o, coleccion('Obra'), dg) for o in quietos if o.name.startswith(OBRA)]
         seleccionar(obra)

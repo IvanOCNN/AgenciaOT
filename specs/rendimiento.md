@@ -483,7 +483,7 @@ Las trampas de este cambio, que fallan sin avisar:
   de la cabaña, que era de 758×505— no sube y sale negra. El script lleva cada
   eje a potencia de 2: las UV van de 0 a 1, la proporción no importa.
 - **`prune` borra el `TEXCOORD_1` del atlas de luz**, porque ningún material de
-  glTF lo nombraba: lo usaba `horneado.ts`, el de la cabaña. Sin `keepAttributes:
+  glTF lo nombraba: lo usaba el horneado de la cabaña, ya retirado. Sin `keepAttributes:
   true` la cabaña salía negra. `publicar-cuarto.mjs` lo lleva por lo mismo.
 
 **Los `.glb` publicados ya no sirven de entrada para los otros scripts**:
@@ -1130,6 +1130,10 @@ ninguno tiene por qué provocar un re-render.
 > consola. Hay que preguntar por `'#include <beginnormal_vertex>'`.
 
 ### Las aristas se hornean
+
+*De acá hasta «Si el estudio no llega», los números son de la cabaña, ya
+retirada; el camino es el mismo para el estudio. `cuarto-obra.glb` también se
+lee con `dequantize()`.*
 
 `EdgesGeometry` sobre la cabaña cuesta **entre 510 y 700 ms de hilo principal**
 —medido con `scripts/medir-contorno.mjs`, con el JIT caliente y cinco corridas—
