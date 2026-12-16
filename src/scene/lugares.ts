@@ -1,0 +1,49 @@
+import type { Ancla } from './anclas'
+import { lugaresCuarto } from './estudio'
+import { lugaresDelJuego } from './encuadres'
+
+/** Una vista del estudio: el menú la muestra y la cámara va hasta ahí. */
+export interface Lugar {
+  id: string
+  /** Lo que se lee en el menú. */
+  nombre: string
+  /** Una línea sobre qué se ve acá. */
+  detalle: string
+  /** Sección del sitio que se abre en este lugar, si abre alguna. */
+  seccion?: string
+  /** Qué mira la cámara. */
+  ancla: Ancla
+  /** Cuánto se aleja, en metros. */
+  distancia: number
+  /** Cuánto se levanta respecto del punto que mira. */
+  altura: number
+  /** Desde qué lado lo mira, en radianes. */
+  giro: number
+  /** FOV vertical en apaisado, en grados. Sin esto, el 75 de siempre. Ver `specs/camaras.md`. */
+  fov?: number
+  /**
+   * Lo que cambia con la pantalla parada: otro punto, otra distancia. Ahí `fov`
+   * son los grados que entran **de costado**; el vertical lo abre `FovAdaptable`.
+   */
+  parado?: Partial<Pick<Lugar, 'ancla' | 'distancia' | 'altura' | 'giro' | 'fov' | 'miraHorneada'>>
+  /**
+   * Dónde cae `ancla`, medido de antemano.
+   *
+   * El ancla sólo se resuelve con el estudio ya en la escena, y el contorno de
+   * la entrada llega mucho antes: sin esto el plano en líneas se dibujaría con
+   * la cámara en su posición de fábrica. Con el valor horneado la escena abre
+   * encuadrada desde el primer cuadro.
+   *
+   * Lo imprime `armar-cuarto.py` en `informe.txt`; si cambia el ancla o el
+   * modelo, hay que volver a medirlo.
+   */
+  miraHorneada?: [number, number, number]
+}
+
+/**
+ * Las del estudio, salvo con `?camaras=a|b|c`: los encuadres a prueba de
+ * `encuadres.ts`.
+ */
+export const lugares: Lugar[] = lugaresDelJuego ?? lugaresCuarto
+
+export const lugarInicial = lugares[0]

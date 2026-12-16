@@ -1,0 +1,130 @@
+import { MeshBasicMaterial } from 'three'
+import type { MeshBasicMaterialParameters, Texture, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three'
+import type { Object3D } from 'three'
+
+/**
+ * **La luz del estudio va en seis atlas, uno por zona**, y cada malla sigue
+ * siendo una sola llamada de dibujo: el piso cruza cuatro zonas y se dibuja una
+ * vez. Cada vértice dice en qué atlas leer (`_ZONA_LUZ`, de `publicar-cuarto.mjs`)
+ * y el shader elige. Ver `specs/rendimiento.md`, "El horneado por zonas".
+ */
+
+/** El atributo que pone el GLTFLoader: el `_ZONA_LUZ` del archivo, en minúscula. */
+export const ATRIBUTO_ZONA = '_zona_luz'
+
+/** Lo que dice el `.glb` en los extras de la escena (`ot_luz`). */
+export interface ManifiestoLuz {
+  /** En orden: la zona n lee el atlas n. */
+  zonas: { nombre: string; lado: number; material: string }[]
+  /** El canal de UV del atlas, por nombre de material. */
+  mallas: Record<string, number>
+}
+
+type AlCompilar = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer) => void
+
+/**
+ * Cambia la lectura del `lightMap` por la del atlas de la zona. `textureGrad`
+ * con las derivadas sacadas antes del `if`: dentro de una rama que no es pareja
+ * entre píxeles vecinos, el mipmap que elige la placa no está definido.
+ */
+export function inyectarZonas(shader: { vertexShader: string; fragmentShader: string; uniforms: Record<string, { value: unknown }> }, atlas: Texture[]) {
+  atlas.forEach((t, i) => (shader.uniforms[`luzZona${i}`] = { value: t }))
+  const ramas = atlas
+    .slice(1)
+    .map((_, i) => `\tif (vZonaLuz == ${i + 1}) return textureGrad(luzZona${i + 1}, uv, dx, dy);`)
+    .join('\n')
+  shader.vertexShader = shader.vertexShader.replace(
+    'void main() {',
+    `attribute float ${ATRIBUTO_ZONA};\nflat varying int vZonaLuz;\nvoid main() {\n\tvZonaLuz = int(${ATRIBUTO_ZONA} + 0.5);`,
+  )
+  shader.fragmentShader = shader.fragmentShader
+    .replace(
+      'void main() {',
+      `${atlas.map((_, i) => `uniform sampler2D luzZona${i};`).join('\n')}
+flat varying int vZonaLuz;
+vec4 luzDeZona(vec2 uv) {
+\tvec2 dx = dFdx(uv), dy = dFdy(uv);
+${ramas}
+\treturn textureGrad(luzZona0, uv, dx, dy);
+}
+void main() {`,
+    )
+    .replace('texture2D( lightMap, vLightMapUv )', 'luzDeZona( vLightMapUv )')
+}
+
+/**
+ * Un `MeshBasicMaterial` que lee la luz de su zona.
+ *
+ * **El revelado de la entrada le pisa el `onBeforeCompile` a todos los
+ * materiales**, y al terminar lo deja vacío. Para que lo nuestro sobreviva, la
+ * propiedad es un accesor: lo que otro asigne se guarda y corre después de lo
+ * nuestro, y lo mismo con la llave del programa.
+ */
+export class MaterialPorZonas extends MeshBasicMaterial {
+  atlas: Texture[]
+
+  constructor(parametros?: MeshBasicMaterialParameters, atlas: Texture[] = []) {
+    super(parametros)
+    this.atlas = atlas
+    let ajeno: AlCompilar = () => {}
+    // Como three: sin llave propia, la de `onBeforeCompile` es su código.
+    let llaveAjena = () => ajeno.toString()
+    Object.defineProperty(this, 'onBeforeCompile', {
+      configurable: true,
+      get: (): AlCompilar => (shader, renderer) => {
+        if (this.lightMap && this.atlas.length) inyectarZonas(shader, this.atlas)
+        ajeno(shader, renderer)
+      },
+      set: (f: AlCompilar) => {
+        ajeno = f
+      },
+    })
+    Object.defineProperty(this, 'customProgramCacheKey', {
+      configurable: true,
+      get: () => () => `zonas${this.atlas.length}:${llaveAjena()}`,
+      set: (f: () => string) => {
+        llaveAjena = f
+      },
+    })
+  }
+
+  copy(fuente: MeshBasicMaterial) {
+    super.copy(fuente)
+    if (fuente instanceof MaterialPorZonas) this.atlas = fuente.atlas
+    return this
+  }
+}
+
+/** Lo que se usa de lo que devuelve el GLTFLoader. */
+interface ConParser {
+  scene: Object3D
+  parser: { json: { materials?: unknown[] }; getDependency: (tipo: string, indice: number) => Promise<unknown> }
+}
+
+const cargados = new WeakMap<object, Promise<Texture[]>>()
+
+/**
+ * Los atlas del `.glb`, en el orden de las zonas. Viajan como textura de un
+ * material que no usa nadie (`luz_<zona>`): se piden al parser por ese índice.
+ * La promesa se guarda por archivo para que `use()` la encuentre en cada render.
+ */
+export function cargarAtlas(gltf: ConParser): Promise<Texture[]> {
+  let p = cargados.get(gltf)
+  if (!p) {
+    const manifiesto = gltf.scene.userData.ot_luz as ManifiestoLuz | undefined
+    const materiales = (gltf.parser.json.materials ?? []) as { name?: string; pbrMetallicRoughness?: { baseColorTexture?: { index: number } } }[]
+    p = Promise.all(
+      (manifiesto?.zonas ?? []).map(async (z) => {
+        const indice = materiales.find((m) => m.name === z.material)?.pbrMetallicRoughness?.baseColorTexture?.index
+        if (indice === undefined) throw new Error(`El estudio no trae el atlas ${z.material}`)
+        const textura = (await gltf.parser.getDependency('texture', indice)) as Texture | null
+        if (!textura) throw new Error(`No cargó el atlas ${z.material}`)
+        return textura
+      }),
+    )
+    // Una falla no se guarda: el reintento de `ModelBoundary` vuelve a pedir.
+    p.catch(() => cargados.delete(gltf))
+    cargados.set(gltf, p)
+  }
+  return p
+}

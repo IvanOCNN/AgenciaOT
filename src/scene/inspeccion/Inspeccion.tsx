@@ -1,0 +1,431 @@
+import { Suspense, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
+import { createPortal, useFrame, useThree } from '@react-three/fiber'
+import type { ThreeEvent } from '@react-three/fiber'
+import { useGLTF } from '@react-three/drei'
+import {
+  Box3,
+  Euler,
+  Group,
+  Light,
+  Mesh,
+  MeshStandardMaterial,
+  Object3D,
+  PerspectiveCamera,
+  Quaternion,
+  Raycaster,
+  Scene,
+  Vector2,
+  Vector3,
+} from 'three'
+import type { Material } from 'three'
+import { conKTX2 } from '../cargadores'
+import { objetos } from '../../data/objetos'
+import type { ObjetoInspeccionable } from '../../data/objetos'
+import { ANCHO_FICHA, CONSULTA_QUIETO } from './activa'
+import { abrir, cerrar, girar, inspeccion, leerAbierto, leerPedidos, pedir, reiniciar, senalar, suscribir } from './estado'
+import { anchoLibre, centroLibre, encuadre, luzDelVuelo, oscuridad, pasoResorte, quieto, seguirVelo } from './movimiento'
+import { compilar } from '../compilar'
+import { ModelBoundary } from '../ModelBoundary'
+import { NOMBRE_ESPACIO } from '../anclas'
+import type { Resorte } from './movimiento'
+import { useMedia } from './useMedia'
+
+/** La rigidez del vuelo: llega en unos 0,8 s, sin pasarse. */
+const OMEGA_VUELO = 8
+/** La del giro con el mouse: más firme, para que siga la mano. */
+const OMEGA_GIRO = 14
+/** Qué parte de la altura de la pantalla ocupa el objeto. */
+const ALTO_EN_PANTALLA = 0.72
+/** Cuánto sube en el medio del vuelo, en metros: un arco y no una recta. */
+const ARCO = 0.12
+/** Cómo se presenta: un poco de costado y con la tapa a la vista. */
+const PRESENTACION = { y: 0.55, x: 0.28 }
+/** Radianes por píxel de arrastre. */
+const GIRO_POR_PX = 0.008
+/** Menos que esto entre apretar y soltar es un clic, no un arrastre. */
+const CLIC_PX = 5
+
+/**
+ * Las tres luces, en metros respecto de la cámara (mira a -Z) y en unidades
+ * de π: con 1 una cara de frente muestra su textura tal cual. La textura ya
+ * trae la oclusión pintada, así que el piso es alto y las luces sólo dibujan
+ * el volumen. Calibradas mirando las láminas; ver `specs/inspeccion.md`.
+ */
+const LUCES = {
+  piso: { color: '#d9dde6', fuerza: 0.3 },
+  principal: { color: '#fff1de', fuerza: 1.25, desde: [-1.2, 0.9, 1.3] },
+  relleno: { color: '#b9c8ff', fuerza: 0.22, desde: [1.5, -0.1, 0.9] },
+  contra: { color: '#ffffff', fuerza: 1.0, desde: [1.4, 0.5, -1.4] },
+} as const
+
+const PI = Math.PI
+
+/**
+ * La vista de inspección, dentro del canvas: la caja que recibe el cursor en
+ * cada objeto, y la escena suelta donde vuela el modelo con sus tres luces.
+ * `Post` dibuja esa escena encima del estudio ya oscurecido.
+ */
+export function Inspeccion() {
+  const escena = useMemo(() => new Scene(), [])
+  const pedidos = useSyncExternalStore(suscribir, leerPedidos)
+  const abierto = useSyncExternalStore(suscribir, leerAbierto)
+  const mallas = useRef(new Map<string, Object3D>())
+  const quietoPedido = useMedia(CONSULTA_QUIETO)
+  const gl = useThree((s) => s.gl)
+  const camara = useThree((s) => s.camera)
+
+  useEffect(() => {
+    inspeccion.escena = escena
+    // Para `scripts/ver-inspeccion.mjs`: el estado, y dónde cae cada objeto en pantalla.
+    const ventana = window as unknown as Record<string, unknown>
+    ventana.__inspeccion = {
+      estado: inspeccion,
+      pedir,
+      abrir,
+      cerrar,
+      enPantalla: (id: string) => {
+        const o = objetos.find((x) => x.id === id)
+        if (!o) return null
+        const p = new Vector3(o.lugar[0], o.lugar[1] + o.caja[1] / 2, o.lugar[2]).project(camara)
+        const r = gl.domElement.getBoundingClientRect()
+        return { x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height, delante: p.z < 1 }
+      },
+    }
+    return () => {
+      inspeccion.escena = null
+      delete ventana.__inspeccion
+      reiniciar()
+    }
+  }, [escena, camara, gl])
+
+  // Con un objeto abierto: arrastrar gira, un clic afuera cierra, Esc y la rueda también.
+  useEffect(() => {
+    if (!abierto) return
+    const lienzo = gl.domElement
+    const rayo = new Raycaster()
+    const puntero = new Vector2()
+    let apretado: { x: number; y: number; ultX: number; ultY: number; id: number } | null = null
+
+    const sobreElObjeto = (e: PointerEvent) => {
+      const malla = mallas.current.get(abierto)
+      if (!malla) return false
+      const r = lienzo.getBoundingClientRect()
+      puntero.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
+      rayo.setFromCamera(puntero, camara)
+      return rayo.intersectObject(malla, true).length > 0
+    }
+    const abajo = (e: PointerEvent) => {
+      if (e.button !== 0) return
+      apretado = { x: e.clientX, y: e.clientY, ultX: e.clientX, ultY: e.clientY, id: e.pointerId }
+      lienzo.setPointerCapture(e.pointerId)
+    }
+    const mueve = (e: PointerEvent) => {
+      if (apretado) {
+        girar((e.clientX - apretado.ultX) * GIRO_POR_PX, (e.clientY - apretado.ultY) * GIRO_POR_PX)
+        apretado.ultX = e.clientX
+        apretado.ultY = e.clientY
+        lienzo.style.cursor = 'grabbing'
+      } else lienzo.style.cursor = sobreElObjeto(e) ? 'grab' : 'zoom-out'
+    }
+    const arriba = (e: PointerEvent) => {
+      if (!apretado) return
+      const clic = Math.hypot(e.clientX - apretado.x, e.clientY - apretado.y) < CLIC_PX
+      if (lienzo.hasPointerCapture(apretado.id)) lienzo.releasePointerCapture(apretado.id)
+      apretado = null
+      lienzo.style.cursor = sobreElObjeto(e) ? 'grab' : 'zoom-out'
+      if (clic && !sobreElObjeto(e)) cerrar()
+    }
+    // Las teclas las atiende la ficha.
+    const rueda = () => cerrar()
+
+    lienzo.addEventListener('pointerdown', abajo)
+    lienzo.addEventListener('pointermove', mueve)
+    lienzo.addEventListener('pointerup', arriba)
+    lienzo.addEventListener('pointercancel', arriba)
+    lienzo.addEventListener('wheel', rueda, { passive: true })
+    // El canvas sale de pantalla y deja de dibujar: abierto quedaría a medio camino.
+    window.addEventListener('scroll', rueda, { passive: true })
+    return () => {
+      lienzo.removeEventListener('pointerdown', abajo)
+      lienzo.removeEventListener('pointermove', mueve)
+      lienzo.removeEventListener('pointerup', arriba)
+      lienzo.removeEventListener('pointercancel', arriba)
+      lienzo.removeEventListener('wheel', rueda)
+      window.removeEventListener('scroll', rueda)
+      lienzo.style.cursor = ''
+    }
+  }, [abierto, gl, camara])
+
+  // Después de los `Suelto` (prioridad 0) y antes de `Post` (1): todo en el mismo cuadro.
+  useFrame((_, dt) => {
+    // El que más voló manda: hoy hay uno solo, pero así no se pisan.
+    let progreso = 0
+    for (const o of objetos) progreso = Math.max(progreso, progresos.get(o.id) ?? 0)
+    inspeccion.progreso = progreso
+    inspeccion.dibujar = progreso > 0.002
+    const objetivo = oscuridad(progreso, !inspeccion.abierto)
+    inspeccion.oscuro = quietoPedido || !inspeccion.dibujar ? objetivo : seguirVelo(inspeccion.oscuro, objetivo, dt)
+  }, 0.5)
+
+  return (
+    <>
+      {objetos.map((o) => (
+        <Zona key={o.id} objeto={o} />
+      ))}
+      {createPortal(
+        <>
+          <LucesDeCamara />
+          {objetos
+            .filter((o) => pedidos.has(o.id))
+            .map((o) => (
+              // Si el modelo no baja, se cierra y el estudio sigue: no se cae la escena.
+              <ModelBoundary key={o.id} label={o.nombre} fallback={<AlFallar id={o.id} />}>
+                <Suspense fallback={null}>
+                  <Suelto objeto={o} quietoPedido={quietoPedido} alMontar={(m) => mallas.current.set(o.id, m)} />
+                </Suspense>
+              </ModelBoundary>
+            ))}
+        </>,
+        escena,
+      )}
+    </>
+  )
+}
+
+/** Cuánto voló cada objeto: lo escribe `Suelto`, lo junta `Inspeccion`. */
+const progresos = new Map<string, number>()
+
+// Suelta: el compilador de React no deja escribirle a lo que sale de un hook.
+function ponerCursor(lienzo: HTMLElement, cursor: string) {
+  lienzo.style.cursor = cursor
+}
+
+/** Si el modelo no se pudo bajar: cierra cada vez que se lo abre, para que no quede la ficha sobre nada. */
+function AlFallar({ id }: { id: string }) {
+  const abierto = useSyncExternalStore(suscribir, leerAbierto)
+  useEffect(() => {
+    if (abierto === id) cerrar()
+  }, [abierto, id])
+  return null
+}
+
+/** Un clic que llega hasta acá después de cerrar es el mismo que cerró. */
+const MISMO_CLIC_MS = 400
+/** Cada cuánto se pregunta, con el cursor encima, si algo del estudio la tapa. */
+const CADA_MS = 120
+/** Lo que se cruza el rayo y no tapa: el vidrio y los conos de luz. */
+const NO_TAPA = new Set(['vidrio', 'cono'])
+
+const _rayo = new Raycaster()
+
+/**
+ * Si entre la cámara y la caja hay algo del estudio. El horneado fundido
+ * incluye la espresso misma, que queda detrás de la cara de la caja: por eso
+ * el margen.
+ */
+function tapada(e: ThreeEvent<PointerEvent>, espacio: Object3D | undefined) {
+  if (!espacio) return false
+  _rayo.ray.copy(e.ray)
+  _rayo.far = e.distance
+  for (const hit of _rayo.intersectObject(espacio, true)) {
+    const m = hit.object as Mesh
+    if (!m.visible || NO_TAPA.has((m.material as Material).name)) continue
+    return hit.distance < e.distance - 0.05
+  }
+  return false
+}
+
+/** La caja invisible donde está el objeto en el estudio: recibe el cursor y el clic. */
+function Zona({ objeto }: { objeto: ObjetoInspeccionable }) {
+  const [ancho, alto, fondo] = objeto.caja
+  const [x, y, z] = objeto.lugar
+  const lienzo = useThree((s) => s.gl.domElement)
+  const escena = useThree((s) => s.scene)
+  const ultima = useRef(0)
+
+  // Al desmontar con el cursor encima, que no quede la mano ni la etiqueta.
+  useEffect(
+    () => () => {
+      if (inspeccion.senalado === objeto.id) senalar(null)
+      ponerCursor(lienzo, '')
+    },
+    [lienzo, objeto.id],
+  )
+
+  const mirar = (e: ThreeEvent<PointerEvent>, ya = false) => {
+    if (inspeccion.abierto) return
+    const ahora = performance.now()
+    if (!ya && ahora - ultima.current < CADA_MS) return
+    ultima.current = ahora
+    const visible = !tapada(e, escena.getObjectByName(NOMBRE_ESPACIO))
+    if (visible) pedir(objeto.id)
+    senalar(visible ? objeto.id : null)
+    ponerCursor(lienzo, visible ? 'pointer' : '')
+  }
+  const sale = () => {
+    if (inspeccion.senalado === objeto.id) senalar(null)
+    if (!inspeccion.abierto) ponerCursor(lienzo, '')
+  }
+  const clic = (e: ThreeEvent<MouseEvent>) => {
+    if (inspeccion.abierto || inspeccion.senalado !== objeto.id) return
+    if (performance.now() - inspeccion.cerradoEn < MISMO_CLIC_MS) return
+    e.stopPropagation()
+    abrir(objeto.id)
+  }
+
+  return (
+    <mesh
+      position={[x, y + alto / 2, z]}
+      rotation={[0, objeto.giro, 0]}
+      onPointerOver={(e) => mirar(e, true)}
+      onPointerMove={(e) => mirar(e)}
+      onPointerOut={sale}
+      onClick={clic}
+    >
+      <boxGeometry args={[ancho, alto, fondo]} />
+      {/* No se dibuja, pero el rayo la encuentra: cero llamadas. */}
+      <meshBasicMaterial visible={false} />
+    </mesh>
+  )
+}
+
+/** Las tres luces y el piso, pegados a la cámara. */
+function LucesDeCamara() {
+  const grupo = useRef<Group>(null)
+  const objetivo = useMemo(() => {
+    const o = new Object3D()
+    o.position.set(0, 0, -1.2)
+    return o
+  }, [])
+
+  useFrame(({ camera }) => {
+    const g = grupo.current
+    if (!g) return
+    g.position.copy(camera.position)
+    g.quaternion.copy(camera.quaternion)
+    // En la mesada tiene la luz del estudio, no la de estudio fotográfico: sin
+    // esto, al despegar era una calcomanía blanca sobre la cocina en penumbra.
+    const escala = luzDelVuelo(inspeccion.progreso)
+    for (const luz of g.children) if (luz instanceof Light) luz.intensity = luz.userData.fuerza * escala
+  }, 0.6)
+
+  return (
+    <group ref={grupo}>
+      <primitive object={objetivo} />
+      <ambientLight color={LUCES.piso.color} userData={{ fuerza: LUCES.piso.fuerza * PI }} />
+      {(['principal', 'relleno', 'contra'] as const).map((nombre) => (
+        <directionalLight
+          key={nombre}
+          color={LUCES[nombre].color}
+          userData={{ fuerza: LUCES[nombre].fuerza * PI }}
+          position={LUCES[nombre].desde as unknown as [number, number, number]}
+          target={objetivo}
+        />
+      ))}
+    </group>
+  )
+}
+
+const _origen = new Vector3()
+const _destino = new Vector3()
+const _qOrigen = new Quaternion()
+const _qDestino = new Quaternion()
+const _qGiro = new Quaternion()
+const _euler = new Euler()
+
+/** El modelo suelto. Arranca donde está en el estudio y vuela a la cámara. */
+function Suelto({
+  objeto,
+  quietoPedido,
+  alMontar,
+}: {
+  objeto: ObjetoInspeccionable
+  quietoPedido: boolean
+  alMontar: (malla: Object3D) => void
+}) {
+  const { scene } = useGLTF(objeto.modelo, undefined, undefined, conKTX2)
+  const gl = useThree((s) => s.gl)
+  const grupo = useRef<Group>(null)
+  const vuelo = useRef<Resorte>({ valor: 0, velocidad: 0 })
+  const giroY = useRef<Resorte>({ valor: 0, velocidad: 0 })
+  const giroX = useRef<Resorte>({ valor: 0, velocidad: 0 })
+
+  // Centrado en su volumen, para girar sobre el medio; y con luz en lugar del horneado.
+  const { modelo, radio, materiales } = useMemo(() => {
+    const m = scene.clone(true)
+    const mats: Material[] = []
+    m.traverse((o) => {
+      if (!(o instanceof Mesh)) return
+      const antes = o.material as MeshStandardMaterial
+      // Corrida hacia la cámara: al despegar y al aterrizar gana contra la del horneado.
+      const nuevo = new MeshStandardMaterial({ map: antes.map, roughness: 0.55, metalness: 0 })
+      nuevo.polygonOffset = true
+      nuevo.polygonOffsetFactor = -2
+      nuevo.polygonOffsetUnits = -2
+      o.material = nuevo
+      mats.push(nuevo)
+    })
+    const caja = new Box3().setFromObject(m)
+    const centro = caja.getCenter(new Vector3())
+    m.position.sub(centro)
+    return { modelo: m, radio: caja.getSize(new Vector3()).length() / 2, materiales: mats }
+  }, [scene])
+
+  useEffect(() => () => materiales.forEach((m) => m.dispose()), [materiales])
+  useEffect(() => {
+    if (grupo.current) alMontar(grupo.current)
+  }, [alMontar])
+
+  // Compila ya, con el primer hover: abrir no tiene que esperar al shader.
+  // Dentro del portal, la escena es la suelta; `compilar` usa el destino de `Post`.
+  const escena = useThree((s) => s.scene)
+  const camara = useThree((s) => s.camera)
+  useEffect(() => {
+    void compilar(gl, modelo, camara, escena)
+  }, [gl, modelo, escena, camara])
+
+  useFrame(({ camera, size }, dt) => {
+    const g = grupo.current
+    if (!g) return
+    const abierto = inspeccion.abierto === objeto.id
+    const paso = Math.min(dt, 0.1)
+    const objetivo = abierto ? 1 : 0
+
+    vuelo.current = quietoPedido ? { valor: objetivo, velocidad: 0 } : pasoResorte(vuelo.current, objetivo, OMEGA_VUELO, paso)
+    if (quieto(vuelo.current, objetivo)) vuelo.current = { valor: objetivo, velocidad: 0 }
+    giroY.current = pasoResorte(giroY.current, inspeccion.giro.y, OMEGA_GIRO, paso)
+    giroX.current = pasoResorte(giroX.current, inspeccion.giro.x, OMEGA_GIRO, paso)
+
+    const s = vuelo.current.valor
+    progresos.set(objeto.id, s)
+    g.visible = s > 0.002
+    if (!g.visible) return
+
+    // De dónde sale: su lugar en el estudio, por el medio de su volumen.
+    const [x, y, z] = objeto.lugar
+    _origen.set(x, y + objeto.caja[1] / 2, z)
+    _qOrigen.setFromEuler(_euler.set(0, objeto.giro, 0))
+
+    // A dónde va: delante de la cámara, en el medio de lo que no tapa la ficha.
+    const fov = camera instanceof PerspectiveCamera ? camera.fov : 75
+    const aspecto = size.width / Math.max(1, size.height)
+    const libre = anchoLibre(size.width, ANCHO_FICHA)
+    const e = encuadre(fov, aspecto, radio, ALTO_EN_PANTALLA, centroLibre(size.width, ANCHO_FICHA), libre)
+    _destino.set(e.x, 0, -e.distancia).applyQuaternion(camera.quaternion).add(camera.position)
+    _qGiro.setFromEuler(_euler.set(PRESENTACION.x + giroX.current.valor, PRESENTACION.y + giroY.current.valor, 0, 'XYZ'))
+    _qDestino.copy(camera.quaternion).multiply(_qGiro)
+
+    g.position.lerpVectors(_origen, _destino, s)
+    g.position.y += Math.sin(Math.PI * s) * ARCO
+    g.quaternion.slerpQuaternions(_qOrigen, _qDestino, s)
+  })
+
+  useEffect(() => () => void progresos.delete(objeto.id), [objeto.id])
+
+  return (
+    <group ref={grupo} visible={false}>
+      <primitive object={modelo} />
+    </group>
+  )
+}
+

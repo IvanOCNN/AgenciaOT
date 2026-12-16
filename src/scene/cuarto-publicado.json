@@ -1,0 +1,53 @@
+{
+  "archivo": "/models/escena/cuarto.1e4d45f865.glb",
+  "luz": {
+    "zonas": [
+      {
+        "nombre": "estar",
+        "lado": 1024,
+        "material": "luz_estar"
+      },
+      {
+        "nombre": "oficina",
+        "lado": 1024,
+        "material": "luz_oficina"
+      },
+      {
+        "nombre": "cocina",
+        "lado": 1024,
+        "material": "luz_cocina"
+      },
+      {
+        "nombre": "gamer",
+        "lado": 512,
+        "material": "luz_gamer"
+      },
+      {
+        "nombre": "pool",
+        "lado": 512,
+        "material": "luz_pool"
+      },
+      {
+        "nombre": "techo",
+        "lado": 512,
+        "material": "luz_techo"
+      }
+    ],
+    "mallas": {
+      "hojas": 0,
+      "props": 0,
+      "sup_acero_cepillado": 1,
+      "sup_alfombra": 1,
+      "sup_azulejo": 1,
+      "sup_chapa_perforada": 1,
+      "sup_cuero": 1,
+      "sup_hormigon": 1,
+      "sup_ladrillo": 1,
+      "sup_madera": 1,
+      "sup_pano": 1,
+      "sup_piedra": 1,
+      "sup_piso": 1,
+      "sup_tela": 1
+    }
+  }
+}

@@ -1,0 +1,1012 @@
+"""
+Arma en Blender el estudio de OT Web: un loft de esquina, de noche, con tres
+zonas —cocina, oficina y estar—, los muebles propios y los cuatro adentro, y
+avisa si alguno atraviesa algo.
+
+    node scripts/preparar-cuarto.mjs
+    blender --background --factory-startup --python scripts/armar-cuarto.py
+    blender blender/salida/cuarto/cuarto.blend --background --python scripts/hornear-cuarto.py
+
+**La pose manda sobre el mueble.** Primero se mide dónde caen las manos, la cola,
+las rodillas y la espalda de los cuatro en todos los cuadros del clip, y recién
+después se hacen la mesa, el teclado y la silla a esa medida. Es la regla de
+`specs/escena.md`, sólo que acá no se adivina: se construye.
+
+**Todo se modela acá, en Blender**, con sus herramientas: tornos, tubos sobre
+curvas, cáscaras con espesor, subdivisión, biseles. Quién hace qué:
+
+- `taller.py`: las herramientas y los materiales.
+- `texturas.py`: madera, ladrillo, hormigón, tela, azulejo, terrazo.
+- `obra.py`: piso, paredes, ventanales, techo.
+- `cocina.py`, `mobiliario.py`, `plantas.py`, `utileria.py`: lo de adentro.
+- `propios/`: las piezas grandes, una por módulo: living, juego y café.
+
+Deja en `blender/salida/cuarto/`:
+
+- `cuarto.blend`: para seguir moviendo cosas a mano. Después de tocarlo se
+  vuelve a correr `chequear-traspaso.py` y `hornear-cuarto.py` sobre él.
+- `vista-<lugar>.png`, `vista-planta.png` e `informe.txt`.
+
+Con `-- --sin-render` no saca las fotos; con `-- --muestras 32`, las saca más rápido.
+"""
+
+import importlib.util
+import math
+import os
+import sys
+
+import bpy  # pyright: ignore[reportMissingImports]
+import numpy as np
+from mathutils import Vector  # pyright: ignore[reportMissingImports]
+from mathutils.bvhtree import BVHTree  # pyright: ignore[reportMissingImports]
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(RAIZ, 'scripts'))
+# Los módulos del café se importan entre sí por nombre suelto.
+sys.path.append(os.path.join(RAIZ, 'scripts', 'propios', 'cafe'))
+
+import cocina  # noqa: E402
+import mobiliario  # noqa: E402
+import obra  # noqa: E402
+import plantas  # noqa: E402
+import taller as T  # noqa: E402
+import utileria  # noqa: E402
+from propios.cafe import mate as mate_termo, reloj, taza  # noqa: E402
+from propios.juego import mesa_pool, setup_gamer, silla_gamer  # noqa: E402
+from propios.living import comun as living_comun, mesa_ratona, puff, sillon  # noqa: E402
+
+SALIDA = os.path.join(RAIZ, 'blender', 'salida', 'cuarto')
+PERSONAJES = os.path.join(SALIDA, 'personajes')
+ORDEN = ['ivan', 'fabricio', 'joaquin', 'nilo']
+
+ALTURA = 1.75  # la misma de `Integrante.tsx`
+POSE = 'tipeando'
+ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+
+
+def _modulo(nombre, archivo):
+    spec = importlib.util.spec_from_file_location(nombre, os.path.join(RAIZ, 'scripts', archivo))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+chequeo = _modulo('chequeo', 'chequear-traspaso.py')
+
+# ---------------------------------------------------------------------------
+# Medidas, en metros. El piso es z 0; el interior va de -X0 a X0 y de -Y0 a Y0.
+# El fondo (+Y) y la derecha (+X) son los frentes vidriados.
+
+X0, Y0, ALTO = 8.0, 5.0, 3.9
+PARED = 0.2
+#: La isla de escritorios, en el medio: la oficina.
+ISLA = Vector((-0.6, 0.4))
+#: Hasta dónde bajan los conos de las campanas de la isla. Desde *equipo* la línea a la
+#: cara de quien se sienta pasa a 0,17 m del eje del cono, a 1,25–1,36 de alto: un cono
+#: que llegara a la tapa la cruzaba siempre. A 1,48 se apaga por encima.
+CONO_ISLA = 1.48
+MESA_ANCHO, MESA_FONDO, MESA_GRUESO = 1.30, 0.70, 0.025
+#: Un Magic Keyboard: 27,9 × 11,5 cm, y 11 mm hasta arriba de las teclas.
+TECLADO = (0.279, 0.115, 0.011)
+#: Los colores de los cuatro iMac, como los de verdad.
+COLORES_IMAC = [(0.22, 0.42, 0.68), (0.3, 0.58, 0.42), (0.78, 0.42, 0.5), (0.62, 0.62, 0.64)]
+#: Cuánto juego deja el pool contra cada pared: un taco mide 1,47 m y hay que poder echarlo atrás.
+JUEGO_POOL = 1.45
+#: Su centro: la mesa mide 2,36 × 1,38 y va contra la esquina del frente a la derecha.
+POOL = (X0 - JUEGO_POOL - 1.18, -Y0 + JUEGO_POOL + 0.69)
+#: La PC gamer, contra el frente y en el medio: donde la vista de inicio la alcanza.
+GAMER_X = 0.0
+#: La biblioteca de nichos, contra la pared de la izquierda.
+BIBLIOTECA = {'centro_y': -2.0, 'ancho': 5.2, 'alto': 3.0, 'fondo': 0.42}
+
+#: Margen entre la parte más baja de la mano y la tecla: se ve apoyada y no entra.
+AIRE_TECLA = 0.003
+#: La tapa de la mesa gamer, en metros.
+VIDRIO = 0.005
+#: Cuánto se hunde la cola en el almohadón. Sin esto se lee flotando.
+HUNDE_ASIENTO = 0.01
+
+#: Las pantallas comparten una imagen de 4 × 2 azulejos: los cuatro iMac (0-3),
+#: las dos MacBook (4, 5), la notebook gamer (6) y la tele (7). El sitio dibuja cada uno en
+#: vivo, en `pantallasVivas.ts`, con este mismo orden.
+AZULEJOS = (4, 2)
+
+
+# ---------------------------------------------------------------------------
+# Utilidades
+
+
+def cuarto():
+    return T.coleccion('Cuarto')
+
+
+def textura_codigo(rng, ancho=128, alto=80):
+    """Renglones de código de pocos píxeles: se leen igual a lo lejos."""
+    px = np.zeros((alto, ancho, 4), np.float32)
+    px[..., :3] = (0.01, 0.015, 0.03)
+    px[..., 3] = 1
+    colores = [(0.35, 0.75, 1.0), (0.9, 0.55, 0.95), (0.55, 0.95, 0.6), (1.0, 0.8, 0.4), (0.75, 0.75, 0.8)]
+    fila = 5
+    while fila < alto - 4:
+        x = 4 + int(rng.integers(0, 4)) * 4
+        for _ in range(int(rng.integers(1, 5))):
+            largo = int(rng.integers(3, 15))
+            if x + largo > ancho - 4:
+                break
+            y = alto - fila
+            px[y - 2:y, x:x + largo, :3] = colores[int(rng.integers(len(colores)))]
+            x += largo + 2
+        fila += 5 if rng.random() > 0.15 else 10
+    return px
+
+
+def textura_musica(ancho=128, alto=80):
+    """Un reproductor de música: tapa, título, barra y botones. En el sitio se anima."""
+    px = np.zeros((alto, ancho, 4), np.float32)
+    px[..., :3] = (0.07, 0.07, 0.08)
+    px[..., 3] = 1
+    px[alto - 60:alto - 12, 10:58, :3] = (0.85, 0.35, 0.55)
+    for k, largo in enumerate((44, 30)):
+        y = alto - 22 - k * 8
+        px[y - 3:y, 66:66 + largo, :3] = (0.9, 0.9, 0.9) if k == 0 else (0.55, 0.55, 0.58)
+    px[14:16, 10:118, :3] = (0.3, 0.3, 0.32)
+    px[14:16, 10:62, :3] = (0.12, 0.8, 0.38)
+    px[4:10, 60:68, :3] = (0.9, 0.9, 0.9)
+    return px
+
+
+def mat_emisor(nombre, img, fuerza):
+    """Un material que sólo emite lo que dice su imagen: las pantallas."""
+    m = bpy.data.materials.new(nombre)
+    nodos = m.node_tree.nodes
+    bsdf = nodos['Principled BSDF']
+    bsdf.inputs['Base Color'].default_value = (0, 0, 0, 1)
+    tex = nodos.new('ShaderNodeTexImage')
+    tex.image, tex.interpolation = img, 'Closest'
+    m.node_tree.links.new(tex.outputs['Color'], bsdf.inputs['Emission Color'])
+    bsdf.inputs['Emission Strength'].default_value = fuerza
+    return m
+
+
+def mapear_uv(o, u0, v0, u1, v1):
+    """Lleva el UV 0..1 de un plano al rectángulo de su azulejo."""
+    uv = o.data.uv_layers[0].data
+    for d in uv:
+        d.uv = (u0 + d.uv[0] * (u1 - u0), v0 + d.uv[1] * (v1 - v0))
+
+
+def azulejo(o, i):
+    """
+    Lleva el UV de la pantalla a su azulejo, **derecho para quien la mira**.
+
+    No se fía del UV que trae: lo arma de nuevo desde dónde está cada vértice.
+    Un plano que mira a +Y tiene la x al revés para el que lo mira de frente, y
+    las pantallas salían espejadas: no se notaba en renglones de código, sí en
+    un marcador.
+    """
+    bpy.context.view_layer.update()
+    me, mundo = o.data, o.matrix_world
+    normal = (mundo.to_3x3() @ sum((p.normal * p.area for p in me.polygons), Vector())).normalized()
+    derecha = Vector((0, 0, 1)).cross(normal).normalized()
+    arriba = normal.cross(derecha)
+    capa = me.uv_layers[0] if me.uv_layers else me.uv_layers.new(name='UVMap')
+    puntos = [mundo @ me.vertices[lazo.vertex_index].co for lazo in me.loops]
+    us, vs = [p.dot(derecha) for p in puntos], [p.dot(arriba) for p in puntos]
+    u0, u1, v0, v1 = min(us), max(us), min(vs), max(vs)
+    for d, u, v in zip(capa.data, us, vs):
+        d.uv = ((u - u0) / max(u1 - u0, 1e-6), (v - v0) / max(v1 - v0, 1e-6))
+    cx, cy = AZULEJOS
+    tx, ty = i % cx, i // cx
+    mapear_uv(o, tx / cx, ty / cy, (tx + 1) / cx, (ty + 1) / cy)
+    o['ot_sin_choque'] = True
+
+
+def bvh_de(objs):
+    dg = bpy.context.evaluated_depsgraph_get()
+    verts, polys = [], []
+    for o in objs:
+        if o.type != 'MESH':
+            continue
+        ev = o.evaluated_get(dg)
+        me = ev.to_mesh()
+        base = len(verts)
+        verts += [ev.matrix_world @ v.co for v in me.vertices]
+        polys += [[base + i for i in p.vertices] for p in me.polygons]
+        ev.to_mesh_clear()
+    return BVHTree.FromPolygons(verts, polys)
+
+
+def fondo_de(objs):
+    """La y más chica de la malla de verdad: la caja de un objeto girado dice de más."""
+    return min((o.matrix_world @ v.co).y for o in objs if o.type == 'MESH' for v in o.data.vertices)
+
+
+def rayo(bvh, origen, direccion, dist=5.0):
+    punto = bvh.ray_cast(Vector(origen), Vector(direccion).normalized(), dist)[0]
+    if punto is None:
+        raise SystemExit(f'El rayo desde {tuple(origen)} hacia {tuple(direccion)} no tocó nada')
+    return punto
+
+
+def puesto_vacio(nombre, lugar, giro, pose):
+    """El Empty de un puesto: dónde se para la persona, hacia dónde mira y con qué pose."""
+    e = bpy.data.objects.new(nombre, None)
+    e.empty_display_type, e.empty_display_size = 'SINGLE_ARROW', 0.4
+    cuarto().objects.link(e)
+    e.location, e.rotation_euler = lugar, (0, 0, giro)
+    e['ot_pose'] = pose
+    bpy.context.view_layer.update()
+    return e
+
+
+# ---------------------------------------------------------------------------
+# Las piezas propias (`scripts/propios/`)
+
+
+def propia(objs, nombre, **props):
+    """Marca una pieza propia: `hornear-cuarto.py` no le saca triángulos."""
+    bpy.context.view_layer.update()
+    for o in objs:
+        if o.type == 'MESH':
+            o['ot_propia'] = nombre
+            for k, v in props.items():
+                o[k] = v
+    return objs
+
+
+def puesta(objs, nombre, centro, z=0.0, giro=0.0, padre=None, **props):
+    """Lleva a su lugar una pieza armada en el origen: centrada en `centro`
+    (x, y del mundo), apoyada en `z` y girada `giro`."""
+    living_comun.colocar(objs, centro, z, giro, padre)
+    return propia(objs, nombre, **props)
+
+
+# ---------------------------------------------------------------------------
+# La gente
+
+
+def importar(id_):
+    antes_obj, antes_acc = set(bpy.data.objects), set(bpy.data.actions)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(PERSONAJES, f'{id_}.glb'))
+    nuevos = set(bpy.data.objects) - antes_obj
+    arm = next(o for o in nuevos if o.type == 'ARMATURE')
+    malla = next(o for o in nuevos if o.type == 'MESH' and o.parent == arm)
+    # El importador deja una esfera para dibujar los huesos: no es del cuarto.
+    for o in nuevos - {arm, malla}:
+        bpy.data.objects.remove(o)
+    for b in arm.pose.bones:
+        b.custom_shape = None
+    for o in (arm, malla):
+        for c in list(o.users_collection):
+            c.objects.unlink(o)
+        T.coleccion('Gente').objects.link(o)
+    arm.name, malla.name = id_, f'{id_}_cuerpo'
+
+    # Cada pose del sitio llega como una acción; el puesto dice cuál usa (`ot_pose`)
+    # y `chequear-traspaso.py` la busca acá.
+    acciones = {a.name.split('.')[0]: a for a in set(bpy.data.actions) - antes_acc}
+    arm['ot_acciones'] = {k: a.name for k, a in acciones.items()}
+    # Blender no guarda una acción que nadie usa: sin esto el .blend perdía tres de cuatro poses.
+    for a in acciones.values():
+        a.use_fake_user = True
+    ad = arm.animation_data_create()
+    for t in list(ad.nla_tracks):
+        ad.nla_tracks.remove(t)
+
+    # Las poses ya llegan como las muestra el sitio: recortadas, con la cadera
+    # quieta y con el ajuste de cada cuerpo (`preparar-cuarto.mjs`).
+    chequeo.usar_pose(arm, POSE)
+
+    # Como `CharacterModel`: la escala sale de la caja en reposo, y se apoya en el piso.
+    arm.data.pose_position = 'REST'
+    bpy.context.view_layer.update()
+    co = chequeo.vertices_mundo(malla, bpy.context.evaluated_depsgraph_get())
+    s = ALTURA / (co[:, 2].max() - co[:, 2].min())
+    apoyo = -co[:, 2].min() * s
+    arm.data.pose_position = 'POSE'
+    arm.scale = arm.scale * s
+    arm.location = (0, 0, apoyo)
+    return arm, malla
+
+
+def medir(arm, malla, pose=POSE):
+    """Dónde cae cada parte en todos los cuadros de `pose`, con el personaje en el
+    origen mirando a -Y. `f` es la distancia hacia adelante."""
+    chequeo.usar_pose(arm, pose)
+    dg = bpy.context.evaluated_depsgraph_get()
+    partes = np.array(chequeo.partes(malla))
+    es = lambda *nombres: np.array([any(p.startswith(n) for n in nombres) for p in partes])  # noqa: E731
+    mano, torso, asiento = es('mano'), es('torso', 'cadera'), es('cadera', 'muslo')
+    piernas, pies = es('muslo', 'pierna'), es('pie')
+
+    m = {k: [] for k in ('mano_z', 'mano_f0', 'mano_f1', 'mano_x', 'mano_puntos', 'cola', 'rodilla', 'espalda', 'panza', 'ojos',
+                         'pie_f', 'pie_f0', 'pie_z', 'pantorrilla_f0')}
+    pantorrillas = es('pierna')
+    for f in chequeo.cuadros(arm, 3):
+        bpy.context.scene.frame_set(f)
+        co = chequeo.vertices_mundo(malla, dg)
+        x, fw, z = co[:, 0], -co[:, 1], co[:, 2]
+        cadera = arm.matrix_world @ arm.pose.bones['mixamorig:Hips'].head
+        cab = arm.matrix_world @ arm.pose.bones['mixamorig:Head'].head
+        fc = -cadera.y
+
+        m['mano_z'].append(z[mano].min())
+        m['mano_f0'].append(fw[mano].min())
+        # Lo que lleva en la mano llega más lejos que los dedos.
+        cosa = chequeo.en_la_mano(arm, pose)
+        m['mano_f1'].append(max(fw[mano].max(), -cosa['puntos'][:, 1].min()) if cosa else fw[mano].max())
+        m['mano_x'].append(x[mano].mean())
+        m['mano_puntos'].append(np.stack([x[mano], fw[mano], z[mano]], axis=1))
+        sel = asiento & (fw > fc - 0.15) & (fw < fc + 0.25)
+        m['cola'].append(z[sel].min() if sel.any() else z[asiento].min())
+        rod = piernas & (fw > fc + 0.30)
+        m['rodilla'].append(z[rod].max() if rod.any() else z[piernas].max())
+        cola = m['cola'][-1]
+        sel = torso & (z > cola + 0.15) & (z < cola + 0.70)
+        m['espalda'].append(fw[sel].min())
+        m['panza'].append(fw[sel].max())
+        m['ojos'].append(cab.z + 0.08)
+        m['pie_f'].append(fw[pies].max())
+        m['pie_f0'].append(fw[pies].min())
+        m['pie_z'].append(z[pies].min())
+        sel = pantorrillas & (z < cola)
+        m['pantorrilla_f0'].append(fw[sel].min() if sel.any() else fc)
+
+    chequeo.usar_pose(arm, POSE)
+    return {
+        'pantorrilla_f0': min(m['pantorrilla_f0']),
+        'pie_f0': min(m['pie_f0']),
+        'pie_z': min(m['pie_z']),
+        'mano_z': min(m['mano_z']),
+        'mano_f0': min(m['mano_f0']),
+        'mano_f1': max(m['mano_f1']),
+        'mano_x': float(np.mean(m['mano_x'])),
+        'mano_puntos': np.vstack(m['mano_puntos']),     # (x, adelante, alto) de cada vértice de las manos, en cada cuadro
+        'cola': min(m['cola']),
+        'rodilla': max(m['rodilla']),
+        'espalda': min(m['espalda']),
+        'panza': max(m['panza']),
+        'ojos': float(np.mean(m['ojos'])),
+        'pie_f': max(m['pie_f']),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Un puesto, a la medida de los cuatro
+
+
+def medida_del_puesto(medidas):
+    """El mueble que no atraviesa nadie: el peor caso de cada medida."""
+    v = list(medidas.values())
+    tapa = min(m['mano_z'] for m in v) - AIRE_TECLA - TECLADO[2]
+    borde = min(m['mano_f0'] for m in v) - 0.10
+    borde = max(borde, max(m['panza'] for m in v) + 0.03)
+    return {
+        'tapa': tapa,
+        'borde': borde,
+        'teclado_f': float(np.mean([(m['mano_f0'] + m['mano_f1']) / 2 for m in v])),
+        'teclado_x': float(np.mean([m['mano_x'] for m in v])),
+        'asiento': min(m['cola'] for m in v) + HUNDE_ASIENTO,
+        'respaldo': min(m['espalda'] for m in v) - 0.02,
+        # Lejos de los dedos, pero sin llegar al fondo: ahí está el monitor de enfrente.
+        'monitor_f': min(max(m['mano_f1'] for m in v) + 0.22, borde + MESA_FONDO - 0.15),
+        'ojos': float(np.mean([m['ojos'] for m in v])),
+        'rodilla': max(m['rodilla'] for m in v),
+    }
+
+
+def puesto(n, empty, p, mats, ocupado=True):
+    """Mesa, silla, monitor y lo de cada uno, en el espacio del puesto: el
+    personaje en el origen mirando a -Y."""
+    P = lambda x, f, z: Vector((x, -f, z))  # noqa: E731
+    sufijo = f'_{n}'
+    col = cuarto()
+
+    # Mesa: tapa de roble sobre dos pórticos de caño de hierro, lejos de las rodillas.
+    f_mesa = p['borde'] + MESA_FONDO / 2
+    alto_pata = p['tapa'] - MESA_GRUESO
+    T.bisel(T.caja(f'mesa_tapa{sufijo}', (MESA_ANCHO, MESA_FONDO, MESA_GRUESO), P(0, f_mesa, p['tapa'] - MESA_GRUESO / 2),
+                   mats['roble'], empty, veta=0, ot_resolucion=1.4), 0.004)
+    piezas = []
+    for lado in (-1, 1):
+        x = lado * (MESA_ANCHO / 2 - 0.05)
+        for f in (p['borde'] + 0.07, p['borde'] + MESA_FONDO - 0.07):
+            piezas.append(((0.04, 0.04, alto_pata), tuple(P(x, f, alto_pata / 2))))
+        piezas.append(((0.04, MESA_FONDO - 0.1, 0.04), tuple(P(x, f_mesa, alto_pata - 0.02))))
+        piezas.append(((0.04, MESA_FONDO - 0.1, 0.03), tuple(P(x, f_mesa, 0.015))))
+    T.cajas(f'mesa_patas{sufijo}', piezas, mats['acero'], empty, b=0.003)
+    T.caja(f'mesa_faldon{sufijo}', (MESA_ANCHO - 0.2, 0.018, 0.22), P(0, p['borde'] + MESA_FONDO - 0.04, alto_pata - 0.11),
+           mats['acero'], empty)
+
+    # Teclado y mouse de Apple bajo las manos; mirando a -Y, la derecha queda del lado -X.
+    utileria.magic_keyboard(f'teclado{sufijo}', P(p['teclado_x'], p['teclado_f'], p['tapa']), 0, empty, col)
+    utileria.magic_mouse(f'mouse{sufijo}', P(p['teclado_x'] - 0.3, p['teclado_f'], p['tapa']), 0, empty, col)
+
+    # Un iMac de 24" por mesa, cada uno de un color. Su pantalla es un azulejo de
+    # la imagen compartida que el sitio anima.
+    utileria.imac(f'imac{sufijo}', P(0, p['monitor_f'], p['tapa']), 0, COLORES_IMAC[n - 1], empty, col, mats['pantallas'])
+    azulejo(bpy.data.objects[f'imac{sufijo}_pantalla'], n - 1)
+
+    # Lo de cada uno, a la izquierda y lejos del mouse: la MacBook al lado en dos, el mate en los otros dos.
+    if n in (1, 3):
+        utileria.macbook(f'macbook{sufijo}', P(0.47, p['monitor_f'] - 0.08, p['tapa']), math.radians(-25), empty, col, mats['pantallas'])
+        azulejo(bpy.data.objects[f'macbook{sufijo}_pantalla'], 4 + (n == 3))
+        mundo = empty.matrix_world
+        puesta(taza.construir(f'taza{sufijo}', esmalte='verde' if n == 1 else 'grafito'), f'taza{sufijo}',
+               (mundo @ P(-0.52, p['borde'] + 0.2, 0)).xy, p['tapa'], empty.rotation_euler.z, empty, ot_resolucion=2.0)
+    else:
+        mundo = empty.matrix_world
+        puesta(mate_termo.construir(f'mate{sufijo}'), f'mate{sufijo}', (mundo @ P(0.5, p['borde'] + 0.3, 0)).xy, p['tapa'],
+               empty.rotation_euler.z + math.radians(30), empty, ot_resolucion=2.0)
+        utileria.maceta_suculenta(f'suculenta_mesa{sufijo}', P(-0.5, p['borde'] + 0.5, p['tapa']), 0, empty, col, n)
+
+    # La silla cuelga de su propio Empty: en las mesas vacías queda corrida y
+    # girada, como la deja quien se levanta.
+    silla = T.vacio(f'silla{sufijo}', (0, 0, 0), 0, empty)
+    if not ocupado:
+        rng = np.random.default_rng(n)
+        silla.location = (float(rng.uniform(-0.15, 0.15)), float(rng.uniform(0.15, 0.3)), 0)
+        silla.rotation_euler.z = float(rng.uniform(-0.5, 0.5))
+    mobiliario.silla_oficina(f'silla{sufijo}', silla, p['asiento'], p['respaldo'], mats)
+
+
+# ---------------------------------------------------------------------------
+# Las zonas
+
+
+def oficina(p, mats):
+    """La isla: dos mesas contra dos, sobre su alfombra y bajo dos campanas.
+    Trabaja uno solo; las otras tres quedaron con la silla corrida."""
+    borde_isla = p['borde'] + MESA_FONDO
+    e = None
+    for n, (dx, dy, giro) in enumerate([(-0.65, borde_isla, 0), (0.65, borde_isla, 0),
+                                        (-0.65, -borde_isla, math.pi), (0.65, -borde_isla, math.pi)], 1):
+        lugar = (ISLA.x + dx, ISLA.y + dy, 0)
+        if n == 1:
+            e = puesto_vacio('puesto_isla', lugar, giro, POSE)
+            base = e
+        else:
+            base = T.vacio(f'mesa_{n}', lugar, giro)
+            bpy.context.view_layer.update()
+        puesto(n, base, p, mats, ocupado=(n == 1))
+
+    alfombra = T.caja('alfombra_isla', (4.0, 4.4, 0.012), (ISLA.x, ISLA.y, 0.006), mats['alfombra'], quitar='-z', ot_tolerancia=0.02)
+    T.uv_recorte(alfombra, 0.0, 0.0, 1.0, 0.5)
+    for k, dx in enumerate((-0.65, 0.65)):
+        mobiliario.colgante(f'colgante_isla_{k}', (ISLA.x + dx, ISLA.y, 1.98), ALTO, mats, energia=85, cono=p['tapa'], corta=CONO_ISLA)
+    return e
+
+
+def biblioteca(mats):
+    """La pared de nichos, con una cosa por nicho y su luz: sin relleno."""
+    col = cuarto()
+    b = BIBLIOTECA
+    e, nichos = mobiliario.estanteria('biblioteca', (-X0 + b['fondo'], b['centro_y'], 0), -math.pi / 2,
+                                      b['ancho'], b['alto'], b['fondo'], 6, 4, mats)
+    u = utileria
+    hondo = -0.2  # el medio del nicho, de adelante hacia atrás
+
+    def en(c, f, dx=0.0, dy=0.0):
+        x, z, _, _ = nichos[(c, f)]
+        return (x + dx, hondo + dy, z)
+
+    # Abajo: música.
+    u.tocadiscos('tocadiscos', en(0, 1), 0, e, col)
+    u.vinilos('vinilos', en(1, 1, -0.12, 0.08), 0, e, col, cantidad=8, semilla=0)
+    mobiliario.parlante('parlante', en(1, 1, 0.26, 0.1), 0, e, mats)
+    mobiliario.libros('libros_a', en(2, 1, -0.3, 0.1), 0, e, 7, 3)
+    u.pato('pato', en(2, 1, 0.22), 0.4, e, col, escala=1.5)
+    u.consola_portatil('consola', en(3, 1, -0.2, -0.05), 0, e, col)
+    u.joystick('joystick', en(3, 1, 0.14, 0.05), 0.3, e, col)
+    plantas.sansevieria('sansevieria_estante', (nichos[(4, 1)][0], hondo, nichos[(4, 1)][1]), mats, alto=0.5, hojas=9, semilla=5,
+                        radio=0.09, maceta_alto=0.14, color='mostaza').parent = e
+    mobiliario.libros('libros_b', en(5, 1, -0.28, 0.1), 0, e, 5, 8)
+    mobiliario.camara('camara', en(5, 1, 0.2, 0.08), -0.3, e, mats)
+
+    # Al medio: lo nuestro.
+    T.brillar(T.texto('cartel_codigo', '</>', 0.2, (nichos[(0, 2)][0], hondo + 0.1, nichos[(0, 2)][1] + 0.3), mats['acero'], e,
+                      extruir=0.012), 'acento1')
+    u.busto_suzanne('suzanne', en(1, 2), 0, e, col)
+    u.vinilo_de_frente('tapa_a', en(2, 2, -0.18, -0.1), 0, e, col, 20)
+    u.vinilo_de_frente('tapa_b', en(2, 2, 0.18, -0.08), 0.12, e, col, 21)
+    mobiliario.libros('libros_c', en(3, 2, -0.1, 0.1), 0, e, 4, 12, acostados=True)
+    u.cubo_rubik('rubik', en(3, 2, 0.22, 0.05), 0.3, e, col)
+    plantas.cactus('cactus_estante', en(5, 2, -0.18), 0, e, mats, alto=0.24, semilla=2, color='blanca')
+    u.maceta_suculenta('suculenta_estante', en(5, 2, 0.15, 0.05), 0, e, col, 1)
+
+    # Arriba: aire, y el potus que cae.
+    plantas.potus('potus_estante', en(0, 3, 0.1, 0.12), 0, e, mats, guias=5, largo=0.6, semilla=1)
+    mobiliario.libros('libros_d', en(2, 3, -0.2, 0.1), 0, e, 5, 21)
+    u.vinilo_de_frente('tapa_c', en(4, 3, 0.0, -0.1), 0, e, col, 23)
+    return e
+
+
+def living(mats, medidas):
+    """
+    El sillón en L con alguien mirando la tele. El asiento y el respaldo no se
+    escriben: se miden tirando rayos contra el sillón, y la persona se apoya ahí
+    con la pose `viendo`.
+    """
+    # El sillón va contra el frente vidriado de la derecha, 6 cm separado de sus pilares.
+    c = X0 - 5.5 - 0.06
+    sofa = puesta(sillon.construir('sofa'), 'sofa', (4.15 + c, 2.55), ot_tolerancia=0.06, ot_resolucion=1.6)  # almohadones: ceden
+    bvh = bvh_de(sofa)
+    y = 2.3
+    asiento = rayo(bvh, (4.85 + c, y, 1.5), (0, 0, -1)).z
+    respaldo = rayo(bvh, (4.0 + c, y, asiento + 0.25), (1, 0, 0)).x
+    frente = rayo(bvh, (3.0 + c, y, asiento - 0.08), (1, 0, 0)).x
+    # El zócalo puede no existir a esa altura: entre las patas el rayo pasa de largo.
+    zocalos = [bvh.ray_cast(Vector((3.0 + c, y, h)), Vector((1, 0, 0)), 5.0)[0] for h in (0.17, 0.12, 0.06)]
+    zocalo = min((p.x for p in zocalos if p is not None), default=None)
+    v = list(medidas.values())
+    cola, espalda = min(m['cola'] for m in v), min(m['espalda'] for m in v)
+    # Mira a -X: lo que en la pose está `f` adelante, en el mundo está en x - f.
+    # Tres topes, y gana el más exigente: la espalda contra el respaldo, las
+    # pantorrillas delante del frente del almohadón y los talones delante del zócalo.
+    topes = [respaldo - 0.03 + espalda, frente - 0.02 + min(m['pantorrilla_f0'] for m in v)]
+    if zocalo is not None:
+        topes.append(zocalo - 0.02 + min(m['pie_f0'] for m in v))
+    x = min(topes)
+    # Los pies, sobre la alfombra. Para eso se hunde lo que haga falta en el
+    # almohadón, que cede, sin pasar de lo que el chequeo le perdona al sillón.
+    z = max(asiento - 0.058 - cola, 0.006 - min(m['pie_z'] for m in v))
+    e = puesto_vacio('puesto_sillon', (x, y, z), -math.pi / 2, 'viendo')
+
+    # La tele enfrente, a dos metros y medio, mirándolo: una de tubo, con su
+    # gabinete de madera, sobre un aparador. Su pantalla es el azulejo 7.
+    xt = x - 2.5
+    mobiliario.aparador('aparador', (xt - 0.05, y, 0), -math.pi / 2, mats)
+    mobiliario.tele_retro('tele', (xt + 0.12, y + 0.15, 0.52), -math.pi / 2, mats, mats['pantallas'])
+    azulejo(bpy.data.objects['tele_pantalla'], 7)
+    plantas.mata('mata_aparador', (xt - 0.05, y - 0.5, 0.52), 0, None, mats, semilla=11, color='grafito', tam=0.06, cuantas=20)
+    # La mesa ratona, en el medio.
+    ratona = puesta(mesa_ratona.construir('mesa_ratona'), 'mesa_ratona', (x - 1.25, y), 0, math.pi / 2, ot_resolucion=1.6)
+    bandeja = rayo(bvh_de(ratona), (x - 1.25, y - 0.35, 1.0), (0, 0, -1)).z
+    puesta(mate_termo.construir('mate_living'), 'mate_living', (x - 1.25, y - 0.35), bandeja, math.radians(-20), ot_resolucion=2.0)
+    puesta(puff.construir('puff'), 'puff', (x - 2.6, y + 1.3), ot_resolucion=1.4)
+    alfombra = T.caja('alfombra_living', (3.4, 3.2, 0.012), (x - 1.3, y + 0.2, 0.006), mats['alfombra'], quitar='-z', ot_tolerancia=0.02)
+    T.uv_recorte(alfombra, 0.0, 0.5, 1.0, 1.0)
+    mobiliario.lampara_pie('lampara_pie', (X0 - 0.5, 0.62, 0), mats)
+    plantas.monstera('monstera', (X0 - 0.75, -0.55, 0), mats, semilla=2)
+    return e, {'asiento': asiento, 'respaldo': respaldo, 'raiz': z, 'pies': z + min(m['pie_z'] for m in v), 'tele': (xt + 0.12, y + 0.15)}
+
+
+def estorba(setup, teclas, v, delta, ry, rz):
+    """
+    Cuánto hay que alejar el set para que ninguna mano quede adentro de algo
+    suyo que no sean las teclas. Con la vara de `chequear-traspaso.py`, de a
+    2 mm, hasta que ningún punto de las manos pase la tolerancia.
+    """
+    dg = bpy.context.evaluated_depsgraph_get()
+    cosas = [ob for ob in chequeo.obstaculos(dg, set()) if ob['obj'] in setup and ob['obj'] not in teclas]
+
+    def hundido(p):
+        for ob in cosas:
+            if np.any(p < ob['min']) or np.any(p > ob['max']):
+                continue
+            q = Vector(p)
+            lugar, normal, _, dist = ob['bvh'].find_nearest(q, 0.5)
+            if lugar is None or dist <= ob['tol'] - 0.001 or (q - lugar).dot(normal) >= 0:
+                continue
+            if chequeo.encerrado(ob['bvh'], q):
+                return True
+        return False
+
+    # El set todavía no se movió: las manos van a donde él las va a ver.
+    dudosos = np.vstack([m['mano_puntos'] * (1, -1, 1) + (GAMER_X, ry, rz) for m in v]) - np.array(delta)
+    aleja = 0.0
+    while aleja < 0.10:
+        dudosos = np.array([p for p in dudosos + (0, aleja, 0) if hundido(p)]).reshape(-1, 3) - (0, aleja, 0)
+        if not len(dudosos):
+            break
+        aleja += 0.002
+    return aleja
+
+
+def rincon_gamer(mats, medidas):
+    """
+    La PC gamer contra el frente. La silla gamer tiene su altura, así que acá la
+    persona se sube a la silla —la raíz queda sobre el piso— y la mesa, el
+    teclado y un apoyapiés se hacen a esa altura.
+    """
+    v = list(medidas.values())
+    gx = GAMER_X
+    borde = min(m['mano_f0'] for m in v) - 0.10
+    fondo = 0.75
+    ry = -Y0 + fondo + borde  # el borde de la mesa queda `borde` adelante de la cadera
+
+    # 13 cm detrás de la cadera: con 10, la pantorrilla de Nilo rozaba el frente del asiento.
+    silla = propia(silla_gamer.construir('silla_gamer', lugar=(gx, ry + 0.13, 0), col=cuarto()), 'silla_gamer')
+    asiento = rayo(bvh_de(silla), (gx, ry + 0.02, 1.0), (0, 0, -1)).z
+    rz = asiento + HUNDE_ASIENTO - min(m['cola'] for m in v)
+
+    # El teclado del set, justo bajo las manos. Arranca con el fondo contra la pared.
+    setup = propia(setup_gamer.construir('setup', lugar=(gx - 0.268, -Y0 - setup_gamer.PARED, 0.75), col=cuarto(), ot_resolucion=1.6),
+                   'setup')
+    # Su pantalla es el azulejo 6: el reproductor de música.
+    azulejo(next(o for o in setup if o.name.endswith('_pantalla')), 6)
+    teclas = [o for o in setup if o.name.endswith('_teclas')]
+    puntos = [o.matrix_world @ Vector(c) for o in teclas for c in o.bound_box]
+    kb = Vector((sum(p.x for p in puntos) / len(puntos), sum(p.y for p in puntos) / len(puntos), max(p.z for p in puntos)))
+    manos = Vector((gx + float(np.mean([m['mano_x'] for m in v])),
+                    ry - float(np.mean([(m['mano_f0'] + m['mano_f1']) / 2 for m in v])),
+                    rz + min(m['mano_z'] for m in v) - AIRE_TECLA))
+    delta = manos - kb
+    # La tapa no baja de las rodillas más altas, aunque las manos queden un poco en el aire.
+    piso_tapa = rz + max(m['rodilla'] for m in v) + VIDRIO + 0.004
+    tapa_teclas = min((o.matrix_world @ Vector(c)).z for o in setup if o.type == 'MESH' for c in o.bound_box) + delta.z
+    delta.z += max(0.0, piso_tapa - tapa_teclas)
+    # Detrás de las teclas el set sube hacia el monitor: se aleja hasta que no lo toque ningún dedo.
+    aleja = estorba(setup, teclas, v, delta, ry, rz)
+    delta.y -= aleja
+    # Y si así entra en la pared, el que se corre es el puesto: la mesa sale más honda.
+    corre = max(0.0, -Y0 + 0.002 - (fondo_de(setup) + delta.y))
+    ry, fondo, delta.y = ry + corre, fondo + corre, delta.y + corre
+    for o in [o for o in setup if o.parent not in setup]:
+        o.location += delta
+    for o in [o for o in silla if o.parent not in silla]:
+        o.location.y += corre
+    bpy.context.view_layer.update()
+    e = puesto_vacio('puesto_gamer', (gx, ry, rz), 0, POSE)
+    tapa = min((o.matrix_world @ Vector(c)).z for o in setup if o.type == 'MESH' for c in o.bound_box)
+    pared = fondo_de(setup) + Y0
+
+    # Tapa de vidrio templado, fina: entre las rodillas más altas y las manos más bajas hay 5 cm.
+    negro = T.mat('vidrio_negro', (0.012, 0.012, 0.014), 0.1)
+    T.caja('gamer_mesa', (1.6, fondo, VIDRIO), (gx, -Y0 + fondo / 2, tapa - VIDRIO / 2), negro)
+    T.cajas('gamer_patas', [((0.04, fondo - 0.05, tapa - VIDRIO), (gx + lado * 0.76, -Y0 + fondo / 2, (tapa - VIDRIO) / 2)) for lado in (-1, 1)],
+            mats['acero'], b=0.003)
+    T.brillar(T.caja('gamer_led', (1.5, 0.01, 0.012), (gx, -Y0 + fondo - 0.01, tapa - 0.04), negro), 'rojo')
+    T.luz('gamer_luz', 'POINT', (gx, -Y0 + 0.6, 0.62), 12, (1.0, 0.2, 0.12), shadow_soft_size=0.3)
+
+    pies = rz + min(m['pie_z'] for m in v)
+    if pies > 0.02:
+        f0, f1 = min(m['pie_f0'] for m in v), max(m['pie_f'] for m in v)
+        T.caja('gamer_apoyapies', (0.46, f1 - f0 + 0.1, pies - 0.004), (gx, ry - (f0 + f1) / 2, (pies - 0.004) / 2), mats['plastico'], b=0.004)
+
+    # Los pósters, sobre el ladrillo: en relieve, que se lean.
+    col = cuarto()
+    utileria.poster('poster_bieber', (gx - 0.45, -Y0 + 0.026, 2.0), 0, None, col, 0.5, 0.7,
+                    utileria.degrade(64, 48, (0.38, 0.1, 0.5), (0.04, 0.02, 0.09)),
+                    [('JUSTIN', 0.085, 0.16), ('BIEBER', 0.085, 0.06), ('WORLD TOUR', 0.03, -0.06)],
+                    color_texto=(0.95, 0.9, 0.95))
+    utileria.poster('poster_hola', (gx + 0.5, -Y0 + 0.026, 1.9), 0, None, col, 0.42, 0.58,
+                    utileria.degrade(64, 48, (0.05, 0.12, 0.1), (0.01, 0.03, 0.03)),
+                    [('</>', 0.14, 0.12), ('HOLA', 0.06, -0.02), ('MUNDO', 0.06, -0.1)],
+                    color_texto=(0.4, 0.95, 0.6))
+    return e, {'asiento': asiento, 'raiz': rz, 'tapa': tapa, 'pies': pies, 'aleja': aleja, 'corre': corre, 'pared': pared}
+
+
+def barra_cafe(medidas, sanremo):
+    """De pie y de espaldas al cuarto, frente a la máquina de espresso mientras sale el café."""
+    v = list(medidas.values())
+    puntos = [o.matrix_world @ Vector(c) for o in sanremo if o.type == 'MESH' for c in o.bound_box]
+    # El medio de la máquina, no el promedio de sus piezas: tiene más cosas de un lado que del otro.
+    cx = (min(p.x for p in puntos) + max(p.x for p in puntos)) / 2
+    frente = min(p.y for p in puntos)
+    alcance = max(m['mano_f1'] for m in v)
+    panza = max(m['panza'] for m in v)
+    # Las manos terminan 3 cm antes de la máquina, y la panza no toca la mesada.
+    ry = min(frente - alcance - 0.03, Y0 - cocina.PROF - 0.02 - panza - 0.04)
+    e = puesto_vacio('puesto_cafe', (cx, ry, 0), math.pi, 'telefono')
+    return e, {'raiz': ry}
+
+
+def juegos(mats):
+    """El pool en la esquina del frente, con su lámpara, y lo que cuelga de esa pared."""
+    propia(mesa_pool.construir('pool', lugar=(*POOL, 0), col=cuarto()), 'pool')
+    mobiliario.lampara_pool('lampara_pool', POOL, 1.65, ALTO, mats, cono=mesa_pool.PANO)
+    mobiliario.cuadro('cuadro_a', (-6.0, -Y0, 1.85), 0, 0.95, 1.25, 4, mats)
+    mobiliario.cuadro('cuadro_b', (6.35, -Y0, 1.85), 0, 0.95, 1.25, 7, mats)
+    mobiliario.puerta('puerta', (3.2, -Y0, 0), 0, mats)
+    # El reloj, sobre el pilar de la izquierda de la puerta: apoyado en su cara, a 14 cm de la pared.
+    puesta(reloj.construir('reloj'), 'reloj', (-1.6, -Y0 + 0.14 + reloj.FONDO / 2), 2.45, math.pi, ot_resolucion=2.0)
+    plantas.sansevieria('sansevieria_puerta', (1.2, -Y0 + 0.3, 0), mats, alto=0.95, hojas=14, semilla=3, radio=0.17, maceta_alto=0.34,
+                        color='grafito')
+    plantas.ficus('ficus_pool', (X0 - 0.55, -Y0 + 0.55, 0), mats, alto=1.75, semilla=4, color='barro')
+
+
+def verde_y_cartel(mats):
+    """Las plantas de piso, las de los alféizares y el cartel de la cocina."""
+    plantas.ficus('ficus', (-4.3, Y0 - 0.5, 0), mats, alto=2.1, semilla=1)
+    plantas.strelitzia('strelitzia', (1.85, Y0 - 0.55, 0), mats, alto=2.2, semilla=6)
+    plantas.sansevieria('sansevieria', (-1.6, Y0 - 0.42, 0), mats, alto=0.9, semilla=9, color='azul')
+    e = T.vacio('alfeizares', (0, 0, 0))
+    z = 0.505
+    plantas.cactus('cactus_a', (-3.95, Y0 + 0.03, z), 0, e, mats, alto=0.22, semilla=1)
+    plantas.mata('mata_a', (-2.5, Y0 + 0.03, z), 0, e, mats, semilla=5, color='blanca')
+    plantas.mata('mata_b', (-0.75, Y0 + 0.03, z), 0, e, mats, semilla=6, color='mostaza', tam=0.05)
+    plantas.cactus('cactus_b', (0.6, Y0 + 0.03, z), 0, e, mats, alto=0.16, semilla=2, color='grafito')
+    plantas.cactus('cactus_c', (3.9, Y0 + 0.03, z), 0, e, mats, alto=0.26, semilla=3, color='blanca')
+    plantas.mata('mata_c', (5.8, Y0 + 0.03, z), 0, e, mats, semilla=7, color='azul')
+    plantas.mata('mata_d', (X0 + 0.03, 0.55, z), 0, e, mats, semilla=8)
+    plantas.cactus('cactus_d', (X0 + 0.03, -0.7, z), 0, e, mats, alto=0.2, semilla=4, color='mostaza')
+
+    # El cartel, sobre el ladrillo, arriba de la heladera: se lee desde todo el cuarto.
+    cartel = T.texto('cartel', 'OT WEB', 0.46, (-X0 + 0.03, 1.72, 2.92), mats['acero'], None, extruir=0.014,
+                     rot=(math.pi / 2, 0, math.pi / 2), bisel_letra=0.004)
+    T.brillar(cartel, 'neon')
+    T.luz('cartel_luz', 'AREA', (-X0 + 0.3, 1.72, 2.92), 32, (1.0, 0.93, 0.85), rot=(0, math.radians(90), 0),
+          shape='RECTANGLE', size=0.5, size_y=2.1)
+
+
+def rieles(mats):
+    """Los rieles de focos: uno baña la pared del frente; el otro, la biblioteca."""
+    z = ALTO - 0.55
+    frente = -Y0 + 0.02
+    obra.riel('riel_frente', (-7.0, -3.6, z), (7.2, -3.6, z),
+              [(-6.0, frente, 1.85), (-3.0, frente, 1.7), (GAMER_X, frente, 1.95), (3.2, frente, 1.4), (6.35, frente, 1.85)], ALTO, mats)
+    xb = -X0 + BIBLIOTECA['fondo']
+    obra.riel('riel_biblioteca', (-6.3, -4.3, 2.98), (-6.3, 0.3, 2.98), [(xb, -3.6, 1.7), (xb, -2.0, 1.7), (xb, -0.4, 1.7)], ALTO, mats,
+              energia=120)
+
+
+#: Cuánto queda del relleno —la ciudad, el reflector de la calle, el mundo y los
+#: rieles de focos— al hornear. Con 1 el cuarto quedaba parejo; con casi nada
+#: manda la luz de cada lámpara. Lo eligió Fabri mirando; ver `specs/escena.md`.
+RELLENO = 0.05
+
+
+def luces(vidrios, tele):
+    """Las que hornean y no van pegadas a un mueble: la ciudad que entra por los
+    ventanales, la tele y el brillo de cada pantalla."""
+    for k, v in enumerate(vidrios):
+        cx, cy, cz = v['centro']
+        if v['eje'] == 'x':  # el fondo: el resplandor azul de la ciudad
+            T.luz(f'ciudad_{k}', 'AREA', (cx, cy + 0.45, cz), 34 * v['ancho'] * v['alto'] / 7.5, (0.42, 0.6, 1.0),
+                  rot=(math.radians(-90), 0, 0), shape='RECTANGLE', size=v['ancho'] * 0.9, size_y=v['alto'] * 0.9, relleno=True)
+        else:  # la derecha: da a la avenida, y entra el rosa de un cartel
+            T.luz(f'ciudad_{k}', 'AREA', (cx + 0.45, cy, cz), 30, (1.0, 0.42, 0.62),
+                  rot=(0, math.radians(90), 0), shape='RECTANGLE', size=v['alto'] * 0.9, size_y=v['ancho'] * 0.9, relleno=True)
+    # Un reflector de la calle, bajo y de costado: dibuja la cuadrícula de los
+    # ventanales en el piso, como los rectángulos de luz de basement.
+    T.luz('calle', 'SUN', (2, 6, 4), 1.5, (0.62, 0.75, 1.0), rot=(math.radians(-58), 0, math.radians(22)), angle=0.02, relleno=True)
+    T.luz('tele_luz', 'AREA', (tele[0] + 0.3, tele[1], 0.8), 14, (0.5, 0.65, 1.0), rot=(0, math.radians(-90), 0), size=0.45)
+    for o in bpy.data.objects:
+        # Las pantallas de las lámparas se llaman igual y no son un monitor.
+        if (o.type == 'MESH' and o.name.endswith('_pantalla') and o.name != 'tele_pantalla'
+                and not o.name.startswith(('lampara_', 'colgante_'))):
+            ida = o.matrix_world.to_3x3() @ Vector((0, 1, 0))
+            T.luz(f'brillo_{o.name}', 'AREA', o.matrix_world.translation + ida * 0.05, 6, (0.55, 0.7, 1.0),
+                  rot=ida.to_track_quat('-Z', 'Y').to_euler(), size=0.45)
+
+    w = bpy.context.scene.world or bpy.data.worlds.new('noche')
+    bpy.context.scene.world = w
+    fondo = w.node_tree.nodes['Background']
+    fondo.inputs['Color'].default_value = (0.006, 0.009, 0.02, 1)
+    # La ciudad, de fondo: el panorama que saca `ciudad.py`. Así se ve por los
+    # ventanales en cualquier render y entra su resplandor.
+    ruta = os.path.join(SALIDA, 'ciudad-mundo.png')
+    if os.path.exists(ruta):
+        tex = w.node_tree.nodes.new('ShaderNodeTexEnvironment')
+        tex.image = bpy.data.images.load(ruta)
+        w.node_tree.links.new(tex.outputs['Color'], fondo.inputs['Color'])
+    else:
+        print('[armar] AVISO: falta ciudad-mundo.png; corré antes scripts/ciudad.py')
+    T.atenuar(RELLENO)
+
+
+# ---------------------------------------------------------------------------
+# Cámaras y fotos
+
+
+#: El campo de visión de la cámara del sitio (`CabinScene.tsx`): vertical, en grados.
+FOV = 75
+
+#: Las vistas del sitio: desde dónde y hacia dónde. El punto que se mira queda
+#: en el .glb como `vista_<id>`, para que la cámara del sitio lo encuentre.
+VISTAS = {
+    'inicio': ((-4.6, -4.5, 2.3), (1.5, 1.5, 1.0)),
+    'servicios': ((5.3, -1.1, 1.6), (6.3, 2.6, 0.75)),
+    'equipo': ((-0.2, -2.7, 1.75), (-1.8, 0.6, 0.95)),
+}
+
+
+def camara(nombre, lugar, mira):
+    d = bpy.data.cameras.new(nombre)
+    d.sensor_fit = 'VERTICAL'
+    d.angle_y = math.radians(FOV)
+    d.clip_start = 0.05
+    o = bpy.data.objects.new(nombre, d)
+    T.coleccion('Render').objects.link(o)
+    o.location = lugar
+    o.rotation_euler = T.apuntar(lugar, mira)
+    return o
+
+
+def cycles(muestras):
+    """Cycles en la placa. CUDA antes que OptiX: en la 1050 Ti el kernel de OptiX no compila."""
+    escena = bpy.context.scene
+    escena.render.engine = 'CYCLES'
+    pref = bpy.context.preferences.addons['cycles'].preferences
+    for tipo in ('CUDA', 'OPTIX', 'HIP', 'ONEAPI'):
+        try:
+            pref.compute_device_type = tipo
+        except TypeError:
+            continue
+        pref.get_devices()
+        if any(d.type == tipo for d in pref.devices):
+            for d in pref.devices:
+                d.use = d.type in (tipo, 'CPU')
+            escena.cycles.device = 'GPU'
+            break
+    escena.cycles.samples = muestras
+    escena.cycles.use_denoising = True
+    escena.cycles.max_bounces, escena.cycles.diffuse_bounces = 5, 3
+    escena.cycles.sample_clamp_indirect = 3.0
+    # Como el sitio: sin curva de película, los valores tal cual.
+    escena.view_settings.view_transform = 'Standard'
+    escena.view_settings.look = 'None'
+
+
+def sacar_foto(cam, ruta, ancho, alto):
+    escena = bpy.context.scene
+    escena.camera = cam
+    escena.render.resolution_x, escena.render.resolution_y = ancho, alto
+    escena.render.resolution_percentage = 100
+    escena.render.filepath = ruta
+    bpy.ops.render.render(write_still=True)
+
+
+def para_el_sitio():
+    """Las vistas pasadas a lo que pide `estudio.ts`: distancia, altura y giro
+    respecto del punto mirado, en coordenadas de three (x, z, -y)."""
+    lineas = []
+    for nombre, (desde, hacia) in VISTAS.items():
+        dx, dy, dz = (desde[i] - hacia[i] for i in range(3))
+        lineas.append(f'  {nombre:<10} distancia {math.hypot(dx, dy):.3f}  altura {dz:.3f}  giro {math.atan2(dx, -dy):.4f}'
+                      f'  miraHorneada [{hacia[0]:.2f}, {hacia[2]:.2f}, {-hacia[1]:.2f}]')
+    return lineas
+
+
+def materiales():
+    T.preparar_texturas(os.path.join(SALIDA, 'texturas'))
+    T.preparar_brillos()
+    rng = np.random.default_rng(3)
+    # Lo que muestra cada azulejo en el horneado; en el sitio se anima encima.
+    cod = lambda: textura_codigo(rng)  # noqa: E731
+    azul = [cod(), textura_musica(), cod(), cod(), cod(), cod(), textura_musica(), cod()]
+    # La primera fila de la imagen es la de abajo: los azulejos 0-3.
+    pantallas = np.concatenate([np.concatenate(azul[0:4], axis=1), np.concatenate(azul[4:8], axis=1)], axis=0)
+    return {
+        # Con textura que se repite: el color lo pone la textura y el tinte.
+        'piso': T.sup('piso', 'piso', (1.15, 1.15, 1.15), 0.4),
+        'ladrillo': T.sup('ladrillo', 'ladrillo', (1, 1, 1), 0.9),
+        'hormigon': T.sup('hormigon', 'hormigon', (0.5, 0.5, 0.5), 0.85),
+        'techo': T.sup('techo', 'hormigon', (0.13, 0.13, 0.14), 0.9),
+        'acero': T.sup('acero', 'hormigon', (0.03, 0.03, 0.034), 0.5),
+        'chapa': T.sup('chapa', 'hormigon', (0.3, 0.31, 0.33), 0.45),
+        'chapa_pintada': T.sup('chapa_pintada', 'hormigon', (0.05, 0.055, 0.06), 0.5),
+        'roble': T.sup('roble', 'madera', (0.62, 0.43, 0.26), 0.5),
+        'nogal': T.sup('nogal', 'madera', (0.3, 0.17, 0.095), 0.5),
+        'nogal_osc': T.sup('nogal_osc', 'madera', (0.16, 0.09, 0.055), 0.55),
+        'tela_silla': T.sup('tela_silla', 'tela', (0.09, 0.095, 0.105), 0.95),
+        'mimbre': T.sup('mimbre', 'tela', (0.5, 0.36, 0.2), 0.9),
+        'azulejo': T.sup('azulejo', 'azulejo', (1, 1, 1), 0.2),
+        'piedra': T.sup('piedra', 'piedra', (1, 1, 1), 0.35),
+        'alfombra': T.sup('alfombra', 'alfombra', (1, 1, 1), 1.0),
+        # Lisos.
+        'plastico': T.mat('plastico', (0.025, 0.025, 0.028), 0.5),
+        'cromo': T.mat('cromo', (0.55, 0.56, 0.58), 0.3),
+        'inox': T.mat('inox', (0.42, 0.43, 0.45), 0.35),
+        'laton': T.mat('laton', (0.55, 0.38, 0.14), 0.4),
+        'laca': T.mat('laca', (0.035, 0.1, 0.075), 0.45),
+        'esmalte': T.mat('esmalte', (0.03, 0.03, 0.034), 0.4),
+        'esmalte_blanco': T.mat('esmalte_blanco', (0.8, 0.78, 0.72), 0.5),
+        'esmalte_verde': T.mat('esmalte_verde', (0.02, 0.16, 0.08), 0.35),
+        'pantallas': mat_emisor('pantallas', T.imagen('pantallas', pantallas), 2.5),
+    }
+
+
+def main():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    os.makedirs(SALIDA, exist_ok=True)
+    bpy.context.scene.render.fps = 24
+
+    gente = {}
+    for id_ in ORDEN:
+        ruta = os.path.join(PERSONAJES, f'{id_}.glb')
+        if not os.path.exists(ruta):
+            raise SystemExit(f'Falta {ruta}: corré antes `node scripts/preparar-cuarto.mjs`.')
+        gente[id_] = importar(id_)
+
+    medidas = {id_: medir(arm, malla) for id_, (arm, malla) in gente.items()}
+    viendo = {id_: medir(arm, malla, 'viendo') for id_, (arm, malla) in gente.items()}
+    de_pie = {id_: medir(arm, malla, 'telefono') for id_, (arm, malla) in gente.items()}
+    p = medida_del_puesto(medidas)
+
+    # Las piezas del café se arman en la colección activa.
+    bpy.context.view_layer.active_layer_collection = bpy.context.view_layer.layer_collection.children[cuarto().name]
+    mats = materiales()
+    vidrios = obra.construir(X0, Y0, ALTO, PARED, mats)
+    isla = oficina(p, mats)
+    sanremo = cocina.construir(X0, Y0, ALTO, mats, puesta)
+    biblioteca(mats)
+    sillon, m_sillon = living(mats, viendo)
+    gamer, m_gamer = rincon_gamer(mats, medidas)
+    cafe, m_cafe = barra_cafe(de_pie, sanremo)
+    juegos(mats)
+    verde_y_cartel(mats)
+    rieles(mats)
+    puestos = [isla, sillon, gamer, cafe]
+
+    for (arm, _), e in zip(gente.values(), puestos):
+        arm.parent = e
+        chequeo.usar_pose(arm, e['ot_pose'])
+    for nombre, (_, mira) in VISTAS.items():
+        T.vacio(f'vista_{nombre}', mira)
+    bpy.context.view_layer.update()
+
+    lineas, malos = chequeo.chequear(cada=4)
+    de_cuerpo, malos_de_cuerpo, _ = chequeo.chequear_cuerpos(cada=4)
+    vecinos, malos_vecinos = chequeo.chequear_vecinos(cada=4)
+    paredes, malos_paredes = chequeo.chequear_paredes()
+    malos += malos_de_cuerpo + malos_vecinos + malos_paredes
+
+    cm = chequeo.cm
+    informe = ['El estudio: la pose manda sobre el mueble.', '',
+               f'Personajes a {ALTURA} m, como en el sitio.', '',
+               'Tecleando, medido en todos los cuadros (cm sobre el piso, o hacia adelante desde la cadera):']
+    informe.append('  quién       manos  cola  rodilla  espalda  panza')
+    for id_, m in medidas.items():
+        informe.append(f'  {id_:<10} {cm(m["mano_z"]):>6} {cm(m["cola"]):>5} {cm(m["rodilla"]):>8} {cm(m["espalda"]):>8} {cm(m["panza"]):>6}')
+    informe += ['', 'La isla:',
+                f'  tapa de la mesa   {cm(p["tapa"])} cm',
+                f'  teclado (arriba)  {cm(p["tapa"] + TECLADO[2])} cm',
+                f'  asiento           {cm(p["asiento"])} cm',
+                f'  bajo la tapa      {cm(p["tapa"] - MESA_GRUESO)} cm, con la rodilla más alta en {cm(p["rodilla"])}', '',
+                'El sillón (pose viendo):',
+                f'  asiento medido {cm(m_sillon["asiento"])} cm; la raíz queda en {cm(m_sillon["raiz"])} y los pies en {cm(m_sillon["pies"])}', '',
+                'La PC gamer (silla y set propios):',
+                f'  asiento {cm(m_gamer["asiento"])} cm, mesa {cm(m_gamer["tapa"])} cm, apoyapiés a {cm(m_gamer["pies"])} cm',
+                f'  el set se aleja {cm(m_gamer["aleja"])} cm de las manos y el puesto se corre {cm(m_gamer["corre"])} cm de la pared',
+                f'  el fondo del set queda {cm(m_gamer["pared"])} cm delante del ladrillo', '',
+                'Los puestos, en el mundo (x, y, z):']
+    informe += [f'  {e.name:<14} {e.location.x:6.2f} {e.location.y:6.2f} {e.location.z:6.2f}' for e in puestos]
+    informe += ['', 'Las vistas, para `estudio.ts`:'] + para_el_sitio()
+    informe += ['', 'Traspasos, cada uno en cada puesto con la pose de ese puesto (en el sitio se sortean):'] + lineas
+    informe += ['', 'Cada uno contra sí mismo y contra lo que lleva en la mano, en cada pose:'] + de_cuerpo
+    informe += ['', 'Entre puestos, con cualquiera de los cuatro en cada uno:'] + vecinos
+    informe += ['', 'Los muebles de cada puesto contra las paredes:'] + paredes
+    informe.append(f'\n{malos} casos con traspaso.' if malos else '\nNadie atraviesa nada.')
+    texto = '\n'.join(informe)
+    print('\n' + texto)
+    with open(os.path.join(SALIDA, 'informe.txt'), 'w', encoding='utf-8') as fh:
+        fh.write(texto + '\n')
+
+    luces(vidrios, m_sillon['tele'])
+    bpy.context.scene.frame_set(60)
+    camaras = {n: camara(f'cam_{n}', desde, hacia) for n, (desde, hacia) in VISTAS.items()}
+    planta = camara('cam_planta', (0, 0, 20), (0, 0.001, 0))
+    planta.data.type, planta.data.ortho_scale = 'ORTHO', 2 * X0 + 0.6
+    tris = sum(len(p.vertices) - 2 for o in cuarto().all_objects if o.type == 'MESH' for p in o.data.polygons)
+    print(f'[armar] {len(cuarto().all_objects)} objetos, {tris} triángulos antes de los modificadores')
+
+    muestras = int(ARGS[ARGS.index('--muestras') + 1]) if '--muestras' in ARGS else 96
+    cycles(muestras)
+    if '--sin-render' not in ARGS:
+        for n, cam in camaras.items():
+            sacar_foto(cam, os.path.join(SALIDA, f'vista-{n}.png'), 1280, 720)
+        # La planta, sin techo y con colores planos: para saber qué hay dónde.
+        tapan = [o for o in bpy.data.objects if o.name.startswith(('techo', 'vigas', 'colgante', 'conducto', 'riel', 'lampara_pool',
+                                                                 'globo_isla', 'fondo_dintel', 'derecha_dintel'))]
+        for o in tapan:
+            o.hide_render = True
+        escena = bpy.context.scene
+        escena.render.engine = 'BLENDER_WORKBENCH'
+        escena.display.shading.color_type = 'MATERIAL'
+        escena.camera = planta
+        escena.render.resolution_x, escena.render.resolution_y = 1280, 800
+        escena.render.filepath = os.path.join(SALIDA, 'vista-planta.png')
+        bpy.ops.render.render(write_still=True)
+        for o in tapan:
+            # Los conos de luz siguen sin dibujarse: no son parte del mueble.
+            o.hide_render = o.name.endswith('_cono') or '_cono_' in o.name
+        cycles(muestras)
+
+    bpy.context.scene.camera = camaras['inicio']
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(SALIDA, 'cuarto.blend'))
+    print(f'\nListo en {SALIDA}')
+
+
+main()

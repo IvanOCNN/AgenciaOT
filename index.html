@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>OT Web</title>
+    <meta name="description" content="Estudio de desarrollo argentino. Construimos software a medida, e-commerce y herramientas operativas. Nuestro trabajo está en producción: el CRM de Repuestos Requena, mobot, la tienda de CADAMA y OTPOS." />
+    <meta name="theme-color" content="#070d16" />
+
+    <!--
+      Sin canonical ni og:url hasta tener dominio propio: apuntaban a otweb.com,
+      que es de otra gente. Cuando haya dominio vuelven, y las URL de imagen de
+      abajo pasan a absolutas. Ver specs/deploy.md.
+    -->
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_AR" />
+    <meta property="og:site_name" content="OT Web" />
+    <meta property="og:title" content="OT Web" />
+    <meta property="og:description" content="Estudio de desarrollo argentino. Construimos software a medida, e-commerce y herramientas operativas." />
+
+    <!--
+      La imagen de la tarjeta. Sin esto `summary_large_image` promete una foto
+      grande y no la entrega: WhatsApp, LinkedIn y Twitter mostraban un
+      rectángulo gris. **Tiene que ir absoluta** —los scrapers no resuelven rutas
+      relativas—: queda relativa hasta que haya dominio. Las medidas evitan que la
+      tarjeta salte mientras carga.
+      Se regenera con `node scripts/og-image.mjs`, junto con el logo y el ícono de iOS.
+    -->
+    <meta property="og:image" content="/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="OT Web. Software a medida, e-commerce y herramientas operativas. Chaco y Corrientes, Argentina." />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="OT Web" />
+    <meta name="twitter:description" content="Estudio de desarrollo argentino. Construimos software a medida, e-commerce y herramientas operativas." />
+    <meta name="twitter:image" content="/og-image.jpg" />
+    <meta name="twitter:image:alt" content="OT Web. Software a medida, e-commerce y herramientas operativas. Chaco y Corrientes, Argentina." />
+
+    <!--
+      El estudio empieza a bajar con el HTML, sin esperar a que arranque el JS:
+      es lo primero que se ve y lo más pesado que hay. Trae la luz horneada
+      adentro, así que no hay una imagen aparte que precargar.
+
+      Su nombre lleva un hash: `vite.config.ts` completa la marca CUARTO_GLB con
+      lo que dejó `publicar-cuarto.mjs`.
+
+      Con él va `cuarto-contorno.glb`, las líneas de la carga: es lo primero
+      que se dibuja, y si llegara tarde sería él quien haría esperar a todo lo
+      demás.
+
+      El `crossorigin` no es opcional y no sobra: el FileLoader de three pide
+      con `fetch()`, que usa modo `cors` aunque el archivo sea del mismo origen.
+      Sin el atributo el preload queda en modo `no-cors`, no coincide, y el
+      navegador se baja el archivo DOS VECES. Medido.
+    -->
+    <link rel="preload" href="/models/escena/cuarto-contorno.glb" as="fetch" type="model/gltf-binary" crossorigin />
+    <link rel="preload" href="%CUARTO_GLB%" as="fetch" type="model/gltf-binary" crossorigin />
+
+    <!--
+      El decodificador de Draco, que descomprime la geometría de los cuerpos.
+
+      Se pide solo cuando el primer .glb con Draco empieza a parsearse, así que
+      llegaba a los 7,9 s y la gente no podía decodificarse hasta entonces. Son
+      279 KB de wasm que no dependen de nada: pedirlos desde el principio los
+      saca del camino crítico.
+    -->
+    <link rel="preload" href="/draco/draco_decoder.wasm" as="fetch" type="application/wasm" crossorigin />
+
+    <!--
+      La display va antes que nada: es el titular de la portada, pesa 40 KB y
+      sin esto el navegador recién la pide después de bajar y parsear el CSS,
+      con lo que el primer cuadro sale en la fallback y salta al cambiar.
+
+      Es Helvena desde que el hero dejó Cook Conthic. Antes se precargaron Bebas
+      y Cook Conthic, y las dos quedaron bajándose sin usarse: si cambia la
+      fuente del titular, cambia esta línea.
+
+      `crossorigin` es obligatorio aunque el archivo sea nuestro: las fuentes se
+      piden en modo CORS, y sin el atributo el preload no coincide con el pedido
+      real y el archivo se baja dos veces.
+    -->
+    <link
+      rel="preload"
+      href="/fonts/helvena/helvena-variable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+
+    <!--
+      El cuerpo del sitio. Antes venía de un `@import` al CDN de Google, que es
+      serial —había que bajar y parsear el CSS para recién ahí enterarse de que
+      faltaba una hoja más— y de paso le pasaba la IP de cada visitante a un
+      tercero. Ahora es nuestra, y se pide junto con todo lo demás.
+    -->
+    <link
+      rel="preload"
+      href="/fonts/jetbrains-mono/jetbrains-mono-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+
+    <link rel="icon" type="image/webp" href="/ot-favicon.webp" />
+    <!-- iOS no acepta WebP para el ícono de inicio. -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!--
+      Datos estructurados. Es lo que alimenta el panel de conocimiento de Google
+      para un estudio local: quiénes somos, dónde estamos y qué hacemos. Todo lo
+      de acá sale de `src/data/services.ts`; si cambia allá, cambia acá.
+
+      No lleva `email` a propósito: el mail ya está a la vista en la sección de
+      contacto y no hace falta dárselo también a los scrapers en bandeja.
+    -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "ProfessionalService",
+        "name": "OT Web",
+        "logo": "/logo.png",
+        "image": "/og-image.jpg",
+        "description": "Estudio de desarrollo argentino. Construimos software a medida, e-commerce y herramientas operativas.",
+        "address": {
+          "@type": "PostalAddress",
+          "addressRegion": "Chaco",
+          "addressCountry": "AR"
+        },
+        "areaServed": [
+          { "@type": "AdministrativeArea", "name": "Chaco, Argentina" },
+          { "@type": "AdministrativeArea", "name": "Corrientes, Argentina" },
+          { "@type": "Country", "name": "Argentina" }
+        ],
+        "knowsLanguage": ["es-AR"],
+        "sameAs": [
+          "https://www.linkedin.com/company/ot-dev/",
+          "https://www.instagram.com/otdevr/"
+        ],
+        "hasOfferCatalog": {
+          "@type": "OfferCatalog",
+          "name": "Servicios",
+          "itemListElement": [
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "E-commerce",
+                "description": "Tiendas online con catálogo, carrito y pagos."
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Software a medida",
+                "description": "Sistemas de gestión pensados para tu operación."
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Integraciones y automatización",
+                "description": "WhatsApp API, facturación ARCA, bots."
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Mantenimiento y soporte",
+                "description": "Evolución de lo que ya está andando."
+              }
+            }
+          ]
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <!-- Lo que ve quien no ejecuta JS: un buscador que no renderiza, o alguien con JS apagado. -->
+    <noscript>
+      <main style="max-width: 40rem; margin: 3rem auto; padding: 0 1.25rem; color: #f2f2f0; font-family: sans-serif; line-height: 1.6">
+        <h1 style="font-size: 2rem; font-weight: 700">OT Web</h1>
+        <p>
+          Estudio de desarrollo argentino, de Chaco y Corrientes. Construimos software a medida,
+          e-commerce y herramientas operativas. Nuestro trabajo está en producción: el CRM de
+          Repuestos Requena, mobot, la tienda de CADAMA y OTPOS.
+        </p>
+        <h2 style="font-size: 1.15rem; font-weight: 700; margin-top: 1.5rem">Servicios</h2>
+        <ul style="list-style: disc; padding-left: 1.25rem">
+          <li>E-commerce: tiendas online con catálogo, carrito y pagos.</li>
+          <li>Software a medida: sistemas de gestión pensados para tu operación.</li>
+          <li>Integraciones: WhatsApp API, facturación ARCA, bots.</li>
+          <li>Mantenimiento: la evolución de lo que ya está andando.</li>
+        </ul>
+        <h2 style="font-size: 1.15rem; font-weight: 700; margin-top: 1.5rem">Equipo</h2>
+        <p>Ivan O. Connor, Fabricio Thompson, Joaquín Brocal y Danilo Agustín Benitez.</p>
+        <p>La portada es una escena 3D y necesita JavaScript.</p>
+      </main>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

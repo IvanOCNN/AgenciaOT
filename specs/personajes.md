@@ -1,0 +1,1490 @@
+# Personajes
+
+De una foto real a un personaje animado en la web. Todo el recorrido está
+verificado: se hizo entero para Fabricio y funcionó.
+
+**Ninguno de los pasos pide saber modelado 3D.** Son tres páginas web y copiar
+archivos a una carpeta.
+
+---
+
+## Qué queremos
+
+Que los cuatro se reconozcan. Que tengan dedos que se muevan, porque las poses
+son todas de manos: teclear, sostener una taza, mirar el teléfono. Y que pesen
+poco.
+
+---
+
+## Decidido
+
+### Las fotos van directo a Rodin
+
+**No pasar la foto por Gemini para que "genere" a la persona.** Gemini no copia
+una cara: genera a alguien inspirado en ella. Para cuando llega a Rodin ya es
+otra persona, y el modelo sale con cara genérica.
+
+Gemini sirve para *reproducir* la misma cara en cuatro vistas consistentes, no
+para crearla.
+
+> **Esta regla se rompió y se pagó.** Los tres modelos v3 salieron de láminas
+> generadas con IA, y el 2026-09-21 se midió el daño: a Fabricio le cambió la
+> cara entera, a los tres les bajó la saturación de la piel y a todos les dejó
+> la cuarta parte de los píxeles de cara que ya tenía la foto. Está medido en
+> [La cara se pierde en la lámina, no en Rodin](#la-cara-se-pierde-en-la-lámina-no-en-rodin).
+> La lámina sigue haciendo falta para el fondo, la pose y las manos — pero la
+> cara tiene que salir de la foto.
+
+### La sesión de fotos
+
+Cinco tomas por persona:
+
+- Frente, perfil, tres cuartos y espalda, **de cuerpo entero**
+- **Un primer plano de la cara**, de frente
+
+Condiciones:
+
+- **Pose T**: brazos estirados a los costados, a la altura de los hombros, con
+  las palmas hacia abajo, y piernas apenas abiertas. *Pedido de la modeladora el
+  2026-11-11*: Mixamo riggea mejor en T y respeta la malla de los dedos. Antes
+  esta spec pedía pose A, y los v2 salieron así.
+- **Manos abiertas, con los dedos estirados y aire entre dedo y dedo.** Es la
+  condición que falló en los cuatro y la que más caro sale.
+- Cuerpo entero con los pies, sin recortes.
+- Fondo liso y claro.
+- Luz pareja, sin sombras marcadas. Nunca sol directo ni contraluz: la sombra
+  queda pintada en la textura y no se saca más.
+- Cámara a la altura del pecho, a dos o tres metros. De cerca el celular deforma
+  la cara.
+- La ropa que quieran tener puesta en el modelo, porque queda cocinada.
+- **Anteojos: no van.** Decidido por Fabricio el 2026-09-21. Vale para los
+  cuatro y para **todas** las tomas, la de cara incluida: una foto con anteojos
+  y otra sin ellos son dos frentes que no coinciden, y Rodin tiene que inventar
+  cuál gana.
+- **El primer plano va a la altura de los ojos**, no desde abajo. Es la toma que
+  le da identidad al modelo —ver
+  [La cara se pierde en la lámina](#la-cara-se-pierde-en-la-lámina-no-en-rodin)—
+  y la única que entra a Rodin con resolución de cara de verdad.
+
+**Sobre las manos, que es lo único que ya falló cuatro de cuatro veces.** No
+alcanza con "abiertas": Rodin reconstruye lo que ve como superficie continua, y
+dos dedos que se tocan en la foto salen de una sola pieza. A 18.000 quads no hay
+geometría para volver a partirlos, y ningún rig los separa después.
+
+- Que se vea **fondo entre dedo y dedo**, no sólo la sombra del hueco.
+- **Las manos lejos del muslo y del torso.** Si la mano apoya contra el jean, la
+  mano y el pantalón salen fundidos.
+- **Una toma extra de cada mano**, de cerca, palma al frente y dedos abiertos.
+  Son dos fotos más por persona, y son las que deciden todas las poses del sitio.
+- Nada de puños, bolsillos, ni objetos en la mano.
+
+Al salir de Rodin, antes de gastar un minuto en Mixamo:
+
+```bash
+node scripts/verificar-rig.mjs <modelo>.fbx
+blender --background --factory-startup --python scripts/ver-manos.py -- <modelo>.glb
+```
+
+Si los dedos no llegan al 9% de la malla, la foto no sirvió y hay que repetirla
+antes de seguir.
+
+### Las cuatro vistas van como archivos separados
+
+Si se le pasa a Rodin una lámina con las cuatro vistas en una sola imagen,
+**interpreta que son cuatro personas distintas** y genera cuatro figuras
+separadas. Ya nos pasó y costó un crédito.
+
+Hay que recortarla en cuatro PNG y subirlos uno por uno. El slider **Direction**
+sirve para indicarle qué ángulo es cada uno.
+
+### Configuración de Rodin
+
+*Verificado recorriendo la interfaz el 30 de agosto de 2026.*
+
+| dónde | qué |
+|---|---|
+| Pestaña | **3D**. No "Avatar": eso es ChatAvatar y genera solo caras |
+| Imágenes | el **+** de "Image to 3D" acepta varias |
+| Thinking Effort | el selector que dice `High`. Es tiempo de cómputo (4 a 80 s), **no** cantidad de polígonos |
+| Presets → Geometry | `Creative` corrige proporciones, dejarlo. `Micro` agrega detalle de superficie, para web no hace falta |
+
+**En la pantalla de generación no hay ningún control de polígonos.** Aparece al
+apretar **Confirm**, en un diálogo:
+
+- **Keep Quads**, por defecto **18.000** — es la opción que usamos. Unos 36.000
+  triángulos, y la topología quad deforma mejor en codos, rodillas y dedos.
+- **Triangular**, rango 20.000 a 2.000.000, por defecto **1.000.000**. Si van
+  por acá, bajen el slider antes de confirmar.
+
+En **Material**, activar **De-light** (saca la luz cocinada en la textura, que
+la pone la escena) y **Face Restore**.
+
+Para exportar, en el panel **Pack**: tildar **LOD**. El formato salta solo a
+`.fbx` y los demás se deshabilitan, porque el LOD solo sale en FBX. Nos sirve:
+es lo que sube a Mixamo.
+
+**Lo que ese tilde deja adentro del archivo:** cinco mallas del cuerpo entero,
+`model_LOD0` a `model_LOD4`, cada una la mitad de la anterior. **Nada elige una
+sola**: si se cargan y ya, three las dibuja a las cinco, superpuestas en el
+mismo lugar. Ver [las manos con dedos de más](#las-manos-tenian-dedos-de-mas).
+
+### Configuración de Mixamo
+
+*Verificado contando los huesos de los cuatro modelos viejos.*
+
+**Skeleton LOD: `Standard Skeleton (65)`.** Es el único con los cinco dedos.
+
+Este fue el error que arrastramos meses:
+
+| | huesos | dedos |
+|---|---|---|
+| Standard Skeleton | **65** | los cinco |
+| Thumb + Index | 41 | dos |
+| Index only | 33 | uno |
+| No Fingers | 25 | ninguno |
+
+Iván y Fabricio se habían riggeado con 25, Joaquín con 33 y Nilo con 41.
+Ninguno tenía el completo, y por eso las manos eran bloques.
+
+Las animaciones de Mixamo **sí mueven los dedos** cuando el rig los tiene: el
+clip de tipeo de Fabricio trae 30 pistas de dedos.
+
+### Las animaciones
+
+Una por integrante, la de su puesto. Se bajan en **FBX sin skin**, salvo la
+primera —que sirve de modelo base y va **con skin**—.
+
+| quién | animación de Mixamo |
+|---|---|
+| Fabricio | `Typing` |
+| Nilo | `Drinking` |
+| Iván | `Texting While Standing` |
+| Joaquín | sentado con laptop |
+
+**Mixamo no tiene a nadie sentado con el teléfono.** Los 34 resultados con
+celular son de pie. Por eso Iván quedó de pie.
+
+### Nombres de archivo
+
+El proyecto deduce el nombre del clip del sufijo: `fabricio-idle.fbx` registra
+el clip como `idle`. Los alias aceptados están en `CLIP_ALIASES`, en
+`CharacterModel.tsx`.
+
+---
+
+## Medido
+
+Fabricio, hecho con este recorrido el 30 de agosto de 2026:
+
+| | modelo viejo | modelo nuevo |
+|---|---|---|
+| Triángulos en el archivo | 250.000 | **63.014** |
+| Triángulos que se dibujan | 250.000 | **32.524** |
+| Peso | 10,7 MB | **4,99 MB** |
+| Huesos de dedos | 0 | **160** |
+| Dedos por mano | ninguno | los cinco |
+
+Los 63.014 del archivo son la suma de los cinco LOD; lo que se dibuja es uno
+solo, `model_LOD0`, que son 32.524:
+
+```
+model_LOD0   32.524      model_LOD3    4.065
+model_LOD1   16.263      model_LOD4    2.031
+model_LOD2    8.131
+```
+
+El clip de tipeo: 16,5 segundos, 53 pistas, **30 de ellas de dedos**.
+
+El FBX declara 273 huesos, no 65: el "65" de Mixamo cuenta huesos de
+deformación, y el archivo suma nodos auxiliares. No es un problema.
+
+---
+
+## Estado: Iván, Joaquín y Nilo son v3, de Meshy
+
+**Pedido de Fabricio el 2026-11-28**: "podés rigear nuevamente con los archivos
+de los chicos". Los tres salen de **una sola foto** cada uno, la de cuerpo
+entero de frente, sin lámina ni vistas generadas. Fabricio sigue v2 hasta que
+estén sus fotos.
+
+El recorrido, entero:
+
+1. **Meshy v7, imagen a 3D**, con pose T y 30.000 polígonos de objetivo
+   (`meshy_v7_image_to_3d` por el conector de Higgsfield, 38 créditos cada uno).
+   Sale un `.glb` con una malla y una textura de color de 2048 en JPEG.
+2. **`para-mixamo.py`** lo pasa a FBX con la textura adentro, parado en el piso
+   y centrado. Queda en `blender/salida/personajes-nuevos/`.
+3. **Mixamo**, auto-rig con `Standard Skeleton (65)` y simetría; se baja en FBX
+   binario, pose T, con skin. Va a `origen/modelos/<quien>-v3/<quien>-idle.fbx`.
+4. **`pasar-personajes.py -- --solo <quien>-idle`** deja en
+   `public/models/<quien>-v3/` el `.glb` con Draco y la textura en WebP de
+   512, que saca del FBX. Y la pasa a KTX2 al lado con
+   `texturas-gente-ktx2.mjs`; si Blender no encuentra `node`, avisa
+   `FALTA EL KTX2` y hay que correrlo a mano. El sitio baja el `.ktx2`; el WebP
+   queda como fuente, y `preparar-accurig.mjs` lo sigue leyendo.
+
+| | triángulos | huesos | `.glb` | WebP | KTX2 |
+|---|---|---|---|---|---|
+| Iván | 31.073 | 65 | 429 KB | 67 KB | 258 KB |
+| Joaquín | 31.019 | 33 | 327 KB | 60 KB | 243 KB |
+| Nilo | 30.998 | 33 | 355 KB | 54 KB | 248 KB |
+
+Los tres juntos son 1,3 MB contra los 0,7 MB de sus v2: la malla de Meshy viene
+partida en cientos de islas de UV y Draco tiene más vértices que guardar.
+
+**Se parecen; las manos no.** Las caras y la ropa salen de la foto y se
+reconocen. Los dedos vienen pegados: `verificar-rig.mjs` mide que son entre el
+3,1% y el 3,5% de la malla, contra el 9% de una mano con los cinco separados.
+Mixamo lo notó y a Joaquín y Nilo les armó el esqueleto de 33 huesos aunque el
+selector decía 65. Las poses les mueven el cuerpo entero; los dedos quedan
+quietos. Para dedos de verdad hace falta otra generación, no otro rig.
+
+### La textura de color viaja en KTX2
+
+*2026-12-01.* Un WebP se descomprime entero en la placa: 512² con mipmaps son
+**1,33 MB por persona**. El KTX2 llega comprimido —BC7 en esta máquina, un byte
+por téxel— y ocupa **0,33 MB**, en MB de 1.048.576 bytes como los cuenta
+`medir-vram.mjs`. Sobre el build, con el estudio y los cuatro: **19,5 MB con
+WebP, 15,5 con KTX2**, las mismas 24 reservas. La gente se ve igual: las capturas de `ver-lugares.mjs` con una y con
+otra, ampliadas, difieren en 1 a 3 niveles de 255 en promedio.
+
+**Se paga en la descarga:** 905 KB entre los cuatro contra 209 del WebP
+(Fabricio, que sigue v2, 157 contra 28). Con la red a 9 Mbps la escena toma
+color igual: entre 11,0 y 11,5 s con WebP, entre 11,1 y 12,4 con KTX2, tres
+vueltas alternadas cada una con `medir-hitos.mjs`. El transcodificador de Basis
+ya lo bajaba el estudio, así que no suma.
+
+**UASTC y no ETC1S.** ETC1S pesaría como el WebP, 50 a 73 KB, pero el atlas de
+Meshy son cientos de islas de pocos píxeles y ETC1S mezcla el color de las
+vecinas: contra el WebP da entre 34 y 39 dB, y UASTC entre 40 y 46. En la cara
+se ve como costuras.
+
+**Cómo se carga:** `TexturaLoader`, en `cargadores.ts`, usa el `ktx2` compartido
+y no otro `KTX2Loader`. Baja los bytes apenas se pide, así que la precarga
+arranca sin renderer, y transcodifica recién cuando el `<Canvas>` corrió
+`prepararKTX2`. Una comprimida no admite `flipY`: el `.ktx2` ya sale con la V
+como la quiere el glTF, y `contenido.test.ts` revisa en la cabecera que traiga
+mipmaps y vaya en sRGB, que si faltan no tira error: la ropa titila o la cara
+sale lavada.
+
+**La textura sigue en 512, como la de los v2.** A 1024 serían 1,33 MB de placa
+por persona en KTX2, 4 MB más entre los cuatro; con WebP eran 5,33 cada uno. El
+tope de [`rendimiento.md`](rendimiento.md) es 24, texturas y búferes juntos.
+
+### Mixamo devuelve el rig en la unidad que recibe
+
+Las poses traen la traslación de **cada hueso** en centímetros, con la armadura
+a escala 0,01: así venían los v2. A Mixamo los v3 le llegaron en metros, y en
+metros volvieron. Sin corregirlo, la primera pose los dejaba **cien veces más
+grandes** —medido: el sentado medía 106 m de alto— y `armar-cuarto.py` se caía
+midiendo el sillón. `pasar-personajes.py` ahora los pasa a centímetros al
+convertir (`a_centimetros`): huesos y malla por 100, armadura por 0,01.
+
+### Los pies juntos en la foto quedan pegados en el rig
+
+Nilo está con los pies juntos en su foto, y Mixamo le pesó parte del zapato
+derecho al pie izquierdo (vértices con 0,58 a un lado y 0,34 al otro). Parado
+no se nota; sentado tecleando, con los pies abiertos, ese pedazo queda estirado
+entre los dos y barre el piso **bajo el centro de la silla**: en el chequeo del
+estudio, pie adentro de las cinco patas de la silla de la isla, la girara como
+la girara. `pasar-personajes.py` ahora corre `separar_pies` en los v3: cada
+vértice de pantorrilla y pie se queda con los huesos de su lado, y el peso del
+otro pasa al hueso gemelo. Los muslos no se tocan: en la entrepierna sí van los
+dos.
+
+### Trampas chicas
+
+- **La vista previa de Mixamo los muestra blancos.** La textura está igual
+  adentro del FBX que devuelve; no hay que volver a subirla.
+- **El FBX con textura adentro rompía `verificar-rig.mjs`**: el `FBXLoader`
+  pide una imagen y en Node no hay DOM. Ahora tiene una imagen muda.
+- **`-v3/` se cachea un año como `immutable`**, igual que `-v2/`
+  (`vercel.json`). Si se rehace un modelo, va a `-v4/`.
+- Los `-v2/` de los tres se sacaron de `public/`; están en el historial.
+
+## Antes: vuelven los v2, para mostrar
+
+**Pedido de Fabricio el 2026-11-11**: "volver a poner los modelos en su sitio,
+quiero ver cómo queda todo para mostrar y qué cosas debemos solucionar". Se
+revirtió `eb7e679`: los cuatro `public/models/<quien>-v2/` son los mismos bytes
+de antes, `team.ts` les vuelve a apuntar y vuelve la precarga de Draco en
+`index.html`. Al ser los mismos bytes, la regla `immutable` de `-v2/` no sirve
+nada viejo.
+
+Los nuevos siguen pendientes, y cuando lleguen van con otra ruta: ver abajo.
+
+## Antes: la cabaña vacía, para hacer unos nuevos
+
+*Del 2026-10-13 al 2026-11-11.*
+
+**Decidido por Fabricio el 2026-10-13**: "eliminame los pj, quiero hacer unos
+nuevos mejor hechos". Se hizo igual que el 2026-09-21: `team.ts` deja a los
+cuatro con `modelPath: ''` y `modelPending: true`, y `reparto.ts` no planta a
+nadie. Salieron los cuatro `public/models/<quien>-v2/`; vuelven con un
+`git revert` si hiciera falta.
+
+Lo que **queda**, porque no es de las personas:
+
+- **Las tres poses** de `public/models/poses/` y `clipPaths: POSES`. Son del
+  Standard Skeleton (65) de Mixamo y le sirven a cualquier modelo nuevo
+  riggeado igual.
+- **Los puestos y las anclas**: medidas de muebles. Y el código que monta a
+  la gente —`Integrante`, su sombra de contacto, `CharacterModel`—, que espera
+  modelos.
+- **`origen/modelos/fabricio-v2/`**, el FBX fuente.
+- **El cargador de Draco**, en `cargadores.ts`. Lo que se sacó es su precarga
+  en `index.html`: sin cuerpos no lo usa nadie y eran 279 KB.
+
+**Los nuevos van con otra ruta** (`-v3/` o la que sigue): `vercel.json` cachea
+`/models/*-v2/` un año como `immutable`, y esa regla hay que extenderla a la
+ruta nueva. Con la precarga de Draco vuelve el `<link>` que quedó comentado en
+`index.html`.
+
+## Antes: vuelven los v2
+
+**Decidido por Fabricio el 2026-09-25: vuelven los cuatro modelos v2.** Las
+vueltas nuevas —v3 y las que siguieron— salieron todas peor, con otros dedos y
+otras caras, y los v2 "estaban bien aunque tengan dedos raros". El recorrido
+nuevo desde las fotos queda en pausa, no descartado: lo que está escrito abajo
+sigue valiendo el día que se retome.
+
+Se restauraron de `e8ebc7c^` los cuatro `public/models/<quien>-v2/` y las siete
+poses de `public/models/poses/`, y `team.ts` volvió a apuntarles. Son los mismos
+bytes que ya se servían, así que la regla `immutable` de `vercel.json` para
+`/models/*-v2/` no sirve nada viejo. **Si alguna vez se reemplaza un modelo, va
+con otra ruta** (`-v3/`): con la misma, quien ya visitó el sitio lo sigue viendo
+un año.
+
+`contenido.test.ts` ahora comprueba que cada ruta de `team.ts` exista en
+`public/`: una ruta rota no tira error, el integrante simplemente no aparece.
+
+**Fabricio viajaba con los cinco LOD de Rodin**: 443 KB contra ~200 de los
+otros tres, para dibujar uno solo. `pasar-personajes.py` ahora deja sólo
+`model_LOD0` y lee los `.fbx` de `origen/modelos/`, donde viven desde
+`d1be930`. Se regeneró desde su FBX —recuperado del historial a
+`origen/modelos/fabricio-v2/`— y quedó en **199 KB**. Antes de publicarlo se
+comparó contra el anterior en el navegador, con la misma pose en el mismo
+instante: los mismos 18.033 vértices, los mismos 65 huesos, las mismas matrices
+de ligado y la misma caja deformada.
+
+Va con la misma ruta aunque `vercel.json` cachea `-v2/` un año como `immutable`,
+y es a propósito: el contenido es equivalente, así que quien tenga el viejo en
+caché ve lo mismo, sólo que bajó más.
+
+### Cuando estuvieron afuera (2026-09-21 a 2026-09-25)
+
+`team.ts` los tenía con `modelPath: ''` y `modelPending: true`, y `reparto.ts`
+filtra por eso, así que la cabaña se dibujaba vacía.
+
+Lo que salió del repo y volvió con esta restauración (lo de `origen/` sigue en
+el historial):
+
+```
+public/models/<quien>-v2/   los cuatro publicados
+public/models/poses/        los siete clips de Mixamo
+origen/modelos/<quien>-v2/  los .fbx de Mixamo
+origen/modelos/poses/       los .fbx de las poses
+origen/texturas/            las texturas de Rodin en JPEG
+origen/accurig/             los .obj preparados para AccuRig
+```
+
+Todo eso está en el historial de git y vuelve con un `git revert`.
+
+Lo que **no** está en git y se movió a `OT-WEB-respaldo-personajes/`, fuera del
+proyecto: `origen/rodin/`, `origen/horneado/`, `origen/laminas/` y el export de
+Iván v4. Son 669 MB de material pagado en créditos. Está ahí para no quemarlo
+por error; el día que sobre, se borra a mano.
+
+### Por qué se rehace, y qué sí sirve de todo esto
+
+El día 2026-09-21 se midieron tres cosas y las tres siguen valiendo para el
+recorrido nuevo:
+
+1. **La identidad se pierde en la lámina, no en Rodin.** Está abajo, con los
+   números. La cara tiene que salir de la foto.
+2. **Los dedos de más los ponía nuestro decimado, no Rodin.** La malla densa
+   trae cinco dedos limpios. Ya está arreglado en `hornear-normales.py`.
+3. **Las herramientas de verificación son lo único que no se tira**:
+   `verificar-rig.mjs`, `ver-manos.py`, `ver-caras.py`, `comparar-caras.mjs` y
+   `preparar-texturas-v3.mjs`. Son las que convierten "no se parece" en un
+   número.
+
+Lo que queda por debajo de esta línea es el recorrido y sus trampas, que se
+pagaron caro y no conviene volver a descubrir.
+
+### En Pack va `Base Model` sin `LOD`
+
+La spec decía tildar LOD porque parecía la única forma de que saliera `.fbx`,
+pero con Base Model el `.fbx` está igual de disponible. De los cinco LOD
+dibujamos uno solo, así que el resto es archivo al pedo: el export de Iván pasó
+de 16.401 KB con LOD a **890 KB** con Base Model.
+
+Los archivos que deja Rodin son `base.fbx` (el que va a Mixamo), más
+`base_basic_pbr` y `base_basic_shaded`, que son la misma malla con materiales
+que Mixamo descarta.
+
+---
+
+## Las manos tenían dedos de más
+
+*31 de agosto de 2026.*
+
+De cerca, tecleando, a Fabricio se le contaban más de cinco dedos por mano. No
+era el rig: el esqueleto es el correcto y tiene los cinco.
+
+**Se estaban dibujando los cinco LOD a la vez.** El pack LOD de Rodin trae
+`model_LOD0` a `model_LOD4` —el cuerpo entero, cinco veces, cada una la mitad
+de la anterior— y `CharacterModel` las cargaba todas sin elegir ninguna. Las
+cinco quedan en el mismo lugar, con el mismo esqueleto y la misma animación.
+
+En un torso no se nota: cinco superficies casi iguales, una encima de la otra.
+En las manos sí. Ahí la geometría es fina y los dedos están a milímetros, así
+que las siluetas de las mallas gruesas no coinciden con las de la fina y
+asoman por al lado. El ojo lee esos bordes como dedos.
+
+Se resuelve dejando visible sólo la de mejor calidad, `model_LOD0`, en
+`CharacterModel.tsx`. De paso, el personaje pasa de 63.014 triángulos
+dibujados a 32.524, y de cinco mallas *skinned* —que se recalculan por
+frame— a una.
+
+**No hace falta borrar los otros LOD del archivo.** Sirven el día que haya que
+bajar detalle en teléfonos: ya están, y elegir otro es cambiar cuál queda
+visible.
+
+---
+
+## Las manos siguen mal, y esta vez no es el rig
+
+*19 de septiembre de 2026.*
+
+Fabricio pidió rehacer el rig de los cuatro: fallas de textura, y dedos de más
+en unos y de menos en otros. **El rig no era el problema.** Los cuatro pasan
+todo lo que se les puede pedir a un esqueleto: 65 huesos, 40 de dedos, los cinco
+dedos de cada mano, nomenclatura `mixamorig:` y los 52 huesos que piden las
+poses. Y deforma: curvándoles los dedos en Blender, la piel acompaña.
+
+Lo que está mal es **la malla**. Cuánta geometría se lleva la mano, medido sobre
+los `.glb` que se publican:
+
+| | dedos | cómo se ve al cerrar el puño |
+|---|---|---|
+| Fabricio | **11,3%** | cinco dedos separados, lee como puño |
+| Joaquín | 6,1% | los cinco, con membrana hasta media falange |
+| Iván | 6,0% | igual que Joaquín, meñique corto |
+| Nilo | **5,6%** | una masa: no se distingue un dedo |
+
+Es el mismo diagnóstico que ya estaba escrito para los modelos viejos —*"hay que
+regenerarlos, no re-riggearlos"*— sólo que también les toca a los v2. **Decidido
+el 2026-09-19: se regeneran los cuatro en Rodin.**
+
+`verificar-rig.mjs` ahora mide esto y lo marca como problema por debajo del 9%, y
+`ver-manos.py` renderiza las dos manos en reposo y cerrando el puño. En reposo
+una mano fusionada y una buena se parecen; el puño las separa.
+
+### Dos cosas que parecían el problema y no lo eran
+
+Quedan escritas para que nadie las vuelva a perseguir.
+
+**El atlas no sangra.** La sospecha era que las islas UV terminaban contra el
+fondo negro sin padding y que al mipmapear ese negro se metía adentro de la piel.
+Rasterizando las islas y midiendo anillo por anillo, el de 1 px afuera tiene el
+mismo negro que el interior —37,7% contra 37,3% en Fabricio—, o sea que Rodin
+dilata bien. No hay costuras que arreglar.
+
+**No hay basura adentro de los `.glb`.** Abriéndolos en Blender aparece una
+`Icosphere` de 80 triángulos y 2 m en los cuatro. No está en el archivo:
+parseando el JSON del GLB son 71 nodos, 65 huesos más las mallas. Es un
+artefacto del importador, no algo que se publique.
+
+### Por qué se ven "de PS1" sin serlo
+
+No es la resolución: son 1024×1024 y a cuatro metros sobran. Es que **no hay
+normal map ni roughness map**, así que es albedo plano con el sombreado ya
+cocinado por el De-light de Rodin y la luz del cuarto no tiene de qué agarrarse.
+Y el negro de la ropa de Fabricio es RGB 0,0,0 literal en el 36% de su atlas: un
+negro puro no devuelve luz en ninguna iluminación, y la ropa queda sin un
+pliegue.
+
+El plan de look PS1 que vivía en `origen/accurig/README.md` se dio de baja el
+mismo día. El recorrido nuevo saca de Rodin **una geometría densa** y fabrica acá
+la liviana, para tener de dónde hornear el normal; está en la sección 5 de ese
+archivo.
+
+## Rodin Gen-2.5, recorriendo la interfaz de nuevo
+
+*19 de septiembre de 2026, rehaciendo a Fabricio.*
+
+La interfaz cambió respecto de lo que documentó la spec el 30 de agosto. Lo
+que sigue está verificado haciendo el modelo entero de punta a punta.
+
+### Qué cuesta y qué no
+
+Esto cambia cómo conviene trabajar, porque permite iterar casi gratis:
+
+| paso | costo |
+|---|---|
+| Generar la geometría | **0,5 crédito** |
+| `Redo` sobre esa geometría | **gratis** — lo dice la propia interfaz |
+| `Confirm` de geometría | cuesta, y fija el conteo de polígonos |
+| Generar y confirmar el material | incluido en lo anterior |
+
+**Mirá las manos en la vista previa antes de confirmar.** El `Redo` gratis es
+la red de seguridad: si los dedos salieron fusionados, se rehace sin pagar.
+
+### `Creative` no viene puesto, aunque diga "Use Recommended"
+
+El panel de Presets arranca con `Use Recommended` tildado en verde y **ninguno
+de los chips de Geometry activo**. Hay que apretar `Creative` a mano; recién
+ahí se pinta de violeta y aparece su tooltip, *"Creative corrects
+proportions"*. Al tocarlo, el tilde verde pasa a una cruz roja: es esperable,
+sólo dice que la configuración ya no es la recomendada.
+
+Los otros chips que ofrece: `Micro` —*"enhances surface detail"*—, `Detailed`
+—con un slider de nivel, *"improves surface relief and geometric bump"*—,
+`Symmetric` y `Soft`. Para esta corrida quedaron todos apagados a propósito:
+el objetivo eran los dedos, y tocar varias variables a la vez impide saber
+cuál sirvió.
+
+### El badge verde de cada miniatura es `Remix`, no la dirección
+
+Abre un editor de imagen con IA —`Back-view`, `Side-view`, `Clay`,
+`Replace`—, que **genera vistas inventadas**. No es lo que queremos: es
+exactamente el camino que convierte a la persona en otra. La dirección de
+cada imagen se elige pasando el mouse por la franja de colores que aparece
+bajo `Direction`, ya en la pantalla del resultado.
+
+### El diálogo de polígonos, esta vez al revés
+
+Sigue apareciendo al apretar `Confirm`, con `Triangular` pintado de violeta y
+`Keep Quads` como secundario. La spec avisaba de no caer en `Triangular` por
+inercia; **con el pipeline nuevo es justo el que queremos**, porque esa malla
+densa es la fuente del normal map. El slider viene en `1M` y así se dejó.
+
+### Lo que Rodin entrega hoy
+
+El `.zip` pesa 118 MB y trae bastante más que la malla:
+
+```
+base.fbx               31 MB    1.000.000 triángulos, 499.996 vértices, 1,9 m
+base_basic_pbr.fbx     39 MB    la misma malla con materiales, Mixamo la descarta
+base_basic_shaded.fbx  35 MB    idem
+texture_diffuse.png             el albedo
+texture_normal.png              **normal de superficie, ya horneado por Rodin**
+texture_roughness.png           **roughness**
+texture_metallic.png
+```
+
+**Los mapas de normal y roughness son nuevos y resuelven medio problema.** El
+diagnóstico decía que los personajes se ven planos porque no hay relieve ni
+variación de brillo; Rodin ahora los entrega sin pedir nada.
+
+El export crudo vive en `origen/rodin/` y **no se versiona** —113 MB— porque
+es material de trabajo. A la web va sólo el resultado liviano.
+
+### Medido, Fabricio v3
+
+```
+densa      1.000.000 triángulos    origen/rodin/base.fbx
+liviana       30.000 triángulos    origen/horneado/fabricio-liviano.fbx   1,0 MB
+normal          2048 px            origen/horneado/fabricio-normal.png
+horneado        22,6 s
+```
+
+Los dos normal maps capturan cosas distintas y conviene tenerlo claro: el de
+Rodin trae el detalle fino de superficie, y el horneado acá trae **el relieve
+que se perdió al bajar de un millón a treinta mil**. En el render de prueba,
+las costuras del jean, los bolsillos y los pliegues de la remera no están en
+la geometría: los pone el mapa horneado.
+### Tres de cuatro, y lo que cambió al repetirlo
+
+*20 de septiembre de 2026: Iván y Nilo, con el mismo recorrido que Fabricio.*
+
+```
+Fabricio   1.000.000 → 30.000 triángulos
+Iván         500.000 → 30.000
+Nilo         500.000 → 30.000
+```
+
+**El diálogo de polígonos no siempre aparece.** A Fabricio le salió y se eligió
+`Triangular` en 1M; a los otros dos el `Confirm` pasó de largo y confirmó solo,
+igual en Triangular pero en 500.000. Para hornear sobre 30.000 la diferencia no
+se ve —siguen siendo dieciséis veces el objetivo— pero si se quiere paridad hay
+que mirar ese slider en cada uno. Se mide antes de seguir:
+
+```bash
+blender --background --factory-startup --python scripts/hornear-normales.py -- <densa>.fbx
+```
+
+**El cartel de "Subscribe to unlock Multi-Image Fuse to 3D" es publicidad.**
+Aparece en el contenedor del botón esté como esté la cuenta, y también con una
+sola imagen cargada. No bloquea nada: subir tres vistas funciona.
+
+**Guardar los presets borra las imágenes cargadas.** El `Save` del panel de
+Presets deja el panel de Image to 3D vacío. Conviene dejar los presets como se
+quieren y recién después subir las imágenes.
+
+**Una generación puede fallar y cobrarse igual.** Salió *"Unable to generate
+related content, please try uploading other materials"* con las vistas de Nilo,
+y el crédito se descontó lo mismo. Al reintentar con exactamente las mismas
+imágenes anduvo: era transitorio, no la entrada.
+
+### La lámina de vistas se parte con un script
+
+Las tres láminas —una por integrante— salieron de generar las vistas con IA a
+partir de las fotos. `scripts/partir-lamina.py` las separa en un archivo por
+vista, que es como Rodin las quiere. **Ojo con lo que eso implica en la cara:**
+la lámina de Fabricio le cambió la estructura del rostro respecto de sus fotos
+reales. Es el mismo aviso que ya estaba escrito para Gemini, y vale igual acá.
+### El decimado se llevaba la cara
+
+*20 de septiembre de 2026. Lo vio Fabricio mirando los tres modelos.*
+
+Decimar parejo reparte los triángulos por superficie, y la cabeza es poca
+superficie. Sobre Fabricio, con 30.000 de presupuesto, quedaba en **5.378
+triángulos**: la nariz facetada, los labios aplanados en planos rectos y un ojo
+convertido en una púa triangular. La persona pasaba a ser otra.
+
+**El normal map no lo arregla.** Devuelve relieve de superficie —los pliegues
+de la ropa, las costuras del jean— pero la identidad de una cara está en la
+silueta y las proporciones, y eso es geometría.
+
+Ahora el decimado lleva un grupo de vértices que protege la cabeza, con un
+degradado entre el 15% y el 26% del alto para que no quede una costura en el
+cuello. Mismo total, otra distribución:
+
+```
+            antes            ahora
+Fabricio    5.378 (17,9%)    17.329 (57,8%)
+Iván                         18.060 (60,2%)
+Nilo                         18.032 (60,1%)
+```
+
+El cuerpo se queda con unos 12.000 y no se nota: son superficies suaves de
+ropa, y lo que pierden lo devuelve el mapa horneado.
+
+**El peso del grupo va al revés de lo que parece.** En Decimate, peso alto
+significa *más* colapso. Poner la cabeza en 1 y el cuerpo en 0 —o usar
+`invert_vertex_group`— la deja intacta y el archivo se va a 130.000 triángulos.
+La cabeza va en 0,5 y el cuerpo en 1.
+## Trampas
+
+**Las manos de los modelos viejos están fusionadas.** No tienen dedos
+separados en la geometría, así que el Skeleton de 65 huesos no los salvaría.
+Hay que regenerarlos, no re-riggearlos.
+
+**Los polígonos se bajan antes de riggear, nunca después.** Bajarlos sobre una
+malla con esqueleto rompe los pesos de los huesos. Por eso el límite se pone en
+Rodin, al confirmar la geometría.
+
+**Generar la textura en 8K deja el mínimo de exportación en 4K.** Si querés
+poder exportar en 2K, generá en HD.
+
+**Los marcos de anteojos finos se derriten.** A 18.000 quads no hay geometría
+para representarlos y se fusionan con la cara. Marco grueso, o sin anteojos.
+
+**Confirmar la geometría cuesta créditos.** Revisá las manos de cerca antes.
+
+**El diálogo de polígonos está en `Confirm` del panel Geometry, no en Pack.**
+Cuando ese panel ya está en gris, la geometría está confirmada y el conteo no se
+cambia sin rehacerla. El `Confirm` que queda a la vista es el de Material, que
+es otra cosa: desbloquea las texturas.
+
+**Al elegir Quad Mesh, Rodin insiste con un cartel**: *"Confirm via Triangular
+for more details"*, con `Triangular` pintado de violeta y `Keep Quads` como si
+fuera el secundario. Hay que apretar **Keep Quads**. Así terminó Iván en
+250.000 triángulos la primera vez.
+
+**Rehacer la geometría obliga a rehacer Mixamo.** El rig vive pegado a la malla,
+no se trasplanta. Y conviene bajar la textura de nuevo: si el reexport cambia
+las UV, la anterior deja la cara en el lugar equivocado.
+
+**Convertir el FBX de Mixamo a `.glb` no funciona.** Lo intentamos para
+quedarnos con un solo LOD y bajar el peso: el `GLTFExporter` de three exporta
+mal la malla con esqueleto porque glTF no tiene el concepto de `bindMatrix`, y
+el personaje entra a la escena hecho un bollo. No es `gltf-transform` —el
+export crudo sale igual de roto—, así que no vale la pena volver a intentarlo
+por ese lado. El peso se arregla en Rodin, al confirmar la geometría.
+
+Y si alguna vez se hace pasar un personaje por `gltf-transform`: ni `weld()` ni
+`quantize()` sobre una malla con esqueleto. El primero fusiona vértices y se
+lleva los pesos de hueso en las costuras; el segundo normaliza las posiciones y
+compensa con la transformación del nodo, que el skinning ignora.
+
+---
+
+## El material: reciben la luz del cuarto
+
+Los personajes usan `MeshStandardMaterial` con la textura de color de Rodin y
+`metalness` 0. Desde los v3 acepta además **normal map y roughness map**, los
+dos opcionales: los v2 no los tienen y siguen andando igual.
+
+Dos cosas que hay que saber para que no salgan mal:
+
+**Normal y roughness van en `NoColorSpace`, no en sRGB.** Guardan datos, no un
+color que alguien vaya a mirar: un normal map lleva una dirección en sus tres
+canales. Marcado como sRGB, three le aplica la curva de gamma al leerlo y las
+normales salen torcidas — el relieve queda plano o dado vuelta, sin un solo
+error en consola.
+
+**Con roughness map, `roughness` pasa de 0,82 a 1.** three **multiplica** el
+número por el canal del mapa, así que dejar el 0,82 de siempre lo apagaría
+casi por completo. Sin mapa sigue en 0,82, alto porque la textura de Rodin ya
+trae el sombreado pintado.
+
+Antes era `MeshBasicMaterial`, o sea **unlit**. Tenía sentido cuando el personaje
+se veía sobre un fondo plano: salía limpio, sin degradés ni brillos, con el look
+de la textura y nada más.
+
+Adentro de un cuarto iluminado el argumento se da vuelta. Un personaje que no
+reacciona a la luz no comparte el espacio con lo que lo rodea: la madera se tiñe
+de naranja con la estufa y él no, y el ojo lo lee como una calcomanía pegada
+encima de la escena.
+
+`roughness` alto y `metalness` cero porque la textura de Rodin ya trae el
+sombreado pintado; lo único que se agrega es que la luz del ambiente lo alcance.
+
+## Trampas del rig
+
+**`frustumCulled` va en `false`.** El bounding sphere de un `SkinnedMesh` se
+calcula sobre la pose de bind, no sobre la animada. Sentado ocupa otro volumen, y
+con la cámara cerca three lo descarta por fuera del frustum: el personaje
+desaparece de golpe. Son cinco mallas por personaje, no vale la pena el recorte.
+
+**La textura necesita `anisotropy`.** Sin ella la cara se pone pastosa apenas se
+la mira de costado, que es justo como se ve a alguien sentado a una mesa.
+
+## Cómo verificar un FBX antes de meterlo
+
+```bash
+node scripts/medir-personaje.mjs public/models/fabricio-v2/fabricio-idle.fbx
+```
+
+Dice triángulos, altura, huesos, si el esqueleto trae los cinco dedos y qué
+animaciones incluye. Los cuatro niveles de esqueleto de Mixamo se ven iguales
+desde afuera y el error recién aparece en pantalla.
+
+Estado de Fabricio, medido el 31 de agosto de 2026:
+
+```
+5 mallas, 63.014 triángulos   (los cinco LOD; se dibuja uno, 32.524)
+alto 189,7 (el FBX de Mixamo viene en centímetros)
+65 huesos · 40 de dedos · Index, Middle, Pinky, Ring, Thumb
+```
+
+El clip de tipeo dura 16,47 s y anima 30 de esos 40 huesos de dedos. **Los 10
+que quedan quietos son las puntas**, que Mixamo nunca anima: son huesos hoja, no
+tienen nada colgando. No es un defecto del modelo.
+
+## Sentar a alguien a hacer algo
+
+Una animación de Mixamo asume un mundo. "Typing" está hecha para un escritorio a
+cierta altura y a cierta distancia del cuerpo, y ese escritorio no es el nuestro.
+Si no se acomoda, las manos atraviesan la mesa.
+
+**El personaje no se puede mover para arreglarlo.** La altura de sus manos la fija
+la animación; levantarlo para que lleguen a la mesa lo deja flotando sobre la
+silla. **Se mueve el mueble**, desde `MOVER` en `Cabin.tsx`.
+
+El paso previo es medir la pose:
+
+```bash
+node scripts/medir-pose.mjs \
+  public/models/fabricio-v2/fabricio-idle.fbx \
+  public/models/fabricio-v2/fabricio-tipeando.fbx
+```
+
+Reproduce el mismo cálculo que la escena —escala a `targetHeight` sobre la caja
+de la pose de bind, y el mismo apoyo en el piso— así que los números salen ya en
+metros y se restan directamente de la posición del mueble.
+
+Para Fabricio tecleando, medido el 31 de agosto de 2026:
+
+```
+cadera            y 0,497        el alto de un asiento
+manos             y 0,687   z 0,450
+```
+
+Con el ancla en la base de la silla (2,205 · 0,33 · 0,71) las manos caían en
+(1,987 · 1,017 · 1,160), contra una tapa de mesa a 1,12 y una laptop que empieza
+en Z 1,52: **10 cm por debajo de la mesa y 36 cm corto**. Encima `mirarA`
+apuntaba a la laptop, que está corrida respecto de la silla, y lo dejaba girado
+27 grados tecleando en diagonal al aire.
+
+La mesa bajó 12 cm y la laptop se corrió hasta debajo de las manos. Ahora se
+sienta derecho (`rotacionY: 0`), que es como se sienta cualquiera a un
+escritorio.
+
+### Correr la laptop no alcanzaba: había que girarla
+
+*31 de agosto de 2026.*
+
+Con la laptop ya movida seguía sin cerrar: se la veía **de costado** y las
+manos tecleaban al aire, al lado del teclado.
+
+Faltaba la rotación. La laptop del modelo comprado viene girada **59° respecto
+de la mesa** —así queda linda en la foto de catálogo—, y `MOVER` sólo traslada.
+Girada, el teclado no mira a nadie: apunta a un costado, y ninguna posición la
+arregla. Va en `ROTAR`, en `Cabin.tsx`.
+
+El centro de la caja de la laptop coincide con su pivote, así que **girarla no
+la mueve**: el delta de `MOVER` es la resta entre dónde caen las manos y dónde
+está la laptop de fábrica.
+
+```
+manos            2,198 · 1,015 · 1,158     ancla de la silla + la pose
+laptop de origen 1,644 · 1,264 · 1,798     el .glb sin tocar
+delta            0,556 ·-0,120 ·-0,610
+```
+
+El delta en Y no sale de esa resta: es **el mismo que el de la mesa**, para que
+la laptop baje con ella y siga apoyada encima en vez de hundirse o flotar.
+
+**El ángulo hay que mirarlo, no deducirlo.** Con `ROTAR` en 0 la laptop quedaba
+al revés —la pantalla contra Fabricio y el teclado del otro lado— y él tecleaba
+por encima de la tapa. Va en `Math.PI`. Para elegir el corrimiento en Z sirve
+saber dónde cae cada parte: con la laptop apoyada, la pantalla promedia
+z 1,35 y el teclado z 1,16, y las yemas de la pose llegan a z 1,24 a 1,28. Si
+la bisagra queda antes que las yemas, los dedos atraviesan la pantalla.
+
+**Antes de bajar un mueble, fijate qué tiene arriba y qué tiene al lado.** La
+mesa se llevó la laptop, el velador y los papeles. Y hubo que confirmar que el
+respaldo de la silla —que llega a y 1,25, más alto que la tapa nueva— cae en
+Z 0,35 a 0,50, fuera de la mesa, que arranca en Z 0,79. Si el respaldo hubiera
+estado del otro lado, la atravesaría.
+
+---
+
+## Las poses son de otro cuerpo
+
+*11 y 12 de diciembre de 2026.* Pedido de Fabricio: "que los personajes no
+atraviesen objetos, ni a ellos mismos", y después "mejorar las proporciones,
+bugs, manos".
+
+Las poses de `public/models/poses/` son clips de Mixamo que comparten los
+cuatro. **Cada clip trae el esqueleto con que se bajó**: además del giro guarda
+el lugar de cada hueso, o sea el largo de cada brazo, cada pierna y la columna
+de ese cuerpo. `tipeando` y `telefono` son de Fabricio; `viendo`, de otro.
+Aplicada entera a otro cuerpo, la pose lo estira. Lo que le cambia a cada uno,
+en unidades del hueso, que acá son casi centímetros (el brazo, del hombro a la
+muñeca; la pierna, de la cadera al tobillo; la columna, de la cadera a la
+cabeza):
+
+```
+                    brazo   pierna   columna
+tipeando  Iván       +2,6     -7,9     +14,1
+          Joaquín    +8,7     -9,6     +17,2
+          Nilo      +12,2     -1,7      +3,6
+viendo    Iván       -1,5     +5,5      -4,4
+          Fabricio   -4,2    +13,4     -18,4
+          Joaquín    +4,5     +3,7      -1,2
+          Nilo       +8,0    +11,7     -14,8
+```
+
+`telefono` da lo mismo que `tipeando`. Eran las proporciones raras —Nilo con
+12 de brazo de más, Iván y Joaquín con las piernas 8 y 10 más cortas— y eran
+los traspasos: con la pose entera, **7 de los 12 casos** (cuatro
+cuerpos, tres poses) se atravesaban a sí mismos; el peor, el antebrazo de Nilo
+10,5 cm adentro del torso.
+
+### La regla: de la pose, los giros y dónde está la cadera
+
+`pistaDePose`, en `poses.ts`: los giros se aplican todos; el lugar, **sólo el de
+la cadera**, que dice dónde está parado o sentado; la escala nunca. Cada cuerpo
+se queda con su esqueleto y sus proporciones.
+
+Antes se probó quedarse también con el largo de brazos y piernas de la pose
+—propios sólo el cuello, los hombros y los dedos—, que deja a los cuatro con
+las manos en el mismo lugar sin calcular nada. Se descartó: es justamente lo
+que deforma.
+
+Con su propio esqueleto las manos y los pies de cada uno caen en otro lugar que
+en la pose: la suela de Joaquín, 8 cm bajo el piso; las muñecas de Nilo en el sillón,
+23 cm arriba de donde las pone la pose. Eso lo devuelve **el ajuste**.
+
+### El ajuste: un giro por miembro y un corrimiento de cadera
+
+`src/data/ajustes-de-pose.json`, por modelo y por pose:
+
+```
+giros    un giro fijo (x, y, z, w) que se suma después del de cada clave, en
+         los tres huesos de cada brazo (Arm, ForeArm, Hand) y de cada pierna
+         (UpLeg, Leg, Foot)
+cadera   un vector (x, y, z) que se le suma a la pista de la cadera
+```
+
+Lo escribe `scripts/ajustar-poses.py` y no se toca a mano. Sale de cero cada
+vez, de dos de las tres copias de cada personaje que deja `preparar-cuarto.mjs`:
+`personajes/referencia/` (la pose sin tocar, con su esqueleto: dónde quiere las
+cosas) y `personajes/sin-ajuste/` (la regla, sin ajuste: dónde caen). La
+tercera, `personajes/<id>.glb`, lleva el ajuste adentro y es la que usan
+`armar-cuarto.py` y el chequeo.
+
+Cada miembro se resuelve por mínimos cuadrados sobre todos los cuadros del clip
+a la vez: seis números (un giro en el primer hueso y otro en el segundo) que
+llevan la muñeca o el tobillo a su meta con el giro más chico posible, y un
+tercero que deja la mano o el pie mirando como en la pose. Qué meta, depende de
+qué toca:
+
+**Sentado, el pie vuelve a donde lo apoya la pose.** La suela a la altura de la
+de la pose, la rodilla a la altura de la suya —es la que pasa bajo la mesa— y
+nada se va al costado. Con otro largo de pierna, lo que cede es dónde pisa,
+hacia adelante: Iván estira los pies 22 cm y Joaquín 27. Hacia atrás no, que
+abajo del asiento está la silla. Tres cosas que salieron mal antes de llegar
+ahí: con la rodilla libre subía 6 cm y quedaba adentro de la mesa; con los
+pesos parejos hay dos salidas igual de buenas y cada pierna elegía la suya, o
+se cruzaban; y arrancando de cero una pierna no encontraba la buena, así que se
+arranca de siete lugares y gana la mejor.
+
+**De pie, sube la cadera** hasta que las suelas pisan donde pisan las de la
+pose: Iván 6,8 cm, Joaquín 8,0, Nilo 1,4, Fabricio nada.
+
+**Con un teclado abajo, las manos vuelven a donde la pose las pone**, con lo
+más bajo de cada mano a la misma altura en los cuatro: 64,0 cm, la media de la
+pose sin tocar. Antes iban de 60,3 a 64,9 y la mesa se hacía para la más baja:
+el de la más alta tecleaba 4,6 cm en el aire. Y el que no llega con sus brazos
+**se arrima**: la cadera avanza hasta que el brazo no tenga que estirarse más
+que en la pose y un 12%. Nilo, 13,5 cm; Joaquín, 2,5.
+
+**Sobre la pierna, la mano baja hasta apoyarse en la propia**: se pone encima
+del eje de su muslo y baja hasta que le quedan 2 mm de aire. Si el brazo no
+llega tan lejos, apoya más cerca de la cadera, sin pasar del primer tercio del
+muslo. Y si para eso tiene que irse más de 15 cm hacia la cadera, el brazo no
+llega al muslo: **las dos manos van a la panza**, la muñeca un 85% de `Spine` a
+`Spine1` y a 16 cm del medio, 4 cm delante de la camisa, con la palma contra
+la panza, los dedos hacia el medio y abajo, y el codo colgando del hombro (`Panza`,
+en `ajustar-poses.py`). Hoy sólo le pasa a Nilo.
+
+**Y lo que quede hundido, se corre.** Se prueba el cuerpo contra sí mismo y
+contra lo que lleva en la mano, y el codo o la muñeca que entra en algo se
+aleja del eje de ese hueso, hasta 15 cm.
+
+Cuánto gira cada uno, como mucho:
+
+| | `tipeando` | `viendo` | `telefono` |
+|---|---|---|---|
+| Iván | 34,4° | 17,6° | 2,5° |
+| Fabricio | 4,0° | 19,0° | 2,7° |
+| Joaquín | 34,7° | 17,8° | 4,8° |
+| Nilo | 24,8° | 77,5° | 32,4° |
+
+Con eso **los 12 casos dan sin traspasos**, y el estudio entero también: ver
+[los tres chequeos](escena.md#el-estudio-es-la-portada).
+
+**Nilo en el sillón es el límite, y es del rig.** Medido en `viendo`, sin
+ajuste:
+
+| | brazo + antebrazo | muslo | hombro sobre la cadera |
+|---|---|---|---|
+| Iván | 27,3 + 27,1 cm | 37,7 | 52,9 |
+| Fabricio | 30,9 + 24,8 | 36,7 | 54,4 |
+| Joaquín | 25,1 + 24,4 | 39,9 | 47,9 |
+| Nilo | 20,2 + 24,2 | 39,4 | 58,8 |
+
+Sentado derecho, la muñeca de Nilo no alcanza el muslo en ningún lado: llega a
+unos 43 cm y el muslo está 51 más abajo. Con la mano sobre la pierna le quedaba
+sobre la ingle, agarrada al borde de la camisa. Es lo mismo que lo obliga a
+arrimarse 13,5 cm para teclear. Un brazo de 20 cm contra 25 a 31 de los otros,
+y un hombro 6 cm más alto y 6 más afuera que el de Iván, dicen que la
+articulación del hombro quedó alta y abierta en Mixamo.
+
+Ahora apoya las manos en la panza. Ni siquiera el ombligo le queda cómodo: la
+muñeca ahí está a 43 cm del hombro, el brazo entero estirado; por eso va más
+arriba y son los dedos los que bajan. Los dedos vienen curvados de la pose, de
+agarrarse las rodillas, y el ajuste no toca los dedos: de cerca parece que se
+agarra la camisa. Con los dedos más hacia abajo (dos por cada uno hacia el
+medio) parecía que se agarraba el cinturón.
+
+Lo que se probó y se sacó: inclinarle el tronco (con 30° queda encorvado; con
+15° el cálculo no cierra; repartido en tres vértebras hasta 24°, las manos
+siguen en la cadera) y acostar la mano para que los dedos apunten a la rodilla
+(queda peor, y a Fabricio le giraba `viendo` 72°). El arreglo de fondo es
+volver a riggearlo; el apoyabrazos del sillón está a 1,3 m.
+
+### Cómo se sabe que el sitio muestra lo que se chequeó
+
+El chequeo corre en Blender y el sitio arma el clip en three: son dos caminos.
+La regla está una sola vez, en `poses.ts`; `clipsDePose.ts` la aplica sobre un
+clip de three y `poseParaBlender.ts` sobre un `.glb`, y los tests comparan los
+dos pista por pista.
+
+```bash
+node scripts/preparar-cuarto.mjs
+blender --background --factory-startup --python scripts/ajustar-poses.py [-- ivan nilo]
+node scripts/preparar-cuarto.mjs        # otra vez, con el ajuste adentro
+blender --background --factory-startup --python scripts/ajustar-poses.py -- --comprobar
+```
+
+`--comprobar` no calcula nada: arma la pose como promete la tabla y la compara
+con `personajes/<id>.glb`, midiendo cada hueso con un metro de palanca para que
+un giro distinto en la mano o en el pie también se vea. Da **0,00 mm** en los 12
+casos; con un giro cambiado 2° a mano en la tabla, 39,1 mm si es el antebrazo y
+34,7 si es la mano, y sale con error. Corrido dos veces, el ajuste da la misma
+tabla byte a byte.
+
+Lo que `--comprobar` dice es que `personajes/` se armó con esta tabla. **No dice
+que la tabla esté al día**: si cambia un cuerpo, una pose o un recorte hay que
+volver a correr el ajuste, y eso no lo avisa nadie.
+
+**Un clip arranca en su primera clave, con recorte o sin él.** Las poses de
+Mixamo empiezan en 1/60 s, no en cero. Blender las llevaba a cero y el sitio
+sólo a las recortadas: `viendo` duraba 1/60 s más en el sitio. Y cuál es la
+primera clave se busca entre todas las pistas del archivo, no entre las que
+cada cuerpo usa, o cada cuerpo arrancaría en otro lado.
+
+### Trampas
+
+**Un recorte tira la pista que no tiene claves adentro.** Mixamo guarda lo que
+no cambia —el lugar de cada hueso, la escala, algunos giros— con dos claves,
+una en cada punta del clip. `AnimationUtils.subclip` y cualquier recorte por
+tiempo se quedan sin ninguna y tiran la pista sin avisar. Con el recorte viejo
+de `tipeando` la clave del final caía adentro por casualidad; con el nuevo, no,
+y cada cuerpo volvía a su esqueleto sin que nadie lo hubiera decidido. El
+síntoma fue un ajuste de 0,0° para los cuatro y las manos de Nilo 8,9 cm sobre
+el teclado. `recortar` y `copiarPose` se quedan con la última clave de antes
+(`claveAntesDelRecorte`).
+
+**La pista de la cadera está en los ejes del glTF.** Blender importa con Z
+arriba y el archivo guarda Y arriba: un corrimiento medido en Blender va a la
+tabla como (x, z, -y). Sin eso, `--comprobar` daba 135 mm: lo que Nilo se
+arrimaba, aplicado hacia arriba.
+
+**En Blender, una acción que no mueve un hueso lo deja donde lo dejó la
+anterior.** three devuelve a su lugar lo que el clip nuevo no anima. Las poses
+se ponen con `poner_accion`, en `chequear-traspaso.py`.
+
+### Los recortes
+
+`RECORTES`, en `poses.ts`, en cuadros a 30 por segundo.
+
+- **`tipeando`, 59 a 115.** El clip dura 8,25 s (el FBX original, 16,47: el
+  `.glb` va al doble de velocidad). La mano derecha va al mouse de 0 a 1,3 s y
+  de 4,8 a 6,3 s, y teclea de 1,37 a 4,0 y de 6,33 a 7,8. Fabricio había pedido
+  "que sólo teclee": el recorte es el tramo más largo sin mouse, 1,87 s, que a
+  0,55 de velocidad son 3,4 s de ciclo. Con el recorte anterior, 120 a 268, la
+  costura saltaba 14,6 cm y había dos idas al mouse por vuelta. Ésta también
+  saltaba, y se empalma: ver [el bucle empalma](#el-bucle-del-tecleo-empalma).
+- **`telefono`, 35 a 268.** Al principio saca el teléfono del bolsillo y al
+  final lo guarda: la mano cruza la cadera. En el medio lo sostiene con las dos.
+- **`cafe`, 120 a 239.** `Sitting Drinking` arranca parado y se sienta; la
+  cadera se estabiliza en el cuadro 120. La pose no está en el repo hoy.
+
+Los bordes caen medio cuadro corridos: los tiempos del `.glb` son de 32 bits y
+el cuadro 35 vale 34,9999988. `telefono` arranca en el 35,5 y `tipeando`
+incluye el 115. Es igual en los dos caminos, y es lo que se midió.
+
+Después del recorte la cadera vuelve a las horizontales del primer cuadro del
+clip entero: en `cafe` camina antes de sentarse y quedaba a 2,41 m del sillón.
+Cuál es la vertical se deduce (`ejeVertical`): en los FBX es Y; en los `.glb`,
+que pasaron por Blender, es -Z.
+
+### El bucle del tecleo empalma
+
+Cada 3,4 s el clip vuelve del cuadro 115 al 59, y el cuerpo saltaba. Medido en
+las cabezas de los huesos, entre la última clave y la primera:
+
+| cm | yemas | antebrazos | cabeza | torso |
+|---|---|---|---|---|
+| Iván | 4,95 | 3,48 | 4,55 | 1,50 |
+| Fabricio | 5,66 | 3,61 | 5,05 | 1,57 |
+| Joaquín | 2,41 | 3,51 | 4,52 | 1,41 |
+| Nilo | 3,52 | 3,40 | 5,05 | 1,69 |
+
+Lo peor, el dedo medio derecho de Iván y la cabeza. Entre dos claves seguidas
+las yemas se mueven 1,2 a 1,6 cm (la mediana) y 3,7 como mucho: el salto es un
+tirón que no está en ningún otro lado del clip. **Ningún par de cuadros
+coincide**: buscando entre todos los recortes sin mouse, el mejor salta 2,4 cm
+y dura 0,78 s; con el largo de éste, ninguno baja de 5.
+
+Así que el recorte lleva **`empalme: 15`**: los últimos 15 cuadros se funden,
+con un peso que sube suave (smoothstep), hacia los 15 de antes del cuadro 59,
+leídos en el clip entero. La última clave es la primera y la vuelta no se ve.
+Los giros se mezclan normalizados y con el signo de la clave propia; los
+lugares, en línea recta. Como el ajuste de cada cuerpo es un giro que se
+multiplica después y un corrimiento fijo de la cadera, da lo mismo empalmar
+antes o después de ajustar.
+
+Después: **0,00 cm** en todos los huesos de los cuatro, y el paso más grande
+entre claves sigue en 3,7 cm, así que el empalme no mete un movimiento rápido.
+El ajuste se volvió a correr con el empalme: sólo cambió `tipeando` (Joaquín se
+arrima 2,5 cm en lugar de 4,0).
+
+Va en `empalmar`, en `poses.ts`, y lo usan los dos caminos. Los tests piden que
+la última clave sea la primera en el sitio y en Blender, en cada cuerpo, y que
+el empalme no lea antes del archivo ni llegue a la mitad del recorte.
+
+### Lo que queda
+
+- El rig de Nilo: el hombro 59 cm sobre la cadera y un brazo de 44 cm, 20 de
+  ellos arriba. Rehacerlo en Mixamo lo deja apoyar las manos en los muslos y
+  teclear sin arrimarse 13,5 cm. Ver [Nilo en el sillón](#el-ajuste-un-giro-por-miembro-y-un-corrimiento-de-cadera).
+- Los pies de Nilo: ver [los pies juntos](#los-pies-juntos-en-la-foto-quedan-pegados-en-el-rig).
+- `durmiendo` no tiene ajuste ni chequeo: ningún puesto la usa.
+
+---
+
+## La cara se pierde en la lámina, no en Rodin
+
+*21 de septiembre de 2026.*
+
+El diagnóstico que traía esta spec era que **Rodin regulariza hacia una cabeza
+genérica**, y sobre esa idea ya se habían descartado, con evidencia, el
+decimado, el normal map, AccuRIG y la resolución de la foto de entrada. Está
+mal. Medido con `ver-caras.py` y `comparar-caras.mjs`, **los tres problemas de
+la cara pasan en el mismo paso, y ese paso es la lámina generada con IA**. Rodin
+reproduce con fidelidad lo que le dan.
+
+### Lo medido
+
+Por cada integrante: la foto real, la lámina que se partió en tres vistas, y el
+render del `.fbx` liviano con su albedo puesto.
+
+```
+                  píxeles de cara    saturación de la mejilla
+Fabricio  foto        454×544              0,375
+          lámina      248×230              0,337
+          modelo         —                 0,346
+
+Iván      foto        476×553              0,368
+          lámina      206×207              0,296
+          modelo         —                 0,300
+
+Nilo      foto        386×464              0,608
+          lámina      179×184              0,313
+          modelo         —                 0,359
+```
+
+**La saturación del modelo es la de la lámina, no la de la foto.** En los tres
+casos la caída ocurre entre la foto y la lámina, y de la lámina al modelo el
+número se queda quieto o sube un poco. Nilo es el caso extremo: 0,608 a 0,313,
+la mitad, antes de que Rodin vea nada. El De-light no lava la piel; la lámina sí.
+
+**La lámina le deja a la cara la cuarta parte de los píxeles que ya tenía la
+foto.** Son tres figuras de cuerpo entero en una imagen de 2752×1536: a cada
+cara le tocan unos 200 píxeles de lado. La foto del celular, con la persona sola
+en cuadro, le daba 450. Por eso darle a Rodin un primer plano en alta resolución
+no arregló nada: el primer plano era una vista más contra tres que mandaban.
+
+**Y a Fabricio la lámina directamente le cambió la cara.** No es un parecido
+peor: es otra persona —otra nariz, otros labios, otro mentón, ojos claros donde
+los tiene oscuros—. El modelo v3 la reproduce con exactitud, que es justamente
+la prueba de que Rodin hizo bien su trabajo. La lámina de Iván sí lo conserva, y
+su modelo se le parece. La de Nilo lo conserva pero le saca los rulos y lo
+envejece, y el modelo arrastra las dos cosas.
+
+Es el aviso que esta misma spec ya tenía escrito para Gemini —*"no copia una
+cara: genera a alguien inspirado en ella"*— y que se pasó por alto al empezar a
+generar láminas.
+
+### Lo que no era
+
+**La geometría de la cabeza está bien.** Después de proteger la cabeza en el
+decimado son 17.329 triángulos en Fabricio, y el render de malla gris muestra
+nariz, labios, párpados y mentón limpios, sin facetas. La cabeza no se regulariza
+hacia nada: está esculpida con detalle, sólo que de la persona equivocada.
+
+**El atlas tampoco es el cuello de botella.** La cabeza se lleva entre el 7,7% y
+el 8,7% del UV, que sobre un atlas de 4096 son unos 960×960 píxeles de cabeza. Hay
+lugar de sobra; lo que falta es información de entrada.
+
+### Qué hacer
+
+**La corrección es aguas arriba de Rodin y no cuesta un solo crédito probarla.**
+La lámina tiene que seguir existiendo —resuelve el fondo, la pose, la ropa
+pareja y las manos separadas, que es para lo que se hizo— pero **la cara tiene
+que salir de la foto**, no del generador. Antes de pagar la próxima generación se
+mira la tira con `comparar-caras.mjs`: si la cara de la lámina no es la de la
+foto, no hay reconstrucción 3D que la devuelva.
+
+### Las dos herramientas
+
+```bash
+blender --background --factory-startup --python scripts/ver-caras.py -- <modelo>.fbx
+```
+
+Deja dos renders de la cabeza con el mismo encuadre: `-textura.png`, el albedo
+plano sin una sola luz, que es la cara *pintada*; y `-malla.png`, gris con
+`cavity`, que es la cara *esculpida*. Mirarlas juntas dice cuál de las dos falló,
+que son arreglos distintos. Imprime además qué parte del atlas se lleva la cabeza.
+
+Va con el transformador de vista en `Standard`. **Con el AgX que Blender trae de
+fábrica el número miente**: AgX es una curva de cine que desatura al subir el
+brillo, así que le restaba saturación a la piel por su cuenta y el lavado se
+contaba dos veces. Medido con AgX, Iván daba 0,197; con `Standard`, 0,300.
+
+```bash
+node scripts/comparar-caras.mjs tira.png foto.jpg#0.40,0.30,0.20,0.14#foto ...
+```
+
+Pega las caras una al lado de la otra al mismo alto e imprime, por cada una, los
+píxeles nativos y la saturación de la mejilla. **Las fotos de iPhone hay que
+pasarlas a JPG primero**: sharp lee la cabecera del HEIC y dice bien el tamaño,
+pero al decodificar revienta con `bad seek`. El script lo detecta y escribe el
+comando que las convierte.
+
+---
+
+## Character Creator 5 y Headshot 3: evaluados, y no hacen falta todavía
+
+*21 de septiembre de 2026.*
+
+La idea era buena: Headshot ajusta un modelo paramétrico de cabeza humana a una
+foto en vez de reconstruir geometría libre, así que no puede derivar hacia otra
+persona. **Pero resuelve un problema que este proyecto no tiene.** La geometría
+de la cabeza ya está bien; lo que entra mal es la imagen. Headshot alimentado con
+la misma lámina daría la misma cara equivocada, sólo que con topología de
+Reallusion.
+
+Lo que se averiguó, por si se vuelve:
+
+**Está instalado y es trial.** Character Creator v5.13 y Headshot v3.11, los dos
+en versión de prueba (`CC5TRIAL`, `HSP3CC5TRIAL`), registrados el 2026-09-20 a
+nombre de Fabricio. Un trial de Reallusion dura 30 días:
+el reloj corre hasta alrededor del 2026-10-20.
+
+**Se puede automatizar, pero no desde acá.** La API existe y es la que usa el
+propio script de lote de Reallusion, en
+`Bin64/OpenPlugin/HeadShot3Kit/scripts/BatchGenHead.py`:
+
+```python
+hs = RLPy2.Headshot3.GetInterface()
+hs.CenerateCharacter(imagen, RLPy2.EHSBodyType.Neutral, False, presets, skins, masks)
+```
+
+(el nombre del método viene con la errata de fábrica, `Cenerate`). El problema es
+dónde va el script: CC5 carga los plugins de `Bin64/OpenPlugin`, que está bajo
+`Program Files` y **pide permisos de administrador para escribir**. Sin eso queda
+el camino manual, `Script > Load Python` desde la interfaz.
+
+**El esqueleto no es el obstáculo que parecía.** La preocupación era que CC5
+exporta como `CC_Base_*` y las poses piden `mixamorig*`. No hace falta remapear
+nada: el recorrido ya pasa por Mixamo, que **construye** el esqueleto sobre una
+malla sin rig. Lo que saldría de CC5 entraría a Mixamo igual que hoy sale de
+Rodin, y los nombres los pone Mixamo.
+
+**Lo que sí sería trabajo de verdad** es que la cabeza de Headshot viene con su
+propia topología, sus UV y su textura de piel, que no son las del cuerpo de
+Rodin. Pegarlas pide coser el cuello y convivir con dos materiales y un salto de
+tono en la costura.
+
+**Conclusión: no se compra ni se gasta el trial todavía.** Primero se prueba la
+corrección barata —que la cara de la lámina sea la de la foto— y se mide con
+`comparar-caras.mjs`. Si con la cara correcta a la entrada el modelo todavía no
+se parece, ahí sí Headshot es el próximo paso y este apunte tiene lo necesario
+para arrancarlo.
+
+**`AI Studio` de Reallusion no se evaluó y no parece el camino.** Es una
+aplicación Electron aparte (`Program Files/Reallusion/AI Studio`), no un plugin
+de CC5, y su versión es de 2025-07. Generar imágenes con IA es exactamente el
+paso que introdujo el problema.
+
+---
+
+## Las texturas v3 a la web: qué le toca a cada mapa
+
+*21 de septiembre de 2026.*
+
+Los v3 salen de Rodin con tres mapas en PNG y **unos 15 MB por persona**. El
+paso a la web está en `scripts/preparar-texturas-v3.mjs`, que los deja en
+`public/models/<quien>-v3/`. No es el mismo script que
+`preparar-texturas-gente.mjs`: aquél resuelve un defecto de los v2 —texturas
+que Rodin entregaba como JPEG muy comprimido, con la grilla de bloques
+dibujada encima— que en los v3 no existe.
+
+```
+            origen        web
+albedo      3.301 KB       72 KB    WebP con pérdida, q90
+normal     10.313 KB      779 KB    WebP SIN pérdida
+roughness     897 KB       33 KB    WebP, un solo canal
+```
+
+### El lado es 1024 y sale de una medición
+
+`ver-caras.py` dice qué parte del atlas se lleva la cabeza: entre 7,7% y 8,7%
+en los tres. Sobre 1024, eso son unos **290 px de cabeza**; sobre 2048, 585.
+
+Hoy alcanza con 1024, y la razón es la de la sección de la lámina: **la imagen
+que generó esa textura le dio a la cara 200 px de lado.** Por encima de eso no
+hay información, sólo interpolación. El día que la cara entre a Rodin con
+resolución de verdad, este número pasa a 2048 y es cambiar una constante.
+
+### El normal map no puede ir con pérdida, y no es cuestión de calidad
+
+Barriendo el normal de Fabricio a 1024 y midiendo el ángulo medio entre la
+normal original y la comprimida:
+
+```
+q80     79 KB   2,08°        q98    228 KB   1,48°
+q90    124 KB   1,71°        q100   257 KB   1,44°
+q95    178 KB   1,55°        sin pérdida   779 KB   0,00°
+```
+
+De q80 a q100 el archivo se triplica y el error baja medio grado: **se clava en
+1,44° y no pasa de ahí.** No es la cuantización. El WebP con pérdida convierte a
+YUV con el croma a la mitad de resolución, y en un normal map el croma *son* las
+componentes X e Y del vector: lo que se tira se tira antes de que la calidad
+entre en juego. Por eso no hay término medio — o sin pérdida, o el mapa no
+sirve.
+
+Ese ángulo lo mide el propio script en cada corrida y avisa si pasa de 0,5°, que
+es lo que pasaría si alguien le saca el `lossless`.
+
+### Lo que falta, y ya está escrito
+
+**779 KB de normal por persona es el 88% de su peso de texturas**, y como RGBA
+son 5,3 MB de VRAM cada uno. La respuesta de verdad es **KTX2 con UASTC**, que
+viaja comprimido y además *llega comprimido a la GPU* en vez de descomprimirse.
+`scripts/texturas-ktx2.mjs` ya lo hace y ya manda los normales por `uastc`; lo
+único que falta es tener `ktx` en el PATH —KTX-Software de Khronos—, que hoy no
+está instalado en esta máquina.
+
+*2026-12-01:* ya no hace falta `ktx`. `ktx2-encoder`, en las dependencias de
+desarrollo, codifica en wasm; lo usan `publicar-cuarto.mjs` y
+`texturas-gente-ktx2.mjs`.
+
+### No se versionan todavía
+
+Los `.webp` no están en el repo: los modelos v3 no están riggeados, así que
+`team.ts` no los referencia y serían 2,6 MB de binarios que nadie baja. El
+script los regenera en segundos. Cuando los v3 entren a la escena, se agregan
+`normalPath` y `roughnessPath` en `src/data/team.ts` —`CharacterModel` ya los
+acepta, los dos opcionales— y ahí sí se versionan.
+
+---
+
+## La segunda vuelta de láminas: la cara vuelve, las manos no
+
+*21 de septiembre de 2026, con fotos nuevas y láminas regeneradas.*
+
+Se rehicieron las tres láminas a partir de fotos nuevas, y se sumó por primera
+vez **un primer plano de la cara de cada uno** —los cuatro, Joaquín incluido—.
+Medido con `comparar-caras.mjs`:
+
+```
+                píxeles de cara      saturación de la mejilla
+Fabricio  foto      1095×1484              0,332
+          lámina     198× 207              0,306
+Iván      foto      1379×1826              0,318
+          lámina     187× 207              0,307
+Nilo      foto      1470×2093              0,404
+          lámina     171× 207              0,371
+```
+
+**La lámina dejó de robar la cara.** Las tres son ahora la persona: Fabricio
+tiene su nariz y sus ojos oscuros, a Iván se le reconoce el ceño y el mentón, y
+a Nilo hasta el lunar de la mejilla. Y la piel dejó de lavarse: la caída de
+saturación pasó de ser de la mitad —Nilo iba de 0,608 a 0,313 en la vuelta
+anterior— a menos del 10%. El de Iván coincide con la foto casi al píxel: RGB
+150 115 104 contra 151 115 103.
+
+**Pero la lámina sigue dando 200 px de cara, y eso no lo arregla regenerarla.**
+Son tres figuras de cuerpo entero en 2752×1536: el formato mismo le pone el
+techo. De ahí que la foto de cara entre como **cuarta vista**, con sus 1100 a
+1470 px, que es más de lo que el atlas puede guardar (la cabeza se lleva unos
+960 px de lado sobre 4096).
+
+**Esta vez la cuarta vista sí puede servir.** La vez anterior no ayudó porque
+las tres láminas traían la cara de otra persona y le ganaban por mayoría a la
+única foto de cerca. Ahora las cuatro vistas coinciden en quién es, así que el
+primer plano no contradice: sólo agrega resolución.
+
+### Las manos, que siguen siendo el filtro
+
+Mirando las manos **en la lámina**, que es lo que va a ver Rodin:
+
+| | manos en la lámina |
+|---|---|
+| Iván | **bien** — cinco dedos con fondo entre medio, en las dos |
+| Nilo | justo — separados, pero con huecos finos |
+| Fabricio | **mal** — una paleta de dos o tres dedos fundidos |
+
+**Y regenerar la lámina no lo va a arreglar.** El generador no inventa dedos que
+no ve: la foto de cuerpo de Fabricio los tiene cerrados y pegados, sin fondo
+entre medio, así que no hay de dónde sacarlos. Es el mismo callejón que la spec
+ya describe para Rodin, un paso antes. Lo que lo arregla es **volver a sacar la
+foto de frente con los dedos abiertos**, o las dos tomas de mano de cerca que
+pide la sesión de fotos.
+
+### Estado de la entrada, al 2026-09-21
+
+```
+            cuerpo    cara      manos     listo para Rodin
+Iván          sí       sí        sí            SÍ
+Nilo          sí       sí        justo         sí, mirando la vista previa
+Fabricio      sí       con anteojos  no        no
+Joaquín       no       sí         —            no
+```
+
+Dos cosas puntuales por resolver:
+
+- **El primer plano de Fabricio es el único con anteojos puestos**, y la
+  decisión es que no van. Hay que repetirlo sin ellos; son diez segundos.
+- **Joaquín tiene cara y no tiene cuerpo.** Le faltan frente, perfil y espalda.
+
+Las vistas sueltas que se le suben a Rodin se arman así, y no se versionan:
+
+```bash
+blender --background --factory-startup --python scripts/partir-lamina.py -- \
+    ~/Downloads/CompletoIvan.jpg ivan --salida origen/laminas
+```
+
+Dejan `<nombre>-frente.png`, `-perfil.png` y `-espalda.png`; el recorte de la
+foto de cara va al lado como `<nombre>-cara.png`.
+
+---
+
+## Los dedos de más eran del decimado, no de Rodin
+
+*21 de septiembre de 2026, sobre Iván v4.*
+
+Fabricio los vio en el modelo terminado: *"Ivan salió con 2 dedos de más en la
+mano izquierda"*. **Rodin no los generó.** Renderizando la misma mano en la
+malla densa y en la liviana, con el mismo encuadre:
+
+```
+            vértices a 13 cm de la punta del dedo
+densa                      5.752
+liviana (antes)               86     ← 1,5% de la densa
+liviana (ahora)            3.291
+```
+
+En la densa la mano tiene cinco dedos limpios y separados. En la liviana quedaba
+un muñón facetado: los dedos pasaban a ser prismas de cuatro caras con pliegues
+duros entre medio, y esos pliegues de lejos se leen como un dedo más. Es el
+mismo síntoma que ya tuvo este proyecto con los cinco LOD superpuestos, llegando
+por otro camino.
+
+### Por qué pasaba
+
+**El decimado protegía la cabeza y nada protegía las manos.** Sobre Iván con
+45.000 de presupuesto, el reparto era:
+
+```
+              antes            ahora
+cabeza     28.003 (62,2%)   18.770 (41,7%)
+dos manos      sin medir    14.119 (31,4%)
+```
+
+Un decimado reparte los triángulos por área, y una mano es **mucha forma en muy
+poca superficie**: dos manos son unos pocos centímetros cuadrados contra el
+metro y medio del cuerpo. Sin grupo de vértices que las frene se las lleva
+puestas, y la cabeza protegida se quedaba con casi dos tercios del presupuesto.
+
+### El arreglo
+
+`hornear-normales.py` ahora protege también las manos, con el mismo mecanismo
+del grupo de vértices. Las encuentra sin rig y sin adivinar: **en pose A o T, el
+punto más lejano en X de cada lado es la punta de un dedo**, y de ahí sale un
+radio. Protección plena hasta 13 cm —la mano entera— y degradado hasta 20, para
+que la costura caiga en la muñeca.
+
+El peso es **0,22, más bajo que el 0,5 de la cabeza**, o sea que protege más. Y
+cuesta poco en absoluto, justamente porque el área es chica: la cabeza bajó de
+28.003 a 18.770 triángulos y sigue por encima de los 17.329 que la spec ya daba
+por buenos en Fabricio.
+
+El script ahora imprime los dos números —cabeza y manos— en cada corrida, así el
+reparto se ve sin tener que renderizar nada.
+
+**Esto se mira antes de riggear.** `ver-manos.py` pide esqueleto, y en este punto
+del recorrido todavía no hay: la malla liviana sale sin huesos y recién después
+pasa por Mixamo. El chequeo de acá se hace sobre la malla sola.

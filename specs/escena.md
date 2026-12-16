@@ -1,0 +1,1105 @@
+# La escena
+
+> **La portada es el estudio**: ver
+> [El estudio es la portada](#el-estudio-es-la-portada). La cabaña A-frame,
+> portada hasta el 2026-11-28, se retiró del código el 2026-12-15. Su historia
+> entera —el modelo, la luna, los muebles de terceros, sus medidas— está en
+> `git show dbb7a91:specs/escena.md`.
+
+## Qué queremos
+
+Un loft de esquina de noche, en un octavo piso, visto **siempre desde
+adentro**: ladrillo, hormigón y madera, con cocina, oficina y estar, y los
+cuatro trabajando cada uno en lo suyo. Por los ventanales, la ciudad
+lloviendo: el río, el puente Chaco–Corrientes y el centro.
+
+La escena vive de los charcos de luz cálida de cada lámpara sobre un cuarto
+oscuro, con la ciudad detrás del vidrio mojado. De basement se toma el oficio
+—la luz horneada, los charcos, un cartel que brilla— y no el lugar.
+
+---
+
+## Decidido
+
+### Las sombras son manchas, y es a propósito
+
+No hay una sola sombra dinámica: el `<Canvas>` no lleva `shadows`. Está medido
+que se pagan dos veces. La sombra del espacio viene horneada en el atlas.
+
+Pero la gente no está horneada, y sin ninguna sombra las personas se leen
+calcadas encima del piso en vez de paradas sobre él. Así que cada una lleva
+**un degradado radial oscuro pegado al suelo** (`Integrante.tsx`): un
+cuadrilátero por persona, cuatro en toda la escena. No sigue la forma del
+cuerpo ni se mueve con la luz; a cambio no cuesta un segundo pase de render. A
+la distancia a la que se ve la gente, la diferencia entre esto y una sombra de
+verdad es mucho menor que la diferencia entre esto y nada.
+
+### El look es basement, y PS1 queda de perilla
+
+*Decidido por Fabricio el 2026-10-13*, con capturas de basement al lado: "un
+estilo a esto debe quedar el renderizado y calidad". La escena vuelve a
+dibujarse **a resolución completa**, con texturas filtradas y antialias FXAA en
+la pasada final. Lo retro quedaba en la trama de puntos de `Post`.
+
+*Cambiado por Fabri el 2026-12-12*, mirando láminas: el estudio va **sin trama
+y con el tono `media`**. La trama cuantizaba todo el cuadro y se leía como
+grano; en la referencia sólo la llevan el vidrio y los conos de luz. Las
+medidas y las perillas están en [`imagen.md`](imagen.md).
+
+Con PS1, a 240 px de alto, todo lo que se medía en píxeles del búfer salía
+cuatro veces más grande en pantalla: los cuadraditos de la entrada medían 22 px
+contra los 9 de basement.
+
+**Cuesta nada medible.** Medido el 2026-10-13, todavía con la cabaña: build de
+producción, GTX 1050 Ti, 1600×900, 60 fps con y sin PS1, 3,1-3,2 ms de render.
+Con la CPU ×4, 47 fps en los dos casos: el cuello eran las 185 llamadas de
+dibujo, no los píxeles.
+
+**La perilla es `ALTO_PS1`, en `ps1.ts`**: el alto del búfer en píxeles. En 0 está
+apagado; 240 es la consola y 360 o 480 un punto medio. Para probar sin tocar
+código, `?ps1` (240) o `?ps1=360`. Todo el efecto, si se prende:
+
+*Decidido el 2026-09-25 y vigente hasta el 2026-10-13.* PlayStation, en
+`ps1.ts`, `Post.tsx` y `nitidez.ts`:
+
+- **La resolución de la consola.** La escena se dibuja a **240 px de alto** —la
+  PlayStation era 320×240; acá se estira a lo ancho de la pantalla— y `Post` la
+  agranda con `Nearest`: cada píxel de consola es un bloque duro. El menú y los
+  carteles son HTML y siguen nítidos.
+- **Color de 15 bits con trama.** 32 niveles por canal —los 5 bits de la
+  consola— con Bayer 4×4, y la trama va en la grilla de los píxeles gordos, no
+  de la pantalla.
+- **Los vértices tiemblan.** Se redondean a la grilla de píxeles en el shader
+  (`project_vertex`, parcheado una vez al importar): la consola no tenía
+  precisión de subpíxel y la geometría saltaba al mover la cámara. Se ve con el
+  paralaje del mouse.
+- **Texturas sin suavizar**, con el téxel más cercano. **Con mipmaps, aunque la
+  consola no los tenía**: allá las texturas casi siempre se agrandaban; acá, a
+  240 de alto y con texturas de 512, se achican, y sin mipmaps las telas
+  hervían de ruido.
+- **Sin normal maps.** La consola iluminaba por vértice. Leídos sin filtro,
+  hacían un granulado blanco sobre las sillas y el sillón.
+
+**Lo que no se hizo: el mapeo afín.** Es la textura que se deforma sin
+perspectiva, lo más reconocible de la PS1 en un plano quieto. Pero depende del
+tamaño de los triángulos, y una pared son triángulos de varios metros: se
+doblaría como papel. La consola lo disimulaba subdividiendo la geometría, y eso
+acá sería rehacer el modelo.
+
+**Lo que se midió en píxeles se escribe en píxeles CSS.** Los shaders que
+trabajan en `gl_FragCoord` —la entrada, el rayado— leen `escalaBufer`: píxeles
+del búfer por píxel CSS. Lo escribe `Post`, y `Entrada` cuando no hay pasada
+final (`?sinpost`). Así un número dice lo mismo con PS1 o sin él, mientras
+entre en un píxel del búfer.
+
+### La nitidez a lo lejos era anisotropía
+
+*Vale sin PS1, que es lo de siempre desde el 2026-10-13.* Con `?ps1` las
+texturas van sin anisotropía a propósito: ver la sección de arriba.
+
+*"Lo de cerca se ve bien y lo de lejos se empasta"* tenía una causa concreta: la
+anisotropía estaba puesta **sólo en la textura de las caras**, en
+`CharacterModel`, y no en el espacio — que es el piso y las paredes, o sea la
+mayor parte de los píxeles y justo las superficies que se ven en ángulo
+rasante. Sin ella la GPU salta de nivel de mip demasiado pronto y el veteado de
+los tablones se convierte en una mancha marrón a tres metros.
+
+Ahora se aplica a todo lo que trae un `.glb`, desde `nitidez.ts`; el estudio la
+pone en `Cuarto.tsx`. **No cuesta memoria**: no cambia el tamaño de la textura,
+cambia cuántas muestras toma al leerla.
+
+La otra mitad del arreglo sí cuesta: la resolución subió de 0,65 a 0,8, un 51%
+más de píxeles. Hoy está en 1 —ver `RESOLUCION` en `CabinScene`—, y medido el 2026-10-13
+no es lo que frena: con la CPU lenta el cuadro se va en las llamadas de dibujo.
+
+### Lo que se sienta manda sobre el mueble, y no al revés
+
+**El cero de una pose sentada de Mixamo es el piso, no el asiento.** Se midió
+sobre la malla ya deformada: en `pose-sentado` el vértice más bajo del cuerpo
+cae en y 0,000 y la cadera en 0,513. O sea que los pies siguen apoyados y el
+asiento es implícito.
+
+Esto costó dos vueltas. Anclando la cadera al almohadón —que parecía lo
+correcto— todo el cuerpo bajaba con ella y los cinco centímetros que hay entre
+la cadera y la cola se los comía el sillón: se veía como alguien hundido en el
+mueble. La regla que queda es que **el ancla de un puesto va al piso**, y lo que
+se acomoda es el mueble.
+
+**La tapa de un escritorio va a la altura de la mano más baja, no del
+promedio.** `medir-pose.mjs` imprime el punto medio de las manos, y con ese
+número una queda por encima y la otra adentro de la madera: en `pose-tipeando`
+la izquierda cae en 0,675 y la derecha en 0,699. Y se teclea con los codos
+altos —el codo queda más arriba que la mano—, así que con la tapa bajo la mano
+todo el brazo pasa por encima del borde y no hay nada que cruzar. En el estudio
+la mesa se construye desde la pose: ver
+[El estudio es la portada](#el-estudio-es-la-portada).
+
+**Y los objetos chicos no existen a esta distancia.** Un teléfono de 7 x 15 cm
+mide tres píxeles: la pose del que mira el celular se leía como alguien con las
+manos vacías. Vale para elegir poses —mejor una que no pida objeto— y, cuando no
+hay otra, para elegir el objeto: una tableta de 11" con la pantalla encendida sí
+se ve.
+
+### El encuadre se calcula, no se adivina
+
+Cada vista mira a un Empty del modelo —`vista_inicio`, `vista_servicios`,
+`vista_equipo`— y se para a una `distancia`, `altura` y `giro` de ahí. No hay
+coordenadas del mundo escritas a mano: el punto sale del modelo.
+`miraHorneada`, que imprime `armar-cuarto.py`, sólo sirve para que la escena
+abra encuadrada antes de que el estudio termine de cargar.
+
+*Por qué:* un modelo puede estar en cualquier parte del espacio y con cualquier
+escala, y moverse en Blender. Adivinar coordenadas es frágil.
+
+**Cuidado:** las anclas se buscan dentro del objeto llamado `estudio`
+(`NOMBRE_ESPACIO`, en `anclas.ts`), no en toda la escena. La caja de la escena
+completa la infla cualquier cosa de más —con la cabaña fue la grilla de debug,
+de 40 × 40— y la cámara se va lejísimos. Ya nos pasó.
+
+### La cámara salta entre lugares fijos
+
+**Tres lugares**, en `lugaresCuarto` (`estudio.ts`): inicio, servicios y
+equipo. Los dos últimos abren además una sección del sitio, así que elegir
+"Equipo" en el menú lleva la cámara a la oficina y no a un ancla de scroll.
+
+Eran cinco, uno por sección, y el resultado era un desfile de primeros planos a
+dos metros y medio de un mueble: todos parecidos y ninguno mostrando el lugar.
+Tres vistas bien separadas cuentan mucho más que cinco pegadas.
+
+La vista inicial mira el loft entero, desde el frente a la izquierda y con el
+río de fondo. Es lo que da profundidad y deja ver el piso, las paredes y la
+ciudad de una sola vez, como en la referencia.
+
+Mirar a lo ancho de un interior, o apuntar a una baranda, deja la cámara contra
+una pared o mirando al techo. Con la cabaña nos pasó dos veces.
+
+El FOV va en **75 grados**. En un interior el ángulo importa más que la
+distancia, porque alejarse te mete adentro de una pared.
+
+**En un teléfono en vertical se abre** (`FovAdaptable.tsx`, 2026-09-25). Los 75°
+son verticales, así que en retrato el ángulo de costado caía a unos 40° y los
+bordes de cada vista quedaban afuera. Ahora el FOV sube hasta abarcar al menos
+75° de costado, con tope en 100° verticales —más deforma los bordes como un ojo
+de pez—. En una pantalla apaisada la cuenta da menos de 75 y queda como estaba.
+
+El movimiento entre lugares es exponencial y no lineal: arranca rápido y frena al
+llegar, que es como se mueve una cámara de verdad. El primer cuadro no se anima,
+para que la escena abra ya encuadrada.
+
+*Por qué así y no un recorrido libre:* controlamos exactamente qué se ve en cada
+plano.
+
+### El lugar lo elige quien mira, no el scroll
+
+*3 de septiembre de 2026.*
+
+El menú mueve la cámara, como siempre. Lo nuevo es que la escena **publica**
+dónde está parada —`publicarSeccion`, en `sitio/seccionActiva.ts`— y el sitio
+usa eso para decidir qué mostrar al bajar.
+
+Se probó lo contrario, que el scroll fuera llevando la cámara de una vista a la
+otra, y se descartó: convertía el espacio en un riel en vez de un índice.
+
+**La barra del sitio también elige lugar** (2026-09-25). Publicaba la sección y
+la escena no la escuchaba: con "Equipo" elegido abajo, la cámara y el menú de
+arriba seguían en Inicio, y tocar "Inicio" arriba no hacía nada porque ya era el
+lugar de la escena. `CabinScene` escucha `escucharSeccion` y se mueve; hay una
+sola fuente de verdad.
+
+### El menú de arriba
+
+A la derecha, Inicio, Servicios y Equipo. A la izquierda vivía el logo, que
+apuntaba a `/ot-logo-reverse.svg` —borrado en `ab1b5b0`— y se veía como imagen
+rota con el `alt` al lado; después, el rótulo de dónde estás parado
+(`lugar.detalle`), que se sacó el 2026-12-03 porque sobraba a la vista. Sigue
+como texto sólo para el lector de pantalla, que lo anuncia al cambiar de lugar.
+Inicio pasó a la lista porque sin el logo no quedaba forma de volver desde el
+teclado. Mientras carga, el menú es invisible **e `inert`**: antes se podía
+tabular a botones que no se veían.
+
+**El rayado del panel es el de basement, medido** (2026-10-13): una raya de
+1 px CSS cada 8, subiendo hacia la derecha, gris al 5% y sin oscurecer lo de
+atrás. Sobre una pared a 19 de 255 la de ellos sube a 47-51 y la nuestra a 53.
+La anterior prendía 3 píxeles de cada 9 —con PS1, 2 de cada 4 del búfer— con
+un 40% de negro entre rayas y la raya en 0,44, y se leía como una plancha
+blanca tapando el lugar: era el tono, no la escala. El borde bajó de 0,6 a 0,4.
+Con `?ps1` un píxel del búfer ya mide casi 4 CSS y la raya no puede ser más
+fina: cae a uno cada 4, el período de antes con la mitad de grosor.
+
+### La cámara acompaña al mouse
+
+Encima del lugar fijo hay un **paralaje suave**: la cámara se corre unos
+centímetros hacia donde mirás y vuelve sola. No es cámara libre —el plano sigue
+siendo el mismo— pero alcanza para que la escena se sienta viva en lugar de una
+foto. Es lo que hace la referencia.
+
+El desvío se aplica **perpendicular a la mirada**, no en ejes del mundo: así
+funciona igual desde cualquier ángulo del espacio.
+
+### Los encuadres se ajustan a ojo, no a mano
+
+`?ajustar` da control de cámara con el mouse y muestra en vivo los tres números
+que lleva cada `Lugar` —`distancia`, `altura` y `giro`— para pegar en
+`lugaresCuarto` y dejar ese lugar donde lo pusiste.
+
+*Por qué existe:* afinar encuadres a ciegas no funciona. Quien mira la pantalla
+ajusta en segundos lo que estimar a ojo no acierta nunca.
+
+### No hay puntos flotantes sobre las cabezas
+
+Los tuvimos y los sacamos, por dos razones:
+
+- **Ensuciaban el plano.** La referencia no marca a nadie con un globo: deja que
+  el espacio hable.
+- **Costaban caro.** Eran siete `<Html>` con `occlude`, y `occlude` es un raycast
+  por elemento y por frame contra toda la geometría: en la cabaña, 64.000
+  triángulos. Era la causa principal del lag.
+
+La navegación vive en el selector de lugares, que además es el menú del sitio.
+
+### Los personajes son decorado
+
+Nadie los controla. Cada uno tiene su animación en bucle y su lugar fijo. Ver
+[`personajes.md`](personajes.md).
+
+> **Estuvo vacía del 2026-10-13 al 2026-11-11**, mientras se hacían unos
+> nuevos. Volvieron los v2 para mostrar el sitio: ver
+> [`personajes.md`](personajes.md#estado-vuelven-los-v2-para-mostrar). Los
+> puestos, las anclas y las poses se habían quedado, y se ocuparon solos.
+
+> **Estuvo vacía del 2026-09-21 al 25**, mientras se intentaba rehacer a los
+> cuatro desde las fotos. Volvieron los v2: ver
+> [`personajes.md`](personajes.md#antes-vuelven-los-v2). Los puestos no se
+> tocaron en ningún momento y se ocuparon solos.
+
+### La velocidad de cada pose sale de cuánto dura su clip
+
+*21 de septiembre de 2026.*
+
+Las siete poses corrían todas a 0,55 de la velocidad de Mixamo, un número único
+elegido mirando las largas. **Los clips no duran ni parecido:**
+
+```
+telefono  11,80 s      recostado   5,15 s      viendo      2,17 s
+tipeando   8,25 s      sentado     3,52 s      durmiendo   0,87 s
+cafe       7,62 s
+```
+
+Catorce veces entre el más largo y el más corto. Con un factor común, el que
+duerme —0,87 s— repetía su ciclo **cada 1,6 segundos**: eso no es alguien
+durmiendo en un sillón, es alguien jadeando. Una persona dormida respira cada
+cuatro o cinco segundos, así que `durmiendo` pasó a 0,20 y su ciclo a 4,4 s.
+
+El resto se queda en 0,55. El más corto que sigue es `viendo`, de 2,17 s, que a
+0,55 da 3,9 s de ciclo — bien para alguien sentado y despierto.
+
+Va en `VELOCIDAD_POR_POSE`, en `CharacterModel.tsx`, que lista sólo las
+excepciones.
+
+Desde el 2026-12-12 `tipeando` y `telefono` van recortados
+([los recortes](personajes.md#los-recortes)): `tipeando` dura 1,87 s y su
+ciclo, a 0,55, son 3,4 s.
+
+### Lo que la variación de las poses ya hace, para que nadie lo rehaga
+
+Medido y revisado el 2026-09-21, porque *"se ven rígidos"* venía sonando a que
+faltaba todo, y no es así:
+
+- **Hay fundido entre poses.** `fadeIn(0.25)` y `fadeOut(0.25)`, y la primera
+  pose entra sin fundido y ya aplicada con `mixer.update(0)`, para que no exista
+  el cuadro en pose de reposo.
+- **Hay variación por persona.** Cada uno arranca en un punto al azar de su clip
+  y a una velocidad entre 0,9 y 1,1 de la suya. Sin eso, los dos que tipean
+  tecleaban sincronizados como un espejo.
+- **Los bucles cierran limpios.** Comparando el primer y el último fotograma de
+  cada pista de rotación en los siete clips, la diferencia es **0,0° en los
+  siete**. No hay salto al repetir: la rigidez no viene de ahí.
+
+**Lo que falta es material.** Cada persona tiene exactamente un clip y lo repite
+para siempre; el más largo dura 21 segundos ya ralentizado. Se arregla bajando
+un segundo clip por puesto de Mixamo —una variante de la misma actividad— y
+alternando entre los dos: el camino del cambio de pose con fundido ya está hecho
+y andando, sólo hay que darle a qué cambiar.
+
+**Para esto no hacen falta CC5 ni iClone.** Traen su propio esqueleto
+`CC_Base_*`, y las siete poses apuntan a 52 huesos `mixamorig*` por nombre
+exacto: abrirían un problema de remapeo para resolver algo que Mixamo ya tiene
+resuelto y gratis.
+
+---
+
+## Abierto
+
+**La pantalla de carga ya no existe como pantalla: la espera es el
+espectáculo.** Negro, el espacio dibujado en líneas blancas, las superficies
+entrando en bloques grises que muestran dónde va a dar la luz, y un frente que
+barre desde el centro cambiándolos por el render. Antes había un cartel que
+latía diciendo "ENCENDIENDO LA CABAÑA", y eso era una pantalla de carga de las
+de siempre puesta delante de la que sí queremos mostrar.
+
+**Va en blanco y negro, y eso es una decisión.** Todo lo que se ve antes de que
+el barrido termine —el fondo del <html>, la cortina del DOM, el fondo del
+canvas, las líneas del contorno y los bloques— está en negro, gris y blanco
+puros. Antes estaba teñido con el azulado de la marca (`#070d16`, `#dce8f5`) y
+el efecto era otro: el wireframe se leía como una escena nocturna a medio
+dibujar en vez de un plano técnico, y el paso del hueco al wireframe se notaba
+como **dos cargas seguidas** porque el fondo ya tenía color. El color entra
+recién con el barrido, cuando `<Entrada>` lleva el fondo del negro a
+`NOCHE_FONDO`.
+
+**Se llegó a sacar entera y se volvió atrás el mismo día**, el 2026-09-03. Se
+entendió mal un pedido: lo que había que sacar era la pantalla previa, no ésta.
+Queda anotado porque el error costó una vuelta completa —desmontar los
+componentes, sacar el preload del contorno, quitar el mínimo de carga— y todo
+eso hubo que rehacerlo.
+
+**Y el contorno se volvió a sacar, por el mismo malentendido**, también el
+2026-09-03: quedó anotado como que "sobraban las líneas". No sobraban. Lo que
+estaba mal es que las dos mitades del efecto entraban **separadas en el
+tiempo**, y así ninguna de las dos se leía como lo que la spec pide.
+
+El motivo era de peso, literalmente: con la cabaña, el contorno eran 218 KB
+contra 3,79 MB del modelo con textura. Colgado de su propia carga, aparecía
+mucho antes y se veían las líneas solas un buen rato; los bloques llegaban
+recién cuando terminaba de bajar el modelo. Primero una cosa y después la otra,
+cuando tienen que leerse como una sola imagen.
+
+**Hoy el contorno trae las dos mitades.** `cuarto-contorno.glb` lleva las
+aristas y la obra que pinta los cuadraditos, 38 KB, y monta de entrada
+(`!escenaLista`, en `CabinScene`): líneas y bloques entran en el mismo cuadro
+sin esperar a `cuarto.glb`. El preload del contorno está en `index.html`, y es
+necesario: si esos 38 KB llegaran tarde, sería el contorno el que haría esperar
+a todo lo demás. La gente monta con `cuartoListo` y queda invisible hasta el
+barrido. El detalle, en [la entrada del estudio](#el-estudio-es-la-portada).
+
+**Las aristas del espacio se hornean, no se sacan en vivo.** Sacárselas con
+`EdgesGeometry` en el navegador le costaba a la cabaña entre 510 y 700 ms de
+hilo principal.
+
+**El plano se rehízo contra la captura de basement el 2026-10-13.** El reclamo:
+"un segundo donde no se ve la cabaña y se ven líneas", los píxeles "muy grandes
+a comparación de la referencia" y el rastro del cursor "mal optimizado y
+replicado". Medido sobre la captura y arreglado en `revelado.ts`, `Entrada.tsx`
+y `Contorno.tsx`:
+
+- **Los cuadraditos tienen lado fijo en el mundo, 7 cm**, como allá: unos 9 px
+  en una pared a media distancia y más de 30 en el piso pegado a la cámara. Sólo
+  se duplican o se parten por octavas fuera de 4 a 36 px CSS. Antes medían 5 px
+  **del búfer**, parejos en todo el cuadro: con PS1, 22 de pantalla.
+- **Son una grisalla oscura**: el techo es 0,3 lineal y, con la luz y los
+  escalones, el más encendido queda en 0,21, 0,50 en pantalla. Eran blancos y
+  salían gris claro; en la referencia lo único blanco
+  son las líneas y el rastro.
+- **De canto se apagan.** Una pared vista casi de perfil estiraba la celda en
+  una barra; ahora se mide cuán de frente se ve con el jacobiano y se apaga.
+- **El rastro del cursor es una textura.** Eran catorce posiciones comparadas
+  contra cada fragmento —catorce distancias por píxel— y cada una sellaba un
+  cuadrado de 18 px del búfer cada 14, 80 y 60 de pantalla con PS1: se veían
+  sellos repetidos. Ahora `Entrada` dibuja
+  el trazo en un lienzo de 192 px de ancho que se oscurece solo, y cada celda
+  lo lee **una vez y en su centro**, así prende entera o no prende.
+- **Las líneas se cortaban en guiones** porque caen sobre la pared, a su misma
+  profundidad, y un tramo ganaba y otro perdía. Van 0,3% más cerca de la cámara.
+- **Y las borra el frente.** Se apagaban todas juntas a mitad del barrido, así
+  que el centro ya en color tenía el wireframe entero encima. Ahora cada línea
+  desaparece donde entra el color, con el mismo frente que el espacio.
+
+**El rastro del cursor se sacó el 2026-12-09**, por pedido de Fabricio: "que se
+saquen los puntos blancos al mover el cursor". Los cuadraditos y las líneas
+quedan.
+
+### El estudio es la portada
+
+*Abierto el 2026-11-27, portada desde el 2026-11-28* ("reemplazala"). Pedido de
+Fabricio: un espacio propio hecho en Blender, "parecido al de basement", con
+cambios de cámara, los objetos que ya teníamos —sillón, mesa ratona, cafetera,
+taza, mate, Mac, PC, sillas de trabajo— y los cuatro trabajando; que se pueda
+tocar en Blender si algo sale mal, y que ande rápido con los trucos de allá.
+Desde el 2026-12-15 es la única portada: ver **La cabaña se retiró**, más
+abajo.
+
+Lo que trababa a la cabaña era que **se armaba en código**: cada mueble se
+corría a mano contra un modelo comprado, y un traspaso no se veía hasta abrir
+el sitio. Acá todo se arma en Blender, donde se ve.
+
+```bash
+node scripts/preparar-cuarto.mjs        # gente con poses, en algo que Blender abre
+blender --background --factory-startup --python scripts/ajustar-poses.py # sólo si cambió un cuerpo, una pose o un recorte;
+node scripts/preparar-cuarto.mjs        #   y después preparar de nuevo, con el ajuste adentro
+blender --background --factory-startup --python scripts/ciudad.py        # la ciudad de los ventanales; sólo si cambió
+blender --background --factory-startup --python scripts/armar-cuarto.py
+blender blender/salida/cuarto/cuarto.blend --background --python scripts/hornear-cuarto.py
+node scripts/publicar-cuarto.mjs        # -> public/models/escena/cuarto.<hash>.glb
+node scripts/hornear-contorno.mjs --cuarto   # el plano en líneas de la carga
+```
+
+La vuelta entera son unos diez minutos en la 1050 Ti: armar y chequear, dos y
+medio; hornear, tres y medio; publicar, uno y medio la primera vez.
+
+Para tocar algo a mano: abrir `blender/salida/cuarto/cuarto.blend`, mover,
+guardar, y correr `chequear-traspaso.py` sobre él antes de hornear. **Ojo:
+`armar-cuarto.py` lo pisa**; lo que se toque a mano y se quiera conservar va
+al script.
+
+**El espacio.** Desde el 2026-11-29 es un loft de esquina de 16 × 10 m, con
+cocina, oficina y estar, y la ciudad por los ventanales: ver
+[la tercera vuelta](#la-tercera-vuelta-un-loft-y-la-ciudad-afuera). Arrancó
+como un cuarto de 11 × 9 con una pared de tablas y una barra de café. De
+basement se toma el oficio —charcos de luz cálida, un cartel que brilla, la luz
+horneada— y no el lugar.
+
+**Los muebles son propios.** Desde el 2026-12-12 no queda en el estudio ni una
+pieza de terceros: las once que venían de `public/models/objetos/` se
+modelaron de nuevo en `scripts/propios/`, y `armar-cuarto.py` y `cocina.py`
+llaman a su `construir()` en vez de importar un `.glb`.
+
+| carpeta | piezas | cómo se colocan |
+|---|---|---|
+| `propios/living/` | sillón, mesa ratona, puff | se arman en el origen; `puesta()` las lleva a su lugar |
+| `propios/juego/` | mesa de pool, silla gamer, set gamer | `construir(nombre, lugar, giro, col)` |
+| `propios/cafe/` | espresso, cafetera de filtro, taza, mate con termo, reloj | en el origen, mirando a -Y; `puesta()` |
+
+Las tres devuelven la lista de sus objetos; las de `juego/`, con un Empty
+primero. `propia()` y `puesta()`, en `armar-cuarto.py`, les ponen `ot_propia`
+—el nombre del mueble al que pertenece cada malla— y lo que cada una pida de
+`ot_resolucion` o `ot_tolerancia`. No llevan `ot_mueble`, que es lo que mira
+`adelgazar()`: ya vienen con los triángulos justos, 46.600 entre todas. Las
+texturas que repiten van a `texturas.py` como las demás, a unos 4 px por cm: el
+paño del pool (`pano`) y el acero cepillado de la espresso (`acero_cepillado`),
+las dos de 256 px cada 0,6 m; el cuero de la silla gamer (`cuero`, 256 px cada
+0,64 m) y la chapa perforada del calientatazas de la espresso
+(`chapa_perforada`, 64 px cada 0,16 m). En la silla, las franjas rojas van con
+el mismo cuero teñido: el horneado parte por material y las dos comparten
+azulejo, una sola malla y una sola textura. El cuero viene contrastado (grano
+de 0,62 a 0,86) porque tiñe casi negro y sin brillo horneado el grano es lo
+único que lo dice. Lo demás que queda liso de cerca —la laca de la cocina, el
+esmalte de la heladera y la espresso, el plástico— es liso de verdad: lo que
+lo distingue es el reflejo, que no se hornea, y una textura no lo arregla.
+La pantalla del set gamer es `setup_pantalla`: como las de
+las iMac, es un azulejo de las pantallas vivas y hornea su resplandor (6 W).
+**La torre va a la izquierda del monitor** (+X, `TORRE` en `setup_gamer.py`):
+del otro lado, la de *inicio*, que mira casi de canto desde -X, la tenía justo
+delante de la pantalla viva. Sigue con el frente y sus ventiladores hacia -X,
+así que desde *inicio* se ven los dos.
+
+**El mueble de trabajo se construye desde la pose.** Se mide a los cuatro en
+todos los cuadros de `tipeando` y recién ahí se hacen la mesa, el teclado y la
+silla: la tapa bajo la mano más baja de los cuatro, el asiento bajo la cola más
+baja, el respaldo detrás de la espalda más atrasada. Es la regla de
+[Lo que se sienta manda](#lo-que-se-sienta-manda-sobre-el-mueble-y-no-al-revés),
+sin adivinar números. Medido con los v2: tapa a 60,2 cm y asiento a 34,1 —la
+pose de Mixamo sienta bajo—, y la mano más baja de cada uno queda entre 0,3 y
+0,7 cm sobre las teclas. Desde el 2026-12-12 cada cuerpo va con su propio
+esqueleto y [el ajuste](personajes.md#las-poses-son-de-otro-cuerpo) deja lo más
+bajo de las manos de los cuatro a 64,0 cm: la tapa queda a 62,6, el asiento a
+32,7 y la rodilla más alta (56,8) pasa 3,3 cm por debajo de la tapa.
+
+**`chequear-traspaso.py` prueba a cada uno en cada puesto**, porque se
+sortean, y dice qué parte del cuerpo entra cuántos centímetros en qué mueble.
+Con la Mac, el mate y la taza de verdad sobre las mesas, **ninguno de los 16
+casos atraviesa nada**. **Las paredes no las miraba**: un mueble adentro del
+ladrillo daba OK. Pasó el 2026-12-12 con el set gamer, que quedó 13 cm
+adentro del frente con la pantalla tapada, por alejarlo de las manos midiendo
+con la caja del monitor: la caja de un objeto girado dice de más (17 cm ahí).
+Las medidas se toman de los vértices, y lo que va contra una pared se compara
+con la pared. Desde el 2026-12-12 son cuatro chequeos, y
+`informe.txt` trae los cuatro: cada uno en cada puesto contra los muebles (16
+casos), cada uno contra su propio cuerpo y contra lo que lleva en la mano, en
+cada pose (12), cada par de puestos con cualquiera de los cuatro en cada uno
+(6), y los muebles de cada puesto contra las paredes (4). Los 38 dan OK.
+Probado con un control: subir un teclado 2 cm y correr un respaldo 8 cm los
+marca a los dos, en su puesto y en ningún otro.
+
+**El de las paredes** (`chequear_paredes`) toma todo lo que no es obra a menos
+de 1,5 m en planta de cada puesto y lo prueba punto por punto —los vértices y
+una grilla de 3 cm sobre las caras grandes— contra el ladrillo, los pilares y
+el hormigón; marca lo que entra más de 4 mm. **Mira sólo eso**: lo que está
+lejos de un puesto —el pool, el reloj en su pilar— no lo prueba, y un mueble
+entero del otro lado de una pared tampoco, porque ningún punto suyo cae
+adentro. Con los controles: el set gamer
+3 cm hacia el frente da `MAL` (la carcasa del monitor, 2,1 cm adentro de
+`pared_frente`), y la mesa corrida un metro, sobre un pilar, también. La
+primera pasada encontró uno de verdad: la mesada de la cocina entraba 1 cm en
+un pilar del fondo.
+
+**Los puestos son Empties** —`puesto_isla`, `puesto_sillon`, `puesto_gamer`,
+`puesto_cafe`—, con el mueble colgado. El
+sitio lee de ahí la posición y el giro de cada persona (`girarConElAncla` en
+`estudio.ts`): moverlo en Blender mueve a la persona en la web. Un Empty sin
+hijos resuelve como un punto en `resolverAncla`; antes daba null.
+
+**El truco de basement: la luz no se calcula, se pinta.** `hornear-cuarto.py`
+copia todo lo quieto en coordenadas del mundo, le arma un UV propio y hornea
+con Cycles la luz directa y la rebotada. Bajaba de polígonos lo que venía de
+catálogo —la San Remo traía 48.000 triángulos—; las piezas propias ya nacen
+livianas y pasan enteras. En el navegador no hay ni una luz para
+el cuarto: `Cuarto.tsx` pasa cada material a `MeshBasicMaterial`, que
+multiplica texturas. Las únicas luces son las de la gente, que no está horneada
+porque se mueve. Al principio color y luz iban juntos en una sola imagen; desde
+la tercera vuelta
+[van por separado](#la-tercera-vuelta-un-loft-y-la-ciudad-afuera).
+
+*Contra la cabaña, como dato de cuánto se ganó al cambiar de portada:*
+
+| | cabaña (hasta el 2026-12-15) | estudio |
+|---|---|---|
+| llamadas de dibujo del espacio | ~185 | **15** |
+| triángulos | 71.000 | **137.960** |
+| peso del .glb | 1,4 MB más 3 de objetos | **5,70 MB** |
+| luces que calcula la placa | 4 | 0 (11 para la gente) |
+
+Los triángulos pasan el presupuesto de 80.000 del espacio —94.600 son lo
+chico: muebles, sillas, plantas, la cocina—, pero el cuadro entero, con los
+cuatro, dibuja 263.576: abajo de los 350.000. Medido el 2026-12-12, con los
+muebles propios; con los de catálogo eran 13 llamadas, 159.351 y 6,1 MB.
+
+**Cuánto se adelgaza va por tamaño**, en `adelgazar()`: lo de menos de medio
+metro baja a 800 triángulos y aguanta cualquier recorte, porque mide pocos
+píxeles; lo mediano a 6.000, sin bajar del 20%; lo de más de dos metros a
+10.000, **sin bajar del 40%**. Con el pool al 39% el colapso abrió las troneras
+y se veía el piso a través de la mesa. Desde que los muebles son propios no le
+queda a quién adelgazar —las piezas propias pasan enteras—; el camino
+sigue en `hornear-cuarto.py`, sin uso.
+
+**El horneado sale con granulado y se limpia solo.** `use_denoising` de Cycles
+vale para los renders, no para `bake`: con 64 muestras el piso salía manchado
+como granito. Se pasa por el denoiser (OIDN) armando el compositor a mano —en
+Blender 5 es `compositing_node_group`, no `scene.node_tree`— y **hay que
+apagarlo después**: si queda prendido, cualquier render que siga devuelve el
+atlas en vez de la escena.
+
+**Lo que no está y hay que decidir:**
+
+- **Sin zonas señalables.** Las de la cabaña (`Destinos`) se retiraron con
+  ella; se vuelve por el menú.
+- **Las luces de la gente** (`CuartoLuces`) están puestas a ojo.
+- **El camino de catálogo de `hornear-cuarto.py`** (`ot_mueble`,
+  `uv_propio`, `adelgazar`) quedó sin uso; `soldar` se queda, que lo usa
+  `proyectar_plano`.
+
+**La cabaña se retiró el 2026-12-15.** Se fueron `?cabana` y todo lo que sólo
+ella usaba: su modelo, su contorno y su atlas de luz; los muebles de terceros
+de `public/models/objetos/` (queda `espresso-ot.glb`, propio, de la
+inspección) y su paso en `preparar-cuarto.mjs`; `Cabin`, `Luna`, `Exterior`,
+`Objetos`, `Destinos` y `Pantallas`; sus scripts de preparar y hornear; y los
+créditos del pie. Su historia está en `git show dbb7a91:specs/escena.md`.
+
+`index.html` precarga `cuarto.<hash>.glb` —el nombre lo pone `vite.config.ts`,
+ver [`deploy.md`](deploy.md#caché)— y `cuarto-contorno.glb`.
+
+**La entrada tiene su plano.** `hornear-cuarto.py` exporta aparte la obra sola
+—paredes, piso, techo, vigas, ventanales con sus marcos, el conducto, la
+cocina, la biblioteca, las tapas de las mesas: la lista es `OBRA`— en
+`cuarto-obra.glb`, y `node scripts/hornear-contorno.mjs --cuarto` le saca las
+aristas y guarda con ellas los triángulos de la obra: 38 KB en
+`cuarto-contorno.glb`. **Sin rayar** (2026-12-09): el plano lleva sólo las
+líneas que el espacio tiene, y la obra en negro es lo que tapa las de atrás y
+lleva los cuadraditos mientras `cuarto.glb` baja. Durante la carga no se ve
+ningún mueble ni persona: el estudio entra con el frente. El detalle está en
+[`rendimiento.md`](rendimiento.md#la-entrada). `Contorno.tsx` lo
+dibuja. Los vidrios no llevan el barrido: quedan negros durante la
+carga y la ciudad se enciende cuando termina.
+
+Hay que volver a correrlo cada vez que `hornear-cuarto.py` exporta la obra.
+
+**La vista de inicio no va pegada a la pared.** Estuvo a 40 cm del frente y el
+paralaje del mouse —18 cm— barría esa pared de lado a lado: en la carga parecía
+que la cámara saltaba. Un metro adentro de la esquina ya se lee como lo que es.
+
+#### La segunda vuelta: cada uno en lo suyo
+
+*Pedido de Fabricio el 2026-11-28.* Uno en el sillón mirando la tele, otro en
+la PC gamer, otro de espaldas haciéndose un café y uno en la isla; iMacs de
+verdad, dos con MacBook al lado; pantallas con código que se mueve y un
+reproductor de música; el pool contra la esquina pero con lugar para jugar; y
+el estante lleno de cosas nuestras.
+
+**Cuatro puestos, cuatro poses.** Cada `puesto_*` lleva su pose en `ot_pose`, y
+`chequear-traspaso.py` prueba a cada persona en cada puesto **con la pose de ese
+puesto**. El sitio lee la acción de `puestosCuarto`, en `estudio.ts`, que tiene
+que decir lo mismo.
+
+| puesto | pose | cómo se acomoda |
+|---|---|---|
+| `puesto_isla` | `tipeando` | la mesa, el teclado y la silla se hacen a la medida de la pose, como antes; las otras tres mesas quedan con la silla corrida |
+| `puesto_sillon` | `viendo` | el asiento, el respaldo y el frente del sillón **se miden tirando rayos** contra el modelo; gana el tope más exigente entre la espalda, las pantorrillas y los talones, y se hunde lo que haga falta para que los pies pisen la alfombra, hasta 5,8 cm, que es lo que cede un almohadón |
+| `puesto_gamer` | `tipeando` | la silla gamer va a su escala real, así que la persona sube a la silla (asiento a 52,3 cm) y la mesa (81,1 cm), el teclado del set y un apoyapiés (21,6 cm) se hacen a esa altura; detrás de las teclas el set sube hacia el monitor, así que se aleja de las manos lo que pida el chequeo, y si contra la pared no le queda lugar, el que se corre es el puesto y la mesa sale más honda. Con el set propio no hace falta ninguna de las dos cosas (0,0 cm y 0,0 cm) y su fondo queda 0,9 cm delante del ladrillo: el informe lo dice |
+| `puesto_cafe` | `telefono` | de pie frente a la espresso, a la mitad de la máquina y con las manos 3 cm antes |
+
+La pose de pie volvió de `b7e113c^`: `pose-telefono.glb`. En el sitio lleva el
+teléfono en la mano; de espaldas, se lee como alguien esperando el café.
+
+**El chequeo daba traspasos que no existían.** Con los muebles de catálogo
+—el sillón, la silla gamer— marcaba pies veinte centímetros adentro del sillón
+que en la foto estaban delante. Esas mallas no cierran, y "la normal de la cara
+más cercana mira para afuera" se equivoca. Ahora un vértice está adentro sólo
+si además lo rodea el mueble: cinco de seis rayos, uno por eje, chocan con él.
+
+**Con los v3 la PC gamer no entraba.** El mueble se hace para el peor caso de
+cada medida, y las manos más bajas (las de Fabricio, a 62,0 cm de la raíz)
+quedan sólo 5,3 cm arriba de la rodilla más alta (la de Joaquín, 56,7). Ahí
+tienen que entrar el vidrio, el teclado mecánico del set y algo de aire. La mesa
+ahora sube lo que pidan las rodillas —4 mm de aire bajo un vidrio de 5 mm— en
+vez de los 2 cm fijos de antes, que con los cuerpos nuevos dejaban un muslo
+adentro de la tapa o las teclas adentro de una mano. Además, Nilo lleva los pies
+más atrás que los otros: la silla gamer va 13 cm detrás de la cadera y no 10, y
+la estrella de las sillas de la isla está girada 36° para que una pata apunte
+entre los pies.
+
+**Lo de Apple y el estante se modela en Blender**, en `scripts/utileria.py`:
+iMac de 24" con su pie y su pera de color, Magic Keyboard y Magic Mouse,
+MacBook Air, tocadiscos, vinilos con tapas inventadas, pato de goma, joystick,
+una consola portátil genérica, Suzanne en un pedestal, cubo Rubik, suculentas,
+un cartel `</>` que brilla y pósters con letras en relieve. Las letras van en
+relieve y no pintadas porque en el atlas un píxel es un centímetro. **El póster
+de Justin Bieber es sólo tipográfico**: no hay foto suya que podamos usar; si
+aparece una con derechos, va como textura del papel.
+
+**El pool tiene juego de verdad**: 1,45 m contra cada pared (`JUEGO_POOL`), lo
+que pide un taco de 1,47 echado atrás. No se adelgaza y se lleva unas cinco
+veces los píxeles del atlas: su `ot_resolucion` de 2,2 agranda sus islas de UV
+por eje antes de empacar, y el área crece con el cuadrado.
+
+**Las pantallas son una sola imagen de 4 × 2 azulejos** —cuatro iMac, dos
+MacBook, la notebook gamer y la tele del living— y en el sitio la dibuja `pantallasVivas.ts`:
+código que se escribe solo, un reproductor de música, una terminal, un cubo
+girando como en un programa de 3D y el sitio en un navegador. **Responde al
+mouse**: moverlo acelera la escritura y hace saltar el ecualizador. Una
+textura y una llamada de dibujo para las ocho. El reproductor no lleva el logo
+de Spotify, sólo sus colores: el logo es de ellos.
+
+#### La tercera vuelta: un loft, y la ciudad afuera
+
+*Pedido de Fabricio el 2026-11-28 y 29:* "agregale mejor definición al lugar,
+se ve muy horrible"; macetas lindas en vez de los árboles; afuera, "una ciudad
+linda lloviendo"; mejores lámparas, sillas y texturas; sacar del estante lo que
+no sirve; cocina, estar y oficina, más espaciado; y **todo hecho en Blender**.
+
+**El lugar.** Un loft de esquina de 16 × 10 m y 3,9 de alto, de ladrillo y
+hormigón, con ventanales de fábrica en dos frentes: el fondo (+Y) y la derecha
+(+X). Tres zonas. La **cocina**, en la esquina del fondo a la izquierda: una L
+de muebles verdes con mesada de terrazo, la bacha bajo la ventana, anafe y
+campana, torre de horno, heladera de las redondeadas e isla con banquetas. La
+**oficina**, en el medio: la isla de cuatro escritorios. El **estar**, contra
+los ventanales de la derecha: el sillón, la tele de tubo sobre un aparador y la
+alfombra. Al frente quedan el pool y la PC gamer —en el medio de esa pared, que es
+donde la vista de inicio la alcanza: con ella en la esquina, quien caía ahí en
+el sorteo no salía en ninguna vista—; contra la izquierda, la biblioteca. El que se hace el café está en la mesada del fondo, mirando la
+ciudad.
+
+**Quién modela qué.** Todo sale de las herramientas de modelado de Blender
+—tornos, tubos sobre curvas, cáscaras con espesor, subdivisión, biseles— y
+queda en `cuarto.blend` como objetos comunes, con sus modificadores, para
+seguir a mano. Un agente maneja Blender por su API de Python, no hay otra
+forma; lo que cambió es qué se le pide: antes cajas y conos, ahora lo que
+haría quien modela.
+
+| script | qué hace |
+|---|---|
+| `taller.py` | las herramientas y los dos tipos de material |
+| `texturas.py` | madera, ladrillo, hormigón, tela, azulejo, terrazo y las alfombras |
+| `obra.py` | piso, paredes, ventanales, techo, conducto, rieles de focos |
+| `cocina.py` | la cocina entera |
+| `mobiliario.py` | silla de oficina, banquetas, lámparas, biblioteca, tele, puerta, cuadros |
+| `plantas.py` | monstera, ficus, strelitzia, lengua de suegra, potus, cactus, hoja por hoja |
+| `utileria.py` | lo de Apple y lo del estante, de la vuelta anterior |
+| `propios/` | los once muebles que eran de terceros: `living/`, `juego/`, `cafe/` |
+| `ciudad.py` | la ciudad, aparte |
+
+**La biblioteca es de nichos**, como la de basement: nogal, una luz cálida
+escondida arriba de cada nicho que le lava el fondo, y **una cosa por nicho**.
+Se fueron las cuatro repisas con libros de colores de punta a punta, que se
+leían como papel pintado. Quedan el tocadiscos y los vinilos, cuatro grupos de
+libros, el pato, la consola, Suzanne, el cartel `</>`, plantas, y nichos
+vacíos: el aire también es parte.
+
+**Las plantas** reemplazan a las esferas verdes sobre un cono. Cada hoja es una
+malla con nervio, pliegue y caída. Se ven de los dos lados: su material lleva
+`ot_doble` y en el sitio son la malla `hojas`, dibujada sin descartar caras.
+
+**Las vistas** siguen siendo tres y están en `VISTAS`, en `armar-cuarto.py`,
+que imprime en `informe.txt` los números para `estudio.ts`. *Inicio* mira el
+loft entero desde el frente a la izquierda, con el río de fondo; *servicios*,
+el estar desde el sur; *equipo*, la oficina con la cocina atrás. Las cámaras de
+Blender usan los 75° de campo del sitio: un encuadre probado allá es el de acá.
+
+##### El color y la luz van por separado
+
+Es de donde sale la definición. Con todo en un atlas, un píxel era un
+centímetro y medio: de cerca se veía lavado, y subir el atlas no alcanzaba.
+
+- **Las superficies grandes** toman su color de una textura chica que **se
+  repite**: cuatro píxeles por centímetro a cualquier distancia. Son las mallas
+  `sup_<textura>`, con dos UV: el de la textura, que se arma solo proyectando
+  en caja (`uv_caja`), y el del atlas.
+- **El atlas guarda la luz** de todo, más el tinte de esas superficies y el
+  color de lo chico (`props`, `hojas`), que no tiene textura propia.
+
+| textura | px | se repite cada |
+|---|---|---|
+| `piso` (tablas de roble) | 1024 | 3,2 m |
+| `ladrillo` | 1024 | 2,4 m |
+| `alfombra` (las dos, no se repite) | 1024 | — |
+| `hormigon` | 512 | 3 m |
+| `madera` (chapa, se tiñe) | 512 | 1,2 m |
+| `tela` (se tiñe) | 512 | 0,45 m |
+| `azulejo` | 512 | 0,9 m |
+| `piedra` (terrazo) | 512 | 1,2 m |
+| `pano` (el del pool, se tiñe) | 256 | 0,6 m |
+| `acero_cepillado` (la espresso) | 256 | 0,6 m |
+
+Las genera `texturas.py` con numpy, y **cierran sin costura**: el ruido se arma
+en frecuencias, que es periódico, y las tablas y los ladrillos entran un número
+entero de veces. Un material con textura se hace con `T.sup(nombre, textura,
+tinte)`; uno liso, con `T.mat`. Roble, nogal y hierro negro son la misma
+`madera` u `hormigon` con otro tinte: el tinte va al atlas, así que no cuesta
+otra llamada de dibujo. Una malla puede mezclar los dos tipos —el termo, acero
+con tapa lisa—: el UV de la textura se arma con el primer material que tenga
+una, no con el primero de la lista.
+
+**La luz se guarda dividida por 4** (`ESCALA_LUZ`): cerca de una lámpara pasa
+de 1 y un PNG no llega. El sitio la multiplica de vuelta en
+`lightMapIntensity`, que además lleva un π: three divide por π el `lightMap` de
+un `MeshBasicMaterial`. El atlas viaja como textura de oclusión del glTF —el
+formato no tiene dónde poner un mapa de luz— y `Cuarto.tsx` lo engancha como
+`lightMap`.
+
+**Qué anota cada objeto**, para el horneado:
+
+| propiedad | qué hace |
+|---|---|
+| `ot_quitar` | las caras que nadie ve (`'+y-z'`): en Blender el objeto sigue cerrado, que es lo que pide el chequeo de traspaso; al hornear se sacan |
+| `ot_resolucion` | por cuánto se agrandan sus islas de UV, por eje, antes de empacar: 2 son cuatro veces los píxeles |
+| `ot_propia` | es de una pieza de `propios/`: dice a qué mueble pertenece la malla |
+| `ot_tolerancia` | cuánto puede hundirse un cuerpo en ella sin que el chequeo lo marque: los almohadones del sillón, 6 cm |
+| `ot_mueble`, `ot_pieza`, `ot_entero` | las del camino de catálogo, que ya no usa nadie: qué `.glb` era, qué copia y si se adelgazaba |
+| `ot_sin_choque` | no cuenta para el traspaso |
+
+##### Hornear: lo que costó
+
+**Mil objetos sueltos eran veinte minutos por pasada.** Cycles arranca de cero
+con cada objeto que hornea. Juntándolos antes en una malla por textura, las dos
+pasadas —la luz a 192 muestras y el color— tardan cuatro minutos y medio.
+
+**Las islas de UV se comían el atlas.** Cada isla paga su margen, por chica que
+sea, y había 27.700: las paredes y el piso quedaban apretados en un tercio de
+la imagen. `hornear-cuarto.py -- --islas` dice quién las hace. Eran los muebles
+de catálogo, por tres motivos, y los tres se arreglaron:
+
+- Un `.glb` trae **los vértices partidos** en cada costura de UV y en cada
+  arista dura: la malla es un montón de pedazos sueltos y el desplegado da una
+  isla por pedazo. Se sueldan antes (`soldar`); el pool pasó de 5.600 a 850.
+  De yapa, el adelgazado deja de abrir agujeros.
+- Lo chico y enredado —las patas de la cafetera, las letras de un póster— se
+  proyecta de plano (`proyectar_plano`): una isla por pieza.
+- El margen entre islas es de 4 píxeles, **medido como fracción del atlas**
+  (`margin_method='FRACTION'`). Con el método de fábrica, `SCALED`, Blender
+  multiplica el margen por la escala de las islas: se pedían 2 y salían 7 u 8.
+
+Quedaron 12.900. El mueble que trae un UV propio sin caras encimadas lo
+conserva (`uv_propio`).
+
+**Una letra del póster se llevaba medio atlas.** `proyectar_plano` mira cada
+pieza de frente, así que los cantos de una letra quedan de perfil: sin área en
+el UV. Sueltos de la cara eran una isla propia, y `average_islands_scale`, que
+iguala píxeles por metro, la agrandaba sin tope: una media luna que ocupaba el
+45% de la imagen, con todo lo demás apretado alrededor. Ahora la pieza se
+suelda antes de proyectar y los cantos quedan en la isla de la cara. Para ver
+si vuelve a pasar, mirar `cuarto-luz.png`: una isla vacía y enorme se ve sola.
+
+**Las hiladas de ladrillo siguen de una pieza a la otra.** Lo que no tiene veta
+—ladrillo, azulejo, hormigón, tela— toma el UV de su textura de las
+coordenadas del mundo (`uv_del_mundo`, al copiar), no de cada pieza: antes cada
+machón tenía su propio corrimiento y las juntas no coincidían.
+
+**Un metal se hornea negro**: no tiene color difuso. Acá todo es pintura mate
+—el brillo no se hornea—, así que `sin_metal` pone el metal en cero antes.
+
+**Se limpia la luz sola**, antes de multiplicarla por el color: pasar el
+denoiser sobre las dos juntas borroneaba las texturas de los muebles.
+
+##### Las texturas en KTX2, sin instalar nada
+
+Un PNG o un WebP se descomprimen enteros en la placa, a 4 bytes por píxel; KTX2
+llega comprimido a la GPU, a 1. `publicar-cuarto.mjs` codifica con
+`ktx2-encoder` —el codificador de Basis en wasm, una dependencia de
+desarrollo—, así que **no hace falta KTX-Software**, que era lo que tenía
+frenado el atlas en 1536. El atlas va en UASTC, casi sin pérdida: sus degradés
+en lo oscuro son justo donde ETC1S hace bloques. Lo demás, en ETC1S. Lo
+codificado se guarda en `blender/salida/cuarto/ktx/`.
+
+##### La ciudad y la lluvia
+
+`ciudad.py` modela la ciudad en Blender y la saca como **un panorama**: 266
+edificios con las ventanas prendidas cada una a su manera —un solo sombreador,
+que saca de la posición a qué edificio pertenece cada punto—, techos y calles
+mojados, carteles de neón, el río y **el puente Chaco–Corrientes** con sus dos
+torres. El estudio está en un octavo piso: por el fondo se ve el río; por la
+derecha, el centro.
+
+**Por qué un panorama y no edificios en el sitio.** Detrás de un vidrio
+empañado la ciudad se ve borrosa, y nítida sólo a través de cada gota. Eso pide
+leer el fondo como imagen, con más o menos desenfoque, y no dibujarlo. Es una
+textura y una llamada de dibujo.
+
+En Blender el panorama es el fondo del mundo, así los renders ya muestran la
+ciudad y entra su resplandor. En el sitio lo dibuja el vidrio (`lluvia.ts`): un
+shader que, por cada píxel del vidrio, calcula hacia dónde se mira y lee el
+panorama. Encima van dos capas de gotas que bajan a los tirones y dejan estela,
+gotitas quietas que nacen y se van, y la lluvia que cae afuera. Empañado se lee
+un nivel de mip borroso; por donde pasó el agua, el nítido; y cada gota tuerce
+la mirada como una lente.
+
+- **`LAT` está en dos lados** y tiene que coincidir: `ciudad.py` y `lluvia.ts`.
+  Es la franja de alturas del panorama, de -35° a 45°.
+- **`ciudad.py` comprueba el rumbo antes de sacar la foto**: pone una esfera
+  verde hacia +Y y mira que caiga a un cuarto del ancho. Es la cuenta que hace
+  el shader; si Blender cambia la convención, avisa ahí y no en pantalla.
+- **De lejos las gotas se apagan**: miden menos que un píxel y sólo hacían
+  ruido blanco sobre los vidrios del fondo.
+- **Una gotita sin radio destellaba.** Al nacer y al morir el radio vale 0, y
+  `smoothstep` con los dos bordes iguales no está definido: la celda entera se
+  volvía gota por un cuadro. Ahora se pregunta antes, y los `smoothstep` van
+  siempre con el borde menor primero.
+- **La lluvia que cae no se repite.** La fila de cada raya crece con el tiempo y
+  el azar pierde precisión con números grandes: a los cinco minutos había 16
+  rayas distintas por columna. El índice se envuelve en 256 antes del azar.
+- **Se saca a 4096 × 1024 y viaja a 2048 × 512**: entera eran 5,3 MB de placa
+  contra 1,3, y detrás del vidrio mojado no se nota.
+
+##### Las pantallas estaban espejadas y de cabeza
+
+Dos errores que se tapaban con renglones de código, que se leen igual de
+cualquier lado, y saltaron con un marcador. Un plano que mira a +Y tiene la x
+al revés para quien lo mira de frente; `azulejo()` ya no se fía del UV que trae
+la pantalla y lo arma desde dónde está cada vértice. Y un `CanvasTexture` nace
+con `flipY` prendido, al revés que las texturas de un glTF: cada pantalla
+mostraba el azulejo de la otra fila. El azulejo 7 ahora es la tele: un Pong.
+
+##### La luz se junta en charcos
+
+*Elegido por Fabri el 2026-12-14, mirando láminas de cinco variantes.*
+
+Hasta acá el cuarto estaba parejo: la ciudad, el reflector de la calle, el
+mundo y los rieles de focos lo llenaban todo, y las lámparas no se distinguían.
+Ahora **el relleno queda en 5%** (`RELLENO` en `armar-cuarto.py`) y la luz de
+cada puesto la pone su lámpara. Las luces de relleno van marcadas
+(`luz(..., relleno=True)` en `taller.py`, que les pone `ot_relleno`), y
+`T.atenuar(relleno, lamparas)` las escala al final de `luces()`; el mundo
+entra con el relleno.
+
+| variante | relleno | lámparas | mediana del interior, inicio / servicios / equipo | casi negro |
+|---|---|---|---|---|
+| A, la de antes | 1 | 1 | 26 / 43 / 31 | 27–47 % |
+| B | ⅓ | ×1,25 | 26 / 34 / 32 | 35–48 % |
+| C | 0,05 | ×1,6 | 28 / 32 / 37 | 35–44 % |
+| **D, la elegida** | **0,05** | **1** | **20 / 23 / 26** | **48–58 %** |
+
+*Luma 0–255 sobre la captura del sitio, sin el vidrio (`ver-imagen.mjs --mascara`
+y `medir-imagen.mjs --sin vidrio`). basement, en su living: 9 y 83%.*
+
+**Subir las lámparas para compensar no oscurece.** B y C pasaron casi iguales
+a A: la luz media del atlas quedó en 0,09 en las tres, porque lo que bajaba el
+relleno lo subían las lámparas. Los charcos sí se marcaban más (el p90 de
+*equipo* sube de 98 a 128), pero el cuarto no se apagaba. Sólo D, sin
+compensar, baja la media a 0,069. El atlas que toca el tope de 4 no se movió:
+0,31 % en A y en D.
+
+Para comparar otra luz sin tocar la de siempre:
+
+```
+blender cuarto.blend --background --python scripts/hornear-cuarto.py -- --relleno 6.6 --lamparas 1.25 --nombre b
+node scripts/publicar-cuarto.mjs --variante b      # public/models/escena/cuarto-b.glb, no se versiona
+```
+
+y el sitio la abre con `?horneado=b`. Los factores van sobre lo que trae
+`cuarto.blend`, que ya tiene el relleno al 5%: 6,6 lo deja en un tercio y 20
+lo devuelve al de antes. `scripts/ver-luz.py` saca las fotos de
+Cycles de cada variante desde las `cam_*`, para calibrar antes de hornear.
+
+**Los conos.** Bajo las campanas de la isla, la lámpara de pie y la del pool
+va un cono abierto (`cono_de_luz` en `taller.py`, desde `mobiliario.py`): una
+malla que no se hornea (`hide_render`, material `cono`, fuera del chequeo de
+paredes). El UV lleva todo: u elige el color de la paleta de brillos, v va de
+la boca (0) a la punta (1). En el sitio (`conos.ts`) es un punteado Bayer de
+un punto por píxel CSS —`gl_FragCoord` dividido por `escalaBufer`, y uno por
+píxel del búfer con PS1— que se espesa hacia el piso y se ralea de perfil, sin
+mezcla ni escritura de profundidad. Ojo: el glTF da vuelta la v, así que en
+three vale 1 en la boca y 0 en la punta.
+Aparece con la ciudad, al terminar la entrada, así que el plano de la carga no
+lo paga. **Los de las campanas de la isla no llegan a la tapa** (`corta` en
+`mobiliario.colgante`, `CONO_ISLA` en `armar-cuarto.py`): desde *equipo* la línea
+a la cara de quien se sienta pasa a 17 cm del eje del cono, a 1,25–1,36 m, y un
+cono entero la tapaba siempre, por angosto que fuera. Se cortan a 1,48 m y el
+último cuarto se esfuma (`esfuma` en `taller.cono_de_luz`: un tercer anillo con
+la v de vuelta en 0), así no terminan en un borde en el aire. El charco sobre la
+mesa y en el piso lo sigue poniendo el atlas. Un segundo cono, de la
+lámpara de pie hacia el techo, se probó y se sacó: tapaba la ventana.
+
+**El halo.** Lo que brilla lleva una fuerza por color de la paleta (`FUERZAS`
+en `taller.py`), que viaja en el material `brilla` como `ot_fuerzas`.
+`Cuarto.tsx` arma con eso una paleta flotante y lineal —no se puede en el
+shader: el revelado de la entrada le pisa el `onBeforeCompile` a todos los
+materiales—. Lo que pasa de 1,6 en el canal más alto (`umbral`) dispara el
+halo: `bloom.ts`, a la mitad del tamaño CSS del canvas —mide lo mismo con
+cualquier dpr—, umbral y dos vueltas de desenfoque separable, y se suma en luz
+lineal antes del tono. La tele y los acentos más oscuros no llegan al umbral.
+Con `?sinpost` no hay halo, y las fuerzas tampoco se aplican. `?bloom=solo` muestra sólo el halo.
+
+**El tono no tiene que cambiar el color de lo que brilla.** ACES corre el rojo
+al naranja (de 4° a 31° de tono con ×3) y el ámbar al amarillo pálido. Con el
+halo, `Post.tsx` mezcla hacia un tono que conserva la proporción entre
+canales donde el color está saturado y es brillante: el rojo queda en 10°, el
+ámbar en 22°, y el gris no cambia.
+
+**La gente.** No está horneada, así que tiene luces propias (`CuartoLuces`).
+Con el relleno bajo pasaron a poco ambiente (0,1) y hemisférica (0,2), y en
+cada puesto la lámpara que tiene al lado como luz dominante, más el azul de su
+pantalla. Las caras no quedaron más oscuras que antes: se comparó a ojo,
+porque según la carga cambia quién se sienta en cada puesto y una caja fija
+no mide la misma cara.
+
+**La ciudad del vidrio va al 60 %** (`uBrillo` en `lluvia.ts`): con el cuarto
+más oscuro, al 100 % los ventanales encandilaban.
+
+| perilla | qué hace |
+|---|---|
+| `?ciudad=1` | la ciudad entera; de 0 a 1 |
+| `?conos=no` | sin conos |
+| `?bloom=no`, `?bloom=solo` | sin halo; sólo el halo |
+| `?umbral=`, `?halo=` | desde dónde brilla y cuánto se suma |
+| `?gente=antes` | la luz pareja de antes sobre la gente |
+| `?horneado=b` | otro horneado, `cuarto-b.glb` |
+
+**Una pantalla de lámpara no es un monitor.** El bucle que pone el brillo azul
+frente a cada `*_pantalla` también se lo ponía a las pantallas de las
+lámparas; ahora saltea `lampara_*` y `colgante_*`.
+
+##### Medido (2026-12-01)
+
+*Build de producción, GTX 1050 Ti, 1600 × 900, vista de inicio.*
+
+| | segunda vuelta | 2026-11-29 | ahora |
+|---|---|---|---|
+| llamadas de dibujo del espacio | 3 | 13 | **13** |
+| triángulos del espacio | 107.393 | 157.115 | **159.351** |
+| memoria de video en texturas | 19,1 MB | 19,5 MB | **15,5 MB** |
+| `cuarto.glb` | 2,1 MB | 5,9 MB | **6,1 MB** |
+| atlas adentro de un triángulo | | 14% | **32%** |
+
+El cuadro entero, con los cuatro: **60 fps**, 0,8 ms de render de los 16,6 del
+cuadro —4,6 con la CPU cuatro veces más lenta—, 23 llamadas de dibujo y
+284.967 triángulos. Del `.glb`, 2,8 MB son el atlas de luz, 1 MB las ocho
+texturas y 0,14 la ciudad; el resto es geometría. La memoria bajó por la gente,
+que ahora va en KTX2 (ver [`personajes.md`](personajes.md#la-textura-de-color-viaja-en-ktx2)).
+
+El `.glb` además dejó de llevar los colores por vértice que Blender exporta y
+ningún material lee (1,2 MB de búfer), cuantiza las posiciones a 16 bits —con
+14 el paso era de 1 mm y la pantalla de la MacBook quedaba a 0,09 de su
+vidrio— y las superficies se dibujan de una sola cara.
+
+---
+
+## Trampas
+
+**Lo que se suma en el navegador no recibe la luz horneada.** No proyecta
+sombra ni recibe el rebote de las paredes, y se nota. Se disimula dándole luz
+propia a esa zona —una lámpara de escritorio, un monitor encendido—, que además
+queda mejor. Es lo que hace `CuartoLuces` con la gente.
+
+**Y al revés: ocultar un mueble no borra su huella.** El piso que había debajo
+quedó impreso **negro** en el atlas, y apagar la malla en el sitio deja el
+negro ahí. Lo que la escena no dibuja tiene que salir antes de hornear. Y antes
+de reemplazar algo apoyado en el piso sin rehornear, mirá qué mide lo que sacás:
+lo nuevo tiene que tapar esa huella.
+
+**La caja de un modelo puede mentir sobre su forma.** Un modelo puede venir
+girado adentro de su propio archivo: escalarlo por la caja lo deja más chico y
+en diagonal, y estirar un eje no lo estira, lo **corta en romboide**, porque la
+escala del grupo va en los ejes del mundo y no en los del objeto. Se gira
+**antes** de escalar. Si un objeto no llena lo que su caja dice, mirale los
+vértices antes de tocar la escala.
+
+**Con un mueble girado, la caja tampoco es el mueble.** `desde: 'tope'` apoya
+sobre la caja envolvente, no sobre la tapa: un offset que cae dentro de la caja
+puede quedar en el aire, al costado. Y `Box3.setFromObject` sin `precise` corre
+el centro de un objeto girado —con la cabaña, 7 cm en un sillón a 45°—. Lo que
+va sobre un mueble girado se mide sobre sus vértices.
+
+**three no lee `KHR_materials_pbrSpecularGlossiness`.** Un modelo así entra con
+los valores por omisión de glTF —blanco, metálico y sin su textura—, con un
+solo "Unknown extension" en consola. `preparar-objeto.mjs` lo convierte con
+`metalRough()`.
+
+**Un material metálico sin mapa de entorno se dibuja negro.** La escena no
+carga HDRI —el `Environment` de drei lo baja de un CDN ajeno—, así que un metal
+no tiene nada que reflejar. Si el metal es un error del asset, se arregla ahí:
+`preparar-objeto.mjs --sin-metal`. Si es de verdad, necesita su propio entorno.
+
+**Cambiar el `envMap` por otro de distinto tamaño recompila el programa, y en
+el cuadro.** Si un reflejo se captura después, se compila desde el principio
+con uno negro del mismo tamaño.
+
+**Un ventanal que da a la nada se nota igual.** Aunque toda la acción pase
+adentro, un vidrio sin nada detrás se lee como un rectángulo negro y la escena
+como una caja cerrada. Lo que se ve por el vidrio se paga.
+
+**Un dibujo sobre una captura se calibra antes de llevarlo al mundo.** Se
+renderiza la misma vista al tamaño de la captura, se ajusta con algo de
+posición conocida y recién ahí se tiran rayos. Sin calibrar, un lugar marcado
+así erró por 1,3 m: la captura era la vista recortada.
+
+**Un giro conserva el sentido.** Una pieza con la mano cambiada —una L con el
+brazo corto del otro lado— no se arregla girándola: hay que espejarla, y three
+invierte solo las caras cuando la escala da determinante negativo.
+
+**El simplificador se come lo largo y fino.** `adelgazar-objeto.mjs` mide el
+error contra el lado más largo de cada malla; topearlo contra el más corto es lo
+que salva un taco de pool. Si simplificás por otro lado, acordate.
+
+**Un modelo CC-BY lleva crédito donde lo ve quien ve el modelo.** Título,
+autor, fuente, licencia y que está modificado. Un README no alcanza.
+
+**Lo que sale del azar en render va con semilla**, no con `Math.random()`: en
+render no es puro y React lo marca, y de paso sale siempre igual al depurar.
+
+**Una partícula con mezcla aditiva desaparece contra un fondo claro**: suma
+luz sobre lo que ya está casi en blanco. Contra uno oscuro brilla. Si tiene que
+leerse en los dos, mezcla normal.
+
+**Las poses de sentado asumen altura de silla estándar.** Un puff o un sillón
+muy bajo dejan al personaje flotando.
+
+**Apoyarse tiene el mismo problema que sentarse.** `Leaning On A Wall` de Mixamo
+asume una pared vertical a la altura del hombro; contra una baranda a la cintura
+queda flotando.
+
+---
+
+## Cómo trabajar la escena
+
+```
+pnpm run dev
+```
+
+Tres modos, por query string:
+
+| | qué hace |
+|---|---|
+| `/` | la escena como la ve cualquiera |
+| `/?ajustar` | cámara libre con el mouse, y en pantalla los números de cada `Lugar` |
+| `/?debug` | overlay con las medidas reales: la caja del espacio, dónde cae el ancla de cada lugar y cada puesto, y el rendimiento |
+
+Ese overlay está en HTML **a propósito**. Cuando la pestaña no es la activa,
+`document.visibilityState` vale `hidden`, el navegador congela
+`requestAnimationFrame` y react-three-fiber ni siquiera monta el árbol 3D: el
+canvas existe, no hay errores, y no se dibuja nada. Un agente que intente
+diagnosticar en esa situación se vuelve loco. El DOM, en cambio, se lee siempre.
+
+En desarrollo las medidas además se postean a `/__diagnostico`, que las escribe
+en `diagnostico.txt` en la raíz. Es la forma de que alguien que no puede ver la
+pantalla trabaje con datos reales en vez de suposiciones.
+
+Para medir sin abrir el navegador, `pnpm run medir` imprime la caja de cada
+malla del estudio publicado en coordenadas del mundo; con un `.glb` y un filtro
+de nombre, mide ése.

@@ -1,0 +1,4 @@
+# pnpm dejó de leer el bloque "pnpm" de package.json: los settings viven acá.
+# Sin esto, esbuild no puede correr su script de instalación y vite no arranca.
+onlyBuiltDependencies:
+  - esbuild

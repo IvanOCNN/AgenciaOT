@@ -1,0 +1,187 @@
+# La vista de inspección: un objeto del estudio, de cerca y aislado
+
+Fabri pidió el 2026-12-11 llegar al nivel de basement, con capturas de su
+cafetera de frente y de perfil, sola sobre negro y con su ficha al costado. El
+2026-12-14 dijo que se haga. Esta es la fase 1: **un objeto, la espresso, sólo
+en escritorio y detrás de `?inspeccion`**. Apagada por omisión hasta que Fabri
+la vea.
+
+Las capturas de referencia están en
+`blender/salida/referencia/pedido-2026-12-11/` (2-cafetera-frente.png,
+3-cafetera-perfil.png). basement se estudió por cómo se comporta, no por su
+código: ningún valor de acá sale de ellos.
+
+---
+
+## Qué hace
+
+1. **Hover.** Sobre la espresso aparece una etiqueta pegada al cursor con su
+   nombre y `[clic]`, y el cursor pasa a mano. El primer hover pide el modelo
+   suelto (`espresso-ot.glb`, 877 KB): **en la carga no se baja nada**.
+2. **Clic.** El modelo suelto sale de donde está la espresso en la mesada y
+   vuela a la cámara con un resorte, en arco. Se para a la izquierda, en el
+   medio de lo que no tapa la ficha, ocupando el 72% de la altura de la
+   pantalla —o del ancho libre, si la ventana es angosta—, un poco de costado
+   y con la tapa a la vista.
+3. **El resto baja a negro**, sin redibujar nada: un velo encima del búfer de
+   la escena. Cuando el negro es total, el estudio directamente no se dibuja.
+4. **Girar.** Arrastrando con el mouse, o con las flechas desde la ficha. El
+   giro sigue a la mano con un resorte más firme y queda donde se lo dejó; la
+   inclinación tiene tope (±0,7 rad) porque abajo no hay nada que ver.
+5. **La ficha**, a la derecha: nombre, qué es, una lista etiqueta/valor y una
+   nota. Los datos están en `src/data/objetos.ts`.
+6. **Cerrar**: Esc, el botón, un clic afuera del objeto, la rueda o el scroll
+   de la página. Vuelve con el mismo resorte, y al volver la luz del estudio
+   entra mientras viaja.
+
+## Dónde vive
+
+| archivo | qué hace |
+|---|---|
+| `src/data/objetos.ts` | los objetos: ficha, modelo, lugar en el estudio, caja y ancla futura |
+| `src/scene/inspeccion/Inspeccion.tsx` | dentro del canvas: la caja que recibe el cursor, la escena suelta, las luces, el vuelo y el arrastre |
+| `src/scene/inspeccion/Ficha.tsx` | HTML: la etiqueta del cursor, los botones de teclado y la ficha |
+| `src/scene/inspeccion/movimiento.ts` | la cuenta pura: resorte, oscuridad, luz del vuelo y encuadre |
+| `src/scene/inspeccion/estado.ts` | lo que comparten la escena, `Post` y la ficha, fuera de React |
+| `src/scene/Post.tsx` | el velo y la escena suelta, entre la escena y el halo |
+| `scripts/ver-inspeccion.mjs` | capturas del recorrido entero (`--video`, `--quieto`) |
+| `scripts/medir-inspeccion.mjs` | peso en frío, llamadas y fps cerrada y abierta |
+
+## Cómo se dibuja
+
+**Una escena aparte, no la del estudio.** El objeto suelto y sus luces viven
+en una `Scene` propia (un portal de r3f). `Post` la dibuja con la misma cámara
+sobre el búfer de la escena, después del velo y antes del halo, así que el
+tono, la viñeta y el halo la tratan como al resto de la imagen. Si las luces
+fueran a la escena del estudio alumbrarían a la gente, que sí tiene luz.
+
+**La profundidad.** Hasta la mitad del vuelo el objeto se dibuja contra la
+profundidad del estudio: al despegar lo tapa lo que tenga adelante (el que se
+hace el café). Pasada la mitad se borra la profundidad y queda delante de todo,
+aunque la cámara tenga una pared a menos de un metro.
+
+**El velo va adelante del vuelo.** Al ir, el negro llega al 100% cuando el
+objeto hizo el 45% del camino. La espresso del horneado se queda en la mesada
+—`cuarto.glb` la tiene fundida con el resto— y si el estudio bajara al mismo
+paso se verían dos máquinas un buen rato. Al volver es al revés: la luz entra
+del 5% al 80% del regreso. Como son dos curvas, el velo las sigue con un
+resorte corto (`seguirVelo`): sin eso, cerrar a mitad del vuelo hacía saltar el
+negro de 0,74 a 0,26 en un cuadro.
+
+**Al despegar y al aterrizar** la suelta y la horneada ocupan casi la misma
+profundidad: el material suelto lleva `polygonOffset` para ganar siempre y no
+parpadear.
+
+**La caja que recibe el cursor** es un `Mesh` con material invisible: el rayo
+la encuentra y no cuesta una llamada. r3f sólo tira el rayo contra lo que tiene
+manejadores, así que la caja atravesaba paredes: con el cursor encima, cada
+120 ms se tira un rayo contra el estudio (`tapada`), sin contar el vidrio ni
+los conos, y si algo queda delante no hay etiqueta ni clic. La gente no está
+en ese rayo: el que se hace el café, parado delante, la sigue disparando.
+
+**El mismo clic no reabre.** Cerrar con un clic afuera pasa en el `pointerup`,
+y r3f dispara después el `onClick` de la caja si estaba bajo el puntero. La
+caja ignora los clics de los 400 ms siguientes a un cierre.
+
+**Los shaders se compilan al primer hover**, con `compilar` y el destino de
+`Post`: compilar contra la pantalla arma otro programa, y abrir recompilaba en
+el cuadro.
+
+**Si el modelo no baja** (sin red, un 404), un `ModelBoundary` cierra la vista y
+el estudio sigue: sin él, el error tiraba la escena entera.
+
+## La luz del objeto suelto
+
+No lleva el atlas del estudio: lleva tres luces direccionales pegadas a la
+cámara y un piso de ambiente, sobre `MeshStandardMaterial` con la textura de
+color, rugosidad 0,55 y sin metal. Los valores, en unidades de π (con 1 una
+cara de frente muestra la textura tal cual):
+
+| luz | color | fuerza | desde (cámara mira a -Z) |
+|---|---|---|---|
+| piso | `#d9dde6` | 0,3 | — |
+| principal | `#fff1de` | 1,25 | arriba a la izquierda, adelante |
+| relleno | `#b9c8ff` | 0,22 | de la derecha, a la altura |
+| contra | `#ffffff` | 1,0 | atrás a la derecha, apenas arriba |
+
+**Por qué así.** La textura ya trae la oclusión y la forma pintadas; la
+sesión del piloto anotó que con tres luces fuertes queda oscura, porque la luz
+cuenta la oclusión dos veces. Con el piso a 0,5 todo se leía blanco y plano; a
+0,3 la principal dibuja el volumen y el lateral se separa del frente. La contra
+venía de arriba y quemaba la tapa: bajó a casi horizontal. Se calibró mirando
+`3-ficha.png` y `4-girada.png` de `ver-inspeccion.mjs` contra las dos capturas
+de Fabri.
+
+**En la mesada tiene la luz del estudio.** Con las luces enteras desde el
+primer cuadro, al despegar era una calcomanía blanca sobre la cocina en
+penumbra. Las luces arrancan al 22% (`LUZ_EN_LA_MESADA`) y llegan al 100% a los
+seis décimos del vuelo.
+
+## Accesible
+
+- **Teclado.** Por cada objeto hay un botón «Mirar de cerca: …», invisible
+  hasta que tiene el foco (abajo a la izquierda). Enter abre; el foco pasa a
+  «Cerrar», las flechas giran, Esc cierra y el foco vuelve al botón. Las
+  teclas se escuchan en la ventana: arrastrar en el canvas le saca el foco a
+  la ficha, y sin eso las flechas y el Tab se escapaban.
+- **Lector de pantalla.** La ficha es un `dialog` con `aria-modal`, rotulado
+  por el nombre y descrito por la línea de qué es y la nota; los datos son una
+  lista de definiciones. Tab no sale de la ficha: el estudio está a oscuras.
+- **`prefers-reduced-motion`.** Sin vuelo: el objeto aparece frente a la cámara
+  y vuelve a su lugar de un cuadro al otro, y la ficha entra sin fundido.
+
+## Cuándo está
+
+`?inspeccion`, en el estudio (no con `?cabana`), con la pasada final (no con
+`?sinpost`: la escena suelta la dibuja `Post`), en escritorio —puntero fino y
+1024 px o más— y recién con la escena a la vista. Si la ventana deja de ser
+escritorio con un objeto abierto, la vista se desmonta y todo vuelve a cero.
+
+## Lo que cuesta
+
+Medido el 2026-12-14 con `medir-inspeccion.mjs` y `medir-vram.mjs` contra
+`vite preview`, a 1600 × 900, en Equipo. **Los fps se midieron con Blender
+horneando en otra sesión**: valen como piso, no como medida limpia.
+
+| | cerrada | abierta |
+|---|---|---|
+| fps | 60,1 | 60,0 |
+| llamadas | 23 | 1 |
+| ms de render | 0,8 | 0,3 |
+
+| | |
+|---|---|
+| peso en frío | 0 KB: la espresso no se pide hasta el hover |
+| el modelo | 877 KB, del hover a abierta 1,5 s en local |
+| texturas en la placa | +1,33 MB al abrir; `medir-vram.mjs` da 15,5 MB de texturas antes |
+| render targets | ninguno nuevo |
+| tope de placa | 32 MB, texturas más búferes (Fabri, 2026-12-14); la escena va en 29,4 MB (ver [`rendimiento.md`](rendimiento.md)) y abrir suma 1,33 MB de texturas y ningún búfer: cabe |
+
+Durante el vuelo suma 2 llamadas a las del estudio: el velo y el objeto.
+
+## El lugar de la espresso, y el ancla que falta
+
+`lugar` en `objetos.ts` es el medio de la base, en metros de three:
+`[-5,62, 0,92, -4,67]`. Sale de `cocina.py` —`(x0 + 1,76, Y - 0,33)` sobre la
+mesada de 0,92— pasado como (x, z, -y). La x la confirma `puesto_cafe` en
+`cuarto.glb`, que `armar-cuarto.py` pone en el medio de la máquina, y
+`src/data/objetos.test.ts` lo chequea en cada CI.
+
+**Para no depender de números a mano** hace falta que `armar-cuarto.py` deje
+un vacío `ancla_espresso` en el medio de la base de la máquina, girado como
+ella. El test ya lo busca: si aparece, tiene que coincidir con `lugar`. Cuando
+esté, `Inspeccion` puede leer el ancla y `lugar` queda de respaldo.
+
+## Lo que no está resuelto
+
+- **La espresso del horneado no se va.** Está fundida en `cuarto.glb`; mientras
+  el estudio baja se ve un instante la del horneado y la suelta. Para que
+  despegue la misma malla, el objeto tiene que salir del fundido como nodo
+  propio (fase 2).
+- **La gente no tapa la caja.** Pasar sobre el que se hace el café abre la
+  espresso; las paredes y los muebles sí la tapan.
+- **Al cerrar con el cursor encima**, la etiqueta vuelve con el siguiente
+  movimiento, no en el mismo cuadro.
+- **Los textos de la ficha** los escribió la sesión: Fabri los tiene que ver.
+- **Sumar objetos** es un renglón en `objetos.ts` más un modelo suelto con su
+  textura, como el piloto de la espresso.

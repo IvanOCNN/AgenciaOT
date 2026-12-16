@@ -1,0 +1,88 @@
+import type { Scene } from 'three'
+
+/**
+ * Lo que comparten la escena, la pasada final y la ficha. Fuera de React: el
+ * progreso se escribe sesenta veces por segundo.
+ */
+export const inspeccion = {
+  /** El objeto abierto, o null. */
+  abierto: null as string | null,
+  /** El objeto bajo el cursor, o null. */
+  senalado: null as string | null,
+  /** De 0 (en su lugar) a 1 (frente a la cámara), por el resorte. */
+  progreso: 0,
+  /** Cuánto baja a negro el resto del cuadro: lo lee `Post`. */
+  oscuro: 0,
+  /** La escena del objeto suelto, con sus luces. `Post` la dibuja encima. */
+  escena: null as Scene | null,
+  /** Se dibuja la escena suelta: hay algo volando o abierto. */
+  dibujar: false,
+  /** Los modelos que ya se pidieron: se bajan al primer hover, no en la carga. */
+  pedidos: new Set<string>(),
+  /** Cuánto lo giró la persona, en radianes: el objeto lo sigue con su resorte. */
+  giro: { y: 0, x: 0 },
+  /** Cuándo se cerró por última vez, en ms de `performance.now()`. */
+  cerradoEn: -Infinity,
+}
+
+/** Tope del giro hacia arriba y abajo: más allá se ve la base, que no tiene nada. */
+export const TOPE_INCLINACION = 0.7
+
+type Oyente = () => void
+const oyentes = new Set<Oyente>()
+
+/** Para `useSyncExternalStore`: avisa cuando cambia `abierto` o `senalado`. */
+export function suscribir(oyente: Oyente) {
+  oyentes.add(oyente)
+  return () => {
+    oyentes.delete(oyente)
+  }
+}
+
+function avisar() {
+  for (const o of oyentes) o()
+}
+
+export function abrir(id: string) {
+  if (inspeccion.abierto === id) return
+  inspeccion.abierto = id
+  inspeccion.senalado = null
+  avisar()
+}
+
+export function cerrar() {
+  if (inspeccion.abierto === null) return
+  inspeccion.abierto = null
+  inspeccion.cerradoEn = performance.now()
+  inspeccion.giro.x = inspeccion.giro.y = 0
+  avisar()
+}
+
+/** Que el modelo empiece a bajar. */
+export function pedir(id: string) {
+  if (inspeccion.pedidos.has(id)) return
+  inspeccion.pedidos = new Set(inspeccion.pedidos).add(id)
+  avisar()
+}
+
+export function girar(dy: number, dx: number) {
+  inspeccion.giro.y += dy
+  inspeccion.giro.x = Math.max(-TOPE_INCLINACION, Math.min(TOPE_INCLINACION, inspeccion.giro.x + dx))
+}
+
+/** Todo a cero: al desmontar, o cuando deja de ser escritorio. */
+export function reiniciar() {
+  Object.assign(inspeccion, { abierto: null, senalado: null, progreso: 0, oscuro: 0, dibujar: false })
+  inspeccion.giro.x = inspeccion.giro.y = 0
+  avisar()
+}
+
+export function senalar(id: string | null) {
+  if (inspeccion.senalado === id) return
+  inspeccion.senalado = id
+  avisar()
+}
+
+export const leerAbierto = () => inspeccion.abierto
+export const leerSenalado = () => inspeccion.senalado
+export const leerPedidos = () => inspeccion.pedidos

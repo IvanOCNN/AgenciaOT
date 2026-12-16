@@ -1,0 +1,69 @@
+# Que nada entre roto.
+#
+# Somos cuatro en cuatro ramas mergeando entre nosotros, y hasta acá lo único
+# que garantizaba que un merge compilara era que alguien se acordara de correr
+# `pnpm run build` a mano. Esto lo corre siempre.
+#
+# Son los tres comandos que ya existen en package.json. No inventa nada.
+name: CI
+
+on:
+  push:
+    branches: [main, fabri, Nilo, joa]
+  pull_request:
+  # Para poder dispararlo a mano desde la pestaña Actions.
+  workflow_dispatch:
+
+# Si alguien empuja dos veces seguidas, la corrida vieja se cancela: importa el
+# último commit, no el anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    name: lint · tipos · build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # El repo trae los modelos 3D en git plano y el historial pesa ~155 MB.
+          # Para verificar el código alcanza con el último commit.
+          fetch-depth: 1
+
+      - name: Instalar pnpm
+        uses: pnpm/action-setup@v4
+        # La versión sale de `packageManager` en package.json.
+
+      - name: Instalar Node
+        uses: actions/setup-node@v4
+        with:
+          # De .nvmrc, para que CI use la misma versión que las cuatro máquinas.
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Instalar dependencias
+        # --frozen-lockfile: si alguien tocó package.json sin actualizar el
+        # lockfile, esto falla acá y no en la máquina del que venga después.
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm run lint
+
+      - name: Tipos
+        run: pnpm exec tsc -b --noEmit
+
+      - name: Tests
+        # Incluye la validación de las anclas contra el estudio publicado: si un
+        # Empty se renombra en Blender, acá se ve. En el navegador falla en silencio.
+        run: pnpm run test
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Auditoría de dependencias
+        # Informativo: falla la línea, no el job. Sirve para enterarse de un
+        # advisory nuevo sin bloquear un merge por algo que quizá no tiene fix.
+        run: pnpm audit --prod || true

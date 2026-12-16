@@ -1,0 +1,57 @@
+/**
+ * Cada sector del estudio de cerca, con la escena de verdad: para juzgar
+ * texturas y retoques donde `ver-lugares.mjs` no llega.
+ *
+ *   node scripts/con-preview.mjs dist -- node scripts/ver-cerca.mjs [--salida blender/salida/cerca] [--solo gamer,espresso]
+ *
+ * Usa `?ajustar&desde=…&hacia=…` (ver `AjustarCamara.tsx`): las tomas van en
+ * metros de Blender, las mismas coordenadas de `armar-cuarto.py`. Deja un PNG
+ * por toma en la carpeta de salida.
+ */
+import { mkdirSync } from 'node:fs'
+import { chromium } from 'playwright'
+
+const URL = process.env.URL ?? 'http://localhost:4173/'
+const arg = (clave, omision) => {
+  const i = process.argv.indexOf(clave)
+  return i > 0 ? process.argv[i + 1] : omision
+}
+const SALIDA = arg('--salida', 'blender/salida/cerca')
+const SOLO = arg('--solo', '')?.split(',').filter(Boolean)
+
+/** Lo que tarda la entrada completa, con margen. */
+const CARGA = 12_000
+
+/** nombre: [desde, hacia], en metros de Blender. */
+const TOMAS = {
+  gamer: [[-1.6, -3.3, 1.6], [-0.2, -4.75, 1.0]],
+  'gamer-lejos': [[-3.2, -4.3, 2.0], [0.0, -4.7, 1.0]],
+  silla: [[-1.3, -2.7, 1.25], [0.0, -3.8, 0.7]],
+  'silla-cerca': [[-0.75, -3.05, 1.35], [0.0, -3.75, 0.8]],
+  espresso: [[-5.6, 3.25, 1.55], [-5.6, 4.7, 1.1]],
+  'espresso-arriba': [[-5.35, 3.75, 1.95], [-5.6, 4.65, 1.38]],
+  isla: [[-3.4, 1.0, 1.8], [-5.4, 2.7, 1.1]],
+  cocina: [[-4.0, 3.4, 1.7], [-7.5, 3.6, 1.1]],
+  living: [[4.0, 0.0, 1.6], [6.3, 2.4, 0.4]],
+  puff: [[3.5, 2.0, 1.2], [4.5, 3.6, 0.3]],
+  tele: [[6.0, 0.6, 1.3], [4.5, 2.4, 1.0]],
+  pool: [[3.0, -1.3, 1.8], [5.4, -2.9, 0.8]],
+  oficina: [[1.4, -1.2, 1.5], [-0.6, 0.4, 0.8]],
+  biblioteca: [[-5.6, -2.2, 1.6], [-7.8, -2.2, 1.5]],
+}
+
+mkdirSync(SALIDA, { recursive: true })
+const nav = await chromium.launch({ args: ['--use-angle=default', '--enable-gpu', '--ignore-gpu-blocklist'] })
+const p = await (await nav.newContext({ viewport: { width: 1600, height: 900 }, reducedMotion: 'no-preference' })).newPage()
+
+for (const [nombre, [desde, hacia]] of Object.entries(TOMAS)) {
+  if (SOLO.length && !SOLO.includes(nombre)) continue
+  await p.goto(`${URL}?ajustar&desde=${desde.join(',')}&hacia=${hacia.join(',')}`, { waitUntil: 'domcontentloaded' })
+  await p.waitForTimeout(CARGA)
+  // El cartel con los números de `?ajustar` tapa un rincón de la toma.
+  await p.addStyleTag({ content: 'pre.fixed{display:none!important}' })
+  await p.mouse.move(30, 870)
+  await p.screenshot({ path: `${SALIDA}/${nombre}.png` })
+  console.log(`  ${nombre}`)
+}
+await nav.close()

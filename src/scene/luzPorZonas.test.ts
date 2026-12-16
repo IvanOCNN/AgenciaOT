@@ -1,0 +1,85 @@
+import { beforeAll, describe, expect, it } from 'vitest'
+import { NodeIO } from '@gltf-transform/core'
+import type { Document } from '@gltf-transform/core'
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
+import { ShaderLib, Texture } from 'three'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+import publicado from './cuarto-publicado.json'
+import { ATRIBUTO_ZONA, inyectarZonas, MaterialPorZonas } from './luzPorZonas'
+import type { ManifiestoLuz } from './luzPorZonas'
+
+/**
+ * La luz por zonas falla en silencio por dos lados: si el reemplazo del shader
+ * no encuentra lo que busca, la malla lee el atlas de la zona 0 en todas sus
+ * caras —luz de otro lugar, sin un error—; y si el manifiesto y el `.glb` no
+ * coinciden, una malla queda sin `lightMap` y sale a brillo pleno.
+ */
+const MODELO = `public${publicado.archivo}`
+let doc: Document
+
+beforeAll(async () => {
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder })
+  doc = await io.read(MODELO)
+}, 60_000)
+
+describe('el shader', () => {
+  const atlas = [new Texture(), new Texture(), new Texture()]
+  const shader = () => ({ vertexShader: ShaderLib.basic.vertexShader, fragmentShader: ShaderLib.basic.fragmentShader, uniforms: {} })
+
+  it('cambia la lectura del lightMap por la de la zona', () => {
+    const s = shader()
+    inyectarZonas(s, atlas)
+    expect(s.fragmentShader).not.toContain('texture2D( lightMap, vLightMapUv )')
+    expect(s.fragmentShader).toContain('luzDeZona( vLightMapUv )')
+    expect(s.fragmentShader).toContain('textureGrad(luzZona2')
+    expect(s.vertexShader).toContain(`attribute float ${ATRIBUTO_ZONA};`)
+    expect(Object.keys(s.uniforms)).toEqual(['luzZona0', 'luzZona1', 'luzZona2'])
+  })
+
+  it('sobrevive a que otro le pise el onBeforeCompile, como hace el revelado', () => {
+    const m = new MaterialPorZonas({ lightMap: atlas[0] }, atlas)
+    let ajeno = false
+    m.onBeforeCompile = () => {
+      ajeno = true
+    }
+    m.customProgramCacheKey = () => 'revelado:nada'
+    const s = shader()
+    m.onBeforeCompile(s as never, null as never)
+    expect(ajeno).toBe(true)
+    expect(s.fragmentShader).toContain('luzDeZona')
+    expect(m.customProgramCacheKey()).toBe('zonas3:revelado:nada')
+  })
+
+  it('el clon lleva los mismos atlas', () => {
+    expect((new MaterialPorZonas({}, atlas).clone() as MaterialPorZonas).atlas).toBe(atlas)
+  })
+})
+
+describe('el estudio publicado', () => {
+  const luz = () => doc.getRoot().getDefaultScene()?.getExtras().ot_luz as ManifiestoLuz
+
+  it('trae el mismo manifiesto que cuarto-publicado.json', () => {
+    expect(luz()).toEqual(publicado.luz)
+  })
+
+  it('trae un atlas por zona, en el material que dice el manifiesto', () => {
+    const materiales = new Map(doc.getRoot().listMaterials().map((m) => [m.getName(), m]))
+    for (const z of luz().zonas) expect(materiales.get(z.material)?.getBaseColorTexture(), z.material).toBeTruthy()
+  })
+
+  it('cada malla con atlas tiene su canal y la zona de cada vértice', () => {
+    const { mallas, zonas } = luz()
+    const vistas = new Set<string>()
+    for (const malla of doc.getRoot().listMeshes())
+      for (const prim of malla.listPrimitives()) {
+        const nombre = prim.getMaterial()?.getName() ?? ''
+        if (!(nombre in mallas)) continue
+        vistas.add(nombre)
+        expect(prim.getAttribute(`TEXCOORD_${mallas[nombre]}`), nombre).toBeTruthy()
+        const zona = prim.getAttribute('_ZONA_LUZ')?.getArray()
+        expect(zona, nombre).toBeTruthy()
+        expect(Array.from(zona ?? [], Number).reduce((a, b) => Math.max(a, b), 0), nombre).toBeLessThan(zonas.length)
+      }
+    expect([...vistas].sort()).toEqual(Object.keys(mallas).sort())
+  })
+})

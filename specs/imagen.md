@@ -1,0 +1,328 @@
+# La imagen: cómo se mide y qué perillas tiene la pasada final
+
+Fabri pidió el 2026-12-11 llegar al nivel de basement. El relevamiento de ese
+día midió que **no es resolución**: su búfer y el nuestro miden lo mismo. Lo
+nuestro se ve granulado porque `Post.tsx` cuantiza todo el cuadro a 24 niveles
+con una trama Bayer, y se ve chato porque el cuadro es mucho más claro y parejo
+que el suyo.
+
+Esta spec deja escrito cómo se mide eso, la línea de base y las perillas.
+
+**Decidido el 2026-12-12: sin trama y con el tono `media`.** Fabri lo eligió
+mirando las láminas de las tres vistas en cinco variantes. Reemplaza la trama
+de puntos que Fabricio había decidido el 2026-10-13. Es la omisión del estudio;
+`?trama=1&tono=no` devuelve la imagen de antes.
+
+---
+
+## Qué se mide y con qué
+
+Tres scripts. Los tres van contra `pnpm run preview`, nunca contra `dev`.
+
+```bash
+pnpm build && pnpm preview --port 4181
+URL=http://localhost:4181/ node scripts/ver-imagen.mjs --tira 10 --mascara
+node scripts/ver-imagen.mjs --medir      # medidas.txt y medidas.json
+node scripts/ver-imagen.mjs --laminas    # lamina-<vista> y recortes-<vista>
+URL=http://localhost:4181/ node scripts/medir-peso.mjs
+```
+
+**`scripts/medir-imagen.mjs`** mide una captura, entera y por regiones
+(`--region nombre=x,y,ancho,alto`):
+
+| columna | qué es |
+|---|---|
+| media, med, p10, p90 | luma Rec. 709 sobre los valores de pantalla, de 0 a 255 |
+| <25 %, >200 % | qué parte del cuadro es casi negra o casi blanca |
+| ruido | desvío del residuo: la captura menos ella misma desenfocada (gaussiano, sigma 2 px) |
+| ac1 … ac8 | autocorrelación del residuo a 1 … 8 píxeles, promedio de horizontal y vertical |
+| pico2 | `ac2 − (ac1 + ac3) / 2`: cuánto sobresale el lag 2 de sus vecinos |
+
+**La trama se lee en `pico2`, no en `ac2` solo.** Una trama de período 2 da una
+autocorrelación que alterna de signo (−0,2 · +0,45 · −0,25 · +0,45): `pico2`
+queda entre +0,5 y +0,9. Una textura sin trama da una curva que baja pareja
+(0,4 · 0,15 · 0,05) y `pico2` queda en cero. `ac2` solo no alcanza: la veta de
+la madera ya tiene 0,1 a 0,2 por su cuenta.
+
+Además: `--movimiento` toma una tira de capturas seguidas y dice qué parte del
+cuadro cambia de una a la otra (un canal se mueve más de 2/255), y `--comparar`
+da la diferencia entre dos capturas; con `--quietos tira…` compara sólo donde
+esa tira no cambia nunca.
+
+**El vidrio no se separa por color.** Es malva (r ≥ b > g) y el techo también:
+una máscara por tono agarra el techo y pierde la ciudad. Lo dice la escena:
+`?mascara` la pinta por clases —vidrio en rojo, pantallas en verde, gente en
+azul, con lo que lleva en la mano— y `medir-imagen.mjs --mascara m.png --sin
+vidrio,pantallas,gente` saca lo que se pida. `--margen 10` ensancha la máscara:
+la gente no posa igual en dos cargas. Para una captura ajena, `--excluir
+x,y,ancho,alto`.
+
+**`scripts/ver-imagen.mjs`** saca las tres vistas en cada variante, la tira, la
+máscara y el plano de la carga, y arma las láminas. Las regiones de piso y pared
+donde se mide la trama están en su tabla `MEDIDAS`; si se mueve una cámara, se
+mueven ahí.
+
+**`scripts/medir-peso.mjs`** suma los bytes que cruzan la red en una carga en
+frío, sin caché, hasta 20 s después de abrir.
+
+Lo que no mide ninguno: fps y memoria de placa. Eso es `medir-fps.mjs` y
+`medir-vram.mjs`, con la placa libre.
+
+---
+
+## La línea de base
+
+Medida el 2026-12-12 sobre `fabri` (6232445), 1600 × 900, dpr 1: **el look de
+antes**, con trama y sin tono. En las tablas de más abajo, "antes" es esto.
+
+### Luma
+
+| vista | | media | mediana | p10 | p90 | <25 | >200 | ruido |
+|---|---|---|---|---|---|---|---|---|
+| inicio | cuadro entero | 47,1 | 42 | 18 | 80 | 18,9% | 0,4% | 7,87 |
+| inicio | sin vidrio | 42,5 | 40 | 17 | 69 | 21,4% | 0,3% | 7,66 |
+| servicios | cuadro entero | 61,0 | 61 | 27 | 88 | 8,0% | 0,2% | 8,03 |
+| servicios | sin vidrio | 55,2 | 52 | 24 | 86 | 10,9% | 0,0% | 7,86 |
+| equipo | cuadro entero | 55,9 | 49 | 19 | 91 | 13,0% | 1,2% | 8,86 |
+| equipo | sin vidrio | 51,8 | 45 | 18 | 84 | 14,8% | 1,1% | 8,75 |
+
+El vidrio ocupa el 10,7% del cuadro en inicio, el 29,5% en servicios y el 11,8%
+en equipo, y es más claro que el resto: sacarlo baja la media entre 4 y 6
+puntos. Las pantallas son el 0,2%, 0,03% y 1,0%; la gente, el 1,3%, 0,7% y 0,3%.
+
+Las capturas del 2026-12-01 (`blender/salida/lugar-*.png`) dan lo mismo: media
+47,4 · 60,9 · 56,2.
+
+La referencia, con el mismo script y el cuadro entero:
+
+| captura | media | mediana | p10 | p90 | <25 |
+|---|---|---|---|---|---|
+| `1-living.webp` (basement) | 16,8 | 9 | 1 | 42 | 82,6% |
+| `2-cafetera-frente.png` | 14,7 | 0 | 0 | 31 | 89,7% |
+| `3-cafetera-perfil.png` | 10,7 | 0 | 0 | 49 | 86,2% |
+| `4-cubo.png` | 10,5 | 0 | 0 | 41 | 88,0% |
+
+En `1-living.webp` el residuo tiene `ac4` +0,29 y `ac2` −0,13: su tramado es de
+período 4 y está en vidrios y conos, no en lo opaco. Es WebP con pérdida, así
+que su ruido fino no se compara con el nuestro.
+
+### Trama
+
+| vista | región | pico2 | ac1 | ac2 | ac4 | ruido |
+|---|---|---|---|---|---|---|
+| inicio | piso | +0,54 | −0,14 | +0,35 | +0,30 | 4,03 |
+| inicio | pared | +0,52 | −0,04 | +0,42 | +0,38 | 4,28 |
+| servicios | piso | +0,69 | −0,23 | +0,44 | +0,43 | 4,14 |
+| servicios | pared | +0,87 | −0,37 | +0,49 | +0,52 | 3,97 |
+| equipo | piso | +0,81 | −0,33 | +0,46 | +0,47 | 4,08 |
+| equipo | pared | +0,69 | −0,21 | +0,45 | +0,43 | 4,16 |
+
+Con el residuo contra un desenfoque de sigma 4 da +0,49 en piso y +0,57 en
+pared de servicios: coincide con el +0,52 a +0,63 del relevamiento.
+
+### Movimiento
+
+Diez capturas seguidas por vista. Qué parte del cuadro cambia:
+
+| vista | de un cuadro al otro | alguna vez en la tira | sin vidrio | sin vidrio, pantallas ni gente |
+|---|---|---|---|---|
+| inicio | 2,95% | 7,85% | 0,89% | 0,11% |
+| servicios | 5,43% | 15,36% | 0,49% | 0,00% |
+| equipo | 2,65% | 7,20% | 0,48% | 0,00% |
+
+**Hoy se mueven la lluvia, las pantallas y la gente, y nada más.** El 0,11% de
+inicio está pegado al puesto gamer. Las capturas de Playwright no salen a
+intervalo fijo: sirve para comparar una tira con otra, no como velocidad.
+
+### Peso de descarga en frío
+
+**11,29 MB en 35 pedidos.** Modelos 8,83 (`cuarto.glb` solo, 6,37), código 1,26,
+imágenes 1,11, fuentes 0,07. El tope de `rendimiento.md` es 20 MB. Son los
+bytes que manda `vite preview`; en producción el código viaja con brotli y pesa
+algo menos.
+
+---
+
+## El look y sus perillas
+
+Viven en `src/scene/tono.ts` y las aplica `Post.tsx`, todas por `#ifdef`, en la
+misma pasada: ni una llamada ni un búfer de más.
+
+```
+(nada)        sin trama y con tono media: lo que ve la gente
+?trama=1      la trama Bayer de antes; ?trama=0 la saca donde viene prendida
+?tono=no      sin tono; también suave, media y fuerte
+?sinfxaa      sin el antialias, para comparar
+?mascara      la escena por clases, para medir (no es un look)
+```
+
+Sobre un tono, para probar un ajuste sin recompilar: `&exposicion=1.8`,
+`&gamma=1.1`, `&vineta=0.3` (acotados a 0–8, 0,2–4 y 0–1).
+
+**El look nuevo es del estudio, que es donde se calibró.** La cabaña (`?cabana`)
+y el look PS1 (`?ps1`, que vive de su trama de 4×4) quedan como estaban, salvo
+que la URL pida otra cosa: medido, `?ps1` da luma media 47,0 contra 46,9 de
+antes. `?sinpost` saca la pasada entera: queda el ACES de three a exposición 1,
+más oscuro que `media`, sin trama ni FXAA. El tono ya
+trae ACES: `?aces` sólo hace algo donde no hay tono (`?tono=no`, la cabaña, PS1).
+
+**Sin perillas es exactamente la variante que se eligió.** La captura de la
+omisión contra la de `?trama=0&tono=media` que se usó en las láminas, donde nada
+anima: cero píxeles distintos en servicios y equipo; en inicio, el 0,1% difiere
+en 1 o 2 de 255, junto al puesto gamer.
+
+**`?trama=1&tono=no` es la imagen de antes, comprobado de dos maneras.** El
+shader, resueltos los `#ifdef`, difiere del anterior en cuatro uniforms sin
+usar y una variable temporal, con y sin `ACES` y `PS1`. Y su captura contra la
+del build anterior, donde nada anima (sin vidrio, pantallas ni gente, con 10 px
+de margen): en servicios y en equipo, **cero píxeles distintos** sobre el 62% y el
+82% del cuadro; en inicio, una docena sobre 1,17 millones, que en la corrida en
+que se ubicaron estaban junto al puesto gamer.
+
+**El plano de la carga no cambió.** El tono y el sin-trama entran con el color:
+hasta la mitad del barrido no se aplica nada y de ahí al final entran de a poco
+(`mezclaDeTono`). O sea que el plano sigue llevando la trama de siempre. Con
+`?entrada=0` y `?entrada=0.5`, antes, la omisión y `?tono=fuerte` miden igual: luma media 29,4 y 30,2, p90 98 y 74, ruido 26,5 y
+19,5. Los cuadraditos derivan con el tiempo, así que dos capturas del plano
+nunca son idénticas píxel a píxel: se comparan las medidas.
+
+### Sin trama
+
+| vista | región | pico2 | ac1 | ac2 | ruido |
+|---|---|---|---|---|---|
+| inicio | piso | −0,07 | +0,39 | +0,12 | 2,48 |
+| inicio | pared | −0,08 | +0,52 | +0,26 | 2,95 |
+| servicios | piso | −0,04 | +0,32 | +0,19 | 2,45 |
+| servicios | pared | −0,05 | +0,20 | +0,06 | 1,90 |
+| equipo | piso | −0,06 | +0,25 | +0,05 | 2,29 |
+| equipo | pared | −0,04 | +0,37 | +0,18 | 2,39 |
+
+La firma de la trama desaparece en las seis regiones (`pico2` de +0,5…+0,9 a
+−0,04…−0,08) y el ruido fino baja de 4,1 a 2,4. El criterio que se había
+escrito, **`ac2` menor que 0,1, se cumple en dos de seis**: en las otras queda
+entre 0,12 y 0,26, y es la textura —la curva baja pareja desde `ac1`—, no un
+patrón. La luma no se mueve.
+
+El ruido es blanco, fijo por píxel y triangular, de un paso de los 255: no
+titila y no modula con la luz. La trama se fue de **todo** el
+cuadro, vidrio incluido: `Post` no sabe qué píxel es vidrio. Devolverla sólo al
+vidrio, a los conos y al neón es del frente de luz, y va en el material de cada
+uno.
+
+### El tono
+
+| | exposición | gamma | viñeta |
+|---|---|---|---|
+| suave | 1,8 | 1,0 | 0,15 |
+| media | 1,8 | 1,1 | 0,30 |
+| fuerte | 1,8 | 1,25 | 0,45 |
+
+**Calibrados sobre nuestras capturas.** El atlas guarda la luz dividida por 4 y
+la escena vive en el tercio oscuro del rango: ACES a exposición 1 le hunde la
+mediana de 40 a 22. La exposición 1,8 es la que deja la mediana de `suave` donde
+estaba; después la gamma baja los medios y sostiene las luces. La viñeta
+apaga las esquinas hasta ese tanto y no toca el centro.
+
+Sin trama y sin contar el vidrio (`media` es la omisión):
+
+| vista | variante | media | mediana | p10 | p90 | <25 |
+|---|---|---|---|---|---|---|
+| inicio | antes | 42,5 | 40 | 17 | 69 | 21,4% |
+| inicio | suave | 42,5 | 35 | 9 | 81 | 34,7% |
+| inicio | media | 34,3 | 26 | 8 | 68 | 48,0% |
+| inicio | fuerte | 25,2 | 16 | 6 | 51 | 67,5% |
+| servicios | antes | 55,2 | 52 | 24 | 86 | 10,9% |
+| servicios | suave | 62,3 | 57 | 15 | 114 | 18,8% |
+| servicios | media | 51,2 | 43 | 11 | 99 | 28,1% |
+| servicios | fuerte | 39,5 | 29 | 8 | 81 | 42,9% |
+| equipo | antes | 51,8 | 45 | 18 | 84 | 14,8% |
+| equipo | suave | 55,8 | 42 | 10 | 110 | 23,7% |
+| equipo | media | 46,4 | 31 | 8 | 95 | 38,9% |
+| equipo | fuerte | 36,5 | 20 | 7 | 77 | 57,5% |
+
+`fuerte` es lo más cerca de la referencia que se llega **sólo con tono**:
+mediana 16 a 29 contra 9, y 43 a 68% de casi negros contra 83%. El resto no es
+de la pasada final: es de la luz horneada.
+
+---
+
+## Vuelto a medir con el estudio rehorneado
+
+El 2026-12-12 `fabri` avanzó a a9e7462 (poses nuevas y `cuarto.glb` rehorneado)
+y se repitieron las capturas: **no cambia nada de lo anterior**. Sin vidrio,
+cuadro entero:
+
+| vista | variante | media | mediana | p10 | p90 | <25 |
+|---|---|---|---|---|---|---|
+| inicio | antes | 42,3 | 40 | 17 | 69 | 21,7% |
+| inicio | media (la omisión) | 34,3 | 25 | 8 | 68 | 48,4% |
+| servicios | antes | 55,1 | 52 | 24 | 86 | 10,7% |
+| servicios | media (la omisión) | 51,0 | 43 | 11 | 99 | 28,3% |
+| equipo | antes | 51,9 | 45 | 18 | 84 | 15,1% |
+| equipo | media (la omisión) | 46,6 | 31 | 8 | 96 | 39,1% |
+
+El pico de trama en piso y pared pasa de +0,47…+0,86 a −0,03…−0,10, y el ruido
+fino de 4,1 a 2,5. Sin perillas sigue siendo la variante elegida: cero píxeles
+distintos en servicios; en inicio y equipo, menos del 0,004% por encima de
+2/255. El peso en frío queda en 11,28 MB en 35 pedidos.
+
+Las capturas y las láminas de esta pasada: `blender/salida/imagen/a9e7462/`.
+
+## Con la luz en charcos (2026-12-14)
+
+El horneado bajó el relleno al 5% y se sumaron conos, halo y la ciudad al 60%
+(ver [`escena.md`](escena.md#la-luz-se-junta-en-charcos)). **El tono queda en
+`media`**: Fabri eligió mirando las láminas con ese tono, y no se volvió a
+tocar. Sin vidrio, cuadro entero:
+
+| vista | variante | media | mediana | p10 | p90 | <25 |
+|---|---|---|---|---|---|---|
+| inicio | antes | 35,3 | 26 | 8 | 69 | 47,3% |
+| inicio | ahora | 30,1 | 20 | 7 | 57 | 58,5% |
+| inicio | ahora, sin halo ni conos | 29,2 | 20 | 7 | 55 | 59,4% |
+| servicios | antes | 51,9 | 43 | 11 | 101 | 27,4% |
+| servicios | ahora | 36,6 | 23 | 8 | 86 | 53,2% |
+| servicios | ahora, sin halo ni conos | 35,9 | 23 | 8 | 81 | 53,7% |
+| equipo | antes | 46,6 | 31 | 8 | 98 | 39,9% |
+| equipo | ahora | 42,8 | 26 | 7 | 103 | 48,2% |
+| equipo | ahora, sin halo ni conos | 40,2 | 25 | 7 | 90 | 49,8% |
+
+La mediana baja de 26–43 a 20–26 y el p90 casi no se mueve: lo que se apagó es
+el relleno, no las lámparas. basement sigue más abajo (9 y 83%). El halo sólo
+toca lo que brilla: sube el p90 de *equipo* de 90 a 103 y deja la mediana.
+
+**El halo y el tono que conserva el color** viven en `Post.tsx` y se apagan con
+`?bloom=no`; las perillas de la luz están en `src/scene/luz.ts`.
+
+**El plano de la carga no cambió.** El mismo build, con el horneado nuevo y con
+el anterior (copiado como `cuarto-z.glb` y abierto con `?horneado=z`), en
+`ver-entrada.mjs` a los 4 s: con `?entrada=0` luma media 23,6 contra 23,8,
+p90 77 contra 78 y ruido 27,8 en los dos; con `?entrada=0.5`, 25,4 contra 27,4
+y p90 62 contra 68, que es la mitad del cuarto que ya entró con la luz nueva.
+Los conos no se dibujan hasta el final y el halo entra con `mezclaDeTono`, que
+a mitad del barrido vale cero. Los números de la entrada más arriba se sacaron
+de otra forma y no se comparan con estos.
+
+## Lo que queda
+
+1. **La trama en vidrio y neón.** Los conos ya son un punteado; el resto sigue
+   sin trama.
+2. **Retirar la trama del código** cuando se retiren `?cabana` y `?ps1`: hoy la
+   usan los dos y el plano de la carga.
+
+## Lo que cuesta
+
+Medido el 2026-12-12 con el look nuevo y los muebles propios, en la GTX 1050 Ti
+a 1600 × 900 y con la placa libre: **60,1 fps**, 1 ms de render, 25 llamadas,
+263.576 triángulos y 15,5 MB de texturas, sin render targets nuevos. Lo mismo
+que sin tono: el `pow` y la curva de ACES no se notan.
+
+El 2026-12-14, con conos y halo: **60,2 fps**, 0,6 ms de render, 26 llamadas y
+263.864 triángulos. El halo suma dos render targets de media resolución, 5,5 MB
+a 1600×900; ver [`rendimiento.md`](rendimiento.md#la-luz-en-charcos-con-conos-y-halo-2026-12-14).
+
+## Lo que no se probó
+
+- Un teléfono real y una pantalla de 10 bits.
+- El tono y el sin-trama pedidos a mano sobre `?ps1` y `?cabana` se abrieron una
+  vez: compilan y dibujan sin errores en consola. No se miraron con cuidado.

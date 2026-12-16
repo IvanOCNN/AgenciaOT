@@ -1,0 +1,88 @@
+/**
+ * Lo que cuesta la vista de inspección: peso en frío, llamadas y fps con la
+ * vista cerrada y abierta.
+ *
+ *   pnpm exec vite build --outDir blender/salida/inspeccion/dist
+ *   pnpm exec vite preview --outDir blender/salida/inspeccion/dist --port 4184
+ *   URL=http://localhost:4184/ node scripts/medir-inspeccion.mjs [segundos]
+ *
+ * Los fps valen sólo con la placa libre: nada de Blender horneando al lado.
+ * La memoria de video la da `medir-vram.mjs <url>?inspeccion`.
+ */
+import { chromium } from 'playwright'
+
+const URL = process.env.URL ?? 'http://localhost:4173/'
+const SEGUNDOS = Number(process.argv[2] ?? 6)
+
+const nav = await chromium.launch({ args: ['--use-angle=default', '--enable-gpu', '--ignore-gpu-blocklist'] })
+const ctx = await nav.newContext({ viewport: { width: 1600, height: 900 } })
+const p = await ctx.newPage()
+
+const bajado = new Map()
+p.on('response', async (r) => {
+  try {
+    const largo = Number(r.headers()['content-length']) || (await r.body()).length
+    bajado.set(r.url(), largo)
+  } catch {
+    /* redirecciones y abortos no tienen cuerpo */
+  }
+})
+const total = () => [...bajado.values()].reduce((a, b) => a + b, 0)
+const delModelo = () => [...bajado].filter(([u]) => u.includes('espresso-ot')).reduce((a, [, b]) => a + b, 0)
+
+/** fps y llamadas, contando cuadros de verdad durante `s` segundos. */
+const medir = (s) =>
+  p.evaluate(
+    (ms) =>
+      new Promise((listo) => {
+        const llamadas = []
+        const render = []
+        let cuadros = 0
+        const t0 = performance.now()
+        const paso = () => {
+          cuadros++
+          llamadas.push(window.__costoEscena.llamadas)
+          render.push(window.__costoEscena.ms)
+          if (performance.now() - t0 < ms) requestAnimationFrame(paso)
+          else {
+            const med = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)]
+            listo({ fps: (cuadros * 1000) / (performance.now() - t0), llamadas: med(llamadas), msRender: med(render) })
+          }
+        }
+        requestAnimationFrame(paso)
+      }),
+    s * 1000,
+  )
+
+const sep = URL.includes('?') ? '&' : '?'
+await p.goto(`${URL}${sep}inspeccion`, { waitUntil: 'domcontentloaded' })
+await p.waitForFunction(() => window.__inspeccion, null, { timeout: 40_000 })
+await p.getByRole('navigation', { name: 'Secciones', exact: true }).getByRole('button', { name: 'Equipo', exact: true }).click()
+await p.waitForTimeout(4000)
+
+const enFrio = total()
+const modeloEnFrio = delModelo()
+const cerrada = await medir(SEGUNDOS)
+
+const punto = await p.evaluate(() => window.__inspeccion.enPantalla('espresso'))
+await p.mouse.move(punto.x, punto.y, { steps: 3 })
+const t0 = Date.now()
+await p.waitForFunction(() => document.querySelector('canvas') && window.__inspeccion.estado.pedidos.has('espresso'))
+await p.mouse.click(punto.x, punto.y)
+await p.waitForFunction(() => window.__inspeccion.estado.progreso > 0.999, null, { timeout: 30_000 })
+const hastaAbrir = Date.now() - t0
+await p.waitForTimeout(500)
+const abierta = await medir(SEGUNDOS)
+await p.keyboard.press('Escape')
+await p.waitForFunction(() => window.__inspeccion.estado.progreso === 0)
+await p.waitForTimeout(500)
+const despues = await medir(SEGUNDOS)
+await nav.close()
+
+const kb = (b) => `${(b / 1024).toFixed(0)} KB`
+const f = (m) => `${m.fps.toFixed(1)} fps, ${m.llamadas} llamadas, ${m.msRender.toFixed(2)} ms de render`
+console.log(`en frío: ${kb(enFrio)} bajados, de la espresso ${kb(modeloEnFrio)}`)
+console.log(`el modelo: ${kb(delModelo())}; del hover a abierta, ${hastaAbrir} ms`)
+console.log(`cerrada:          ${f(cerrada)}`)
+console.log(`abierta:          ${f(abierta)}`)
+console.log(`cerrada de nuevo: ${f(despues)}`)

@@ -1,0 +1,147 @@
+export interface TeamMember {
+  id: string
+  name: string
+  /** Nombre completo, para el panel de detalle */
+  fullName: string
+  subtitle: string
+  role: string
+  bio: string
+  /** Carrera y casa de estudios */
+  education: string
+  location?: string
+  skills?: string[]
+  modelPath: string
+  /** Animaciones sueltas (FBX de Mixamo bajados "Without Skin"). */
+  clipPaths?: string[]
+  /**
+   * Textura de color, en KTX2 para que llegue comprimida a la placa. Sale del
+   * WebP de al lado con `scripts/texturas-gente-ktx2.mjs`.
+   */
+  texturePath?: string
+  /**
+   * Mapa de normales, el que hornea `scripts/hornear-normales.py`.
+   *
+   * Devuelve el relieve que la malla perdió al decimarse. Es opcional
+   * porque los modelos v2 no lo tienen: se agregó con los v3.
+   */
+  normalPath?: string
+  /** Mapa de rugosidad, el que entrega Rodin junto al albedo. */
+  roughnessPath?: string
+  /** true mientras el modelo 3D propio siga en producción */
+  modelPending?: boolean
+  /** Foto real, para el panel de detalle */
+  photo: string
+  socials: {
+    email?: string
+    github?: string
+    linkedin?: string
+    twitter?: string
+  }
+  accentColor?: string
+}
+
+/**
+ * Las poses, las mismas para los cuatro: comparten el esqueleto de Mixamo. El
+ * sufijo del archivo nombra el clip (ver `CLIP_ALIASES` en `clips.ts`).
+ *
+ * Sólo las que usa algún puesto: cada una se baja y se espera antes de revelar.
+ * Café, teléfono, sentado y recostado están en el historial de git; si un
+ * puesto nuevo las pide, `lugares.test.ts` avisa.
+ */
+const POSES = [
+  '/models/poses/pose-tipeando.glb',
+  '/models/poses/pose-durmiendo.glb',
+  '/models/poses/pose-viendo.glb',
+  // De pie en la barra del estudio, de espaldas, mientras sale el café.
+  '/models/poses/pose-telefono.glb',
+]
+
+export const team: TeamMember[] = [
+  {
+    id: 'ivan',
+    name: 'Ivan',
+    fullName: 'Ivan O. Connor',
+    subtitle: 'Fundador',
+    role: 'Full-Stack Developer',
+    bio: 'Programador recibido. Arma el producto de punta a punta, del schema de la base al último detalle de la interfaz.',
+    education: 'Programador Universitario — UNNE, Corrientes (recibido)',
+    location: 'Corrientes, Argentina',
+    skills: ['Java 21', 'Spring Boot', 'React', 'TypeScript', 'PostgreSQL', 'Three.js'],
+    // v3: Meshy desde una foto + auto-rig de Mixamo, 31.073 triángulos.
+    // Ver specs/personajes.md, "Los v3 salen de Meshy".
+    modelPath: '/models/ivan-v3/ivan-idle.glb',
+    clipPaths: POSES,
+    texturePath: '/models/ivan-v3/ivan-textura.ktx2',
+    photo: '/team/ivan.webp',
+    socials: {
+      github: 'https://github.com/IvanOCNN',
+    },
+    accentColor: '#38BDF8',
+  },
+  {
+    id: 'fabricio',
+    name: 'Fabricio',
+    fullName: 'Fabricio Thompson',
+    subtitle: 'Fundador',
+    role: 'Full-Stack Developer',
+    bio: 'Backend y datos como base, full-stack en la práctica. Se ocupa de que lo que sale a producción se mantenga en pie.',
+    education: 'Tecnicatura en Programación — UTN FRRE (en curso)',
+    location: 'Chaco, Argentina',
+    skills: ['Java 21', 'Spring Boot', 'Node.js', 'PostgreSQL', 'Docker', 'React'],
+    // Modelo nuevo: Rodin con Keep Quads + Mixamo Standard Skeleton (65).
+    // 63.014 triangulos contra los 250.000 del anterior.
+    modelPath: '/models/fabricio-v2/fabricio-idle.glb',
+    clipPaths: POSES,
+    texturePath: '/models/fabricio-v2/fabricio-textura.ktx2',
+    photo: '/team/fabricio.webp',
+    socials: {
+      github: 'https://github.com/fabrithompson',
+      linkedin: 'https://www.linkedin.com/in/fabriciothompson/',
+    },
+    accentColor: '#10B981',
+  },
+  {
+    id: 'joaquin',
+    name: 'Joaquín',
+    fullName: 'Joaquín Brocal',
+    subtitle: 'Co-fundador',
+    role: 'Full-Stack · DevOps',
+    bio: 'Cuarto año de Ingeniería en Sistemas. Su terreno es la infraestructura: CI/CD, contenedores y deploys que no se caen.',
+    education: 'Ingeniería en Sistemas de Información — UTN FRRE (4.º año)',
+    location: 'Chaco, Argentina',
+    skills: ['Docker', 'CI/CD', 'Railway', 'Cloudflare', 'PostgreSQL', 'TypeScript'],
+    // v3: Meshy desde una foto + auto-rig de Mixamo, 31.019 triángulos.
+    // Ver specs/personajes.md, "Los v3 salen de Meshy".
+    modelPath: '/models/joaquin-v3/joaquin-idle.glb',
+    clipPaths: POSES,
+    texturePath: '/models/joaquin-v3/joaquin-textura.ktx2',
+    photo: '/team/joaquin.webp',
+    socials: {
+      github: 'https://github.com/JoaBrocal',
+      linkedin: 'https://www.linkedin.com/in/brocal-joaqu%C3%ADn-45193041a/',
+    },
+    accentColor: '#F59E0B',
+  },
+  {
+    id: 'nilo',
+    name: 'Danilo',
+    fullName: 'Danilo Agustín Benitez',
+    subtitle: 'Co-fundador',
+    role: 'Full-Stack Developer',
+    bio: 'Suma en todo el recorrido del producto, de la API a la pantalla, mientras termina la tecnicatura.',
+    education: 'Tecnicatura en Programación — UTN FRRE (en curso)',
+    location: 'Chaco, Argentina',
+    skills: ['React', 'TypeScript', 'Node.js', 'Java', 'PostgreSQL', 'Tailwind'],
+    // v3: Meshy desde una foto + auto-rig de Mixamo, 30.998 triángulos.
+    // Ver specs/personajes.md, "Los v3 salen de Meshy".
+    modelPath: '/models/nilo-v3/nilo-idle.glb',
+    clipPaths: POSES,
+    texturePath: '/models/nilo-v3/nilo-textura.ktx2',
+    photo: '/team/nilo.webp',
+    socials: {
+      github: 'https://github.com/DaniloAgustinBenitez',
+      linkedin: 'https://www.linkedin.com/in/danilo-agustin-benitez-50a1742a7/',
+    },
+    accentColor: '#A855F7',
+  },
+]

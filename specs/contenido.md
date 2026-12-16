@@ -1,0 +1,242 @@
+# Contenido
+
+## Qué queremos
+
+Que alguien entre, vea la cabaña, y al bajar entienda en treinta segundos qué
+hace OT Web y por qué contratarnos.
+
+La escena impresiona. El contenido convence.
+
+---
+
+## Decidido
+
+### La estructura: el contenido depende de dónde estés parado
+
+```
+[ la cabaña ]     elegís un lugar en el menú o tocando la zona
+     ↓ scroll
+inicio     → la presentación del estudio
+servicios  → qué hacemos
+equipo     → quiénes somos
+     ↓
+Lo que hicimos + Hablemos      cierran siempre
+```
+
+La cabaña queda `sticky` y el panel sube encima y se queda ahí mientras se lee.
+**Lo que el scroll no hace es mover la cámara**: la vista la elegís vos, y lo
+que aparece al bajar es el contenido de *ese* lugar. Se probó al revés —que el
+scroll fuera llevando la cámara de una vista a la otra— y no era lo pedido: la
+cabaña es el índice, no un riel.
+
+**Al bajar, la cabaña se cierra como un ojo** (2026-10-13). El panel que sube es
+el párpado de abajo, y uno de arriba baja al mismo ritmo, con el mismo borde
+verde: los dos se encuentran en el medio de la pantalla. Antes se cerraba sólo
+desde abajo. El párpado es un `div` dentro del `<header>` que entra con
+`transform`; donde hay `animation-timeline: scroll()` lo mueve el CSS en el
+compositor, al mismo cuadro que el panel, y si no lo mueve `sitio/parpado.ts`.
+Con el ojo cerrado la escena deja de dibujar: el aviso de `publicarActo` ahora
+llega cuando el panel cruza la mitad, no cuando llega arriba. El contenido, a
+su vez, entra de a poco: cada bloque con `data-revela` aparece al entrar en
+pantalla, ver `sitio/revelar.ts`.
+
+Las tres secciones están siempre en el DOM y sólo se muestra la elegida, para
+que el contenido siga siendo indexable — **una vez que corre el JS**: `#root`
+llega vacío. Para lo que no ejecuta JS, `index.html` trae un `<noscript>` con
+nombre, servicios y equipo; si cambian `services.ts` o `team.ts`, hay que
+tocarlo a mano.
+
+**Accesibilidad, lo que se arregló el 2026-09-25:** el timelapse de Equipo tiene
+botón de pausa (WCAG 2.2.2: lo que se mueve solo más de cinco segundos se tiene
+que poder frenar) y arranca pausado con `prefers-reduced-motion`; las imágenes
+grandes y el video llevan `width`/`height` para que el panel no salte al cargar;
+el menú de la escena dejó de ser un `<header>` adentro de otro; las dos
+navegaciones tienen nombre; y las fotos del equipo van sin `alt`, porque el
+botón ya dice el nombre y se leía dos veces. El puente es `sitio/seccionActiva.ts`:
+la escena publica el id, el sitio lo lee. No importa nada de three, o el bundle
+principal se llevaría la librería entera y se perdería el corte de `lazy()`.
+
+### El contenido va en HTML, no en la escena
+
+Todo el texto es HTML normal.
+
+*Por qué:* es lo que hace el sitio responsive de verdad y lo que permite que
+Google entienda a qué nos dedicamos. Si todo fuera 3D no habría nada que
+indexar. Para una empresa que vende software, eso no es un detalle.
+
+### Los datos están separados de la vista
+
+Todo el contenido vive en `src/data/`, sin lógica de presentación:
+
+| archivo | qué tiene |
+|---|---|
+| `team.ts` | los cuatro: nombre, rol, bio, formación, skills, acento, rutas de modelo |
+| `projects.ts` | fichas: nombre, cliente, categoría, descripción, features, stack |
+| `caseStudies.ts` | el relato de cada proyecto: problema, solución, por qué |
+| `services.ts` | la oferta |
+| `creditos.ts` | los modelos 3D de terceros, para el pie de `?cabana`; el estudio es todo propio |
+
+`stack.ts` —tecnologías con íconos de simpleicons.org— se borró el 2026-09-25:
+no lo importaba nadie y obligaba a la CSP a permitir ese dominio.
+
+*Por qué:* el contenido lo escriben personas, la vista la escribe quien esté
+programando, y cambiar un texto no debería obligar a tocar un componente.
+
+Por lo mismo, `projects.ts` guarda el ícono como **string con el nombre**, no
+como componente importado: qué librería lo dibuje es decisión de la vista.
+
+### Los acentos por integrante
+
+Cada uno tiene su color, definido en `team.ts`:
+
+| | |
+|---|---|
+| Iván | `#38BDF8` |
+| Fabricio | `#10B981` |
+| Joaquín | `#F59E0B` |
+| Nilo | `#A855F7` |
+
+Se usan en la ficha de cada uno y deberían mandar también en la luz de su rincón
+de la cabaña.
+
+### La tipografía: dos familias y un acento
+
+*Cambiado el 21 de septiembre de 2026. El recorrido anterior —Bebas Neue, después
+Cook Conthic para el titular— quedó en el historial.*
+
+| dónde | qué |
+|---|---|
+| Titulares, números y el hero | **Helvena**, variable 400–900, de Envato Elements |
+| Todo lo demás | **JetBrains Mono**: bajadas, listas, rótulos y botones |
+
+Las dos van **servidas por nosotros**, en `public/fonts/`, con `font-display:
+swap`. Helvena lleva además un `preload` en el `index.html` porque es la del
+titular de la portada: sin él, el primer cuadro sale en la fallback y salta.
+**Si cambia la fuente del titular, cambia esa línea**: Bebas y Cook Conthic
+quedaron precargándose después de dejar de usarse.
+
+Los tamaños salen de una escala de cinco roles —título, subtítulo, texto, CTA y
+rótulo— definida una sola vez en `src/index.css` (`--tipo-*` y las clases
+`tipo-*`). Quedan afuera a propósito el titular del hero, la firma de
+contacto y los nombres sobre las fotos del equipo.
+
+**El hero no tiene imagen ni fondo.** Se sacaron la grilla que derivaba, la
+banda verde que la barría y la foto de los chips, porque eran lo que lo hacía
+leer como una plantilla. Queda el titular a todo el ancho y el logo en grande
+detrás, dibujado en vector (`src/sitio/Marca.tsx`): el `marca.webp` es de 313
+px y ampliado se pixela.
+
+**Se fue Inter.** Es la tipografía por defecto de media web y era la mitad de por
+qué la página parecía una plantilla. La otra mitad eran las tarjetas con esquinas
+redondeadas y borde gris: **no queda ni un radio en el sitio**, lo que separa es
+una línea de 1 px, y servicios y equipo pasaron de grilla de tarjetas a filas
+numeradas a todo el ancho.
+
+El fondo baja a negro puro —el mismo con el que ya arrancaba la carga— y el verde
+`#00E5A0` queda como único acento. Encima de todo va una capa de grano al 7%, que
+ata el HTML con el render pixelado del canvas en vez de dejarlos como dos capas
+de mundos distintos.
+
+La referencia fue [basement.studio](https://basement.studio), **como vara de
+energía y no como plantilla**: nada de copiarles elementos. Lo que se trajo es lo
+que hace que una página de estudio no parezca un template, y engancha con algo
+que ya estaba en el repo — el pedido de que la entrada se lea como un plano
+técnico.
+
+### Lo que hicimos es un carrusel con lente (2026-12-01)
+
+Los proyectos eran tarjetas con borde y tres párrafos cada una, más dos franjas
+de imagen con texto: la sección se leía pesada y, con cada proyecto nuevo, iba a
+ser más larga. Ahora es un carrusel que no crece con la cantidad de obras: una
+tira de portadas que una **lente de vidrio** dobla contra los costados, con un
+filo de color en el borde. El centro queda derecho y nítido. Debajo, la ficha
+del proyecto que está al centro —número, nombre, categoría y una línea—. Las
+dos franjas se juntaron en una sola frase: "No reemplazamos a quien atiende,
+factura o vende."
+
+**El proyecto se abre en una ventana** (2026-12-03). Tocar una tarjeta, Enter
+con el foco en el carrusel o "Ver el proyecto" en la ficha abren
+`VentanaProyecto.tsx`: descripción, el problema, qué hicimos, por qué así, lo
+que hace, el stack y el enlace al sitio si lo hay, con flechas para pasar de
+uno a otro. Antes "Ver el caso" desplegaba todo debajo de la ficha y en el
+teléfono había que scrollear mucho para pasarlo. Es un `<dialog>` nativo —el
+foco queda adentro y Escape cierra—; en el teléfono ocupa la pantalla y se
+scrollea sola, sin mover la página de atrás. Mientras está abierta, el carrusel
+no deriva.
+
+Cómo está hecho, en `src/sitio/carrusel/`:
+
+- **Dos pasadas de three.** La tira plana se dibuja en un búfer 44% más grande
+  que la vista por cada lado, porque la lente trae contenido de afuera del
+  borde; un cuadro a pantalla completa lo muestrea deformado. Sin ese margen,
+  los costados salen estirados o vacíos.
+- **La lente** es una elipse girada 65° que sólo deforma del 58% de su radio
+  para afuera, con doce muestras por píxel en el borde para la dispersión.
+- **Se recorre** arrastrando, con la rueda horizontal, con las flechas del
+  teclado (Inicio vuelve al primero) o con los botones de la ficha. Tocar una
+  tarjeta la trae al centro y abre su proyecto. Al soltar sigue de largo y se imanta a la
+  tarjeta más cercana. Quieta 1,8 s, deriva sola; se frena con el mouse encima
+  o con el foco.
+- **La rueda vertical no la toma.** El original sí, pero ahí el carrusel es la
+  página entera; acá encima del carrusel la rueda tiene que seguir bajando.
+- **Entra con la sección**: suben las tarjetas escalonadas, crecen y aparece la
+  lente. Con `prefers-reduced-motion` no hay entrada, deriva ni inercia.
+- **Sin WebGL**, una tira de portadas quietas con scroll.
+- **Las portadas se dibujan** en un canvas 2D (`portadas.ts`) mientras no haya
+  capturas: nombre en Helvena, categoría y lo que hace. Si un proyecto tiene
+  `image` en `projects.ts`, va la captura.
+- **El motor entra con `import()`**: el bundle principal no se lleva three. Su
+  ciclo se apaga cuando el carrusel no se ve —incluida la pestaña oculta o
+  otra sección elegida— y al desmontar devuelve el contexto WebGL.
+
+**Servicios, con el mismo criterio** (2026-12-01). Eran cuatro tarjetas con
+párrafo y lista, tres imágenes sueltas, un recuadro de "Cómo lo construimos" y
+los pasos en cajas dentro de otra caja. Ahora los servicios son filas con el
+nombre en grande que se abren de a una —la primera viene abierta— y muestran
+el párrafo y "Qué incluye". "Cómo trabajamos" son tres columnas con el número
+calado, sin cajas; "Cómo lo construimos" quedó dentro de Construcción. Cierra
+"Lo que entregamos", que antes estaba en Inicio como "Cómo entregamos", con la
+terminal vieja. Los títulos se acortaron a "Integraciones" y "Mantenimiento"
+para que entren en grande, y salieron las imágenes que ya no se usaban: entre
+ellas una de código que firmaba pedidos a la API de TikTok, que no tenía nada
+que hacer en la página de un estudio.
+
+`scripts/ver-carrusel.mjs` saca capturas en escritorio y celular, quieto y
+arrastrando, contra `pnpm run preview`.
+
+### Honestidad en las métricas
+
+`caseStudies.ts` tiene un campo `metrics` opcional, y está vacío a propósito
+donde no hay datos medidos. **No se inventan números de uso.** Si un proyecto no
+tiene métricas verificables, no muestra métricas.
+
+---
+
+## Abierto
+
+**El texto de cada sección.** Los datos están, falta la redacción de la landing
+en sí: el titular, la bajada, los llamados a la acción.
+
+**Las capturas de los proyectos.** El carrusel vive de la imagen y las
+portadas tipográficas son un puente. Con una captura por proyecto en
+`public/img/` y su ruta en `image`, el carrusel la usa sin tocar código.
+
+**Qué se hace con el ambiente sonoro.** `scene/audio/sfx.ts` tiene efectos
+sintetizados con Web Audio, sin archivos. Falta decidir si la cabaña suena
+—fuego crepitando, viento afuera— y con qué.
+
+**El botón de sonido.** Si hay audio, hace falta uno visible y apagado por
+defecto. El navegador no deja sonar nada hasta que la persona toca la pantalla:
+la consola del juego viejo llegó a escupir 178 avisos de `AudioContext was not
+allowed to start` por no respetar eso.
+
+---
+
+## Trampas
+
+**El audio no puede arrancar solo.** Política de autoplay: hace falta un gesto
+de la persona. Un botón de sonido apagado por defecto, y el audio arranca con
+ese clic.
+
+**No mezclar contenido con presentación.** Si un archivo de `src/data/` empieza
+a importar algo de React o de una librería de UI, algo se hizo mal.

@@ -1,0 +1,65 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+diagnostico.txt
+
+# Trabajo de horneado: el proyecto de Blender, las texturas del vendedor y las
+# salidas. Son decenas de MB que se regeneran con `node blender/preparar-glb.mjs`
+# y `scripts/hornear-luz.py`; lo único que sale a la web es la textura final,
+# que va en public/models/. Ojo al limpiar: `a-frame-cabin-original.glb` (la
+# cabaña comprada), `partes/` y `salida/referencia/` (capturas de basement) no
+# se regeneran.
+blender/*
+!blender/preparar-glb.mjs
+
+# Borradores del canvas de diseño: material de trabajo, no del sitio.
+.design/
+
+# Los scripts de Blender dejan esto al importarse.
+__pycache__/
+*.pyc
+
+# Archivos de trabajo para AccuRig: se regeneran con scripts/preparar-accurig.mjs
+origen/accurig/*/
+
+# Export crudo de Rodin: 113 MB de malla densa y mapas. Es material de
+# trabajo para hornear y decimar; a la web va sólo el resultado liviano.
+origen/rodin/
+
+# Blender extrae las texturas embebidas a una carpeta .fbm al importar un FBX.
+# Es un artefacto de lectura, no una fuente.
+*.fbm/
+
+# El horneado se regenera en 25 s desde origen/rodin/ con hornear-normales.py,
+# y ese crudo tampoco se versiona: la cadena entera es material de trabajo local.
+# A la web va sólo lo que termina en public/.
+origen/horneado/
+
+# Las vistas sueltas que se le suben a Rodin: salen de partir-lamina.py sobre la
+# lámina, más el recorte de la foto de cara. Son entrada del pipeline, no fuente
+# —la fuente son las fotos— y se rehacen en segundos.
+origen/laminas/
+
+# Horneados de prueba (publicar-cuarto.mjs --variante b): no se versionan
+public/models/escena/cuarto-?.glb
