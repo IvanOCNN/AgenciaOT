@@ -417,12 +417,13 @@ function mapaDeDatos(fuente: Texture, modelPath: string, anisotropia: number) {
  * hacía viajar dos veces a la placa. La V va sin dar vuelta porque la malla es
  * glTF; el `.ktx2` ya se codifica así, que una comprimida no admite `flipY`.
  */
-function prepararColor(x: Texture) {
+function prepararColor(x: Texture, pixelada: boolean) {
   x.colorSpace = SRGBColorSpace
   x.flipY = false
   // three la recorta al máximo que dé la placa.
   x.anisotropy = 16
-  if (PS1.activo) texturaPs1(x)
+  // Un cuerpo PS1 se ve con el téxel entero, con o sin `?ps1`.
+  if (PS1.activo || pixelada) texturaPs1(x)
 }
 
 /** PNG transparente de 1×1: useTexture no puede llamarse condicionalmente. */
@@ -440,7 +441,7 @@ function useColor(ruta: string | undefined) {
   // `<Canvas>` que monte a alguien puede no haberlo llamado.
   prepararKTX2(gl)
   const textura = useLoader(TexturaLoader, ruta || NO_TEXTURE)
-  useLayoutEffect(() => prepararColor(textura), [textura])
+  useLayoutEffect(() => prepararColor(textura, Boolean(ruta?.includes('-ps1/'))), [textura, ruta])
   useEffect(() => gl.initTexture(textura), [gl, textura])
   return textura
 }
