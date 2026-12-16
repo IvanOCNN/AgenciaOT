@@ -7,10 +7,10 @@ interface Props {
 }
 
 /**
- * El menú del sitio, que es también la navegación por la cabaña.
+ * El menú del sitio, que es también la navegación por la escena.
  *
  * Elegir una sección no baja a un ancla de scroll: **lleva la cámara al lugar
- * de la cabaña donde vive ese contenido**. Recorrer la web y recorrer el
+ * de la escena donde vive ese contenido**. Recorrer la web y recorrer el
  * espacio son la misma cosa.
  *
  * Es HTML sobre el canvas, no geometría: se lee con lector de pantalla, se

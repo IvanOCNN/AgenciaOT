@@ -40,7 +40,7 @@ contenido sea responsive" sí.
 | [`imagen.md`](imagen.md) | el look de la pasada final, cómo se mide la imagen y sus perillas |
 | [`vida.md`](vida.md) | lo que se mueve en el estudio, cuánto y cómo se mide |
 | [`inspeccion.md`](inspeccion.md) | mirar un objeto de cerca: el vuelo, la ficha y lo que cuesta |
-| [`escena.md`](escena.md) | la cabaña, la cámara, la luz, dónde va cada uno |
+| [`escena.md`](escena.md) | el estudio, la cámara, la luz, dónde va cada uno |
 | [`personajes.md`](personajes.md) | de la foto al personaje animado en la web |
 | [`contenido.md`](contenido.md) | qué dice el sitio y en qué orden |
 | [`camaras.md`](camaras.md) | encuadres cercanos a prueba, detrás de `?camaras=` |

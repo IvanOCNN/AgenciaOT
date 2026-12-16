@@ -12,7 +12,7 @@ const BORRADO = 4
 
 interface Props {
   persona?: TeamMember
-  /** Qué está haciendo en la cabaña, del sorteo de esta carga. */
+  /** Qué está haciendo en la escena, del sorteo de esta carga. */
   haciendo?: string
   /** Todas las fichas posibles, para reservar el alto de la más larga. */
   todos?: { persona: TeamMember; haciendo?: string }[]

@@ -25,14 +25,9 @@ orden:
    horneó de nuevo y `informe.txt` da los 38 casos en OK, con un cuarto
    chequeo —los muebles de cada puesto contra las paredes—. Ver
    [`escena.md`](escena.md#el-estudio-es-la-portada).
-4. **Sacar los créditos.** A medias: el pie del estudio ya no los muestra,
-   porque no dibuja ni baja ningún modelo ajeno; salen sólo con `?cabana`, que
-   es donde esos modelos se ven. Falta borrar `src/data/creditos.ts`, el
-   bloque del pie en `Sitio.tsx` y la tabla de `public/models/README.md`, y eso
-   va **con el retiro de `?cabana`**: CC BY los pide mientras esos archivos se
-   sirvan, y la cabaña misma es un modelo comprado. Con ella se van también
-   `public/models/objetos/`, su paso en `preparar-cuarto.mjs` y el camino de
-   catálogo de `hornear-cuarto.py`.
+4. **Sacar los créditos.** Hecho el 2026-12-15, con el retiro de `?cabana`:
+   se fueron `creditos.ts`, el pie y la tabla del README. El camino de catálogo
+   de `hornear-cuarto.py` sigue sin uso: ver [`escena.md`](escena.md).
 5. **Texturas** y 6. **la torre del set gamer**: hechos el 2026-12-14, ver
    [`escena.md`](escena.md#el-estudio-es-la-portada).
 7. **La espresso suelta** (`espresso-ot.glb`) la usa desde el 2026-12-14 la
@@ -89,17 +84,6 @@ KTX2 ya se usa) y el 11 (Fabricio sin los LOD de más, en
    [`deploy.md`](deploy.md#plataforma)): la prueba en teléfono se puede hacer
    ahí.
 
-### Alto
-
-6. **Oscurecer la cáscara oscurece el interior.** `aplicarHorneado` reparte un
-   solo material por material de origen, y `m_weathered_planks` lo usan la
-   cáscara, las paredes interiores, el piso y las escaleras. El
-   `multiplyScalar(0.3)` de `Cabin.tsx` los deja a todos al 30%, e
-   `INTENSIDAD_LUZ = 5` se eligió con eso puesto. **Para decidirlo mirando:**
-   `?cascara` oscurece sólo la cáscara, y con `?luz=` se recalibra (probar
-   `?cascara&luz=1.5`, que deja los tablones donde están hoy). Lo decide
-   Fabricio.
-
 ### Medio
 
 7. **La pasada final no aplica tone mapping.** three no lo aplica al dibujar a
@@ -109,7 +93,7 @@ KTX2 ya se usa) y el 11 (Fabricio sin los LOD de más, en
    mirando:** `?aces` aplica ACES en la pasada final. Si gana, se deja fijo; si
    no, se declara `NoToneMapping` y se deja escrito. *En el estudio quedó
    resuelto el 2026-12-12:* el tono `media` ya trae ACES
-   ([`imagen.md`](imagen.md)); esto vale para `?cabana`, `?ps1` y `?tono=no`.
+   ([`imagen.md`](imagen.md)); esto vale para `?ps1` y `?tono=no`.
 13. **El `<footer>` va dentro de `<main>`**, así que un lector de pantalla no
     lo toma como pie del sitio. Se probó sacarlo y **no conviene**: el panel
     de contenido es `sticky` y su tope es el final de `main`; con el pie
@@ -134,8 +118,8 @@ existan en el modelo todas las anclas de los objetos y los nombres de
 estaban muertos. `sfx.ts` y `DeMano.tsx` **no** son código muerto: el primero
 espera la decisión del sonido (ver `contenido.md`) y el segundo es lo que
 sostiene la taza y el teléfono si un puesto vuelve a usar esas poses. Los
-créditos estaban bien: la cafetera y el reloj salen de Rodin, y la cabaña es
-una compra con licencia que no pide atribución.
+créditos estaban bien: la cafetera y el reloj salen de Rodin, y la cabaña era
+una compra con licencia que no pedía atribución.
 
 ---
 
@@ -158,8 +142,9 @@ queda, en orden:
    nombre, ver [`deploy.md`](deploy.md#caché). Falta mirar el header con
    `curl -I` en el primer deploy.
 3. **Las zonas señalables** del estudio (`Destinos`): hoy se vuelve por el menú.
-4. **Retirar el código de la cabaña**, con `public/models/objetos/` mudado a
-   `origen/` antes: el estudio los lee para Blender.
+4. ~~Retirar el código de la cabaña~~: hecho el 2026-12-15. `objetos/` no se
+   mudó a `origen/`: el armado del estudio no lo lee (sólo el paso `actual` de
+   `propios/cafe/vista_previa.py`, que compara contra los de terceros).
 5. **La luz en charcos, en un teléfono.** Se eligió y se midió en escritorio
    (ver [`escena.md`](escena.md#la-luz-se-junta-en-charcos)): falta ver en un
    teléfono los dos búferes del halo y sus cinco pasadas. Los conos de la
@@ -168,6 +153,11 @@ queda, en orden:
    escena va en 29,4 a 1600×900 y dpr 1; a dpr 2 los búferes cuadruplican.
    Medirla en un teléfono de verdad. Ver
    [`rendimiento.md`](rendimiento.md#la-memoria-de-video-con-los-búferes-2026-12-14).
+7. ~~El horneado por zonas~~: hecho el 2026-12-16, seis atlas en vez de uno
+   (`luzPorZonas.ts`, [`rendimiento.md`](rendimiento.md)). **Abierto:** que
+   Fabri decida si el filete claro bajo las vigas del techo de inicio vuelve,
+   como luz de verdad.
+
 ## El recorrido nuevo de los personajes
 
 *Abierto el 2026-09-21, en pausa del 25 al 2026-10-13.* Desde el 2026-11-28
@@ -206,17 +196,11 @@ frente. Lo que sigue necesita el juicio de alguien, no una captura:
   del hueso de la mano y su giro sale de medir los ejes del hueso, no de
   probarlo. Si quedan torcidos o metidos entre los dedos se corrige con dos
   números en `DeMano.tsx`.
-- **La pantalla del monitor del altillo.** Su posición sale de un histograma de
-  vértices del `.glb`, que separa bien la torre del panel pero no dice dónde
-  termina el marco. Se ajusta en `PantallaMonitor`, dentro de `Objetos.tsx`.
 - **La entrada contra basement, en movimiento.** Se rehízo el 2026-10-13
   midiendo una captura quieta —ver [`escena.md`](escena.md#abierto)—; falta
   mirarla corriendo: cuánto dura el plano y el ritmo de la ola. El 2026-12-09
   se sacaron el rastro del cursor y el rayado, y el estudio dejó de verse
   durante la carga: falta que Fabricio lo mire en su máquina.
-- **La cafetera desde la vista de Equipo.** El reflejo sale de la cabaña real,
-  pero si el cromo queda muy oscuro o muy brillante se decide mirando: la
-  intensidad es `envMapIntensity`, hoy 1.
 
 ---
 

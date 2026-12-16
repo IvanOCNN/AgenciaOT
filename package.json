@@ -16,7 +16,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "medir": "node scripts/medir-modelo.mjs",
-    "hornear:contorno": "node scripts/hornear-contorno.mjs --cuarto"
+    "hornear:contorno": "node scripts/hornear-contorno.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",

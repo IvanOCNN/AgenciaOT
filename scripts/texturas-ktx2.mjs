@@ -10,9 +10,7 @@
  * `--lado` achica antes de comprimir: con el look PS1 la escena se dibuja a 240
  * de alto y una textura de 1024 no aporta nada que no dé una de 512.
  *
- * `--sin-normal` saca los normal maps (con PS1 no se dibujan) y `--solo-color`
- * además rugosidad, metal y oclusión: la cabaña pasa a material sin luz en
- * `horneado.ts` y de sus texturas sólo usa el color.
+ * `--sin-normal` saca los normal maps: con PS1 no se dibujan.
  *
  * Necesita KTX-Software 4.4+. Lo busca en el PATH y, si no está, en la carpeta
  * donde lo deja el instalador por usuario; `KTX=<ruta a ktx.exe>` lo fuerza.
@@ -53,15 +51,11 @@ const io = new NodeIO()
 const doc = await io.read(entrada)
 const raiz = doc.getRoot()
 
-const soloColor = argumentos.includes('--solo-color')
-if (soloColor || argumentos.includes('--sin-normal'))
-  for (const m of raiz.listMaterials()) {
-    m.setNormalTexture(null)
-    if (soloColor) m.setMetallicRoughnessTexture(null).setOcclusionTexture(null)
-  }
+if (argumentos.includes('--sin-normal'))
+  for (const m of raiz.listMaterials()) m.setNormalTexture(null)
 // Sólo para soltar las texturas que se sacaron. `keepAttributes` es
 // imprescindible: el TEXCOORD_1 del atlas de luz no lo nombra ningún material
-// de glTF —lo usa `horneado.ts`— y sin esto `prune` lo borra: la cabaña sale negra.
+// de glTF y sin esto `prune` lo borra: el modelo sale negro.
 await doc.transform(prune({ keepAttributes: true, keepLeaves: true }))
 
 /** Qué uso tiene cada textura: 'normal', 'datos' o 'color'. */

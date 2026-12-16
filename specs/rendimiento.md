@@ -23,7 +23,7 @@ Lo que la escena completa no debería superar:
 | Draw calls | **< 60** | hoy **28** con el estudio. Con la cabaña eran 193, y era lo que frenaba con CPU lenta |
 
 Estado actual, con el estudio: 18 llamadas y 136.360 triángulos del espacio, y
-unos 31.000 por persona. Los números de la cabaña quedan abajo: 63.914
+unos 31.000 por persona. La cabaña, que se retiró el 2026-12-16, tenía 63.914
 triángulos, 193 llamadas y 358.901 triángulos por cuadro.
 
 **La rama Triangular de Rodin es la que rompe el presupuesto.** El primer Iván
@@ -267,8 +267,8 @@ el total no se mueve de 15,5 MB.
 **La portada bajaba cinco modelos de la cabaña sin dibujarlos.**
 `precargarEquipo` esperaba el sofá, la mesa ratona, el mate, el reloj y la
 cafetera de `public/models/objetos/` también en el estudio: 660 KB en el camino
-crítico para nada. Ahora sólo con `?cabana`. Los hitos de carga no se
-volvieron a medir.
+crítico para nada. Desde entonces sólo con `?cabana`, hasta que se retiró. Los
+hitos de carga no se volvieron a medir.
 
 ### El atlas aprovechado y la gente en KTX2 (2026-12-01)
 
@@ -483,8 +483,8 @@ Las trampas de este cambio, que fallan sin avisar:
   de la cabaña, que era de 758×505— no sube y sale negra. El script lleva cada
   eje a potencia de 2: las UV van de 0 a 1, la proporción no importa.
 - **`prune` borra el `TEXCOORD_1` del atlas de luz**, porque ningún material de
-  glTF lo nombra: lo usa `horneado.ts`. Sin `keepAttributes: true` la cabaña
-  entera sale negra.
+  glTF lo nombraba: lo usaba el horneado de la cabaña, ya retirado. Sin `keepAttributes:
+  true` la cabaña salía negra. `publicar-cuarto.mjs` lo lleva por lo mismo.
 
 **Los `.glb` publicados ya no sirven de entrada para los otros scripts**:
 `adelgazar-objeto`, `atlas-materiales` y `preparar-objeto` pasan las texturas
@@ -513,13 +513,11 @@ entre las islas de UV. Con 256×128 no se distinguen del original.
 
 **Y en los demás objetos, lo que ya compartía material se funde.**
 `scripts/juntar-objeto.mjs`: el sillón de 15 a 3, la mesa en L de 18 a 4, el
-setup de 35 a 32. Los nombres de las piezas se pierden, así que **no sirve para
-la cabaña**, cuyas mallas se buscan por nombre.
+setup de 35 a 32. Los nombres de las piezas se pierden, así que **no servía para
+la cabaña**, cuyas mallas se buscaban por nombre.
 
-**Con la CPU lenta mejora poco, y hay que decirlo.** La cabaña sigue siendo
-unas 150 llamadas de las 194, y dibujar es el 85% del cuadro. Bajar de ahí
-pide fundir las mallas de la cabaña y rehacer las anclas contra otra cosa que
-sus nombres.
+**Con la CPU lenta mejoraba poco.** La cabaña seguía siendo unas 150 llamadas
+de las 194, y dibujar era el 85% del cuadro. Lo resolvió el estudio, con 18.
 
 ### La carga: 33 MB de deploy y 10 s hasta ver la escena
 
@@ -574,11 +572,11 @@ distancia a la que se ven.
 La cafetera Sanremo y el mate no bajan: tienen la malla partida en piezas
 sueltas y `simplify` toca su techo de error antes que el objetivo.
 
-> **Las llamadas de dibujo siguen en 240**, contra un presupuesto de 60, y
-> quedan así a propósito. `cabana.glb` tiene 98 primitivas con sólo 15
-> materiales, y a primera vista `join` las bajaría a quince — pero las mallas
-> de la cabaña se llaman por su nombre desde `muebles.ts`, las anclas y los
-> tests, y juntarlas los borra. Juntar primitivas **dentro** de cada malla es
+> **Las llamadas de dibujo seguían en 240**, contra un presupuesto de 60, y
+> quedaron así a propósito. `cabana.glb` tenía 98 primitivas con sólo 15
+> materiales, y a primera vista `join` las bajaba a quince — pero las mallas
+> de la cabaña se llamaban por su nombre desde `muebles.ts`, las anclas y los
+> tests, y juntarlas los borraba. Juntar primitivas **dentro** de cada malla es
 > seguro y no gana nada: ninguna repite material internamente (medido, 0).
 > Mientras dibujar sea el 17% del cuadro y los fps estén en el techo, el costo
 > de romper eso no se paga.
@@ -659,7 +657,7 @@ comparando eran la suma de los cinco LOD**, no el costo de un personaje. La
 comparación contra el modelo viejo de 250.000 medía otra cosa de la que
 creíamos. Ver [`personajes.md`](personajes.md#las-manos-tenian-dedos-de-mas).
 
-### Las texturas de la cabaña
+### Las texturas de la cabaña, ya retirada
 
 *31 de agosto de 2026, sobre el .glb comprado.*
 
@@ -767,10 +765,8 @@ En orden de impacto esperado:
 La cola ordenada está en [`pendientes.md`](pendientes.md#del-qa-del-2026-09-25).
 Lo de rendimiento, en corto:
 
-1. **Bajar llamadas de dibujo en la cabaña**, ~150 de las 185: pide rehacer las
-   anclas, que la buscan por nombre.
-2. Decidir qué pasa en teléfonos de gama baja, con métricas.
-3. **La placa a dpr 2.** La escena ocupa 29,0 MB a dpr 1; los búferes crecen
+1. Decidir qué pasa en teléfonos de gama baja, con métricas.
+2. **La placa a dpr 2.** La escena ocupa 29,0 MB a dpr 1; los búferes crecen
    con los píxeles, y en un teléfono hay que medirlos.
 
 ---
@@ -780,7 +776,7 @@ Lo de rendimiento, en corto:
 **Triángulos y texturas de un archivo:**
 
 ```bash
-pnpm dlx @gltf-transform/cli inspect public/models/escena/cabana.glb
+pnpm dlx @gltf-transform/cli inspect public/models/escena/cuarto.<hash>.glb
 ```
 
 Para FBX, un script con el `FBXLoader` de three recorriendo la escena y sumando
@@ -823,7 +819,7 @@ sitio, el texto no aparecería hasta terminar de bajarlos.
 cargador de FBX —ya no queda ningún `.fbx`— baja a **1,17 MB (332 KB gzip)**.
 
 `Portada.tsx` carga la escena con `lazy()`, así el contenido se lee enseguida y
-la cabaña llega cuando llega. Mientras tanto se muestra la cortina en el espacio
+el estudio llega cuando llega. Mientras tanto se muestra la cortina en el espacio
 que la escena va a ocupar, para que no haya salto de layout.
 
 ---
@@ -835,8 +831,8 @@ que la escena va a ocupar, para que no haya salto de layout.
 Pedido de Fabricio, mirando basement: sacar los puntos blancos del cursor, que
 en la carga no se vea ningún objeto ni modelo, y que las líneas no sean una
 cuadrícula "porque sí" sino el seguimiento del espacio. Lo que sigue más abajo
-es la historia de la cabaña, que se conserva para `?cabana`; el estudio hoy
-entra así:
+es la historia de la cabaña, que se retiró el 2026-12-16; el estudio hoy entra
+así:
 
 - **El plano es un archivo aparte y chico.** `cuarto-contorno.glb` (38 KB) trae
   tres mallas: `contorno`, las aristas de la obra; `obra`, sus triángulos; y
@@ -867,9 +863,9 @@ entra así:
 Medido en desarrollo con `scripts/ver-entrada.mjs`: el frente arranca a los
 4,0 s y la entrada cierra a los 5,2, igual que antes.
 
-### La cabaña
+### La cabaña, como entraba
 
-*31 de agosto de 2026.*
+*31 de agosto de 2026. La cabaña ya no está; queda como historia.*
 
 La portada baja **12,16 MB** de modelos, y eso con dos de los cuatro personajes
 puestos. Antes aparecía todo junto y de golpe. Ahora la carga no se tapa: **se
@@ -1135,6 +1131,10 @@ ninguno tiene por qué provocar un re-render.
 
 ### Las aristas se hornean
 
+*De acá hasta «Si el estudio no llega», los números son de la cabaña, ya
+retirada; el camino es el mismo para el estudio. `cuarto-obra.glb` también se
+lee con `dequantize()`.*
+
 `EdgesGeometry` sobre la cabaña cuesta **entre 510 y 700 ms de hilo principal**
 —medido con `scripts/medir-contorno.mjs`, con el JIT caliente y cinco corridas—
 y no baja con el umbral, porque el costo es recorrer los 63.914 triángulos y no
@@ -1184,7 +1184,7 @@ tiene que haber una entrada por archivo, con `initiatorType: "link"`.
 > loader nunca pide nada, y la doble descarga **no aparece**. Hay que medirlo con
 > la pestaña activa o el resultado miente.
 
-### Si la cabaña no llega
+### Si el estudio no llega
 
 A los 12 segundos (`ESPERA_MAXIMA` en `CabinScene.tsx`) el revelado arranca
 igual. Sin eso, una red cortada dejaría el contorno puesto para siempre sobre un
@@ -1195,7 +1195,7 @@ sitio que por lo demás anda.
 estuviera, y el respaldo era la caja de **la escena entera**, luna incluida. La
 cámara se iba a y 21,3 —diecinueve metros sobre el techo— y como el ancla ya
 estaba "resuelta", no volvía nunca. En pantalla: la luna sobre el campo, para
-siempre, sin un error. Pasaba con 4 Mbps, un 4G común: la cabaña llega a los
+siempre, sin un error. Pasaba con 4 Mbps, un 4G común: la cabaña llegaba a los
 14 s. `useCaja` tenía lo mismo con los carteles. Ahora ninguno cuenta intentos
 mientras no hay cabaña, y lo que llega con la entrada ya cerrada —la cabaña
 incluida— entra sin el shader de la intro. Verificado a 4 y a 2 Mbps.

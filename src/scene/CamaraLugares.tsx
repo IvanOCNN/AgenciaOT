@@ -74,7 +74,7 @@ export function CamaraLugares({ lugar, activo = true }: { lugar: Lugar; activo?:
   const camera = useThree((s) => s.camera)
   const resuelta = useAncla(lugar.ancla)
 
-  // Hasta que la cabaña llegue y el ancla se pueda resolver, vale el valor
+  // Hasta que la escena llegue y el ancla se pueda resolver, vale el valor
   // medido de antemano. Es el mismo punto, así que cuando el ancla resuelve no
   // se ve ningún salto: la cámara ya estaba ahí.
   const horneada = useMemo(
@@ -124,7 +124,7 @@ export function CamaraLugares({ lugar, activo = true }: { lugar: Lugar; activo?:
     )
 
     // El paralaje se aplica perpendicular a la mirada, no en ejes del mundo:
-    // así funciona igual desde cualquier ángulo de la cabaña.
+    // así funciona igual desde cualquier ángulo de la escena.
     const objetivoX = estado.pointer.x * PARALAJE
     const objetivoY = estado.pointer.y * PARALAJE * PARALAJE_VERTICAL
     const seguir = 1 - Math.exp(-SEGUIMIENTO * delta)

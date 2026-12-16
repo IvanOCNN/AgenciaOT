@@ -6,7 +6,7 @@ import { escalaBufer } from './bufer'
 /**
  * Cómo entra la escena.
  *
- * Primero está el contorno —la cabaña dibujada en líneas sobre el oscuro— y
+ * Primero está el contorno —la escena dibujada en líneas sobre el oscuro— y
  * cuando el modelo llega, sus superficies entran **en bloques pegados a la
  * pared**: el lugar se va dibujando en píxeles gruesos que muestran dónde da la
  * luz, antes de que exista una sola textura. Después un frente barre desde el
@@ -25,7 +25,7 @@ import { escalaBufer } from './bufer'
  * la sombra bajo la escalera, en vez de ser ruido parejo. Es lo que hace que se
  * lea como el lugar y no como una textura encima.
  *
- * **En la cabaña no hay `discard` en ningún momento, y eso importa.** La primera
+ * **En la escena no hay `discard` en ningún momento, y eso importa.** La primera
  * versión descartaba los fragmentos que el frente no había alcanzado.
  * Funcionaba, pero un `discard` **desactiva el early-Z** de la GPU —la
  * optimización que evita sombrear píxeles que después quedan tapados— y en un
@@ -396,7 +396,7 @@ const BLOQUES_PLANO = bloques({ luzPiso: 0.8, luzTecho: 0, umbral: [0.6, 0.86] }
 
 /**
  * El frente que barre: deja en `pasoCuad` 0 donde todavía es plano y 1 donde
- * ya es render. Lo comparten la cabaña, lo que la puebla y las líneas.
+ * ya es render. Lo comparten la escena, lo que la puebla y las líneas.
  */
 const frente = (suavizado: number) => /* glsl */ `
   vec2 mosaicoCuad = floor(gl_FragCoord.xy / (${MOSAICO.toFixed(1)} * uEscala));
@@ -427,7 +427,7 @@ const BARRIDO = /* glsl */ `
 /**
  * La otra mitad del barrido: lo que **puebla** el lugar en vez de ser el lugar.
  *
- * La cabaña, antes de que el frente la alcance, se dibuja como bloques: es una
+ * La escena, antes de que el frente la alcance, se dibuja como bloques: es una
  * superficie que ya está ahí y se está revelando. La gente y los objetos no —
  * ellos todavía **no existen**, y pintarlos como bloques los hace aparecer de
  * golpe como manchas blancas sobre el plano en negro. Fue exactamente lo que se
@@ -522,7 +522,7 @@ const transparenciaPrevia = new Map<Material, { transparente: boolean; profundid
 /**
  * Qué le toca a un material.
  *
- * `espacio` es la cabaña durante la entrada: bloques y barrido. `materia` es lo
+ * `espacio` es la escena durante la entrada: bloques y barrido. `materia` es lo
  * que la puebla, que aparece con el frente en vez de revelarse. `aparece` es el
  * estudio, opaco y entero detrás del frente; `plano`, la obra que lo reemplaza
  * mientras tanto. `nada` lo deja como vino, que es donde terminan todos cuando
@@ -617,7 +617,7 @@ function inyectar(material: Material, modo: Modo) {
  */
 export function revelarMateriales(raiz: Object3D, como: boolean | 'aparece' = false) {
   const modo: Modo = como === true ? 'materia' : como === false ? 'espacio' : como
-  // Lo que llega con la entrada cerrada no lleva nada, la cabaña tampoco: con la
+  // Lo que llega con la entrada cerrada no lleva nada, la escena tampoco: con la
   // red lenta llega después y se quedaba con el shader de la intro para siempre.
   if (entrada.terminado) return
 
