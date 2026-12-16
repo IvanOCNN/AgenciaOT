@@ -430,7 +430,7 @@ blender --background --factory-startup --python scripts/ciudad.py        # la ci
 blender --background --factory-startup --python scripts/armar-cuarto.py
 blender blender/salida/cuarto/cuarto.blend --background --python scripts/hornear-cuarto.py
 node scripts/publicar-cuarto.mjs        # -> public/models/escena/cuarto.<hash>.glb
-node scripts/hornear-contorno.mjs --cuarto   # el plano en líneas de la carga
+node scripts/hornear-contorno.mjs   # el plano en líneas de la carga
 ```
 
 La vuelta entera son unos diez minutos en la 1050 Ti: armar y chequear, dos y
@@ -590,7 +590,7 @@ ver [`deploy.md`](deploy.md#caché)— y `cuarto-contorno.glb`.
 **La entrada tiene su plano.** `hornear-cuarto.py` exporta aparte la obra sola
 —paredes, piso, techo, vigas, ventanales con sus marcos, el conducto, la
 cocina, la biblioteca, las tapas de las mesas: la lista es `OBRA`— en
-`cuarto-obra.glb`, y `node scripts/hornear-contorno.mjs --cuarto` le saca las
+`cuarto-obra.glb`, y `node scripts/hornear-contorno.mjs` le saca las
 aristas y guarda con ellas los triángulos de la obra: 38 KB en
 `cuarto-contorno.glb`. **Sin rayar** (2026-12-09): el plano lleva sólo las
 líneas que el espacio tiene, y la obra en negro es lo que tapa las de atrás y
@@ -760,9 +760,10 @@ una, no con el primero de la lista.
 **La luz se guarda dividida por 4** (`ESCALA_LUZ`): cerca de una lámpara pasa
 de 1 y un PNG no llega. El sitio la multiplica de vuelta en
 `lightMapIntensity`, que además lleva un π: three divide por π el `lightMap` de
-un `MeshBasicMaterial`. El atlas viaja como textura de oclusión del glTF —el
-formato no tiene dónde poner un mapa de luz— y `Cuarto.tsx` lo engancha como
-`lightMap`.
+un `MeshBasicMaterial`. Son seis atlas, uno por zona, y viajan como `baseColor` de
+materiales `luz_<zona>` sin mallas —el formato no tiene dónde poner un mapa de
+luz—; el shader elige con el atributo `_ZONA_LUZ`. Ver `src/scene/luzPorZonas.ts`
+y [`rendimiento.md`](rendimiento.md).
 
 **Qué anota cada objeto**, para el horneado:
 

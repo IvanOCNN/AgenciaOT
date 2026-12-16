@@ -5,7 +5,7 @@ import type { ErrorInfo, ReactNode } from 'react'
  * La portada cuando no hay escena que mostrar.
  *
  * No es una pantalla de error: es la portada, en plano. Dice lo mismo que dice
- * la cabaña —quiénes somos y qué hacemos— y deja seguir al resto del sitio, que
+ * la escena —quiénes somos y qué hacemos— y deja seguir al resto del sitio, que
  * está entero y no depende de nada de esto.
  *
  * Por eso no lleva un "algo salió mal": para quien entra con WebGL apagado no
@@ -66,7 +66,7 @@ interface State {
  * Aísla la escena entera.
  *
  * `ModelBoundary` ya cubre la falla de **un modelo**, pero si `CabinScene`
- * completo lanza —el contexto WebGL se pierde, el `.glb` de la cabaña llega
+ * completo lanza —el contexto WebGL se pierde, el `.glb` de la escena llega
  * corrupto, el navegador se queda sin memoria de video— no había nada por
  * encima: `Portada` sólo tenía un `<Suspense>`, que atrapa la carga y no los
  * errores.

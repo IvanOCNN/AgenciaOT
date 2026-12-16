@@ -34,7 +34,7 @@ const PASO_MAXIMO = 0.05
  * Cuánto tiene que estar el wireframe en pantalla antes de barrer, en segundos
  * **contados desde que aparece**.
  *
- * Sin esta pausa el efecto sólo se ve con la red lenta: en localhost la cabaña
+ * Sin esta pausa el efecto sólo se ve con la red lenta: en localhost la escena
  * llega 350 ms después del contorno y el barrido se come las líneas antes de
  * que nadie las haya visto.
  *
@@ -42,11 +42,11 @@ const PASO_MAXIMO = 0.05
  * con el barrido, o sea recién cuando la escena terminaba de cargar, así que
  * los dos tiempos se sumaban en vez de solaparse. Medido en el navegador: la
  * escena quedaba lista a los 4,0 s y el color empezaba a los **7,1**, con la
- * cabaña en líneas siete segundos. La referencia sostiene su plano 4,6.
+ * escena en líneas siete segundos. La referencia sostiene su plano 4,6.
  *
  * Contándolo desde el primer cuadro, los 3,6 s ya se cumplieron cuando la
  * escena está lista, y el barrido arranca apenas ésta lo está: el wireframe
- * dura lo que tarda la carga, no eso más una espera. Si algún día la cabaña
+ * dura lo que tarda la carga, no eso más una espera. Si algún día la escena
  * baja en un segundo, este número es lo que le sigue dando su momento.
  */
 const ESPERA_CONTORNO = 3.6

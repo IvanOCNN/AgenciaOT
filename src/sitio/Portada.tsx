@@ -8,7 +8,7 @@ import { haywebgl } from './webgl'
  *
  * three.js y sus amigos son el 90% del peso del bundle. Si viajaran con el
  * código del sitio, el texto no aparecería hasta terminar de bajarlos. Así el
- * contenido se lee enseguida y la cabaña llega cuando llega.
+ * contenido se lee enseguida y la escena llega cuando llega.
  */
 const CabinScene = lazy(() =>
   import('../scene/CabinScene').then((m) => ({ default: m.CabinScene })),

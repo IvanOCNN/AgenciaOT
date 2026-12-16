@@ -381,7 +381,7 @@ function acomodarPose(accion: AnimationAction, pose: CharacterAction) {
   accion.time = Math.random() * accion.getClip().duration
 }
 
-/** Las que la gente de la cabaña tiene en bucle, y las únicas que se frenan. */
+/** Las que la gente del estudio tiene en bucle, y las únicas que se frenan. */
 const POSES_DE_PUESTO: CharacterAction[] = [
   'trabajar',
   'cafe',

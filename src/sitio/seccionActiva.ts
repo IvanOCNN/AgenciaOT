@@ -1,5 +1,5 @@
 /**
- * Qué sección de la cabaña está elegida. La escena la publica, el sitio la lee.
+ * Qué sección de la escena está elegida. La escena la publica, el sitio la lee.
  *
  * Son strings sueltos y nada de three: si importara `lugares.ts` —que arrastra
  * `anclas.ts`— three viajaría en el bundle principal y se perdería el corte de

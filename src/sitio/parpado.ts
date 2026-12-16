@@ -1,7 +1,7 @@
 /**
  * El párpado de arriba: baja al mismo ritmo que sube el panel.
  *
- * El panel que sube desde abajo es el párpado de abajo. Con éste, la cabaña se
+ * El panel que sube desde abajo es el párpado de abajo. Con éste, la escena se
  * cierra desde los dos lados y los bordes se encuentran en el medio de la
  * pantalla, como un ojo. Antes se cerraba sólo desde abajo.
  *

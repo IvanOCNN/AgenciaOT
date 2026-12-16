@@ -3,8 +3,9 @@
 La landing y el portfolio de **OT Web**, estudio de software de Chaco y
 Corrientes, Argentina.
 
-No es un sitio común. La portada es una escena 3D: **una cabaña A-frame de
-noche, con nieve afuera y los cuatro integrantes adentro trabajando**. Al bajar,
+No es un sitio común. La portada es una escena 3D: **nuestro estudio de
+noche, con la ciudad y la lluvia afuera y los cuatro integrantes adentro
+trabajando**. Al bajar,
 el contenido del sitio en HTML normal.
 
 ---
@@ -56,7 +57,7 @@ Las especificaciones viven en [`specs/`](specs/):
 |---|---|
 | [`vision.md`](specs/vision.md) | a dónde vamos, qué se decidió y por qué |
 | [`rendimiento.md`](specs/rendimiento.md) | presupuestos medidos y trampas conocidas |
-| [`escena.md`](specs/escena.md) | la cabaña, la cámara, la luz |
+| [`escena.md`](specs/escena.md) | el estudio, la cámara, la luz |
 | [`personajes.md`](specs/personajes.md) | de la foto al personaje animado |
 | [`contenido.md`](specs/contenido.md) | qué dice el sitio y en qué orden |
 
@@ -98,8 +99,8 @@ src/
     team.ts  projects.ts  caseStudies.ts  services.ts  stack.ts
 
 public/models/
-  escena/cabana.glb  el espacio
-  objetos/           los muebles y cosas que agregamos
+  escena/            el estudio, con la luz horneada adentro
+  objetos/           la espresso de la inspección
   poses/             clips de Mixamo, compartidos por los integrantes
 ```
 
@@ -107,9 +108,8 @@ public/models/
 
 ## Estado
 
-**Andando:** la cabaña carga y se ve, con la luz horneada, la planta baja y el
-altillo amueblados, la entrada dibujada en líneas y los cuatro v2 en sus
-puestos.
+**Andando:** el estudio carga y se ve, con la luz horneada, amueblado, la
+entrada dibujada en líneas y los cuatro en sus puestos.
 
 **En curso:** los personajes nuevos. Mientras tanto están los v2, que volvieron
 el 2026-11-11.
@@ -125,7 +125,6 @@ Para que se entienda qué estamos cuidando:
 
 | | |
 |---|---|
-| La cabaña entera | 63.914 triángulos |
 | Un personaje (los v2) | unos 32.000 triángulos |
 | Memoria de video en texturas | 21,1 MB con la gente, tras bajarla de 151 |
 

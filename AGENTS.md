@@ -16,15 +16,16 @@ Nilo.
 noche, con los cuatro adentro trabajando, armado y horneado en Blender. Abajo,
 el contenido del sitio en HTML normal. Iván, Joaquín y Nilo son v3, sacados de
 una foto con Meshy y riggeados en Mixamo; Fabricio sigue v2 hasta tener sus
-fotos. Ver [`specs/personajes.md`](specs/personajes.md). Hasta el
-2026-11-28 la portada era una cabaña A-frame comprada; sigue a mano con
-`?cabana` hasta que se retire su código.
+fotos. Ver [`specs/personajes.md`](specs/personajes.md). Los personajes se
+están rehaciendo a mano en Blender, low-poly con estética PS1, detrás de
+`?gente=ps1`. Hasta el 2026-11-28 la portada era una cabaña A-frame comprada;
+se retiró del código el 2026-12-15.
 
 **El estudio se toca en Blender, no en código.** Los scripts, en orden, y cómo
 chequear que nadie atraviese un mueble están en
 [`specs/escena.md`](specs/escena.md#el-estudio-es-la-portada). Todos sus
 muebles son propios —los once que eran de terceros se rehicieron en
-`scripts/propios/`—; los créditos del pie salen sólo con `?cabana`.
+`scripts/propios/`—; desde el 2026-12-15 no hay modelos ni créditos de terceros.
 
 La referencia de calidad es [basement.studio](https://basement.studio). No para
 copiarla — el espacio es completamente distinto — sino como vara de qué nivel de
@@ -42,7 +43,7 @@ son la fuente de verdad; el código se deriva de ellas, no al revés.
 | [`specs/README.md`](specs/README.md) | cómo funciona este sistema |
 | [`specs/vision.md`](specs/vision.md) | a dónde queremos llegar y qué ya se decidió |
 | [`specs/rendimiento.md`](specs/rendimiento.md) | **presupuestos medidos y trampas conocidas** |
-| [`specs/escena.md`](specs/escena.md) | la cabaña, la cámara, la luz |
+| [`specs/escena.md`](specs/escena.md) | el estudio, la cámara, la luz |
 | [`specs/personajes.md`](specs/personajes.md) | el pipeline de Rodin a Mixamo |
 | [`specs/contenido.md`](specs/contenido.md) | las secciones del sitio |
 | [`specs/imagen.md`](specs/imagen.md) | el look de la pasada final y cómo se mide una captura |
@@ -94,19 +95,20 @@ Los cuatro corren en CI (`.github/workflows/ci.yml`) en cada push y cada PR.
 
 **Qué se testea y qué no.** La escena es WebGL y eso no se prueba con Vitest;
 lo que sí se prueba es la lógica pura y, sobre todo, **que los nombres de
-muebles que usa el código existan en `cabana.glb`**. Ese caso importa porque
+nombres que usa el código —`puesto_*`, `vista_*`— existan en el estudio
+publicado** (`estudio.test.ts`, `encuadres.test.ts`). Ese caso importa porque
 falla en silencio: un ancla que apunta a un mueble renombrado devuelve `null`,
 la cámara se queda mirando al campo y no hay un solo error en consola.
 
 Ojo con una trampa al escribir esos tests: el GLTFLoader **no** usa el nombre
 crudo del archivo, lo pasa por `PropertyBinding.sanitizeNodeName`. En el `.glb`
-el almohadón es `sm_cushion.006` y en la escena es `sm_cushion006`. Comparar
+un nombre como `sm_cushion.006` (de la cabaña de antes) es `sm_cushion006` en la escena. Comparar
 contra el nombre crudo marca como rotas anclas que andan perfecto.
 
 **Parámetros de URL para desarrollo:**
 
 ```
-?ajustar  cámara libre con el mouse, y en pantalla los números para lugares.ts;
+?ajustar  cámara libre con el mouse, y en pantalla los números para `lugaresCuarto`, en `estudio.ts`;
           con &desde=x,y,z&hacia=x,y,z (metros de Blender) arranca ahí: ver-cerca.mjs
 ?debug    las medidas de la escena, sin tocar la cámara
 ?sinpost  sin la pasada final: queda el ACES de three, sin tono ni trama ni FXAA
@@ -117,8 +119,6 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?ps1=360  el look PS1 con otra altura de búfer; la perilla fija es ALTO_PS1
 ?sinps1   PS1 apagado aunque ALTO_PS1 lo prenda
 ?aces     ACES en la pasada final; sólo hace algo donde no hay tono
-?cascara  oscurece sólo la pared de afuera; se combina con ?luz=
-?cabana   la cabaña de antes en lugar del estudio, para comparar
 ?ciudad=1   la ciudad del vidrio entera; viene al 60%
 ?conos=no   sin los conos de luz bajo las lámparas
 ?bloom=no   sin el halo de lo que brilla; ?bloom=solo muestra sólo el halo
@@ -156,8 +156,8 @@ src/
 
   scene/               todo lo 3D
     CabinScene.tsx     canvas, luz, cámara, encuadre
-    Cabin.tsx          carga el .glb y lo limpia
     Cuarto.tsx         el estudio, horneado en Blender; la portada
+    luzPorZonas.ts     la luz horneada por zonas: el shader y los atlas
     estudio.ts         sus puestos y sus vistas
     encuadres.ts       los juegos de cámaras cercanas de ?camaras=
     MedirCamara.tsx    lo que mide ?medir
@@ -189,8 +189,7 @@ public/models/
   escena/cuarto.<hash>.glb  el estudio, con la luz horneada adentro; el
                        nombre lo pone publicar-cuarto.mjs y lo lee
                        src/scene/cuarto-publicado.json
-  escena/cabana.glb    la cabaña de antes, para ?cabana
-  objetos/             muebles de terceros; sólo los usa ?cabana
+  objetos/             la espresso de la inspección (espresso-ot.glb)
   poses/               clips de Mixamo, compartidos por los integrantes
   <nombre>-v3/         cuerpo y textura de cada uno (Fabricio, -v2/); un
                        modelo rehecho va a la ruta siguiente, por la caché
@@ -216,7 +215,7 @@ lado.
 exacto. Si necesitás sombra de contacto, va con `frames={1}`.
 
 **Las sombras dinámicas se pagan dos veces.** No uses `shadows` en el `<Canvas>`
-de esta escena; la luz de la cabaña se resuelve con luces y emisión.
+de esta escena; la luz del estudio va horneada.
 
 **`<Environment preset>` de drei descarga un HDRI de un CDN externo.** Si no
 responde, el `<Suspense>` no resuelve nunca y el canvas queda negro sin ningún
@@ -252,8 +251,8 @@ quedar acotado a 1 y sólo poder apagar.
 `instanceof Mesh` no encuentra nada y no se dibuja nada, sin un solo error en
 consola.
 
-**Leer `accessor.getArray()` de un modelo cuantizado da basura.** `cabana.glb`
-usa `KHR_mesh_quantization`: sus posiciones son enteros y la escala que las
+**Leer `accessor.getArray()` de un modelo cuantizado da basura.** un `.glb`
+cuantizado (`KHR_mesh_quantization`): sus posiciones son enteros y la escala que las
 devuelve a metros vive en el nodo. Hay que pasarle `dequantize()` al documento
 antes de leer, o salen coordenadas de cientos de miles.
 
@@ -267,19 +266,19 @@ aunque el origen sea el mismo, y un preload sin el atributo queda en `no-cors`:
 no coincide y no se reusa. Ojo al medirlo: con la pestaña en segundo plano el
 loader nunca llega a pedir nada y la doble descarga no aparece.
 
-**Lo que espera a la cabaña no puede rendirse antes de que llegue.** `useAncla`
+**Lo que espera al estudio no puede rendirse antes de que llegue.** `useAncla`
 se rendía a los 6 s y tomaba de respaldo la caja de la escena entera, luna
 incluida: con 4 Mbps la cámara quedaba 19 m sobre el techo, para siempre, sin un
-error. Sin cabaña no se cuentan intentos.
+error. Sin estudio no se cuentan intentos.
 
 **El simplificador mide el error contra el lado más largo de cada malla.** En
 algo largo y fino —un taco de pool— eso borra la sección entera y quedan las
 puntas sueltas. `adelgazar-objeto.mjs` ya lo topea; si simplificás por otro lado,
 acordate.
 
-**`prune` de gltf-transform borra el `TEXCOORD_1` de la cabaña.** Ningún
-material de glTF lo nombra —lo usa `horneado.ts` para el atlas de luz— así que
-lo toma por sobrante: la cabaña sale negra. Siempre `keepAttributes: true`.
+**`prune` de gltf-transform borra el `TEXCOORD_1`.** Ningún material de glTF
+lo nombra —lo usaba el atlas de luz de la cabaña de antes— así que lo toma por
+sobrante y el modelo sale negro. Siempre `keepAttributes: true`.
 
 **Un `.glb` con KTX2 no se puede parsear antes de que exista el renderer.**
 `KTX2Loader` necesita `detectSupport(gl)` para saber a qué transcodificar; sin
@@ -296,19 +295,31 @@ profundidad que el triángulo y cada tramo gana o pierde el z-buffer por azar.
 `Contorno.tsx` la acerca 0,3% a la cámara.
 
 **Un efecto que suma un delta corre dos veces en desarrollo.** StrictMode
-invoca los efectos dos veces; `MOVER`, en `Cabin.tsx`, sumaba el corrimiento de
+invoca los efectos dos veces; `MOVER`, en el `Cabin.tsx` de la cabaña, sumaba el corrimiento de
 nuevo y en `pnpm run dev` los muebles quedaban desplazados **el doble** que en
 producción. Medir la escena en desarrollo daba números que no eran los del
 sitio.
 
 **Hornear mil objetos sueltos son veinte minutos por pasada.** Cycles arranca
 de cero con cada objeto. `hornear-cuarto.py` los junta antes en una malla por
-textura y las dos pasadas tardan tres minutos y medio.
+zona y las tres pasadas (luz, AO y color).
 
 **Un `.glb` trae los vértices partidos, y desplegarlo así da miles de islas de
 UV.** Cada isla paga su margen en el atlas, por chica que sea: el pool solo daba
 5.600 y las paredes quedaban sin píxeles. Se sueldan antes de desplegar;
 `hornear-cuarto.py -- --islas` dice quién las hace.
+
+**El `quantize` de gltf-transform borra los materiales que nadie usa.** Los
+atlas por zona viajan como `baseColor` de materiales `luz_<zona>` sin mallas:
+van después de `meshopt` o desaparecen.
+
+**`revelado.ts` pisa `onBeforeCompile` y `customProgramCacheKey`.** Un material
+que inyecta su propio shader los encadena con un accessor, como
+`MaterialPorZonas`.
+
+**Un atlas de luz rectangular o con `udim_source='ORIGINAL_AABB'` no
+empaqueta.** Usaba del 12 al 18% del espacio, o pasaba del 100% con las islas
+pisadas. Cuadrado y en potencia de dos.
 
 **Un material metálico se hornea negro.** No tiene color difuso. Antes de
 hornear, el metal va a cero.

@@ -14,7 +14,7 @@ const FICHAS = team.map((persona) => ({
  * Quiénes somos. Se toca una cara y se abre su ficha.
  *
  * El "en la escena" sale del sorteo de esta carga y no de una lista fija: dice
- * dónde está esa persona **ahora mismo** adentro de la cabaña.
+ * dónde está esa persona **ahora mismo** adentro de la escena.
  */
 export function Equipo() {
   const [elegido, setElegido] = useState<string | null>(null)
