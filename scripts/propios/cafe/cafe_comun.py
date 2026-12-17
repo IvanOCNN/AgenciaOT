@@ -45,6 +45,9 @@ COLORES = {
     'cuero': ((0.19, 0.09, 0.045), 0.62),
     'cuero_osc': ((0.09, 0.042, 0.022), 0.60),
     'alpaca': ((0.47, 0.47, 0.44), 0.28),       # la virola y la bombilla
+    'alpaca_osc': ((0.17, 0.165, 0.15), 0.40),  # lo cincelado de la virola, ennegrecido
+    'negro_mate': ((0.034, 0.035, 0.038), 0.70),  # el termo: acero pintado negro mate
+    'cuero_negro': ((0.030, 0.027, 0.026), 0.60),  # el mate de Fabri
     'yerba': ((0.16, 0.19, 0.06), 0.95),
     'rojo': ((0.62, 0.07, 0.04), 0.35),
     'chapa': ((0.40, 0.41, 0.42), 0.40),        # el calientatazas: inoxidable perforado
@@ -52,15 +55,17 @@ COLORES = {
 
 
 #: Los colores que piden textura, y cuál: las de `texturas.py`.
-CON_TEXTURA = {'acero': 'acero_cepillado', 'chapa': 'chapa_perforada', 'esmalte': 'metal'}
+CON_TEXTURA = {'acero': 'acero_cepillado', 'chapa': 'chapa_perforada', 'esmalte': 'metal', 'cuero_negro': 'cuero'}
+#: La media de cada textura, para que el tinte dé el color de la pieza; la omisión, 0,84.
+MEDIA = {'cuero': 0.74}
 
 
 def mat(clave):
     color, rug = COLORES[clave]
     tile = CON_TEXTURA.get(clave)
     if tile in T.IMAGENES:
-        # La textura es clarita (0,82 a 0,84 de media): el tinte la lleva al color de la pieza.
-        return T.sup(f'cafe_{clave}', tile, tuple(min(1.0, c / 0.84) for c in color), rug)
+        # La textura es clarita: el tinte la lleva al color de la pieza.
+        return T.sup(f'cafe_{clave}', tile, tuple(min(1.0, c / MEDIA.get(tile, 0.84)) for c in color), rug)
     return T.mat(f'cafe_{clave}', color, rug)
 
 

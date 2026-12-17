@@ -80,18 +80,18 @@ PIEZAS = {
     'taza': {
         'titulo': 'Taza',
         'modulo': 'taza', 'archivo': 'taza.glb', 'tope': 900,
-        'puestas': [('taza_barra', 0.6), ('taza_barra_2', 2.1), ('taza_1', 0.0), ('taza_3', math.pi)],
+        'puestas': [('taza_barra', 0.6), ('taza_1', 0.0)],
         'vistas': [(-35, 22), (140, 12), (-20, 58)],
-        'tomas': [('mesa', 'taza_3', (0.30, -0.62, 0.36), (0.12, 0.03, 0.03), 30, True)],
+        'tomas': [('mesa', 'taza_1', (-0.30, 0.62, 0.36), (-0.12, -0.03, 0.03), 30, True)],
     },
     'mate': {
         'titulo': 'Mate con termo',
         'modulo': 'mate', 'archivo': 'mate.glb', 'tope': 2000,
-        'puestas': [('mate_isla', 0.5), ('mate_living', rad(-20)), ('mate_2', rad(30)), ('mate_4', math.pi + rad(30))],
+        'puestas': [('mate_living', rad(-20)), ('mate_2', rad(30))],
         'vistas': [(-32, 16), (150, 14), (-18, 52)],
         'tomas': [
             ('living', 'mate_living', (-0.22, -0.95, 0.50), (0.0, 0.0, 0.17), 30, True),
-            ('isla', 'mate_isla', (0.55, -0.85, 0.42), (-0.04, 0.05, 0.16), 30, True),
+            ('mesa', 'mate_2', (0.30, 0.75, 0.42), (0.0, 0.0, 0.16), 30, True),
         ],
     },
     'reloj': {

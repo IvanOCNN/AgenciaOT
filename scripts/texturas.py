@@ -580,6 +580,100 @@ def alfombra(semilla=17):
     return px
 
 
+#: Dónde cae cada teclado en `teclados`: (x, y, ancho, alto) en píxeles, la fila 0 arriba.
+TECLADOS = {'teclado': (0, 0, 128, 53), 'notebook': (128, 0, 128, 91)}
+
+#: Las filas, en anchos de tecla: (alto en píxeles, anchos). 'm' es la columna de
+#: las flechas de arriba y abajo, dos teclas de media altura una sobre otra.
+_FILAS = [
+    (4, [14.5 / 14] * 14),
+    (None, [1] * 13 + [1.5]),
+    (None, [1.5] + [1] * 13),
+    (None, [1.75] + [1] * 11 + [1.75]),
+    (None, [2.25] + [1] * 10 + [2.25]),
+    (None, [1, 1, 1, 1.25, 5, 1.25, 1, 1, 'm', 1]),
+]
+
+
+def _teclas(L, rng, x0, y0, ancho, alto, cara, luz, sombra, letra, gastada=None, hueco=2):
+    """Las teclas de un teclado de 14,5 de ancho, con su leyenda de uno o dos
+    píxeles: se lee el teclado, no las letras. `gastada` brilla en las que más se usan.
+    El `hueco` entre teclas es de dos téxeles: con uno, el búfer PS1 lo saltea."""
+    u = ancho / 14.5
+    fila_alto = (alto - 5) / 5
+    y = y0
+
+    def tecla(ya, xa, h, w, fila, col):
+        ya, xa, ye, xe = round(ya), round(xa), round(ya + h), round(xa + w)
+        h, w = ye - ya - hueco, xe - xa - hueco
+        if h < 2 or w < 2:
+            return
+        L.rect(ya, xa, h, w, cara)
+        L.rect(ya, xa, 1, w, luz)
+        L.rect(ya + h - 1, xa, 1, w, sombra)
+        L.rect(ya, xa + w - 1, h, 1, sombra)
+        if gastada is not None and (fila, col) in ((3, 1), (3, 2), (2, 3), (5, 4)):
+            L.rect(ya + 1, xa + 1, max(1, h - 3), max(1, w - 3), gastada)
+        if h >= 5 and w >= 5 and fila > 0:
+            forma = rng.integers(0, 4)
+            ly, lx = ya + 2, xa + 2
+            for dy, dx in ((0, 0), (0, 1), (1, 0), (1, 1))[: (1, 2, 2, 3)[forma]] if forma != 2 else ((0, 0), (1, 0)):
+                L.punto(ly + dy, lx + dx, letra)
+
+    for i, (h, anchos) in enumerate(_FILAS):
+        h = h or fila_alto
+        x = x0
+        for j, a in enumerate(anchos):
+            if a == 'm':
+                tecla(y, x, h / 2 + 0.5, u, i, j)
+                tecla(y + h / 2, x, h / 2 + 0.5, u, i, j)
+                x += u
+                continue
+            if i == 5 and j in (7, 9):  # izquierda y derecha: media altura, abajo
+                tecla(y + h / 2, x, h / 2 + 0.5, a * u, i, j)
+            else:
+                tecla(y, x, h, a * u, i, j)
+            x += a * u
+        y += h + (1 if i == 0 else 0)
+
+
+@_textura(128, 256, 0.0)
+def teclados(semilla=31):
+    """El teclado suelto de cada mesa y la tapa de abajo de la notebook, sin
+    marca. No se repite: cada uno usa su rectángulo (`TECLADOS`)."""
+    rng = np.random.default_rng(semilla)
+    alu, alu_luz, alu_sombra = hexa('#c3c6ca', '#d6d8db', '#9ea2a7')
+    L = Lienzo(128, 256, alu)
+
+    # El teclado de mesa: teclas negras sobre aluminio grafito, con un filete claro en el
+    # canto. Blancas no: bajo la campana de la isla, tecla y aluminio se queman al blanco.
+    x, y, w, h = TECLADOS['teclado']
+    grafito, grafito_luz = hexa('#7f8388', '#9a9ea3')
+    L.rect(0, 0, 128, 128, grafito)
+    L.rect(y, x, 1, w, grafito_luz)
+    tecla, tecla_luz, tecla_sombra, gris = hexa('#232529', '#3d4045', '#16171a', '#8a8d93')
+    _teclas(L, rng, x + 3, y + 3, w - 6, h - 4, tecla, tecla_luz, tecla_sombra, gris)
+
+    # La notebook: plata, teclas negras en su cajón, el trackpad abajo y la bisagra arriba.
+    x, y, w, h = TECLADOS['notebook']
+    plata, plata_osc = hexa('#b1b5ba', '#8d9196')
+    L.rect(y, x, h, w, plata)
+    L.rect(y, x, 2, w, plata_osc)
+    negro, negro_luz, negro_sombra, leyenda, brillo = hexa('#1b1c1f', '#3a3c41', '#101113', '#7d8087', '#2c2e33')
+    L.rect(y + 4, x + 6, 50, w - 12, hexa('#55595e')[0])  # el cajón de las teclas
+    _teclas(L, rng, x + 7, y + 5, w - 14, 49, negro, negro_luz, negro_sombra, leyenda, gastada=brillo)
+    pad_x, pad_y, pad_w, pad_h = x + 39, y + 56, 50, 32
+    L.rect(pad_y, pad_x, pad_h, pad_w, hexa('#a5a9ae')[0])
+    L.rect(pad_y, pad_x, 1, pad_w, alu_sombra)
+    L.rect(pad_y, pad_x, pad_h, 1, alu_sombra)
+    L.rect(pad_y + pad_h - 1, pad_x, 1, pad_w, alu_luz)
+    L.rect(pad_y, pad_x + pad_w - 1, pad_h, 1, alu_luz)
+
+    paleta = hexa('#c3c6ca', '#d6d8db', '#9ea2a7', '#7f8388', '#9a9ea3', '#232529', '#3d4045', '#16171a', '#8a8d93', '#b1b5ba',
+                  '#8d9196', '#1b1c1f', '#3a3c41', '#101113', '#7d8087', '#2c2e33', '#a5a9ae', '#55595e')
+    return _final(L.c, paleta, trama=0.0)
+
+
 # ---------------------------------------------------------------------------
 # Leer y escribir
 
