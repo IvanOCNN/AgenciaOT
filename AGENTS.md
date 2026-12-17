@@ -14,11 +14,10 @@ Nilo.
 
 **No es un sitio común.** La portada es una escena 3D: nuestro estudio de
 noche, con los cuatro adentro trabajando, armado y horneado en Blender. Abajo,
-el contenido del sitio en HTML normal. Iván, Joaquín y Nilo son v3, sacados de
-una foto con Meshy y riggeados en Mixamo; Fabricio sigue v2 hasta tener sus
-fotos. Ver [`specs/personajes.md`](specs/personajes.md). Los personajes se
-están rehaciendo a mano en Blender, low-poly con estética PS1, detrás de
-`?gente=ps1`. Hasta el 2026-11-28 la portada era una cabaña A-frame comprada;
+el contenido del sitio en HTML normal. Desde el 2026-12-17 Iván, Joaquín y Nilo
+son PS1, rehechos a mano en Blender al estilo de basement; sus v3 (de Meshy,
+riggeados en Mixamo) quedan detrás de `?gente=v3`. Fabricio sigue v2 hasta
+tener sus fotos. Ver [`specs/personajes.md`](specs/personajes.md). Hasta el 2026-11-28 la portada era una cabaña A-frame comprada;
 se retiró del código el 2026-12-15.
 
 **El estudio se toca en Blender, no en código.** Los scripts, en orden, y cómo
@@ -126,8 +125,8 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?camaras=a  los encuadres cercanos que eligió Fabri (también b y c); sin integrar
 ?medir      con ?camaras=, mide a la gente en px por metro: ver specs/camaras.md
 ?gente=antes  la gente con la luz pareja de antes
-?gente=ps1   Iván, Joaquín y Nilo PS1, hechos a mano en Blender; Fabricio sigue v2
-?propia=0.25  con ?gente=ps1, cuánto de su color se ve sin luz (la omisión, 0,25)
+?gente=v3    Iván, Joaquín y Nilo v3, los de Meshy; la omisión son los PS1
+?propia=0.25  cuánto de su color se ve sin luz (la omisión, 0,25)
 ?horneado=b  otro horneado del estudio, cuarto-b.glb, para comparar luces
 ?vida=no    como antes del 2026-12-14: sin autos ni ventanas, la tele con el Pong y sin tope de tiempo
 ?inspeccion mirar de cerca los objetos del estudio (por ahora la espresso); sólo escritorio
@@ -195,7 +194,7 @@ public/models/
   poses/               clips de Mixamo, compartidos por los integrantes
   <nombre>-v3/         cuerpo y textura de cada uno (Fabricio, -v2/); un
                        modelo rehecho va a la ruta siguiente, por la caché
-  <nombre>-ps1/        el cuerpo PS1, hecho a mano en Blender, para ?gente=ps1;
+  <nombre>-ps1/        el cuerpo PS1, hecho a mano en Blender, el que se ve siempre;
                        se rehace en la misma ruta, por eso caché de un día
 ```
 

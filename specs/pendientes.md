@@ -161,13 +161,12 @@ queda, en orden:
 ## El recorrido nuevo de los personajes
 
 **PS1, desde el 2026-12-17.** Iván, Joaquín y Nilo están rehechos a mano en
-Blender, al estilo de basement, detrás de `?gente=ps1` —ver
+Blender, al estilo de basement, y desde el 2026-12-17 son la gente del sitio; los v3, con `?gente=v3` —ver
 [`personajes.md`](personajes.md)—. Falta:
 
 - **Fabricio PS1**, cuando estén sus fotos: su v2 no tiene textura. Con él a
   1024 × 512 la memoria de video quedaría en unos 31 de 32 MB.
-- **Que Fabri decida** si `?gente=ps1` pasa a ser la omisión y si `?ps1` se
-  prende en todo el sitio.
+- **Que Fabri decida** si `?ps1` se prende en todo el sitio.
 
 Lo de abajo es el camino de antes, con Meshy y Rodin.
 

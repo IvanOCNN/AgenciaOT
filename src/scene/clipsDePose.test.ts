@@ -18,7 +18,7 @@ import {
 import type { KeyframeTrack } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import ajustesDePose from '../data/ajustes-de-pose.json'
-import { team, todasLasVersiones } from '../data/team'
+import { todasLasVersiones } from '../data/team'
 import { clipNameFromPath } from './clips'
 import { clipDePose } from './clipsDePose'
 import { copiarPose } from './poseParaBlender'
@@ -506,7 +506,7 @@ describe('una pose cuyas pistas no arrancan juntas', () => {
 /* ── Las poses de verdad ────────────────────────────────────────────────── */
 
 const AJUSTES = ajustesDePose as AjustesDePose
-const EQUIPO = todasLasVersiones(team).filter((m) => m.modelPath && !m.modelPending)
+const EQUIPO = todasLasVersiones().filter((m) => m.modelPath && !m.modelPending)
 const RUTAS = [...new Set(EQUIPO.flatMap((m) => m.clipPaths ?? []))]
 /** Como `preparar-cuarto.mjs`: con ese nombre le llega la pose a Blender. */
 const nombreEnBlender = (ruta: string) => ruta.replace(/^.*\//, '').replace(/\.glb$/, '').replace(/^pose-/, '')
