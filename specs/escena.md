@@ -37,21 +37,26 @@ verdad es mucho menor que la diferencia entre esto y nada.
 ### El look es PS1
 
 *Decidido por Fabri el 2026-12-17*, con tres referencias de personajes de la
-época: el sitio entero va con temática PlayStation y la luz acompaña. **El look
+época: el estudio 3D va con temática PlayStation y la luz acompaña. **El look
 PS1 viene prendido**; `?sinps1` devuelve el de basement, que se describe más
 abajo y sigue entero en el código. Las perillas y las medidas de la imagen están
 en [`imagen.md`](imagen.md#el-look-ps1-2026-12-17).
 
-- **El búfer divide al canvas en un entero.** `ALTO_PS1`, en `ps1.ts`, es un
-  objetivo: 360. El búfer real es el alto del canvas dividido por el entero más
-  cercano (`altoPs1`), así cada píxel de consola es un cuadrado parejo de 3×3 o
-  4×4 de pantalla y no hay columnas de más: 360 en un monitor de 1080, 300 en uno
-  de 900. Se probaron 240, 288 y 360 en 1080 (que dan 216, 270 y 360): a 216 la
-  gente no se lee y los parantes de los ventanales desaparecen; a 360 se lee y
-  sigue siendo PS1. El canvas lleva `image-rendering: pixelated` para que el dpr
-  no le ablande los bordes.
-- **Color de 15 bits con trama**, la de siempre: 32 niveles y Bayer 4×4 en la
-  grilla del píxel gordo. El halo, el grado y la trama se toman al centro de
+- **El búfer divide al canvas en un entero, de 2 para arriba.** `ALTO_PS1`,
+  en `ps1.ts`, es un objetivo: 540. El búfer real es el alto del canvas
+  dividido por el entero más cercano (`altoPs1`), así cada píxel de consola es
+  un cuadrado parejo de pantalla y no hay columnas de más: 540 en un monitor de
+  1080 (×2), 450 en uno de 900, 360 en uno de 720. Nunca ×1 salvo que se pida:
+  en una pantalla chica el PS1 desaparecería. El canvas lleva
+  `image-rendering: pixelated` para que el dpr no le ablande los bordes.
+  - *Primero fue 360.* Se probaron 240, 288 y 360 en 1080 (216, 270 y 360): a
+    216 la gente no se lee. Fabri lo vio publicado y lo pidió más nítido: se
+    probaron 360, 480 y 540. 480 no divide a 1080 en un entero y el píxel sale
+    desparejo (`?entero=no` lo deja ver); a 540 la gente y las pantallas se
+    leen y el escalón sigue a la vista.
+- **Color de 15 bits con media trama**: 32 niveles y Bayer 4×4 en la grilla del
+  píxel gordo, al 50% (`?tramaps1=1` es la entera): a 540 la entera se leía
+  como grano en los oscuros. El halo, el grado y la trama se toman al centro de
   ese píxel.
 - **Un grado propio en vez del tono**: exposición, hombro sobre el canal más
   alto, saturación y contraste (`gradoPs1` en `Post.tsx`). ACES lleva lo

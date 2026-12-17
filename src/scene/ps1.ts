@@ -12,22 +12,25 @@ import type { Material, Texture } from 'three'
  *   ?ps1=240      otra altura objetivo del búfer (`?ps1=0` también lo apaga)
  *   ?afin=0.4     cuánto se deforma la textura sin perspectiva, de 0 a 1
  *   ?niebla=5,22  dónde empieza y dónde tapa la niebla, en metros; `no` la saca
+ *   ?entero=no    el búfer al alto pedido, aunque el píxel no sea un entero de pantalla
  */
 const q = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null
 
 /**
  * **La perilla.** El alto al que se apunta con el búfer de la escena, en píxeles
- * de consola. El búfer real es el alto del canvas dividido por un entero: cada
- * píxel de consola es un cuadrado de 3×3 o 4×4 de pantalla, sin columnas de
- * más. Con 360, un monitor de 1080 da 360 (×3) y uno de 900 da 300 (×3).
+ * de consola. El búfer real es el alto del canvas dividido por un entero, de 2
+ * para arriba: cada píxel de consola es un cuadrado parejo de pantalla. Con
+ * 540, un monitor de 1080 da 540 (×2), uno de 900 da 450 y uno de 720, 360.
+ * El 2026-12-17 fue 360 y Fabri lo pidió más nítido: ver specs/escena.md.
  */
-const ALTO_PS1 = 360
+const ALTO_PS1 = 540
 
 const numero = (crudo: string | null | undefined, porOmision: number, minimo: number, maximo: number) => {
   const n = crudo ? Number(crudo) : NaN
   return Number.isFinite(n) ? Math.min(maximo, Math.max(minimo, n)) : porOmision
 }
 
+const ENTERO = q?.get('entero') !== 'no'
 const pedido = q?.get('ps1')
 const objetivo = pedido ? Number(pedido) : ALTO_PS1
 
@@ -35,8 +38,11 @@ const objetivo = pedido ? Number(pedido) : ALTO_PS1
  * El alto del búfer para un canvas de `altoCanvas` píxeles: el más cercano al
  * objetivo que lo divide en un entero.
  */
-export function altoPs1(altoCanvas: number, alto = objetivo) {
-  const factor = Math.max(1, Math.round(altoCanvas / Math.max(120, alto)))
+export function altoPs1(altoCanvas: number, alto = objetivo, entero = ENTERO) {
+  if (!entero) return Math.max(1, Math.min(altoCanvas, Math.round(Math.max(120, alto))))
+  // Nunca ×1 sin pedirlo: en una pantalla chica el PS1 desaparecería.
+  const minimo = alto >= altoCanvas ? 1 : 2
+  const factor = Math.max(minimo, Math.round(altoCanvas / Math.max(120, alto)))
   return Math.max(1, Math.round(altoCanvas / factor))
 }
 
@@ -63,7 +69,7 @@ export const PS1 = {
  * Se parchea el chunk una vez al importar, antes de que se compile nada. El
  * aspecto sale de la propia proyección (P11 / P00), así que no hace falta
  * uniform; el alto, del canvas al cargar la página. Si la ventana cambia de
- * factor (de 1080 a 900) la grilla queda en 360 y el búfer en 300: los
+ * factor (de 1080 a 900) la grilla queda en 540 y el búfer en 450: los
  * vértices siguen temblando, ya no sobre el píxel exacto.
  *
  * Sólo con cámara en perspectiva (P33 = 0): el carrusel de proyectos usa three

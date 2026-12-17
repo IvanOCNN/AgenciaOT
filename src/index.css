@@ -1,6 +1,5 @@
-/* Tres tipografías: Taragüí, la pixel propia, para títulos, menús, rótulos y
-   botones; JetBrains Mono para los párrafos; Helvena queda para la ficha de
-   inspección de la escena. Ver specs/contenido.md. */
+/* Dos tipografías: Helvena para los títulos y los números, JetBrains Mono para
+   todo el cuerpo. */
 @import "tailwindcss";
 
 /* Helvena, de Envato Elements con licencia de uso comercial. Servida por
@@ -49,17 +48,6 @@
     U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-/* Taragüí, la pixel del sitio: dibujada en scripts/fuente-pixel.mjs, 4 KB.
-   El eme son 8 píxeles suyos, así que a 16, 24 o 32 px CSS cada uno cae en
-   píxeles enteros de pantalla. */
-@font-face {
-  font-family: "Taragui";
-  src: url("/fonts/taragui/taragui.woff") format("woff");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
 @theme {
   /* Base derivada del pizarra del logo (#313E46), no negro puro */
   --color-brand-dark: #070d16;
@@ -85,24 +73,13 @@
   /* La línea de 1 px que separa todo, en vez de tarjetas con borde. */
   --color-brand-hair: rgba(242, 242, 240, 0.12);
 
-  /* La consola: el azul noche de los paneles, el de las barras de título y el
-     de los marcos. Contrastes medidos (WCAG 2), en specs/contenido.md:
-       crema sobre consola 17,5:1 · crema sobre barra 10,4:1
-       crema/60 sobre consola 6,6:1 · verde sobre consola 11,9:1
-       tinta sobre verde, lo elegido, 12,3:1 · amarillo sobre consola 13,6:1
-       marco sobre consola 4,5:1 y sobre negro 4,9:1 (para un borde alcanza 3:1). */
-  --color-consola: #060a1c;
-  --color-consola-barra: #1d2c8f;
-  --color-consola-borde: #5b6cf0;
-  --color-consola-amarillo: #ffd23f;
-
-  --font-pixel: "Taragui", "JetBrains Mono", ui-monospace, monospace;
   --font-display: "Helvena", "Helvetica Neue", Arial, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --font-sans: var(--font-mono);
 }
 
-/* Los títulos en Helvena que quedan fuera del sitio (la ficha de inspección). */
+/* Los títulos de sección: Helvena en negrita, caja alta, y el tracking abierto
+   apenas porque una grotesca pesada en mayúsculas se cierra sobre sí misma. */
 .display {
   font-family: var(--font-display);
   font-weight: 700;
@@ -112,117 +89,52 @@
 }
 
 /* Escala tipográfica: un tamaño por rol en toda la landing. Se cambia acá y nada más.
-   La pixel va en múltiplos de 8 px con `round()`, para que cada píxel suyo sea
-   entero; la primera declaración es la reserva de quien no lo tiene. Nunca
-   por debajo de 16 px. Los títulos grandes de cada sección usan `tipo-pixel`
-   con su propio tamaño. */
+   Fuera de la escala: el titular de la portada, la firma "OT Development" y los nombres sobre las fotos. */
 :root {
-  --tipo-titulo: clamp(40px, 5vw, 72px);
-  --tipo-subtitulo: clamp(24px, 2.4vw, 32px);
-  --tipo-texto: 14px;
-  --tipo-cta: 16px;
-  --tipo-rotulo: 16px;
-}
-@supports (width: round(down, 10px, 8px)) {
-  :root {
-    --tipo-titulo: round(down, clamp(40px, 5vw, 72px), 8px);
-    --tipo-subtitulo: round(down, clamp(24px, 2.4vw, 32px), 8px);
-  }
+  --tipo-titulo: clamp(2.2rem, 5vw, 4.5rem);
+  --tipo-subtitulo: clamp(1.3rem, 2.4vw, 1.85rem);
+  --tipo-texto: 13px;
+  --tipo-cta: 11px;
+  --tipo-rotulo: 10px;
 }
 
-/* La pixel a secas, para los tamaños fuera de la escala. Los acentos de las
-   mayúsculas suben hasta 1,25 em: con menos interlineado tocan el renglón de
-   arriba. */
-@utility tipo-pixel {
-  font-family: var(--font-pixel);
-  font-weight: 400;
-  line-height: 1.25;
-  letter-spacing: 0;
-  text-transform: uppercase;
-}
-/* Un tamaño fuera de la escala, redondeado a 8 px: `tam-pixel [--tam:9.6vw]`. */
-@utility tam-pixel {
-  font-size: var(--tam);
-  @supports (width: round(down, 10px, 8px)) {
-    font-size: round(down, var(--tam), 8px);
-  }
-}
 @utility tipo-titulo {
-  font-family: var(--font-pixel);
-  font-weight: 400;
+  font-family: var(--font-display);
+  font-weight: 700;
   font-size: var(--tipo-titulo);
-  line-height: 1.25;
-  letter-spacing: 0;
+  line-height: 0.94;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
 }
 @utility tipo-subtitulo {
-  font-family: var(--font-pixel);
-  font-weight: 400;
+  font-family: var(--font-display);
+  font-weight: 700;
   font-size: var(--tipo-subtitulo);
-  line-height: 1.25;
-  letter-spacing: 0;
+  line-height: 1.02;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
 }
-/* Los párrafos siguen en JetBrains: la pixel a 16 px se lee bien en un menú,
-   no en diez renglones seguidos. */
 @utility tipo-texto {
   font-family: var(--font-mono);
   font-size: var(--tipo-texto);
   line-height: 1.8;
 }
-/* El tracking es un píxel de la fuente (1/8 de eme): con otro deja de caer entero. */
+/* En celular el CTA se cierra un poco para que la barra entre en un renglón. */
 @utility tipo-cta {
-  font-family: var(--font-pixel);
-  font-size: var(--tipo-cta);
-  line-height: 1.5;
-  letter-spacing: 0.125em;
+  font-family: var(--font-mono);
+  font-size: calc(var(--tipo-cta) - 2px);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
+  @media (width >= 40rem) {
+    font-size: var(--tipo-cta);
+    letter-spacing: 0.2em;
+  }
 }
 @utility tipo-rotulo {
-  font-family: var(--font-pixel);
+  font-family: var(--font-mono);
   font-size: var(--tipo-rotulo);
-  line-height: 1.5;
-  letter-spacing: 0;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-}
-/* Para el menú de la escena (MenuLugares) y la ficha de inspección, cuando lo adopten. */
-@utility tipo-menu {
-  font-family: var(--font-pixel);
-  font-size: 16px;
-  line-height: 1.5;
-  letter-spacing: 0.125em;
-  text-transform: uppercase;
-}
-
-/* ── Cursores y foco ──────────────────────────────────────────────────────
-   Cursores pixel propios, en SVG; salen de scripts/cursores-pixel.mjs. Van en
-   `base` para que `cursor-grab` y compañía los pisen. Si el navegador no
-   puede usar la imagen, queda el del sistema que va después de la coma. */
-@layer base {
-  :root {
-    --cursor-flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='32' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' d='M0 0h2v2h-2zM0 2h4v2h-4zM0 4h2v2h-2zM4 4h2v2h-2zM0 6h2v2h-2zM6 6h2v2h-2zM0 8h2v2h-2zM8 8h2v2h-2zM0 10h2v2h-2zM10 10h2v2h-2zM0 12h2v2h-2zM12 12h2v2h-2zM0 14h2v2h-2zM14 14h2v2h-2zM0 16h2v2h-2zM16 16h2v2h-2zM0 18h2v2h-2zM12 18h8v2h-8zM0 20h2v2h-2zM6 20h2v2h-2zM12 20h2v2h-2zM0 22h2v2h-2zM4 22h2v2h-2zM8 22h2v2h-2zM14 22h2v2h-2zM0 24h4v2h-4zM8 24h2v2h-2zM14 24h2v2h-2zM0 26h2v2h-2zM10 26h2v2h-2zM16 26h2v2h-2zM10 28h2v2h-2zM16 28h2v2h-2zM12 30h4v2h-4z'/%3E%3Cpath fill='%23f2f2f0' d='M2 4h2v2h-2zM2 6h4v2h-4zM2 8h6v2h-6zM2 10h8v2h-8zM2 12h10v2h-10zM2 14h12v2h-12zM2 16h14v2h-14zM2 18h10v2h-10zM2 20h4v2h-4zM8 20h4v2h-4zM2 22h2v2h-2zM10 22h4v2h-4zM10 24h4v2h-4zM12 26h4v2h-4zM12 28h4v2h-4z'/%3E%3C/svg%3E") 0 0;
-    --cursor-mano: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' d='M8 0h4v2h-4zM6 2h2v2h-2zM12 2h2v2h-2zM6 4h2v2h-2zM12 4h2v2h-2zM6 6h2v2h-2zM12 6h2v2h-2zM6 8h2v2h-2zM12 8h6v2h-6zM6 10h2v2h-2zM12 10h2v2h-2zM18 10h6v2h-6zM6 12h2v2h-2zM12 12h2v2h-2zM18 12h2v2h-2zM24 12h4v2h-4zM0 14h4v2h-4zM6 14h2v2h-2zM28 14h2v2h-2zM0 16h2v2h-2zM4 16h4v2h-4zM28 16h2v2h-2zM0 18h2v2h-2zM6 18h2v2h-2zM28 18h2v2h-2zM2 20h2v2h-2zM28 20h2v2h-2zM4 22h2v2h-2zM28 22h2v2h-2zM4 24h2v2h-2zM26 24h2v2h-2zM6 26h2v2h-2zM26 26h2v2h-2zM8 28h2v2h-2zM24 28h2v2h-2zM8 30h18v2h-18z'/%3E%3Cpath fill='%23f2f2f0' d='M8 2h4v2h-4zM8 4h4v2h-4zM8 6h4v2h-4zM8 8h4v2h-4zM8 10h4v2h-4zM14 10h4v2h-4zM8 12h4v2h-4zM14 12h4v2h-4zM20 12h4v2h-4zM8 14h20v2h-20zM2 16h2v2h-2zM8 16h20v2h-20zM2 18h4v2h-4zM8 18h20v2h-20zM4 20h24v2h-24zM6 22h22v2h-22zM6 24h20v2h-20zM8 26h18v2h-18zM10 28h14v2h-14z'/%3E%3C/svg%3E") 10 0;
-    --cursor-texto: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='32' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' d='M0 0h6v2h-6zM8 0h6v2h-6zM0 2h2v2h-2zM6 2h2v2h-2zM12 2h2v2h-2zM0 4h6v2h-6zM8 4h6v2h-6zM4 6h2v2h-2zM8 6h2v2h-2zM4 8h2v2h-2zM8 8h2v2h-2zM4 10h2v2h-2zM8 10h2v2h-2zM4 12h2v2h-2zM8 12h2v2h-2zM4 14h2v2h-2zM8 14h2v2h-2zM4 16h2v2h-2zM8 16h2v2h-2zM4 18h2v2h-2zM8 18h2v2h-2zM4 20h2v2h-2zM8 20h2v2h-2zM4 22h2v2h-2zM8 22h2v2h-2zM4 24h2v2h-2zM8 24h2v2h-2zM0 26h6v2h-6zM8 26h6v2h-6zM0 28h2v2h-2zM6 28h2v2h-2zM12 28h2v2h-2zM0 30h6v2h-6zM8 30h6v2h-6z'/%3E%3Cpath fill='%23f2f2f0' d='M2 2h4v2h-4zM8 2h4v2h-4zM6 4h2v2h-2zM6 6h2v2h-2zM6 8h2v2h-2zM6 10h2v2h-2zM6 12h2v2h-2zM6 14h2v2h-2zM6 16h2v2h-2zM6 18h2v2h-2zM6 20h2v2h-2zM6 22h2v2h-2zM6 24h2v2h-2zM6 26h2v2h-2zM2 28h4v2h-4zM8 28h4v2h-4z'/%3E%3C/svg%3E") 6 16;
-  }
-  html {
-    cursor: var(--cursor-flecha), default;
-  }
-  :where(p, li, dd, dt, h1, h2, h3, h4, input, textarea, [contenteditable="true"]) {
-    cursor: var(--cursor-texto), text;
-  }
-  :where(a[href], button, summary, label[for], select, [role="button"]),
-  :where(a[href], button, summary, label[for], [role="button"]) * {
-    cursor: var(--cursor-mano), pointer;
-  }
-  :where(button:disabled) {
-    cursor: var(--cursor-flecha), default;
-  }
-
-  /* Foco visible en todo lo que se toca con teclado. */
-  :focus-visible {
-    outline: 2px solid var(--color-brand-green-soft);
-    outline-offset: 3px;
-  }
 }
 
 /* Grano sobre HTML y canvas por igual: ata el texto con el render pixelado. */
@@ -233,7 +145,7 @@
 html {
   scroll-behavior: smooth;
   scrollbar-width: thin;
-  scrollbar-color: var(--color-consola-borde) var(--color-consola);
+  scrollbar-color: #1a2430 #070d16;
   /* Pintado desde el primer pixel: sin esto el navegador muestra blanco
      mientras baja el CSS, y contra una escena nocturna el flash se nota.
      Va en el negro de la carga y no en el de la marca, porque lo primero que
@@ -250,11 +162,6 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   margin: 0;
-}
-
-::selection {
-  background-color: var(--color-brand-green-soft);
-  color: var(--color-brand-ink);
 }
 
 /* La escena se dibuja a media resolución y el navegador la estira hasta el
@@ -315,23 +222,23 @@ body {
   }
 }
 
-/* Barra de scroll de consola: cuadrada, sin redondeo. */
+/* Barra de scroll al tono de la escena */
 ::-webkit-scrollbar {
-  width: 12px;
+  width: 10px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--color-consola);
+  background: #070d16;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-consola-barra);
-  border: 2px solid var(--color-consola);
-  box-shadow: inset 2px 2px 0 var(--color-consola-borde);
+  background: #1a2430;
+  border-radius: 999px;
+  border: 2px solid #070d16;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-consola-borde);
+  background: #26323e;
 }
 
 /* Quien pidió menos movimiento, menos movimiento: la nieve y las transiciones
@@ -373,322 +280,24 @@ body {
   }
 }
 
-/* El cursor de texto que titila, en bloque. */
-.titila {
-  animation: parpadeo 1s steps(1) infinite;
-}
-
-/* Aparecer al entrar en pantalla, renglón por renglón como una pantalla que
-   se dibuja: un recorte que baja a saltos, sin fundido. Lo enciende
-   `revelar.ts` una sola vez por elemento. El recorte es un polígono y no un
-   `inset()` porque se estira a los costados: lo que sale del bloque —la barra
-   de Servicios llega al borde de la pantalla— no se corta. */
+/* Aparecer al entrar en pantalla. Lo enciende `revelar.ts` una sola vez por
+   elemento; con movimiento reducido entran ya puestos. */
 .revela {
-  clip-path: polygon(-100vw 0, calc(100% + 100vw) 0, calc(100% + 100vw) 0, -100vw 0);
-  transition: clip-path 420ms steps(7, end);
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 700ms ease,
+    transform 700ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 .revela.visible {
-  clip-path: polygon(-100vw 0, calc(100% + 100vw) 0, calc(100% + 100vw) 100%, -100vw 100%);
+  opacity: 1;
+  transform: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .revela {
-    clip-path: none;
+    opacity: 1;
+    transform: none;
     transition: none;
-  }
-}
-
-/* ── La consola ───────────────────────────────────────────────────────────
-   Las piezas de la interfaz: ventanas con marco doble, barras de título,
-   botones biselados, el cursor ▶ de lo elegido y la grilla de bloques. */
-
-/* En `components`, para que las utilidades de Tailwind las puedan pisar. */
-@layer components {
-  /* Una ventana: marco doble y fondo azul noche. */
-  .ventana {
-    border: 4px double var(--color-consola-borde);
-    background-color: var(--color-consola);
-  }
-
-  /* Su barra de título, con la trama a la derecha. */
-  .ventana-barra {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 4px 12px;
-    background-color: var(--color-consola-barra);
-    color: var(--color-brand-cream);
-    font-family: var(--font-pixel);
-    font-size: 16px;
-    line-height: 1.5;
-    letter-spacing: 0.125em;
-    text-transform: uppercase;
-  }
-
-  /* La trama de puntos: un ▒ dibujado con un gradiente, 2 px por punto. */
-  .trama {
-    flex: 1;
-    align-self: stretch;
-    min-width: 2rem;
-    margin-block: 4px;
-    background: repeating-conic-gradient(var(--color-consola-borde) 0 25%, transparent 0 50%) 0 0 / 4px 4px;
-  }
-
-  /* El botón biselado: luz arriba a la izquierda, sombra abajo a la derecha. Al
-     apretarlo, al revés. */
-  .bisel {
-    border: 2px solid;
-    border-color: #aab4ff #0b113d #0b113d #aab4ff;
-    background-color: var(--color-consola-barra);
-    color: var(--color-brand-cream);
-    box-shadow: inset -2px -2px 0 #131d66, inset 2px 2px 0 #3346c4;
-    transition: background-color 120ms steps(2);
-  }
-  .bisel:hover {
-    background-color: #2a3cb0;
-  }
-  .bisel:active,
-  .bisel[aria-pressed="true"] {
-    border-color: #0b113d #aab4ff #aab4ff #0b113d;
-    box-shadow: inset 2px 2px 0 #131d66, inset -2px -2px 0 #3346c4;
-  }
-
-  /* La variante del llamado principal: verde de marca con texto en tinta. */
-  .bisel-verde {
-    border-color: #b6ffe6 #00573d #00573d #b6ffe6;
-    background-color: var(--color-brand-green-soft);
-    color: var(--color-brand-ink);
-    box-shadow: inset -2px -2px 0 #00a874, inset 2px 2px 0 #7dffd2;
-  }
-  .bisel-verde:hover {
-    background-color: #5cffc8;
-  }
-  .bisel-verde:active {
-    border-color: #00573d #b6ffe6 #b6ffe6 #00573d;
-    box-shadow: inset 2px 2px 0 #00a874, inset -2px -2px 0 #7dffd2;
-  }
-
-  /* El cursor ▶ de lo elegido: está siempre (no mueve el texto) y se ve sobre
-     lo activo, lo abierto, lo apretado o lo que tiene el mouse o el foco. Va con
-     `aria-hidden`: el nombre del botón no cambia. */
-  .sel {
-    visibility: hidden;
-    color: var(--color-brand-green-soft);
-    font-family: var(--font-pixel);
-    letter-spacing: 0;
-  }
-  .con-sel:is(:hover, :focus-visible, [aria-current="true"], [aria-expanded="true"], [aria-pressed="true"]) .sel {
-    visibility: visible;
-  }
-
-  /* La grilla de bloques: cada renglón de una lista es una celda de memoria. */
-  .bloques {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
-    gap: 6px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .bloque {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 10px 12px;
-    border: 2px solid var(--color-consola-borde);
-    background-color: var(--color-consola);
-  }
-  /* El ■ de cada celda, dibujado: con contenido vacío no lo lee nadie. */
-  .bloque::before {
-    content: "";
-    flex: none;
-    width: 10px;
-    height: 10px;
-    margin-top: 0.55em;
-    background-color: var(--color-brand-green-soft);
-    box-shadow: inset -2px -2px 0 #00a874;
-  }
-}
-
-/* La ventana de un proyecto: se abre como un tubo que se enciende, de una
-   línea al centro hacia arriba y abajo, a saltos. */
-.dialogo-consola {
-  clip-path: inset(50% 0 50% 0);
-  transition:
-    clip-path 240ms steps(6, end),
-    overlay 240ms allow-discrete,
-    display 240ms allow-discrete;
-}
-.dialogo-consola[open] {
-  clip-path: inset(0);
-}
-@starting-style {
-  .dialogo-consola[open] {
-    clip-path: inset(50% 0 50% 0);
-  }
-}
-.dialogo-consola::backdrop {
-  background-color: rgb(0 0 0 / 0.82);
-}
-@media (prefers-reduced-motion: reduce) {
-  .dialogo-consola {
-    clip-path: none;
-    transition: none;
-  }
-}
-
-/* ── El arranque ──────────────────────────────────────────────────────────
-   La pantalla de la carga, como el chequeo de una consola al prenderse. Cada
-   renglón aparece en su `--en`; `--ya` es lo que ya pasó desde que arrancó la
-   página, en negativo, para que al montarse de nuevo —primero la pone
-   `Portada` y después `CabinScene`— siga donde iba y no empiece otra vez. Ver
-   `sitio/Cortina.tsx`. */
-@property --memoria {
-  syntax: "<integer>";
-  inherits: false;
-  initial-value: 0;
-}
-
-.arranque {
-  position: absolute;
-  inset: 0;
-  z-index: 20;
-  pointer-events: none;
-  background-color: var(--color-carga);
-  /* Se va en cinco saltos, con el texto ya apagado: el final es negro puro,
-     que es donde empieza la entrada de la escena. */
-  transition:
-    opacity 400ms steps(5, end) 120ms,
-    visibility 0s linear 520ms;
-}
-.arranque.abierta {
-  opacity: 0;
-  visibility: hidden;
-}
-
-.arranque-texto {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: clamp(24px, 6vw, 96px);
-  color: var(--color-brand-cream);
-  font-family: var(--font-pixel);
-  font-size: 16px;
-  line-height: 1.5;
-  letter-spacing: 0.125em;
-  text-transform: uppercase;
-  transition: opacity 120ms steps(3, end);
-}
-.abierta .arranque-texto {
-  opacity: 0;
-}
-
-.arranque-linea {
-  visibility: hidden;
-  animation: arranque-aparece 1ms forwards;
-  animation-delay: calc(var(--en, 0ms) + var(--ya, 0ms));
-}
-@keyframes arranque-aparece {
-  to {
-    visibility: visible;
-  }
-}
-
-.arranque-titulo {
-  font-size: 32px;
-  line-height: 1.25;
-  letter-spacing: 0;
-}
-
-/* Rótulo, puntos y valor: los puntos son un relleno, no caracteres, para que
-   encolumnen con una fuente que no es monoespaciada. */
-.arranque-dato {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  max-width: 40rem;
-}
-.arranque-puntos {
-  flex: 1;
-  height: 2px;
-  background: repeating-linear-gradient(90deg, rgb(242 242 240 / 0.6) 0 2px, transparent 2px 8px);
-}
-.arranque-ok {
-  color: var(--color-brand-green-soft);
-}
-
-/* El contador de memoria, que sube a saltos hasta 8192K. */
-.arranque-memoria {
-  animation: arranque-cuenta 450ms steps(12, end) both;
-  animation-delay: calc(var(--en, 0ms) + var(--ya, 0ms));
-  counter-reset: memoria var(--memoria);
-}
-.arranque-memoria::before {
-  content: counter(memoria) "K";
-}
-@keyframes arranque-cuenta {
-  from {
-    --memoria: 0;
-  }
-  to {
-    --memoria: 8192;
-  }
-}
-
-/* La barra de la carga: bloques que se llenan a saltos y se quedan cerca del
-   final hasta que la escena avise. No promete un porcentaje que no sabe. */
-.arranque-barra {
-  width: min(24rem, 60vw);
-  height: 16px;
-  border: 2px solid var(--color-consola-borde);
-  padding: 2px;
-}
-.arranque-barra > span {
-  display: block;
-  height: 100%;
-  background: repeating-linear-gradient(90deg, var(--color-brand-green-soft) 0 10px, transparent 10px 14px);
-  clip-path: inset(0 100% 0 0);
-  animation: arranque-llena 4s steps(18, end) forwards;
-  animation-delay: calc(var(--en, 0ms) + var(--ya, 0ms));
-}
-@keyframes arranque-llena {
-  to {
-    clip-path: inset(0 8% 0 0);
-  }
-}
-
-.arranque-cursor {
-  display: inline-block;
-  width: 0.625em;
-  height: 1em;
-  background-color: var(--color-brand-cream);
-}
-.abierta .arranque-cursor {
-  animation-play-state: paused;
-}
-
-.arranque-marca {
-  position: absolute;
-  top: clamp(24px, 6vw, 96px);
-  right: clamp(24px, 6vw, 96px);
-  width: 64px;
-  color: var(--color-brand-green-soft);
-}
-
-/* Con menos movimiento, la pantalla aparece entera y quieta. */
-@media (prefers-reduced-motion: reduce) {
-  .arranque-linea {
-    visibility: visible;
-    animation: none;
-  }
-  .arranque-memoria {
-    animation: none;
-    --memoria: 8192;
-  }
-  .arranque-barra > span {
-    animation: none;
-    clip-path: inset(0 40% 0 0);
   }
 }
 
@@ -705,26 +314,26 @@ body {
   text-transform: uppercase;
 }
 
-/* El chasis es una consola de plástico gris: bisel en escalones, sin curvas. */
 .crt-chasis {
   position: relative;
   padding: 1.6rem;
-  border: 4px solid;
-  border-color: #5a5a5a #161616 #161616 #5a5a5a;
+  border: 2px solid #3a3a3a;
+  border-radius: 1.2rem;
   background:
     radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
     linear-gradient(135deg, #262626, #101010, #1d1d1d);
   background-size: 3px 3px, 100% 100%;
-  box-shadow: inset -4px -4px 0 #0c0c0c, inset 4px 4px 0 #333, 0 14px 30px rgba(0, 0, 0, 0.7);
+  box-shadow: inset 0 0 20px #000, 0 14px 30px rgba(0, 0, 0, 0.7);
 }
 
 .crt-tornillo {
   position: absolute;
-  width: 8px;
-  height: 8px;
-  border: 2px solid #000;
-  background: #3a3a3a;
-  box-shadow: inset 2px 2px 0 #5c5c5c;
+  width: 10px;
+  height: 10px;
+  border: 1px solid #000;
+  border-radius: 50%;
+  background: linear-gradient(45deg, #4d4d4d, #101010);
+  box-shadow: inset 1px 1px 2px rgba(255, 255, 255, 0.2);
 }
 .crt-tl { top: 11px; left: 11px; }
 .crt-tr { top: 11px; right: 11px; }
@@ -779,17 +388,15 @@ body {
   padding: 1rem;
   color: var(--verde);
   text-shadow: 0 0 4px var(--brillo);
-  animation: crtEncender 1.1s steps(8, end) backwards;
+  animation: crtEncender 1.1s cubic-bezier(0.23, 1, 0.32, 1) backwards;
 }
 
 .crt-barra {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-family: var(--font-pixel);
-  font-size: 16px;
-  line-height: 1.5;
-  letter-spacing: 0.125em;
+  font-size: 9px;
+  letter-spacing: 0.18em;
 }
 .crt-pie { margin-top: auto; }
 .crt-fuerte { font-weight: 700; }
@@ -805,9 +412,9 @@ body {
 .crt-texto {
   flex: 1;
   margin: 1rem 0 0.75rem;
-  font-size: 14px;
+  font-size: 11px;
   line-height: 1.7;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em;
   text-transform: none;
 }
 .crt-texto p {
@@ -830,15 +437,14 @@ body {
   letter-spacing: 0.02em;
 }
 .crt-nombre {
-  font-family: var(--font-pixel);
-  font-size: 32px;
-  font-weight: 400;
-  line-height: 1.25;
-  letter-spacing: 0;
-  text-transform: uppercase;
+  font-size: 1.9em;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.08em;
 }
 .crt-tenue {
-  opacity: 0.7;
+  opacity: 0.65;
+  font-size: 0.92em;
 }
 
 /* Los enlaces: botones de terminal, invertidos al pasar el cursor. Entran recién
@@ -851,7 +457,7 @@ body {
   margin-bottom: 0.9rem;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 300ms steps(3, end);
+  transition: opacity 400ms ease;
 }
 .crt-enlaces.crt-listo {
   opacity: 1;
@@ -862,9 +468,9 @@ body {
   place-items: center;
   width: 32px;
   height: 32px;
-  border: 2px solid var(--verde);
+  border: 1px solid var(--verde);
   color: var(--verde);
-  transition: background-color 120ms steps(2), color 120ms steps(2);
+  transition: background-color 150ms, color 150ms, box-shadow 150ms;
 }
 .crt-icono {
   width: 16px;
@@ -882,8 +488,8 @@ body {
   background-color: var(--verde);
   color: var(--fondo);
   text-shadow: none;
-  outline: 2px solid var(--color-brand-cream);
-  outline-offset: 2px;
+  box-shadow: 0 0 10px var(--brillo);
+  outline: none;
 }
 
 .crt-cursor {
@@ -905,7 +511,7 @@ body {
 .crt-ecualizador i {
   width: 3px;
   background: var(--verde);
-  animation: crtEcualizador 1s steps(4, end) infinite alternate;
+  animation: crtEcualizador 1s infinite alternate;
 }
 .crt-ecualizador i:nth-child(2) { animation-delay: 0.3s; }
 .crt-ecualizador i:nth-child(3) { animation-delay: 0.15s; }
@@ -915,12 +521,11 @@ body {
   from { transform: translateY(-100%); }
   to { transform: translateY(800%); }
 }
-/* Se enciende como un tubo: una raya que se abre a saltos. Sin `filter`: un
-   brillo animado repinta la pantalla entera en cada cuadro. */
 @keyframes crtEncender {
-  0% { opacity: 0; transform: scale(1, 0.005); }
-  35% { opacity: 1; transform: scale(1, 0.005); }
-  100% { opacity: 1; transform: scale(1, 1); }
+  0% { opacity: 0; transform: scale(1, 0.005); filter: brightness(8); }
+  35% { opacity: 1; transform: scale(1, 0.005); filter: brightness(4); }
+  65% { transform: scale(1, 1); filter: brightness(2); }
+  100% { opacity: 1; transform: scale(1, 1); filter: brightness(1); }
 }
 @keyframes crtEcualizador {
   from { height: 3px; }

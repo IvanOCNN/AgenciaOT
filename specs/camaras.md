@@ -142,16 +142,15 @@ mundo, no del puesto: si un puesto **rota**, hay que recalibrar.
 
 ### El menú
 
-`MenuLugares.tsx`: una ventana de menú de PS1 —vidrio azul de noche, borde
-claro, bisel de un píxel y sombra dura— con las tres secciones y, separados,
-los rincones. El elegido lleva un cursor ▶ que parpadea; bajo el mouse o el
-foco aparece quieto. Se recorre con Tab o con las flechas. Al elegir un lugar,
-un cartel debajo escribe su nombre y su detalle de a una letra mientras la cámara viaja, y se va a los
-2,8 s; al abrir la página no, para no tapar la entrada. El parpadeo lleva
-`data-deco`: con movimiento reducido queda quieto y no desaparece.
+`MenuLugares.tsx`: las tres secciones y, separados por una raya, los rincones,
+con las letras de la landing —JetBrains Mono a 11 px en caja alta— y una sombra
+suave para leerse sobre cualquier vista. Se recorre con Tab o con las flechas.
+Al elegir un lugar, un cartel debajo dice su nombre y su detalle mientras la
+cámara viaja, y se va a los 2,8 s; al abrir la página no, para no tapar la
+entrada.
 
-Los estilos son locales (Tailwind): si la interfaz PS1 del sitio define otros,
-este menú tiene que tomarlos.
+*Cambiado por Fabri el 2026-12-17*: fue una ventana de menú de PS1, con cursor
+▶ y el cartel escrito de a una letra; el PS1 queda sólo en el render 3D.
 
 ### Cómo se calibra
 

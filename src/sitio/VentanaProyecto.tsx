@@ -10,7 +10,8 @@ interface Props {
   onMover: (pasos: number) => void
 }
 
-const flecha = 'bisel grid size-11 place-items-center tipo-cta'
+const flecha =
+  'grid size-11 place-items-center border border-brand-cream/20 tipo-texto text-brand-cream/70 transition-colors hover:border-brand-green-soft hover:text-brand-green-soft'
 
 /**
  * La ficha entera de un proyecto, encima de todo. Es un `<dialog>` nativo: el
@@ -58,16 +59,14 @@ export function VentanaProyecto({ indice, onCerrar, onMover }: Props) {
       onClose={onCerrar}
       // Tocar afuera del panel, sobre el fondo oscuro, también cierra.
       onClick={(e) => e.target === e.currentTarget && onCerrar()}
-      className="dialogo-consola m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-brand-cream sm:m-auto sm:h-auto sm:max-h-[88dvh] sm:w-[min(64rem,92vw)]"
+      className="m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-brand-cream backdrop:bg-black/75 backdrop:backdrop-blur-[2px] sm:m-auto sm:h-auto sm:max-h-[88dvh] sm:w-[min(64rem,92vw)] opacity-0 translate-y-4 transition-[opacity,translate,display,overlay] transition-discrete duration-300 open:translate-y-0 open:opacity-100 starting:open:translate-y-4 starting:open:opacity-0 motion-reduce:transition-none"
     >
       {obra && (
-        <div className="ventana flex h-full max-h-[inherit] flex-col">
-          <div className="ventana-barra gap-4 py-2 sm:px-6">
-            <span>
-              <span aria-hidden="true" className="text-brand-green-soft">▶ </span>
-              Proyecto {String(indice! + 1).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}
+        <div className="flex h-full max-h-[inherit] flex-col border-brand-hair bg-brand-ink sm:border">
+          <div className="flex items-center justify-between gap-4 border-b border-brand-hair px-5 py-3 sm:px-8">
+            <span className="tipo-rotulo text-brand-green-soft">
+              {String(indice! + 1).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}
             </span>
-            <span aria-hidden="true" className="trama" />
             <div className="flex items-center gap-2">
               <button type="button" onClick={() => onMover(-1)} aria-label="Proyecto anterior" className={flecha}>
                 ←
@@ -85,7 +84,7 @@ export function VentanaProyecto({ indice, onCerrar, onMover }: Props) {
             <p className="tipo-rotulo text-brand-cream/60">{obra.category}</p>
             <h2
               id="ventana-proyecto-titulo"
-              className="tipo-pixel tam-pixel mt-3 break-words [--tam:clamp(32px,5vw,64px)]"
+              className="mt-3 break-words font-display text-[clamp(2.2rem,5vw,4rem)] font-extrabold uppercase leading-[0.92] tracking-[-0.015em]"
             >
               {obra.name}
             </h2>
@@ -97,11 +96,8 @@ export function VentanaProyecto({ indice, onCerrar, onMover }: Props) {
                 href={obra.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="con-sel bisel mt-5 inline-flex min-h-11 items-center gap-2 px-4 tipo-cta"
+                className="mt-5 inline-flex min-h-11 items-center gap-2 border border-brand-cream/20 px-4 tipo-cta text-brand-cream/80 transition-colors hover:border-brand-green-soft hover:text-brand-green-soft"
               >
-                <span aria-hidden="true" className="sel">
-                  ▶
-                </span>
                 Ver el sitio ↗
               </a>
             )}
@@ -109,7 +105,7 @@ export function VentanaProyecto({ indice, onCerrar, onMover }: Props) {
             {partes.length > 0 && (
               <dl className="mt-10 grid gap-x-10 gap-y-7 sm:grid-cols-3">
                 {partes.map(([titulo, texto]) => (
-                  <div key={titulo} className="border-t-4 border-double border-consola-borde pt-4">
+                  <div key={titulo} className="border-t border-brand-hair pt-4">
                     <dt className="tipo-rotulo text-brand-green-soft">{titulo}</dt>
                     <dd className="mt-2.5 tipo-texto text-brand-cream/75">{texto}</dd>
                   </div>
@@ -118,17 +114,17 @@ export function VentanaProyecto({ indice, onCerrar, onMover }: Props) {
             )}
 
             <div className="mt-10 grid gap-x-10 gap-y-7 sm:grid-cols-[2fr_1fr]">
-              <div className="border-t-4 border-double border-consola-borde pt-4">
+              <div className="border-t border-brand-hair pt-4">
                 <p className="tipo-rotulo text-brand-green-soft">Lo que hace</p>
-                <ul className="bloques mt-3">
+                <ul className="mt-2.5 grid list-none gap-x-8 p-0 sm:grid-cols-2">
                   {obra.features.map((f) => (
-                    <li key={f.text} className="bloque tipo-texto text-brand-cream/85">
+                    <li key={f.text} className="border-b border-brand-hair py-2.5 tipo-texto text-brand-cream/80">
                       {f.text}
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className="border-t-4 border-double border-consola-borde pt-4">
+              <div className="border-t border-brand-hair pt-4">
                 <p className="tipo-rotulo text-brand-green-soft">Con qué</p>
                 <p className="mt-2.5 tipo-texto text-brand-cream/70">{obra.stack.join(' · ')}</p>
               </div>

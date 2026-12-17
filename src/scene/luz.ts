@@ -55,6 +55,7 @@ export const GENTE_NUEVA = q?.get('gente') !== 'antes'
  *   ?satluz=1.6    cuánto tiñen las lámparas: la saturación de la luz, no del color
  *   ?sombra=no     sin el azul en lo oscuro
  *   &exposicion= &contraste= &saturacion=   el grado de `Post`
+ *   ?tramaps1=0.5  cuánto de la trama de 15 bits
  */
 export const LUZ_PS1 = {
   bandas: Math.round(numero('bandas', 5, 0, 32)),
@@ -66,4 +67,6 @@ export const GRADO_PS1 = {
   exposicion: numero('exposicion', 1.3, 0, 8),
   contraste: numero('contraste', 1.15, 0.2, 3),
   saturacion: numero('saturacion', 1.3, 0, 3),
+  /** Cuánto de la trama Bayer de los 15 bits; `?tramaps1=1` es la entera. */
+  trama: numero('tramaps1', 0.5, 0, 1),
 }
