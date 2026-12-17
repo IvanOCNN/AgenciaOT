@@ -535,15 +535,16 @@ def main():
     factor *= np.clip(0.85 + 0.15 * pos[..., 2], 0.85, 1.0)
     color[cubierto] = np.clip(color[cubierto] * np.minimum(factor[cubierto], 1.08)[:, None], 0, 1)
     # Con la luz ya puesta, la cara de frente al matiz del brazo de frente, sin
-    # tocar lo clara que es: la de la foto quedaba más rosada. Y un poco más oscura:
-    # mira a las lámparas y en el sitio se aclara más que el brazo.
+    # tocar lo clara que es: la de la foto quedaba más rosada. Y más oscura
+    # (`OSCURECER_CARA`): mira a las lámparas y en el sitio se aclara más que el brazo.
+    OSCURECER_CARA = 0.82
     de_frente = nor[..., 1] < -0.6
     brazo_f, cara_f = lisa & (partes == BRAZO) & de_frente, piel_cara & de_frente
     if brazo_f.sum() > 50 and cara_f.sum() > 50:
         meta = np.median(color[brazo_f], axis=0)
         ahora = np.median(color[cara_f], axis=0)
         matiz = (meta / meta.mean()) / (ahora / ahora.mean())
-        color[piel_cara] = np.clip(color[piel_cara] * np.clip(matiz, 0.85, 1.15) * 0.92, 0, 1)
+        color[piel_cara] = np.clip(color[piel_cara] * np.clip(matiz, 0.85, 1.15) * OSCURECER_CARA, 0, 1)
 
     # Lo de afuera de las islas copia al vecino, para que el mipmap no traiga negro.
     lleno = cubierto.copy()

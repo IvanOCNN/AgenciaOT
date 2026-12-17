@@ -1795,7 +1795,7 @@ Mixamo) y lo importa como `modelar-ps1.py`: a metros y con los ejes de Iván.
   quedaban pintadas al costado de la cara: en esa franja, lo oscuro toma la
   piel de alrededor. Y la piel de la cara se lleva al tono de los brazos,
   porque salía más rosada; con la luz ya pintada, la de frente toma el matiz
-  del brazo de frente y queda un 8% más oscura, porque mira a las lámparas y
+  del brazo de frente y queda un 18% más oscura (`OSCURECER_CARA`), porque mira a las lámparas y
   en el sitio se aclaraba más que el brazo.
 - **El pelo modelado** toma el tono del pelo de las fotos, más oscuro y menos
   rojizo, con sus luces acotadas (sin el brillo ni la piel que asoma), y vetas
