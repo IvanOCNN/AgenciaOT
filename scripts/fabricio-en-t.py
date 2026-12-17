@@ -3,12 +3,12 @@ Pasa el v2 de Fabricio a pose T: la referencia de forma de su PS1.
 
     blender --background --factory-startup --python scripts/fabricio-en-t.py
 
-El v2 de Rodin está en pose A y sin textura; `modelar-ps1.py` mide los anillos
-contra una malla en pose T, como los v3 de Mixamo. Acá se levantan los brazos
+El v2 de Rodin está en pose A y sin textura; `modelar-de-fotos.py` parte de
+una malla en pose T, como los v3 de Mixamo. Acá se levantan los brazos
 hasta la horizontal, se estiran codos y muñecas, se aplica la pose a la malla
 y se la deja como reposo. Sale `origen/modelos/fabricio-v2/fabricio-t.fbx`,
 con el mismo esqueleto de Mixamo de los otros tres. El color no sale de acá:
-sale de sus fotos (ver `textura-ps1.py`).
+sale de sus fotos (ver `textura-de-fotos.py`).
 """
 
 import os

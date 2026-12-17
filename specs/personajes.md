@@ -1544,8 +1544,8 @@ lo hace `?ps1` para todo el sitio (`src/scene/ps1.ts`).
 
 | | por persona |
 |---|---|
-| triángulos | **1.500 a 2.000** (Iván, 1.596; Fabricio, 1.602; Joaquín, 1.530; Nilo, 1.529) |
-| textura | **una de 1024²** (Fabricio, Joaquín y Nilo, 1024 × 512), color solo, con la luz pintada: la cabeza se lleva un tercio |
+| triángulos | **1.500 a 2.000** (Iván, 1.596; Joaquín, 1.530; Nilo, 1.529); Fabricio, que sale de sus fotos, 7.299 |
+| textura | **una de 1024²** (Joaquín y Nilo, 1024 × 512), color solo, con la luz pintada: la cabeza se lleva un tercio |
 | filtrado | lineal, como basement; con `?ps1`, el más cercano, como todo el sitio |
 | material | uno: una llamada de dibujo por persona, como hoy |
 | mapas | sin normal ni roughness |
@@ -1693,38 +1693,93 @@ en el PS1 los dedos de los dos ahora se doblan; en el v3 no.
 
 ### Fabricio, desde sus fotos
 
-*2026-12-17, con sus nueve fotos en pose T: frente, perfiles y espalda.*
+*2026-12-17, segunda vuelta.* La primera salió de anillos, como los otros
+tres, con la cabeza proyectada de sus fotos. Fabri la vio en producción y no
+se parecía: cara chata y roja, cuello largo y fino, la musculosa con flecos
+blancos, manos de garra y zapatillas de caja. **Se rehízo retocando su malla
+de Rodin en lugar de armar una de cero**, y el color sale entero de sus fotos.
 
-No tiene v3: la forma sale de su v2 de Rodin y el color, de las fotos.
+```
+blender --background --factory-startup --python scripts/modelar-de-fotos.py -- fabricio
+blender --background origen/personajes/fabricio.blend --python scripts/textura-de-fotos.py
+blender --background origen/personajes/fabricio.blend --python scripts/publicar-ps1.py
+```
 
-- **La forma.** El v2 está en pose A y sin textura. `fabricio-en-t.py` le sube
-  los brazos a la T y lo deja en `origen/modelos/fabricio-v2/fabricio-t.fbx`;
-  `modelar-ps1.py` mide los anillos contra ése, como contra un v3. El
-  esqueleto es el Mixamo de 65 huesos de los otros tres.
-- **La cabeza, de tres fotos.** `textura-ps1.py` (`fuente='fotos'`) proyecta la
-  de frente, la de su izquierda y la de espalda, cada una con su peso según
-  hacia dónde mira el téxel. Cada foto lleva su registro, medido a ojo con una
-  grilla: centro y escala en u, arriba y escala en v (`fotos` en
-  `ps1_ropa.py`). La de frente va espejada: en su ojo izquierdo, el del medio
-  cuerpo, el vidrio trae un reflejo verde. Lo verde que quede se pasa a gris.
-  **No hay primer plano y alcanzó**: la de frente da unos 180 px de cara.
-- **Las fotos no están en el repo.** Son de una persona: viven en
-  `blender/fotos/fabricio/`, que no se versiona. Sin ellas, `textura-ps1.py`
-  no corre para él; el `.png` que dejó sí está.
-- **La ropa se pinta, no se copia.** La camiseta de las fotos tiene escudo,
-  logo y nombre de marca; el sitio no lleva marcas de terceros. `camiseta()`
-  pinta una musculosa negra con los paneles de los costados y los vivos del
-  cuello y las sisas claros, y el short liso; la sisa y el escote son cortes en
-  la textura, con piel afuera (`manga='ninguna'`).
-- **El número va en parches.** El cuerpo es medio cuerpo espejado: un "23" en
-  su textura saldría al revés de un lado. `modelar-ps1.py` apoya sobre el pecho
-  y la espalda dos grillas de 7 × 5 vértices sin espejo (`<quien>_estampado`,
-  7 mm afuera, con los pesos del vértice de abajo; del lado -x, con los huesos
-  `Right`, como el cuerpo al espejarse), con su isla propia; lo que llevan sale
-  de `estampados-ps1.mjs`: el 23 adelante, OT y el 23 atrás.
-- **La piel del cuerpo es la de sus brazos** (`piel` en `ps1_ropa.py`): la
-  mejilla trae la luz cálida de la cara y, en brazos y piernas, se veía naranja.
-- **Descalzo en las fotos**: lleva las zapatillas de Iván.
+`modelar-ps1.py` y `textura-ps1.py` se niegan a correr con él
+(`metodo='fotos'` en `ps1_ropa.py`).
+
+**La forma, `modelar-de-fotos.py`.** Parte de
+`origen/modelos/fabricio-v2/fabricio-t.fbx` (su v2 en T, con los pesos de
+Mixamo) y lo importa como `modelar-ps1.py`: a metros y con los ejes de Iván.
+
+- **Lo suelto y los pies, afuera.** Las piezas que no tocan el cuerpo y todo
+  lo que queda debajo de `corte_pies` se borran: ahí van las zapatillas nuevas.
+- **La cara.** Rodin le pegó los anteojos a la cara: la frente salía tanto
+  como la punta de la nariz y había un plano de vidrio encima de los ojos. De
+  las cejas para arriba la cara se limita a `frente` (en y, con una curva de
+  0,9·x² hacia los costados), los ojos se hunden 7 mm y los párpados se
+  alisan: si no, sus rayas se veían a través del vidrio.
+- **Piernas y brazos a la medida de las fotos.** Debajo del short, el v2
+  tenía el jean; en los brazos, la manga. Cada uno se lleva por altura al
+  ancho y al fondo medidos (`piernas`, `brazo`), con una rampa de 4 cm desde
+  la axila.
+- **El decimado cuida cara, cuello y manos**, hasta `triangulos` (6.000). Un
+  grupo de vértices en el decimado no es una lista de protegidos: con peso 0 el
+  vértice queda trabado y con 1 decima libre. Invertido, la cabeza y las manos
+  quedaban enteras y el resto se deshacía. Lo que se cuida va con `cuidar`
+  (0,3) y lo demás con 1; y entre una prueba y otra hace falta `dg.update()`
+  antes de contar triángulos.
+- **Zapatillas y anteojos, aparte.** Las zapatillas son 18 secciones con la
+  suela, la capellada de superelipse, la punta levantada y las puntas cerradas;
+  siguen a `Foot` y `ToeBase`. Los anteojos son tubos cuadrados: los vidrios
+  curvados hacia atrás, apoyados 7 mm delante de la cara, el puente sobre la
+  nariz y las patillas 4 mm afuera de la cabeza; siguen a `Head`. Los mide
+  `anteojos` en las fotos.
+- **Las costuras de UV van por región** (parte del cuerpo y lado, según la
+  normal), y la cara es una sola isla. Cada región tiene su densidad
+  (`DENSIDAD`): la cara 9 veces el promedio, el cráneo 1,6, las manos 1,6. El
+  atlas se usa al 59% (antes, al 32%) y la cabeza tiene 139.000 téxeles.
+
+**El color, `textura-de-fotos.py`.**
+
+- **Cuatro fotos**: frente, los dos perfiles y espalda. Cada una dice hacia
+  dónde va su u (`eje`) y a qué lado mira (`mira`). El cuerpo se registra con
+  una recta; **la cabeza, por puntos** (`cabeza_v`): coronilla, cejas, ojos,
+  nariz, boca, mentón y base del cuello, medidos con una grilla. La foto de
+  frente tiene la cabeza inclinada y una recta no alcanzaba. En la de frente
+  también se miden el borde de arriba y de abajo de los anteojos: así los
+  pintados caen en los de verdad.
+- **Cada téxel pesa cada foto** por (n·mira)³ y sólo si la foto lo ve: un
+  rayo hasta la cámara contra el propio cuerpo. La pared (poco color y clara)
+  no cuenta. El vidrio de su ojo izquierdo trae un reflejo verde: ahí se lee el
+  otro ojo, espejado.
+- **Brazos, manos y piernas van con piel lisa** (el 40% de la mediana
+  de los brazos en la foto y el 60% de la del cuello; `piel`, si la foto no
+  muestra brazos). De las fotos traían piso y pared: las fotos de cuerpo
+  entero no registran bien un brazo en T.
+- **La ropa se pinta.** La camiseta de verdad tiene marcas, y el sitio no las
+  lleva. `musculosa` dibuja la sisa en curva, el escote, los paneles de los
+  costados y los vivos blancos de 1,2 cm con su línea del medio; el número
+  sale de `estampados-ps1.mjs` (el 23 adelante; OT y el 23 atrás).
+- **La cara**: el detalle fino se marca ×1,45 (`detalle_cara`), porque
+  proyectada y filtrada se lavaba. La boca baja de saturación y debajo del
+  mentón se funde con el cuello.
+- **La luz va pintada**, como en los otros: oclusión con doce rayos, una luz
+  de arriba y una caída hacia abajo. A la piel de la foto se le pinta sólo la
+  oclusión, porque la foto ya trae su luz.
+
+**Las fotos no están en el repo.** Son de una persona: viven en
+`blender/fotos/fabricio/`, que no se versiona. Sin ellas,
+`textura-de-fotos.py` no corre; el `.png` que dejó sí está.
+
+**La postura es suya.** En el sillón el clip de Mixamo lo dejaba derecho como
+un muñeco, y tecleando, con los hombros arriba. `POSTURA`, en
+`ajustar-poses.py`, le suma por pose giros de columna, cuello y clavículas, y
+un corrimiento de cadera: en el sillón se sienta 22 cm más atrás, contra el
+respaldo, con la columna echada atrás y la cabeza devuelta hacia la tele;
+tecleando, baja las clavículas 7°. Esos giros van a la tabla con los demás.
+Recostado, la mano tiene que ir más atrás para apoyar en el muslo
+(`PANZA_ATRAS_RECOSTADO`, 30 cm): con el tope de siempre se iba a la panza.
 
 **Dos trampas del v2 de Rodin**, que no tienen los de Meshy:
 
@@ -1740,7 +1795,7 @@ No tiene v3: la forma sale de su v2 de Rodin y el color, de las fotos.
 
 ### La luz va pintada
 
-*2026-12-17, para los cuatro.* La vara son los juegos de la época: el volumen,
+*2026-12-17, para los cuatro* (Fabricio, en `textura-de-fotos.py`). La vara son los juegos de la época: el volumen,
 los pliegues y la oclusión van en el dibujo. `pintar_luz()` en
 `textura-ps1.py`:
 
@@ -1831,7 +1886,24 @@ Nilo, 396): hay más detalle que comprimir. En la placa miden lo mismo.
 | los cuatro PS1 con `?ps1` | 60 | 28 | 142.639 | — |
 
 Entra con 1 MB de aire. Un quinto cuerpo, o Iván en 1024² con otra textura más,
-ya no: el próximo que suba va a 1024 × 512, o baja Iván.
+ya no: el próximo que suba va a 1024 × 512, o baja Iván. (Fabricio subió a
+1024² al salir de sus fotos: la medición de abajo es la que vale.)
+
+*Fabricio de fotos, 2026-12-17, mismo equipo, contra `vite preview`.*
+
+| | Fabricio |
+|---|---|
+| triángulos | **7.299** (cuerpo 5.999, zapatillas 936, anteojos 364) |
+| `.glb` | 82 KB |
+| textura | **1024²**, KTX2 de 705 KB (WebP sin pérdida de 322 KB) |
+
+| sitio | fps | llamadas | triángulos por cuadro | VRAM |
+|---|---|---|---|---|
+| los cuatro PS1, Fabricio de fotos | 60,1 | 29 | 148.112 | 14,9 MB de la escena, 9,2 de proyectos |
+
+`medir-vram.mjs` cuenta desde `949d690` por contexto: los 31,0 MB de arriba
+no se comparan con éstos. En la escena, la textura de Fabricio en 1024² suma
+unos 0,7 MB contra la de 1024 × 512.
 
 El ajuste de poses: tres poses, nadie se atraviesa, `--comprobar` 0,00 mm con
 los cuatro cuerpos. El chequeo del cuarto con los cuatro PS1 en los cuatro

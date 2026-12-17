@@ -1,5 +1,7 @@
 """Lo que lleva puesto cada integrante PS1, y su peinado: lo leen modelar-ps1.py y textura-ps1.py.
 
+O los de fotos, para quien tiene `metodo='fotos'`.
+
 - manga: 'corta' (el brazo es piel desde la manga) o 'larga' (tela hasta la muñeca).
 - pierna: 'short' (piel desde arriba de la rodilla) o 'largo' (tela hasta el tobillo).
 - pies: 'zapatillas' pintadas (el v3 está descalzo) o 'foto', lo que trae el v3.
@@ -7,13 +9,12 @@
   lisa, uno; con un estampado, los que el estampado necesite; 0, la foto tal cual.
 - contraste: cuánto se marcan los rasgos (el detalle fino y el contraste con
   la piel); una foto con barba o con sombra en la nariz pide menos.
-- textura: ancho y alto en téxeles. Iván va en 1024²; Joaquín y Nilo, en 1024 × 512,
+- textura: ancho y alto en téxeles. Iván y Fabricio van en 1024²; Joaquín y Nilo, en 1024 × 512,
   porque con tres en 1024² la placa llega a 32,0 MB de 32 (ver specs/personajes.md).
 - manga 'ninguna': una musculosa.
-- fuente 'fotos': sin v3; la cabeza sale de sus fotos (`fotos`: archivo, eje
-  horizontal, centro y escala en u, arriba y escala en v, alto del modelo) y la
-  ropa se pinta (`camiseta`). `estampados`: parches sin espejo para lo que
-  no es simétrico, con su dibujo en `origen/personajes/<quien>-<dibujo>.png`.
+- metodo 'fotos': no sale de anillos sino de retocar su malla de Rodin, y el
+  color, de sus fotos. Lo leen modelar-de-fotos.py y textura-de-fotos.py, con
+  sus propias claves (las explica la entrada de Fabricio, que es la única).
 - ejes 'ivan': los ejes de reposo de cada hueso, los de Iván (un rig que no es de Mixamo en T).
 - piel: el tono de brazos y piernas, si no sirve el de la mejilla.
 - detalles: costuras pintadas en la ropa ('cuello', 'ruedo', 'tapeta').
@@ -61,14 +62,6 @@ def _nilo():
     return m
 
 
-def _fabricio():
-    # Corto y oscuro, con el flequillo hacia su derecha; los costados, rapados.
-    m = [(th, 0.165, (-0.45, -0.3, -1), largo, 0.04, 0.004, 0.25)
-         for th, largo in ((-30, 0.045), (-8, 0.055), (16, 0.05), (38, 0.04))]
-    m += [(th, 0.12, (0, 0.2, -1), 0.035, 0.045, 0.002, 0.25) for th in (165, 195)]
-    return m
-
-
 ROPA = {
     'ivan': dict(manga='corta', pierna='short', pies='zapatillas', tonos={'arriba': 1, 'abajo': 2},
                  contraste=(2.2, 1.25), textura=(1024, 1024), pelo=_ivan(),
@@ -79,18 +72,57 @@ ROPA = {
     'nilo': dict(manga='larga', pierna='largo', pies='foto', tonos={'arriba': 2, 'abajo': 3},
                  contraste=(2.0, 1.2), textura=(1024, 512), pelo=_nilo(),
                  detalles=('cuello', 'ruedo', 'tapeta')),
+    # Fabricio no sale de anillos: es su v2 de Rodin retocado (modelar-de-fotos.py),
+    # pintado con sus fotos (textura-de-fotos.py). Ver specs/personajes.md.
     'fabricio': dict(
+        metodo='fotos', ejes='ivan',
         manga='ninguna', pierna='short', pies='zapatillas', tonos={'arriba': 0, 'abajo': 0},
-        contraste=(1.6, 1.15), textura=(1024, 512), pelo=_fabricio(), fuente='fotos', ejes='ivan',
-        # Medidas sobre fabri-2 (frente), fabri-6 (su izquierda) y fabri-7 (espalda), de 1200 × 1600.
-        # La de frente va espejada: el medio cuerpo es su izquierda, y en ese vidrio
-        # de los anteojos la foto trae un reflejo verde que tapa el ojo.
-        fotos=[('fabri-2.jpeg', (-1, 0, 0), 590, 591, 345, 659, 1.896),
-               ('fabri-6.jpeg', (0, 1, 0), 568, 662, 317, 663, 1.896),
-               ('fabri-7.jpeg', (-1, 0, 0), 624, 600, 375, 600, 1.896)],
+        contraste=(1.0, 1.0), textura=(1024, 1024), triangulos=6000, cuidar=0.3,
+        # Las piernas del v2 son de jean: debajo del short se llevan al ancho (x) y
+        # al fondo (y) de sus fotos, en metros, por altura.
+        short=0.57,
+        piernas=[(0.47, 0.115, 0.10), (0.36, 0.105, 0.10), (0.25, 0.075, 0.075), (0.13, 0.062, 0.062)],
+        # La frente del v2 salía tanto como la nariz (Rodin pegó los anteojos a la cara):
+        # de las cejas para arriba, a lo sumo hasta `frente` (y en metros), y los ojos más hondos.
+        frente=-0.104,
+        # Desde dónde va la zapatilla: la pierna se corta ahí, adentro de ella.
+        corte_pies=0.07,
+        # Lo mismo en los brazos, sin la manga del v2: (x, alto, fondo), de la axila a la muñeca.
+        brazo=[(0.24, 0.125, 0.115), (0.30, 0.112, 0.105), (0.40, 0.095, 0.09), (0.48, 0.082, 0.08),
+               (0.55, 0.075, 0.07), (0.65, 0.062, 0.058), (0.75, 0.05, 0.045)],
+        # Cada foto, de 1200 × 1600: hacia dónde va su u (eje) y a qué lado mira (mira).
+        # Cuerpo: u = cu + su·(p·eje), v = cv + sv·(1,896 - z). Cabeza: u con sus números
+        # y v por puntos medidos con una grilla (z del modelo → fila): coronilla, cejas,
+        # ojos, punta de la nariz, boca, mentón y base del cuello. En la de frente, también
+        # el borde de arriba y de abajo de los anteojos: así los pintados caen en los de verdad.
+        fotos=[dict(archivo='fabri-2.jpeg', eje=(1, 0, 0), mira=(0, -1, 0),
+                    cuerpo=(589, 601, 345, 601), cabeza_u=(587, 600),
+                    cabeza_v=[(1.896, 352), (1.80, 401), (1.778, 413), (1.753, 429), (1.722, 449), (1.70, 456),
+                              (1.67, 478), (1.615, 513), (1.55, 553)]),
+               dict(archivo='fabri-6.jpeg', eje=(0, 1, 0), mira=(1, 0, 0),
+                    cuerpo=(568, 662, 317, 663), cabeza_u=(561, 655),
+                    cabeza_v=[(1.896, 318), (1.757, 412), (1.705, 440), (1.67, 462), (1.615, 497), (1.55, 540)]),
+               dict(archivo='fabri-3.jpeg', eje=(0, -1, 0), mira=(-1, 0, 0),
+                    cuerpo=(648, 701, 238, 701), cabeza_u=(662, 705),
+                    cabeza_v=[(1.896, 245), (1.757, 355), (1.705, 385), (1.67, 410), (1.615, 443), (1.55, 488)]),
+               dict(archivo='fabri-7.jpeg', eje=(-1, 0, 0), mira=(0, 1, 0),
+                    cuerpo=(624, 600, 375, 600), cabeza_u=(655, 600),
+                    cabeza_v=[(1.896, 383), (1.55, 591)])],
+        boca_z=1.67,
+        # Cuánto se marca el detalle fino de la cara (1, como sale de la foto).
+        detalle_cara=1.45,
+        # La musculosa, en metros del modelo: el tirante (|x| de adentro y de afuera, y su
+        # altura), el sobaco, la hondura del escote, el ruedo y el ancho de los vivos.
+        musculosa=dict(tirante_x=(0.095, 0.15), tirante_z=1.55, sobaco_x=0.185, sobaco_z=1.29,
+                       escote_frente=1.50, escote_espalda=1.54, ruedo=0.92, vivo=0.012),
         piel='#d09c80',
         camiseta=dict(base='#17171b', panel='#e6e3dc', vivo='#e6e3dc', short='#141417'),
         # Sin las marcas de la camiseta de verdad: el 23 adelante, OT y el 23 atrás.
         estampados=[dict(lado='frente', ancho=0.24, z=(1.10, 1.316), dibujo='frente'),
-                    dict(lado='espalda', ancho=0.28, z=(1.06, 1.46), dibujo='espalda')]),
+                    dict(lado='espalda', ancho=0.28, z=(1.06, 1.46), dibujo='espalda')],
+        # Los anteojos, medidos en las fotos (el alto, en la de costado): alto de los vidrios y de dónde a dónde
+        # va cada uno, desde el medio.
+        anteojos=dict(z=(1.722, 1.778), x=(0.012, 0.088), color='#232327'),
+        zapatillas=dict(suela='#e9e7e1', capellada='#2a2d34', puntera='#3b3f48', cordones='#d6d6d2'),
+    ),
 }

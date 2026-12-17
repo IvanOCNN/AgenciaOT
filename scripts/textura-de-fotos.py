@@ -1,0 +1,533 @@
+"""
+Pinta la textura de quien sale de fotos (hoy, Fabricio): la cara de sus fotos,
+la piel lisa, la ropa y las zapatillas pintadas, y la luz encima. Ver
+specs/personajes.md.
+
+    blender --background origen/personajes/fabricio.blend --python scripts/textura-de-fotos.py
+
+Pisa `<quien>-textura.png`: si se la toca a mano, no se corre más.
+"""
+
+import math
+import os
+import sys
+
+import bmesh  # pyright: ignore[reportMissingImports]
+import bpy  # pyright: ignore[reportMissingImports]
+import numpy as np
+from mathutils import Vector  # pyright: ignore[reportMissingImports]
+from mathutils.bvhtree import BVHTree  # pyright: ignore[reportMissingImports]
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ps1_ropa import ROPA  # noqa: E402
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+QUIEN = os.path.splitext(os.path.basename(bpy.data.filepath))[0]
+PUESTO = ROPA[QUIEN]
+ANCHO, ALTO = PUESTO['textura']
+H = 'mixamorig:'
+ALTO_CUERPO = 1.896
+#: Partes, por el hueso que más mueve a cada cara.
+CABEZA, CUELLO, TORSO, BRAZO, MANO, PIERNA, ZAPATILLA, ANTEOJOS = range(1, 9)
+
+
+def hex_(c):
+    c = c.lstrip('#')
+    return np.array([int(c[i:i + 2], 16) for i in (0, 2, 4)], dtype=float) / 255
+
+
+def suave(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def parte_de(obj, nombre_hueso):
+    if obj.name.endswith('_anteojos'):
+        return ANTEOJOS
+    if obj.name.endswith('_zapatillas'):
+        return ZAPATILLA
+    n = nombre_hueso
+    if n.endswith('Head') or 'HeadTop' in n:
+        return CABEZA
+    if n.endswith('Neck'):
+        return CUELLO
+    if 'Hand' in n:
+        return MANO
+    if 'Arm' in n or 'Shoulder' in n:
+        return BRAZO
+    if 'Leg' in n or 'Foot' in n or 'Toe' in n:
+        return PIERNA
+    return TORSO
+
+
+# ── Los téxeles ────────────────────────────────────────────────────────────
+
+def texeles(objs):
+    """Dónde está en el mundo cada téxel cubierto, hacia dónde mira y de qué parte es."""
+    pos = np.zeros((ALTO, ANCHO, 3))
+    nor = np.zeros((ALTO, ANCHO, 3))
+    partes = np.zeros((ALTO, ANCHO), dtype=np.int8)
+    for obj in objs:
+        nombres = {g.index: g.name for g in obj.vertex_groups}
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        bmesh.ops.triangulate(bm, faces=bm.faces)
+        capa = bm.loops.layers.uv.active
+        grupos = bm.verts.layers.deform.active
+        mw = obj.matrix_world
+        rot = mw.to_3x3()
+        for f in bm.faces:
+            pesos = {}
+            for v in f.verts:
+                for gi, w in v[grupos].items():
+                    pesos[nombres[gi]] = pesos.get(nombres[gi], 0) + w
+            cual = parte_de(obj, max(pesos, key=pesos.get) if pesos else '')
+            P = np.array([tuple(mw @ l.vert.co) for l in f.loops])
+            suave_ = f.smooth
+            N = np.array([tuple((rot @ (l.vert.normal if suave_ else f.normal)).normalized()) for l in f.loops])
+            U = np.array([tuple(l[capa].uv) for l in f.loops]) * (ANCHO, ALTO)
+            (ax, ay), (bx, by), (cx, cy) = U
+            den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+            if abs(den) < 1e-9:
+                continue
+            x0, y0 = np.floor(U.min(0)).astype(int) - 1
+            x1, y1 = np.ceil(U.max(0)).astype(int) + 1
+            x0, y0, x1, y1 = max(0, x0), max(0, y0), min(ANCHO, x1), min(ALTO, y1)
+            if x1 <= x0 or y1 <= y0:
+                continue
+            gx, gy = np.meshgrid(np.arange(x0, x1) + 0.5, np.arange(y0, y1) + 0.5)
+            l0 = ((by - cy) * (gx - cx) + (cx - bx) * (gy - cy)) / den
+            l1 = ((cy - ay) * (gx - cx) + (ax - cx) * (gy - cy)) / den
+            l2 = 1 - l0 - l1
+            # Medio téxel de tolerancia: que los bordes de isla no queden vacíos.
+            tol = -0.5 / max(1.0, abs(den) ** 0.5)
+            dentro = (l0 >= tol) & (l1 >= tol) & (l2 >= tol)
+            if not dentro.any():
+                continue
+            L = np.stack([l0, l1, l2], -1)[dentro]
+            ys, xs = np.nonzero(dentro)
+            ys, xs = ys + y0, xs + x0
+            pos[ys, xs] = L @ P
+            n = L @ N
+            nor[ys, xs] = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+            partes[ys, xs] = cual
+        bm.free()
+    return pos, nor, partes
+
+
+def bvh_de(objs):
+    dg = bpy.context.evaluated_depsgraph_get()
+    vs, caras = [], []
+    for o in objs:
+        ev = o.evaluated_get(dg)
+        me = ev.to_mesh()
+        base = len(vs)
+        vs += [o.matrix_world @ v.co for v in me.vertices]
+        caras += [tuple(base + i for i in p.vertices) for p in me.polygons]
+        ev.to_mesh_clear()
+    return BVHTree.FromPolygons(vs, caras)
+
+
+# ── Las fotos ──────────────────────────────────────────────────────────────
+
+class Foto:
+    """Una foto en pose T y cómo cae el cuerpo en ella.
+
+    Cuerpo: u = cu + su·(p·eje), v = cv + sv·(1,896 - z). Cabeza: u igual con sus
+    números, y v por la tabla de puntos medidos (z del modelo → fila de la foto).
+    Las fotos son de una persona: viven en `blender/fotos/<quien>/`, fuera del repo.
+    """
+
+    def __init__(self, d):
+        img = bpy.data.images.load(os.path.join(RAIZ, 'blender', 'fotos', QUIEN, d['archivo']))
+        w, h = img.size
+        px = np.empty(w * h * 4, dtype=np.float32)
+        img.pixels.foreach_get(px)
+        self.px = px.reshape(h, w, 4)[::-1, :, :3].astype(np.float64)  # fila 0 arriba
+        self.nombre = d['archivo']
+        self.eje = np.array(d['eje'], dtype=float)
+        self.mira = np.array(d['mira'], dtype=float)
+        self.cuerpo = d['cuerpo']
+        self.cabeza_u = d['cabeza_u']
+        zs, vs = zip(*sorted(d['cabeza_v']))
+        self.cabeza_z, self.cabeza_v = np.array(zs), np.array(vs, dtype=float)
+        self.brazo = None  # corrimiento de los brazos, se mide después
+
+    def uv(self, pos, partes):
+        cu, su, cv, sv = self.cuerpo
+        h = pos @ self.eje
+        z = pos[..., 2]
+        u = cu + su * h
+        v = cv + sv * (ALTO_CUERPO - z)
+        hu, hs = self.cabeza_u
+        u_cab = hu + hs * h
+        v_cab = np.interp(z, self.cabeza_z, self.cabeza_v)
+        # De la base del cuello para arriba, la cabeza; entre medio, mezcla.
+        k = suave(1.53, 1.60, z) * np.isin(partes, (CABEZA, CUELLO))
+        u = u + (u_cab - u) * k
+        v = v + (v_cab - v) * k
+        if self.brazo is not None:
+            xs, dv = self.brazo
+            brazo = np.isin(partes, (BRAZO, MANO))
+            for lado in (1, -1):
+                sel = brazo & (pos[..., 0] * lado > 0)
+                v[sel] += np.interp(np.abs(pos[..., 0][sel]), xs, dv[lado])
+        return u, v
+
+    def leer(self, u, v):
+        h, w = self.px.shape[:2]
+        dentro = (u >= 0) & (u < w - 1) & (v >= 0) & (v < h - 1)
+        u = np.clip(u, 0, w - 1.001)
+        v = np.clip(v, 0, h - 1.001)
+        x0, y0 = u.astype(int), v.astype(int)
+        ax, ay = (u - x0)[..., None], (v - y0)[..., None]
+        p = self.px
+        c = (p[y0, x0] * (1 - ax) * (1 - ay) + p[y0, x0 + 1] * ax * (1 - ay)
+             + p[y0 + 1, x0] * (1 - ax) * ay + p[y0 + 1, x0 + 1] * ax * ay)
+        # La pared es gris clara y sin color; el piso, gris y sin color también.
+        pared = (c.max(-1) - c.min(-1) < 0.075) & (c.mean(-1) > 0.38)
+        return c, dentro & ~pared
+
+
+def piel_de(c):
+    """Cuánto parece piel un color: rojizo y no oscuro."""
+    return (c[..., 0] - c[..., 2] > 0.07) & (c.mean(-1) > 0.25)
+
+
+def medir_brazos(foto, arm):
+    """Dónde están los brazos en la foto contra el modelo: el corrimiento de la muestra en v.
+
+    Para cada |x| se busca, en la columna de la foto, el tramo de piel cerca de
+    donde el modelo pone el brazo, y se compara su centro con el del modelo.
+    """
+    if abs(foto.eje[0]) < 0.5:
+        return
+    hueso = lambda n: arm.matrix_world @ arm.data.bones[H + n].head_local
+    xs = np.arange(0.26, 0.76, 0.03)
+    dv = {}
+    for lado in (1, -1):
+        nombre = 'Left' if lado > 0 else 'Right'
+        cadena = [hueso(f'{nombre}{b}') for b in ('Arm', 'ForeArm', 'Hand')]
+        bx = np.array([abs(p.x) for p in cadena])
+        bz = np.array([p.z for p in cadena])
+        medidos = []
+        for x in xs:
+            z = np.interp(x, bx, bz)
+            p = np.array([[x * lado, 0.05, z]])
+            u, v = foto.uv(p, np.array([TORSO]))
+            u, v = u[0], v[0]
+            col = np.arange(int(v) - 90, int(v) + 90)
+            col = col[(col >= 0) & (col < foto.px.shape[0])]
+            c = foto.px[col, int(np.clip(u, 0, foto.px.shape[1] - 1))]
+            piel = col[piel_de(c)]
+            medidos.append(piel.mean() - v if len(piel) > 8 else np.nan)
+        m = np.array(medidos)
+        ok = ~np.isnan(m)
+        dv[lado] = np.interp(xs, xs[ok], m[ok]) if ok.sum() > 3 else np.zeros_like(xs)
+        # Una mediana corrida: un tramo de pared rojiza no puede tirar del brazo.
+        dv[lado] = np.array([np.median(dv[lado][max(0, i - 2):i + 3]) for i in range(len(xs))])
+        print(f'[textura] {foto.nombre} brazo {nombre}: {np.round(dv[lado]).astype(int).tolist()} px')
+    foto.brazo = (xs, dv)
+
+
+def color_de_fotos(fotos, pos, nor, partes, sel, bvh):
+    """La mezcla de las fotos que ven a cada téxel de `sel`, y cuánto pesó."""
+    ys, xs = np.nonzero(sel)
+    P, N, Q = pos[ys, xs], nor[ys, xs], partes[ys, xs]
+    suma = np.zeros((len(ys), 3))
+    total = np.zeros(len(ys))
+    lente = PUESTO['anteojos']
+    for foto in fotos:
+        frente = foto.mira[1] < -0.5
+        w = np.clip(N @ foto.mira, 0, 1) ** 3
+        Pm = P.copy()
+        if frente:
+            # El reflejo verde del vidrio izquierdo: ahí se lee el ojo derecho, espejado.
+            x0, x1 = lente['x']
+            z0, z1 = lente['z']
+            ojo = (Q == CABEZA) & (P[:, 0] > x0 - 0.01) & (P[:, 0] < x1 + 0.01) & (P[:, 2] > z0 - 0.01) & (P[:, 2] < z1 + 0.01)
+            Pm[ojo, 0] *= -1
+        u, v = foto.uv(Pm, Q)
+        c, ok = foto.leer(u, v)
+        w = w * ok
+        # Sólo si nada lo tapa en esa foto.
+        d = Vector(foto.mira)
+        for i in np.nonzero(w > 1e-3)[0]:
+            o = Vector(P[i]) + Vector(N[i]) * 0.004 + d * 0.003
+            if bvh.ray_cast(o, d, 2.0)[0] is not None:
+                w[i] = 0
+        suma += c * w[:, None]
+        total += w
+    color = suma / np.maximum(total, 1e-9)[:, None]
+    return ys, xs, color, total
+
+
+# ── La ropa ────────────────────────────────────────────────────────────────
+
+def ropa(color, pos, nor, partes, arm):
+    """Musculosa de básquet y short, pintados. Devuelve qué es ropa y qué piel.
+
+    La sisa baja del tirante al sobaco en curva; el escote, más hondo adelante.
+    Los vivos son una banda blanca de ancho fijo del lado de adentro del corte,
+    con el borde suavizado un téxel: sin serrucho ni flecos.
+    """
+    c = PUESTO['camiseta']
+    hueso = lambda n: arm.matrix_world @ arm.data.bones[H + n].head_local
+    m = PUESTO['musculosa']
+    px, py, pz = pos[..., 0], pos[..., 1], pos[..., 2]
+    ax = np.abs(px)
+    cuello = hueso('Neck')
+    cuerpo = np.isin(partes, (TORSO, CUELLO, BRAZO))
+    # La sisa: |x| del corte según la altura, del tirante (arriba) al sobaco.
+    t = np.clip((m['tirante_z'] - pz) / (m['tirante_z'] - m['sobaco_z']), 0, 1)
+    x_sisa = m['tirante_x'][1] + (m['sobaco_x'] - m['tirante_x'][1]) * t ** 1.6
+    # Debajo del sobaco, lo que pasa del costado es brazo: si no, la musculosa lo envolvía.
+    fuera_sisa = ((pz > m['sobaco_z']) & (ax > x_sisa)) | ((pz > m['sobaco_z'] - 0.06) & (ax > m['sobaco_x']))
+    # El escote: más hondo adelante; sube en parábola hasta el tirante.
+    adelante = suave(cuello.y + 0.02, cuello.y - 0.02, py)
+    fondo = m['escote_frente'] * adelante + m['escote_espalda'] * (1 - adelante)
+    z_escote = fondo + (m['tirante_z'] + 0.04 - fondo) * np.clip(ax / m['tirante_x'][0], 0, 1) ** 2
+    fuera_escote = (pz > z_escote) & (ax < m['tirante_x'][0] + 0.03)
+    remera = cuerpo & (pz > m['ruedo']) & ~fuera_sisa & ~fuera_escote & (partes != BRAZO) | (
+        (partes == BRAZO) & (pz > m['ruedo']) & ~fuera_sisa & ~fuera_escote & (ax < m['sobaco_x'] + 0.01))
+    short = np.isin(partes, (TORSO, PIERNA)) & (pz <= m['ruedo'] + 0.0001) & (pz > PUESTO['short'])
+    color[remera] = hex_(c['base'])
+    # Paneles a los costados, del sobaco al ruedo: por la normal, con borde suave.
+    panel = remera & (pz < m['sobaco_z'] - 0.015)
+    k = suave(0.80, 0.88, np.abs(nor[..., 0]))[panel]
+    color[panel] = hex_(c['base']) * (1 - k[:, None]) + hex_(c['panel']) * k[:, None]
+    # Los vivos: una banda de `vivo` desde el corte, con el borde suavizado un téxel.
+    paso = np.linalg.norm(pos[:, 1:] - pos[:, :-1], axis=-1)
+    junto = cuerpo[:, 1:] & cuerpo[:, :-1]
+    tex = float(np.median(paso[junto])) if junto.any() else 0.004
+    d_sisa = np.where(pz > m['sobaco_z'], x_sisa - ax, 9)
+    d_escote = z_escote - pz
+    d = np.minimum(d_sisa, d_escote)
+    ancho = m['vivo']
+    k = (suave(-tex, tex, d) * (1 - suave(ancho - tex, ancho + tex, d)))[remera]
+    color[remera] = color[remera] * (1 - k[:, None]) + hex_(c['vivo']) * k[:, None]
+    # Una línea fina oscura en el medio del vivo, como el de verdad.
+    k2 = (suave(ancho * 0.42 - tex * 0.6, ancho * 0.42, d) * (1 - suave(ancho * 0.58, ancho * 0.58 + tex * 0.6, d)))[remera]
+    color[remera] = color[remera] * (1 - 0.8 * k2[:, None]) + hex_(c['base']) * 0.8 * k2[:, None]
+    color[short] = hex_(c['short'])
+    # El ruedo del short, un poco más oscuro.
+    ruedo = short & (pz < PUESTO['short'] + 0.018)
+    color[ruedo] *= 0.72
+    estampar(color, pos, nor, remera)
+    return remera, short
+
+
+def estampar(color, pos, nor, remera):
+    """El número y las letras de `<quien>-<dibujo>.png`, de frente sobre la musculosa."""
+    for est in PUESTO.get('estampados', []):
+        img = bpy.data.images.load(os.path.join(os.path.dirname(bpy.data.filepath), f'{QUIEN}-{est["dibujo"]}.png'))
+        w, h = img.size
+        px = np.empty(w * h * 4, dtype=np.float32)
+        img.pixels.foreach_get(px)
+        px = px.reshape(h, w, 4).astype(np.float64)
+        frente = est['lado'] == 'frente'
+        sel = remera & ((nor[..., 1] < -0.25) if frente else (nor[..., 1] > 0.25))
+        x, z = pos[..., 0][sel], pos[..., 2][sel]
+        # De frente la izquierda de la imagen es la derecha del cuerpo (-x); de espaldas, al revés.
+        mu = x / est['ancho'] + 0.5
+        if not frente:
+            mu = 1 - mu
+        mv = (z - est['z'][0]) / (est['z'][1] - est['z'][0])
+        dentro = (mu > 0) & (mu < 1) & (mv > 0) & (mv < 1)
+        fu = np.clip(mu * w - 0.5, 0, w - 1.001)
+        fv = np.clip(mv * h - 0.5, 0, h - 1.001)
+        x0, y0 = fu.astype(int), fv.astype(int)
+        ax, ay = (fu - x0)[:, None], (fv - y0)[:, None]
+        m = (px[y0, x0] * (1 - ax) * (1 - ay) + px[y0, x0 + 1] * ax * (1 - ay)
+             + px[y0 + 1, x0] * (1 - ax) * ay + px[y0 + 1, x0 + 1] * ax * ay)
+        a = m[:, 3:4] * dentro[:, None]
+        c = color[sel]
+        color[sel] = c * (1 - a) + m[:, :3] * a
+
+
+def zapatillas(color, pos, nor, partes, arm):
+    """Suela clara, capellada oscura, puntera y talón de otro tono y los cordones."""
+    z = PUESTO['zapatillas']
+    hueso = lambda n: arm.matrix_world @ arm.data.bones[H + n].head_local
+    sel = partes == ZAPATILLA
+    color[sel] = hex_(z['capellada'])
+    for lado in ('Left', 'Right'):
+        tobillo, punta = hueso(f'{lado}Foot'), hueso(f'{lado}Toe_End')
+        adelante = np.array([punta.x - tobillo.x, punta.y - tobillo.y, 0])
+        adelante /= np.linalg.norm(adelante)
+        costado = np.array([-adelante[1], adelante[0], 0])
+        base = np.array([tobillo.x, tobillo.y, 0]) - adelante * 0.075
+        largo = np.linalg.norm(np.array([punta.x, punta.y, 0]) - base) + 0.025
+        mio = sel & (((pos - base) @ costado) ** 2 < 0.08 ** 2) & (np.abs((pos - base) @ adelante - largo / 2) < largo / 2 + 0.02)
+        t = ((pos - base) @ adelante) / largo
+        s = (pos - base) @ costado
+        zz = pos[..., 2]
+        tope_suela = 0.029 + np.interp(t, (0, 0.72, 1), (0, 0, 0.012))
+        suela = mio & (zz < tope_suela)
+        color[suela] = hex_(z['suela'])
+        # Una línea oscura donde la suela se junta con la capellada.
+        junta = mio & (zz >= tope_suela) & (zz < tope_suela + 0.004)
+        color[junta] = hex_(z['capellada']) * 0.6
+        puntera = mio & ~suela & ~junta & (t > 0.8)
+        color[puntera] = hex_(z['puntera'])
+        talon = mio & ~suela & ~junta & (t < 0.16) & (zz > 0.05)
+        color[talon] = hex_(z['puntera'])
+        # Los cordones: arriba, en el empeine, cinco tiras cruzadas.
+        empeine = mio & (nor[..., 2] > 0.55) & (t > 0.36) & (t < 0.7) & (np.abs(s) < 0.024)
+        tira = (np.mod((t - 0.36) / 0.068, 1) < 0.45)
+        color[empeine & tira] = hex_(z['cordones'])
+        color[empeine & ~tira] = hex_(z['capellada']) * 0.75
+
+
+# ── La luz pintada ─────────────────────────────────────────────────────────
+
+def oclusion(pos, nor, cubierto, bvh):
+    rng = np.random.default_rng(3)
+    dirs = rng.normal(size=(12, 3))
+    dirs /= np.linalg.norm(dirs, axis=1, keepdims=True)
+    ocl = np.ones(cubierto.shape)
+    hecho = np.zeros(cubierto.shape, dtype=bool)
+    ys, xs = np.nonzero(cubierto)
+    for y, x in zip(ys, xs):
+        if y % 2 or x % 2:
+            continue
+        p, n = Vector(pos[y, x]), Vector(nor[y, x])
+        tapados = 0
+        for d in dirs:
+            d = Vector(d)
+            if d.dot(n) < 0:
+                d = -d
+            if bvh.ray_cast(p + n * 0.004 + d * 0.015, d, 0.22)[0] is not None:
+                tapados += 1
+        ocl[y, x] = 1 - tapados / len(dirs)
+        hecho[y, x] = True
+    for dy, dx in ((0, 1), (1, 0), (1, 1), (0, -1), (-1, 0), (-1, -1), (1, -1), (-1, 1)):
+        vecino = np.roll(np.roll(hecho, dy, 0), dx, 1)
+        vo = np.roll(np.roll(ocl, dy, 0), dx, 1)
+        toma = ~hecho & vecino & cubierto
+        ocl[toma] = vo[toma]
+        hecho |= toma
+    return desenfoque(ocl[..., None], cubierto, 2)[..., 0]
+
+
+def desenfoque(color, dentro, r):
+    """Promedio de un cuadrado de 2r+1 de lado, sólo con los téxeles de `dentro`."""
+    suma, peso = color * dentro[..., None], dentro.astype(float)
+    for eje in (0, 1):
+        s2, p2 = suma.copy(), peso.copy()
+        for d in range(1, r + 1):
+            for sg in (d, -d):
+                s2 += np.roll(suma, sg, eje)
+                p2 += np.roll(peso, sg, eje)
+        suma, peso = s2, p2
+    return suma / np.maximum(peso, 1e-6)[..., None]
+
+
+def main():
+    arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+    arm.data.pose_position = 'REST'
+    objs = [o for o in bpy.data.objects if o.type == 'MESH']
+    cuerpo = [o for o in objs if o.name.endswith('_cuerpo')]
+    pos, nor, partes = texeles(objs)
+    cubierto = partes > 0
+    print(f'[textura] {cubierto.sum()} téxeles de {ANCHO * ALTO}, cabeza {(partes == CABEZA).sum()}')
+    bvh = bvh_de(cuerpo)
+
+    fotos = [Foto(d) for d in PUESTO['fotos']]
+    for f in fotos:
+        medir_brazos(f, arm)
+
+    # 1. La piel, el pelo y la cara: de las fotos.
+    color = np.zeros((ALTO, ANCHO, 3))
+    de_foto = np.isin(partes, (CABEZA, CUELLO, TORSO, BRAZO, MANO, PIERNA))
+    ys, xs, c, peso = color_de_fotos(fotos, pos, nor, partes, de_foto, bvh)
+    color[ys, xs] = c
+    sin_foto = np.zeros(partes.shape, dtype=bool)
+    sin_foto[ys, xs] = peso < 0.04
+    print(f'[textura] sin foto: {sin_foto.sum()} téxeles')
+
+    # Lo que ninguna foto ve: la piel de alrededor, o el pelo arriba de la cabeza.
+    piel = hex_(PUESTO['piel'])
+    for parte in (CABEZA, CUELLO, BRAZO, MANO, PIERNA, TORSO):
+        hay = (partes == parte) & ~sin_foto
+        falta = (partes == parte) & sin_foto
+        if not falta.any():
+            continue
+        if parte == CABEZA:
+            arriba = falta & (pos[..., 2] > 1.80)
+            pelo = hay & (pos[..., 2] > 1.80) & (color.mean(-1) < 0.2)
+            color[arriba] = np.median(color[pelo], axis=0) if pelo.any() else hex_('#141210')
+            falta &= ~arriba
+        claro = hay & piel_de(color)
+        color[falta] = np.median(color[claro], axis=0) if claro.any() else piel
+    # Debajo del mentón la de frente trae el cuello iluminado: el tono del cuello en sombra.
+    cuello = (partes == CUELLO) & ~sin_foto & (nor[..., 1] < -0.5) & piel_de(color)
+    tono_cuello = np.median(color[cuello], axis=0) if cuello.any() else piel
+    abajo = (partes == CABEZA) & (pos[..., 2] < 1.64)
+    k = suave(-0.45, -0.85, nor[..., 2])[abajo][:, None]
+    color[abajo] = color[abajo] * (1 - k) + tono_cuello * 0.8 * k
+    # La cara, con el detalle un poco más marcado: proyectada y filtrada se lavaba.
+    # Sólo el detalle fino, contra un desenfoque chico: el tono no cambia.
+    cara = (partes == CABEZA) & ~sin_foto
+    base = desenfoque(color, cara, 3)
+    color[cara] = np.clip(base[cara] + (color[cara] - base[cara]) * PUESTO['detalle_cara'], 0, 1)
+    # La boca, un poco menos roja: de lejos se leía como una mancha.
+    boca = (partes == CABEZA) & (np.abs(pos[..., 0]) < 0.03) & (np.abs(pos[..., 2] - PUESTO['boca_z']) < 0.013) & (nor[..., 1] < -0.5)
+    lum = color[boca].mean(-1, keepdims=True)
+    color[boca] = lum + (color[boca] - lum) * 0.7
+
+    # 2. La ropa y lo modelado.
+    remera, short = ropa(color, pos, nor, partes, arm)
+    # Brazos, manos y piernas, de un tono de piel liso: en las fotos se corrían
+    # unos centímetros y traían pared, piso y vetas. La luz se pinta abajo.
+    vistos = (partes == BRAZO) & ~sin_foto & ~remera & piel_de(color) & (nor[..., 1] < -0.6)
+    tono = np.median(color[vistos], axis=0) if vistos.sum() > 50 else piel
+    # Hacia el del cuello, que sale de la foto: si no, el corte se ve en el hombro.
+    tono = 0.4 * tono + 0.6 * tono_cuello
+    print(f'[textura] piel de los brazos: #{"".join(f"{round(c * 255):02x}" for c in tono)}')
+    lisa = (np.isin(partes, (BRAZO, MANO, PIERNA)) | (partes == TORSO)) & ~remera & ~short
+    color[lisa] = tono
+    zapatillas(color, pos, nor, partes, arm)
+    color[partes == ANTEOJOS] = hex_(PUESTO['anteojos']['color'])
+
+    # 3. La luz: oclusión en todo; la luz de arriba, sólo en lo pintado.
+    ocl = oclusion(pos, nor, cubierto, bvh_de(objs))
+    luz = np.array([0, -0.55, 0.83])
+    luz /= np.linalg.norm(luz)
+    directa = np.clip(nor @ luz, 0, 1)
+    pintado = remera | short | (partes == ZAPATILLA)
+    factor = 0.55 + 0.45 * ocl
+    factor[pintado] = ((0.62 + 0.38 * directa) * (0.5 + 0.5 * ocl))[pintado] / 0.85
+    factor[lisa] = ((0.72 + 0.28 * directa) * (0.55 + 0.45 * ocl))[lisa] / 0.88
+    factor *= np.clip(0.85 + 0.15 * pos[..., 2], 0.85, 1.0)
+    color[cubierto] = np.clip(color[cubierto] * np.minimum(factor[cubierto], 1.08)[:, None], 0, 1)
+
+    # Lo de afuera de las islas copia al vecino, para que el mipmap no traiga negro.
+    lleno = cubierto.copy()
+    for _ in range(16):
+        nuevo = lleno.copy()
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            vecino = np.roll(np.roll(lleno, dy, 0), dx, 1)
+            cv = np.roll(np.roll(color, dy, 0), dx, 1)
+            toma = vecino & ~nuevo
+            color[toma] = cv[toma]
+            nuevo |= toma
+        lleno = nuevo
+
+    img = bpy.data.images.get(f'{QUIEN}-textura') or bpy.data.images.new(f'{QUIEN}-textura', ANCHO, ALTO)
+    img.scale(ANCHO, ALTO)
+    rgba = np.concatenate([color, np.ones((ALTO, ANCHO, 1))], axis=2).astype(np.float32)
+    img.pixels.foreach_set(rgba.ravel())
+    img.filepath_raw = os.path.join(os.path.dirname(bpy.data.filepath), f'{QUIEN}-textura.png')
+    img.file_format = 'PNG'
+    img.save()
+    img.source = 'FILE'
+    img.filepath = f'//{QUIEN}-textura.png'
+    img.reload()
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_mainfile()
+    print(f'[textura] guardada en {img.filepath_raw}')
+
+
+if __name__ == '__main__':
+    main()
