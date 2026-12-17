@@ -4,8 +4,7 @@ import { Marca } from './Marca'
 import { Carrusel, type ControlCarrusel } from './carrusel/Carrusel'
 import { VentanaProyecto } from './VentanaProyecto'
 
-const flecha =
-  'grid size-11 place-items-center border border-brand-cream/20 tipo-texto text-brand-cream/70 transition-colors hover:border-brand-green-soft hover:text-brand-green-soft'
+const flecha = 'bisel grid size-11 place-items-center tipo-cta'
 
 /** La ficha del proyecto que está al centro del carrusel; el resto, en la ventana. */
 function Ficha({
@@ -48,8 +47,11 @@ function Ficha({
         type="button"
         onClick={onAbrir}
         aria-haspopup="dialog"
-        className="mt-3 min-h-11 tipo-texto text-brand-cream/70 underline underline-offset-4 transition-colors hover:text-brand-cream"
+        className="con-sel bisel mt-4 inline-flex min-h-11 items-center gap-2 px-4 tipo-cta"
       >
+        <span aria-hidden="true" className="sel">
+          ▶
+        </span>
         Ver el proyecto →
       </button>
     </div>
@@ -84,21 +86,27 @@ export function Presentacion() {
           <Marca
             aria-hidden="true"
             preserveAspectRatio="none"
-            className="pointer-events-none absolute left-[2.6%] top-[-10vw] aspect-[1116/636] w-[95%] text-brand-cream/50 sm:left-[20%] sm:top-[-3.2vw] sm:w-[80%]"
+            className="pointer-events-none absolute left-[2.6%] top-[-10vw] aspect-[1116/636] w-[95%] text-brand-cream/40 sm:left-[20%] sm:top-[-3.2vw] sm:w-[80%]"
           />
+          {/* En la pixel: 9,6vw redondeado a 8 px, así cada píxel de la letra es entero. */}
           <h1
             id="titular"
-            className="relative z-10 font-display text-[10.4vw] font-extrabold uppercase leading-[0.86] tracking-[-0.025em] 2xl:text-[10rem]"
+            className="tipo-pixel tam-pixel relative z-10 leading-[1.125] [--tam:9.6vw] 2xl:[--tam:152px]"
           >
             <span className="block">Agencia de</span>
             <span className="block pl-[12vw] sm:pl-[16vw]">desarrollo</span>
             <span className="block">
               de software
-              <span aria-hidden="true" className="ml-[0.1em] inline-block size-[0.16em] bg-brand-green-soft" />
+              {/* El cursor de bloque que espera, como al final de un renglón tecleado. */}
+              <span
+                aria-hidden="true"
+                data-deco
+                className="titila ml-[0.125em] inline-block h-[0.875em] w-[0.625em] bg-brand-green-soft align-baseline"
+              />
             </span>
           </h1>
           {/* En celular el hero sobra de alto: la bajada baja y crece para llenarlo. */}
-          <p className="relative z-10 mt-[12vh] max-w-[26rem] tipo-texto text-brand-cream/70 max-sm:text-[16px] max-sm:leading-[1.75] sm:mt-7">
+          <p className="relative z-10 mt-[12vh] w-fit max-w-[30rem] bg-black py-1 pr-3 tipo-texto text-brand-cream/85 max-sm:text-[16px] max-sm:leading-[1.75] sm:mt-8">
             Cuatro programadores del NEA argentino. <br className="hidden sm:inline" />
             CRMs, puntos de venta, integraciones con WhatsApp <br className="hidden sm:inline" />y
             facturación para negocios que ya funcionan.
@@ -106,18 +114,19 @@ export function Presentacion() {
         </div>
 
         <div className="relative z-10 mt-auto pt-10">
-          <div className="flex flex-col gap-4">
-            <a
-              href="#proyectos"
-              className="w-fit tipo-texto text-brand-cream/70 underline underline-offset-4 transition-colors hover:text-brand-cream"
-            >
-              Ver lo que hicimos ↓
-            </a>
-          </div>
+          <a
+            href="#proyectos"
+            className="con-sel inline-flex w-fit items-center gap-2 tipo-cta text-brand-cream/80 hover:text-brand-cream"
+          >
+            <span aria-hidden="true" className="sel">
+              ▶
+            </span>
+            Ver lo que hicimos ↓
+          </a>
         </div>
       </section>
 
-      <section id="proyectos" className="mt-7 border-t border-brand-hair pt-10">
+      <section id="proyectos" className="mt-7 border-t-4 border-double border-consola-borde pt-10">
         <div data-revela className="revela flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
           <h2 className="tipo-titulo">Lo que hicimos</h2>
           <p className="max-w-[24rem] tipo-texto text-brand-cream/60">
@@ -135,7 +144,7 @@ export function Presentacion() {
             quieto={abierto !== null}
           />
         </div>
-        <p className="mt-2 text-center tipo-rotulo text-brand-cream/50">Arrastrá para recorrer · tocá uno para verlo</p>
+        <p className="mt-2 text-center tipo-rotulo text-brand-cream/60">Arrastrá para recorrer · tocá uno para verlo</p>
 
         <Ficha
           indice={activo}
@@ -146,23 +155,28 @@ export function Presentacion() {
       </section>
 
       <section className="mt-24 pb-2">
-        <div data-revela className="revela flex flex-wrap items-stretch">
+        <div data-revela className="revela flex flex-wrap items-stretch gap-6">
           <div className="relative min-h-[360px] min-w-0 flex-[1_1_20rem] overflow-hidden sm:min-h-[480px]">
             <img loading="lazy" decoding="async"
               src="/img/obra-pensamos.webp"
               alt=""
               className="absolute inset-0 h-full w-full object-contain opacity-85"
             />
-            <div className="absolute inset-0 hidden bg-gradient-to-r from-transparent from-45% to-black sm:block" />
           </div>
-          <div className="flex min-w-0 flex-[1_1_22rem] flex-col justify-center gap-6 py-8 sm:p-10">
-            <p className="tipo-rotulo text-brand-green-soft">Cómo lo pensamos</p>
-            <p className="font-display text-[clamp(1.9rem,3.6vw,3.4rem)] font-extrabold uppercase leading-[0.98] tracking-[-0.01em]">
-              No reemplazamos a quien atiende, factura o vende.
+          <div className="ventana flex min-w-0 flex-[1_1_22rem] flex-col self-center">
+            <p className="ventana-barra">
+              <span aria-hidden="true" className="text-brand-green-soft">▶</span>
+              Cómo lo pensamos
+              <span aria-hidden="true" className="trama" />
             </p>
-            <p className="max-w-[30rem] tipo-texto text-brand-cream/70">
-              Le sacamos de encima lo repetido, para que le quede el trabajo que sí requiere criterio.
-            </p>
+            <div className="flex flex-col gap-6 p-6 sm:p-9">
+              <p className="tipo-pixel tam-pixel [--tam:clamp(32px,3.2vw,48px)]">
+                No reemplazamos a quien atiende, factura o vende.
+              </p>
+              <p className="max-w-[30rem] tipo-texto text-brand-cream/75">
+                Le sacamos de encima lo repetido, para que le quede el trabajo que sí requiere criterio.
+              </p>
+            </div>
           </div>
         </div>
       </section>

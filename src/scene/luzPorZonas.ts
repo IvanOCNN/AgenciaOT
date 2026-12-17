@@ -1,6 +1,11 @@
 import { MeshBasicMaterial } from 'three'
 import type { MeshBasicMaterialParameters, Texture, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three'
 import type { Object3D } from 'three'
+import { PS1 } from './ps1'
+import { LUZ_PS1 } from './luz'
+
+/** Por cuánto se dividió la luz al hornear: `ESCALA_LUZ` en `hornear-cuarto.py`. */
+export const ESCALA_LUZ = 4
 
 /**
  * **La luz del estudio va en seis atlas, uno por zona**, y cada malla sigue
@@ -53,6 +58,48 @@ void main() {`,
 }
 
 /**
+ * **La luz PS1**: la del horneado, en bandas y más teñida. El color de la luz
+ * (su matiz) se satura sin tocar el de la superficie, así cada lámpara tiñe lo
+ * que alumbra; el brillo cae a `bandas` escalones por unidad, contados en raíz
+ * cuadrada para que haya más abajo, donde vive la noche; y lo oscuro se corre
+ * al azul. Ver `specs/imagen.md`, "La luz PS1".
+ */
+export function inyectarLuzPs1(shader: { fragmentShader: string }, opciones = LUZ_PS1) {
+  const lectura = shader.fragmentShader.includes('luzDeZona( vLightMapUv )') ? 'luzDeZona( vLightMapUv )' : 'texture2D( lightMap, vLightMapUv )'
+  // El escalón tiene un tramo suave en el medio: el horneado trae ruido, y
+  // con el corte seco cada grano que cruza un borde deja una mancha.
+  const b = opciones.bandas.toFixed(1)
+  const bandas = opciones.bandas > 0
+    ? `\tfloat x = v * ${b};\n\tv = (floor(x) + smoothstep(0.5 - ${ANCHO_BANDA}, 0.5 + ${ANCHO_BANDA}, fract(x))) / ${b};\n`
+    : ''
+  const sombra = opciones.sombra
+    ? '\tcolor = mix(color, color * vec3(0.8, 0.88, 1.2) + vec3(0.002, 0.003, 0.009), 0.6 - 0.6 * smoothstep(0.0, 0.6, v));\n'
+    : ''
+  shader.fragmentShader = shader.fragmentShader
+    .replace(
+      'void main() {',
+      `vec4 luzPs1(vec4 t) {
+\tvec3 l = t.rgb * ${ESCALA_LUZ.toFixed(1)};
+\tfloat m = max(l.r, max(l.g, l.b));
+\tvec3 tinte = l / max(m, 1e-4);
+\ttinte = max(mix(vec3(dot(tinte, vec3(0.2126, 0.7152, 0.0722))), tinte, ${opciones.saturacion.toFixed(3)}), 0.0);
+\ttinte /= max(max(tinte.r, tinte.g), max(tinte.b, 1e-4));
+\tfloat v = sqrt(m);
+${bandas}\tvec3 color = tinte * v * v;
+${sombra}\treturn vec4(color / ${ESCALA_LUZ.toFixed(1)}, t.a);
+}
+void main() {`,
+    )
+    .replace(lectura, `luzPs1( ${lectura} )`)
+}
+
+/** Media anchura del tramo suave de cada escalón, en fracción del escalón. */
+const ANCHO_BANDA = '0.18'
+
+/** Si la luz PS1 va: con el look y sin `?bandas=0&satluz=1&sombra=no`. */
+const CON_LUZ_PS1 = PS1.activo && (LUZ_PS1.bandas > 0 || LUZ_PS1.saturacion !== 1 || LUZ_PS1.sombra)
+
+/**
  * Un `MeshBasicMaterial` que lee la luz de su zona.
  *
  * **El revelado de la entrada le pisa el `onBeforeCompile` a todos los
@@ -73,6 +120,7 @@ export class MaterialPorZonas extends MeshBasicMaterial {
       configurable: true,
       get: (): AlCompilar => (shader, renderer) => {
         if (this.lightMap && this.atlas.length) inyectarZonas(shader, this.atlas)
+        if (this.lightMap && CON_LUZ_PS1) inyectarLuzPs1(shader)
         ajeno(shader, renderer)
       },
       set: (f: AlCompilar) => {
@@ -81,7 +129,7 @@ export class MaterialPorZonas extends MeshBasicMaterial {
     })
     Object.defineProperty(this, 'customProgramCacheKey', {
       configurable: true,
-      get: () => () => `zonas${this.atlas.length}:${llaveAjena()}`,
+      get: () => () => `zonas${this.atlas.length}${CON_LUZ_PS1 ? 'ps1' : ''}:${llaveAjena()}`,
       set: (f: () => string) => {
         llaveAjena = f
       },

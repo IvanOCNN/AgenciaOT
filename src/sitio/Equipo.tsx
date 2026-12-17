@@ -4,7 +4,7 @@ import { reparto } from '../scene/reparto'
 import { Terminal } from './Terminal'
 
 const rotulo = 'tipo-rotulo text-brand-cream/60'
-const tira = 'border-t border-brand-hair px-[clamp(18px,4vw,48px)]'
+const tira = 'border-t-4 border-double border-consola-borde px-[clamp(18px,4vw,48px)]'
 const FICHAS = team.map((persona) => ({
   persona,
   haciendo: reparto.find((r) => r.datos.id === persona.id)?.puesto.haciendo,
@@ -70,12 +70,14 @@ export function Equipo() {
               const activo = m.id === elegido
               return (
                 <li key={m.id} className="flex min-w-0">
+                  {/* Cada cara es una ranura de memoria: marco del color de la consola
+                      y, la elegida, del color de quien la ocupa. */}
                   <button
                     type="button"
                     onClick={() => setElegido(activo ? null : m.id)}
                     aria-pressed={activo}
                     style={{ borderColor: activo ? m.accentColor : undefined }}
-                    className="group relative flex-1 overflow-hidden border border-brand-hair bg-brand-ink p-0 text-left aspect-square"
+                    className="con-sel group relative flex-1 overflow-hidden border-4 border-double border-consola-borde bg-consola p-0 text-left aspect-square"
                   >
                     {/* Sin alt: el nombre ya está en el botón, y leído dos veces sonaba "Retrato de Ivan Ivan". */}
                     <img loading="lazy" decoding="async"
@@ -83,19 +85,24 @@ export function Equipo() {
                       alt=""
                       className="absolute inset-0 h-full w-full object-cover [object-position:center_12%]"
                     />
-                    <span className="absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-brand-ink from-[18%] to-transparent" />
-                    <span className="absolute inset-x-3.5 bottom-3 flex items-baseline justify-between gap-2">
-                      <span className="display text-[0.95rem] tracking-[0.05em]">{m.name}</span>
-                      <span
-                        className="flex-none whitespace-nowrap tipo-rotulo"
-                        style={{ color: m.accentColor }}
-                      >
-                        {activo ? 'Cerrar' : 'Ver +'}
+                    <span className="absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-consola from-[22%] to-transparent" />
+                    <span className="absolute inset-x-2.5 bottom-2 flex items-baseline gap-1.5 tipo-rotulo">
+                      <span aria-hidden="true" className="sel">
+                        ▶
                       </span>
+                      {m.name}
+                    </span>
+                    {/* Abrir o cerrar, en la esquina: con el nombre al lado no entraba en 16 px. */}
+                    <span
+                      aria-hidden="true"
+                      className="absolute right-1.5 top-1.5 grid size-7 place-items-center bg-consola tipo-rotulo"
+                      style={{ color: m.accentColor }}
+                    >
+                      {activo ? '×' : '+'}
                     </span>
                     {activo && (
                       <span
-                        className="absolute inset-x-0 top-0 h-0.5"
+                        className="absolute inset-x-0 top-0 h-1"
                         style={{ background: m.accentColor }}
                       />
                     )}
@@ -121,7 +128,7 @@ export function Equipo() {
           <br />
           NEA
         </h3>
-        <div className="flex min-w-0 justify-center border border-brand-hair p-4">
+        <div className="ventana flex min-w-0 justify-center p-4">
           <img loading="lazy" decoding="async"
             src="/img/mapa.webp"
             alt="Mapa de Argentina"
@@ -143,7 +150,7 @@ export function Equipo() {
           <br />
           cualquiera
         </h3>
-        <div className="min-w-0 overflow-hidden border border-brand-hair sm:col-span-2">
+        <div className="ventana min-w-0 overflow-hidden sm:col-span-2">
           <img loading="lazy" decoding="async" src="/img/equipo.webp" alt="El equipo trabajando" width={1600} height={900} className="block h-auto w-full" />
         </div>
       </div>
@@ -163,7 +170,7 @@ export function Equipo() {
             que apaga la luz.
           </p>
         </div>
-        <div className="relative min-w-0 overflow-hidden border border-brand-hair sm:col-span-2">
+        <div className="ventana relative min-w-0 overflow-hidden sm:col-span-2">
           <video
             ref={cinta}
             src="/video/cowork-timelapse.mp4"
@@ -181,7 +188,7 @@ export function Equipo() {
             type="button"
             onClick={() => setPausado(!pausado)}
             aria-pressed={pausado}
-            className="absolute bottom-3 right-3 border border-brand-cream/30 bg-black/70 px-3 py-1.5 tipo-rotulo text-brand-cream transition-colors hover:border-brand-green-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-green-soft"
+            className="bisel absolute bottom-3 right-3 px-3 py-1 tipo-rotulo"
           >
             {pausado ? 'Reproducir' : 'Pausar'}
           </button>

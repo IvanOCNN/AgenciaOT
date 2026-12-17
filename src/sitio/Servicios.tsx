@@ -14,41 +14,46 @@ export function Servicios() {
         </p>
       </div>
 
-      {/* Una fila por servicio, sin tarjetas: el detalle se abre a pedido. */}
-      <div data-revela className="revela mt-8 border-t border-brand-hair">
+      {/* Un menú de consola: una fila por servicio y el detalle se abre a pedido. */}
+      <div data-revela className="revela mt-8 border-t-4 border-double border-consola-borde">
         {services.map((s, i) => {
           const abierta = abierto === i
           const id = `servicio-${i}`
           return (
-            <div key={s.title} className="border-b border-brand-hair">
+            <div key={s.title} className="border-b border-consola-borde/50">
               <h3>
                 <button
                   type="button"
                   onClick={() => setAbierto(abierta ? null : i)}
                   aria-expanded={abierta}
                   aria-controls={id}
-                  className="group relative flex w-full items-start gap-3.5 py-6 text-left outline-none sm:items-center sm:gap-10 sm:py-9"
+                  className="con-sel group relative flex w-full items-start gap-3.5 py-6 text-left outline-none sm:items-center sm:gap-8 sm:py-8"
                 >
-                  {/* El verde entra de izquierda a derecha y llega a los bordes de la
-                      pantalla, por encima del margen del panel. También con el teclado. */}
+                  {/* La barra del renglón marcado entra a saltos de izquierda a
+                      derecha y llega a los bordes de la pantalla, por encima del
+                      margen del panel. También con el teclado. Es el azul de las
+                      barras: la crema encima da 10,4:1. */}
                   <span
                     aria-hidden="true"
-                    className="absolute inset-y-0 -inset-x-[clamp(18px,4vw,48px)] origin-left scale-x-0 bg-brand-green-soft transition-transform duration-500 ease-[cubic-bezier(0.22,0.61,0.36,1)] group-hover:scale-x-100 group-focus-visible:scale-x-100 motion-reduce:transition-none"
+                    className="absolute inset-y-0 -inset-x-[clamp(18px,4vw,48px)] origin-left scale-x-0 bg-consola-barra transition-transform duration-300 ease-[steps(6,end)] group-hover:scale-x-100 group-focus-visible:scale-x-100 motion-reduce:transition-none"
                   />
-                  <span className="relative w-6 flex-none pt-1.5 tipo-rotulo text-brand-green-soft transition-colors duration-300 group-hover:text-brand-cream group-focus-visible:text-brand-cream sm:w-12 sm:pt-0">
+                  <span className="relative flex w-10 flex-none items-center gap-1.5 pt-1 tipo-rotulo text-brand-green-soft sm:w-16 sm:pt-0">
+                    <span aria-hidden="true" className="sel">
+                      ▶
+                    </span>
                     {String(i + 1).padStart(2, '0')}
                   </span>
                   <span className="relative flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-10">
-                    <span className="min-w-0 flex-1 break-words font-display text-[clamp(1.75rem,4.4vw,4rem)] font-extrabold uppercase leading-[0.95] tracking-[-0.01em]">
+                    <span className="tipo-pixel tam-pixel min-w-0 flex-1 break-words [--tam:clamp(32px,4.4vw,64px)]">
                       {s.title}
                     </span>
-                    <span className="tipo-texto text-brand-cream/60 transition-colors duration-300 group-hover:text-brand-cream group-focus-visible:text-brand-cream sm:max-w-[20rem]">
+                    <span className="tipo-texto text-brand-cream/70 group-hover:text-brand-cream group-focus-visible:text-brand-cream sm:max-w-[20rem]">
                       {s.description}
                     </span>
                   </span>
                   <span
                     aria-hidden="true"
-                    className="relative grid size-11 flex-none place-items-center border border-brand-cream/20 tipo-texto text-brand-cream/70 transition-colors duration-300 group-hover:border-brand-cream group-hover:text-brand-cream group-focus-visible:border-brand-cream group-focus-visible:text-brand-cream"
+                    className="bisel relative grid size-11 flex-none place-items-center tipo-cta"
                   >
                     {abierta ? '−' : '+'}
                   </span>
@@ -56,13 +61,13 @@ export function Servicios() {
               </h3>
 
               {abierta && (
-                <div id={id} className="flex flex-wrap gap-x-16 gap-y-7 pb-10 pl-[38px] sm:pb-14 sm:pl-[88px] sm:pr-[84px]">
-                  <p className="min-w-0 max-w-[34rem] flex-[1_1_20rem] tipo-texto text-brand-cream/70">{s.detail}</p>
-                  <div className="min-w-0 flex-[1_1_18rem]">
+                <div id={id} className="flex flex-wrap gap-x-16 gap-y-7 pb-10 pl-[54px] sm:pb-14 sm:pl-[96px] sm:pr-[76px]">
+                  <p className="min-w-0 max-w-[34rem] flex-[1_1_20rem] tipo-texto text-brand-cream/75">{s.detail}</p>
+                  <div className="min-w-0 flex-[1_1_22rem]">
                     <p className="tipo-rotulo text-brand-green-soft">Qué incluye</p>
-                    <ul className="mt-3 grid list-none gap-x-8 p-0 sm:grid-cols-2">
+                    <ul className="bloques mt-3">
                       {s.incluye.map((linea) => (
-                        <li key={linea} className="border-t border-brand-hair py-3 tipo-texto text-brand-cream/85">
+                        <li key={linea} className="bloque tipo-texto text-brand-cream/85">
                           {linea}
                         </li>
                       ))}
@@ -79,30 +84,36 @@ export function Servicios() {
         <h3 data-revela className="revela tipo-subtitulo">Cómo trabajamos</h3>
         <ol className="mt-8 flex list-none flex-wrap gap-10 p-0 sm:gap-12">
           {proceso.map((paso, i) => (
-            <li key={paso.titulo} data-revela className="revela min-w-0 flex-[1_1_18rem] border-t border-brand-hair pt-6">
+            <li key={paso.titulo} data-revela className="revela min-w-0 flex-[1_1_18rem] border-t-4 border-double border-consola-borde pt-6">
               <span
                 aria-hidden="true"
-                className="block font-display text-[clamp(4.5rem,7.8vw,7rem)] font-extrabold leading-[0.9] text-transparent [-webkit-text-stroke:1px_rgba(242,242,240,0.45)]"
+                className="tipo-pixel tam-pixel block leading-none text-consola-borde [--tam:clamp(72px,7.8vw,112px)]"
               >
                 {String(i + 1).padStart(2, '0')}
               </span>
               <h4 className="mt-6 tipo-subtitulo">{paso.titulo}</h4>
-              <p className="mt-3.5 max-w-[24rem] tipo-texto text-brand-cream/65">{paso.texto}</p>
+              <p className="mt-3.5 max-w-[24rem] tipo-texto text-brand-cream/70">{paso.texto}</p>
             </li>
           ))}
         </ol>
       </section>
 
-      <section data-revela className="revela mt-24 flex flex-wrap items-stretch sm:mt-40">
-        <div className="flex min-w-0 flex-[1_1_22rem] flex-col justify-center gap-6 pb-8 sm:py-10 sm:pr-16">
-          <p className="tipo-rotulo text-brand-green-soft">Lo que entregamos</p>
-          <p className="font-display text-[clamp(1.9rem,3.6vw,3.4rem)] font-extrabold uppercase leading-[0.98] tracking-[-0.01em]">
-            El código, la base y los manuales quedan de tu lado.
+      <section data-revela className="revela mt-24 flex flex-wrap items-center gap-6 sm:mt-40">
+        <div className="ventana flex min-w-0 flex-[1_1_22rem] flex-col">
+          <p className="ventana-barra">
+            <span aria-hidden="true" className="text-brand-green-soft">▶</span>
+            Lo que entregamos
+            <span aria-hidden="true" className="trama" />
           </p>
-          <p className="max-w-[30rem] tipo-texto text-brand-cream/70">
-            Capacitamos a tu equipo hasta que lo maneje sin nosotros. Si mañana trabajás con otros,
-            no arrancan de cero.
-          </p>
+          <div className="flex flex-col gap-6 p-6 sm:p-9">
+            <p className="tipo-pixel tam-pixel [--tam:clamp(32px,3.2vw,48px)]">
+              El código, la base y los manuales quedan de tu lado.
+            </p>
+            <p className="max-w-[30rem] tipo-texto text-brand-cream/75">
+              Capacitamos a tu equipo hasta que lo maneje sin nosotros. Si mañana trabajás con otros,
+              no arrancan de cero.
+            </p>
+          </div>
         </div>
         {/* Vertical: entra entera, sin recorte. */}
         <div className="relative min-w-0 flex-[1_1_18rem] sm:flex-[0_1_26rem]">
@@ -113,7 +124,6 @@ export function Servicios() {
             height={1024}
             className="block h-auto w-full opacity-85"
           />
-          <div className="absolute inset-0 hidden bg-gradient-to-r from-black to-transparent to-30% sm:block" />
         </div>
       </section>
     </div>

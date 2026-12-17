@@ -16,7 +16,10 @@ Nilo.
 noche, con los cuatro adentro trabajando, armado y horneado en Blender. Abajo,
 el contenido del sitio en HTML normal. Desde el 2026-12-17 Iván, Joaquín y Nilo
 son PS1, rehechos a mano en Blender al estilo de basement; sus v3 (de Meshy,
-riggeados en Mixamo) quedan detrás de `?gente=v3`. Fabricio sigue v2 hasta
+riggeados en Mixamo) quedan detrás de `?gente=v3`. Desde ese mismo día el sitio
+entero tiene el look PS1 —búfer chico, 15 bits con trama, luz en bandas,
+interfaz de consola—, y `?sinps1` devuelve el de basement: ver
+[`specs/escena.md`](specs/escena.md#el-look-es-ps1). Fabricio sigue v2 hasta
 tener sus fotos. Ver [`specs/personajes.md`](specs/personajes.md). Hasta el 2026-11-28 la portada era una cabaña A-frame comprada;
 se retiró del código el 2026-12-15.
 
@@ -111,12 +114,15 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
           con &desde=x,y,z&hacia=x,y,z (metros de Blender) arranca ahí: ver-cerca.mjs
 ?debug    las medidas de la escena, sin tocar la cámara
 ?sinpost  sin la pasada final: queda el ACES de three, sin tono ni trama ni FXAA
-?trama=1  la trama de puntos de antes; el estudio viene sin trama
-?tono=no  sin tono; también suave, media (la omisión) y fuerte
+?trama=1  la trama de puntos; con PS1 viene puesta (?trama=0 la saca), con ?sinps1 no
+?tono=no  sin tono; también suave, media (la omisión con ?sinps1) y fuerte
 ?entrada=0  clava el barrido en ese progreso y no lo avanza nunca
-?ps1      el look PS1, que viene apagado (búfer de 240 de alto)
-?ps1=360  el look PS1 con otra altura de búfer; la perilla fija es ALTO_PS1
-?sinps1   PS1 apagado aunque ALTO_PS1 lo prenda
+?sinps1   sin el look PS1, que viene prendido: el de basement, con su tono y su FXAA
+?ps1=240  el búfer PS1 apuntando a otro alto; la perilla fija es ALTO_PS1 (360); ?ps1=0 lo apaga
+?afin=0.4 la textura afín de la consola, de 0 a 1; viene apagada
+?niebla=6,26  dónde empieza y dónde tapa la niebla PS1, en metros; ?niebla=no la saca
+?bandas=5 escalones de la luz PS1 (0, continua); ?satluz=1.6 cuánto tiñen las lámparas; ?sombra=no
+?contraste=1.15  el grado PS1, con &saturacion=1.3 y &exposicion=1.3
 ?aces     ACES en la pasada final; sólo hace algo donde no hay tono
 ?ciudad=1   la ciudad del vidrio entera; viene al 60%
 ?conos=no   sin los conos de luz bajo las lámparas

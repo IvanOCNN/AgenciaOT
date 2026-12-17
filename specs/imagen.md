@@ -159,8 +159,9 @@ misma pasada: ni una llamada ni un búfer de más.
 Sobre un tono, para probar un ajuste sin recompilar: `&exposicion=1.8`,
 `&gamma=1.1`, `&vineta=0.3` (acotados a 0–8, 0,2–4 y 0–1).
 
-**El look nuevo es del estudio, que es donde se calibró.** La cabaña (`?cabana`)
-y el look PS1 (`?ps1`, que vive de su trama de 4×4) quedan como estaban, salvo
+*Desde el 2026-12-17 todo esto es `?sinps1`: la omisión es el look PS1, más
+abajo.* **El look nuevo es del estudio, que es donde se calibró.** La cabaña (`?cabana`)
+y el look PS1 (`?ps1`, que vive de su trama de 4×4) quedaban como estaban, salvo
 que la URL pida otra cosa: medido, `?ps1` da luma media 47,0 contra 46,9 de
 antes. `?sinpost` saca la pasada entera: queda el ACES de three a exposición 1,
 más oscuro que `media`, sin trama ni FXAA. El tono ya
@@ -303,12 +304,86 @@ Los conos no se dibujan hasta el final y el halo entra con `mezclaDeTono`, que
 a mitad del barrido vale cero. Los números de la entrada más arriba se sacaron
 de otra forma y no se comparan con estos.
 
+## El look PS1 (2026-12-17)
+
+*Decidido por Fabri el 2026-12-17*: el sitio entero con temática PlayStation y
+una luz que acompañe. **Es la omisión**; `?sinps1` devuelve la imagen de
+arriba, comprobado: sus medidas son las mismas cifras que el build anterior sin
+perillas. Qué hace cada pieza y por qué: [`escena.md`](escena.md#el-look-es-ps1).
+
+```
+(nada)            PS1: búfer de 360 (en 1080) o 300 (en 900), 15 bits con trama, luz en bandas
+?sinps1           el look de basement: tono media, sin trama, FXAA
+?ps1=240          otro alto objetivo del búfer; ?ps1=0 lo apaga
+?bandas=5         escalones de la luz por unidad; 0 la deja continua
+?satluz=1.6       cuánto tiñen las lámparas
+?sombra=no        sin el azul en lo oscuro
+?niebla=6,26      la niebla, en metros; ?niebla=no
+?afin=0.4         la textura afín, apagada por omisión
+&exposicion=1.3 &contraste=1.15 &saturacion=1.3   el grado
+```
+
+### La luz PS1
+
+El horneado es suave y realista; la consola, no. Sin re-hornear, el shader del
+estudio (`inyectarLuzPs1`) cambia la luz que lee del atlas, no el color de la
+superficie:
+
+- **El matiz de la luz se satura ×1,6**, así cada lámpara tiñe lo que alumbra:
+  el living queda naranja bajo su lámpara y el puesto gamer, rojo.
+- **El brillo cae en cinco escalones por unidad**, contados en raíz cuadrada para
+  que haya más escalones abajo, donde vive la noche. **Cada escalón tiene un
+  tramo suave** del 36% en el medio: con el corte seco, el ruido del horneado
+  cruzaba los bordes y el techo se llenaba de manchas azules y marrones. Se
+  probó primero así y se veía roto.
+- **Lo oscuro se corre al azul**, hasta un 60% en el escalón más bajo: la
+  sombra pintada de las referencias.
+
+Después, en `Post`, el grado: exposición 1,3, un hombro sobre el canal más alto
+que deja a las lámparas pasarse sin lavarse a blanco, saturación 1,3 y
+contraste 1,15 sobre 0,3. Sin ACES, que lleva lo saturado al blanco. El halo se
+calcula al tamaño del búfer chico y se lee al centro del píxel gordo: brilla en
+bloques, como el resto.
+
+### Medido
+
+Luma con `ver-imagen.mjs --medir`, 1600 × 900 (búfer de 300), contra la
+omisión de antes:
+
+| vista | mediana antes | mediana PS1 | <25 antes | <25 PS1 |
+|---|---|---|---|---|
+| inicio | 21 | 34 | 54,8% | 28,6% |
+| servicios | 33 | 42 | 40,5% | 22,5% |
+| equipo | 28 | 39 | 44,8% | 26,8% |
+
+**PS1 es más claro que el tono `media`**, y a propósito: con bandas y contraste,
+la escena hundida de antes se volvía un negro con manchas. Queda cerca del PS1
+viejo sin luz nueva (`?ps1=288` de antes: 36, 46 y 42). La trama se ve en las
+autocorrelaciones: `ac4` negativo y `ac6` positivo en piso y pared, el período
+de 4 de la Bayer, que sin PS1 no está.
+
+**Rendimiento**, build de producción, GTX 1050 Ti, 1600 × 900, con dos Blender
+de otras sesiones abiertos: **60,1 fps** con PS1, sin PS1 y con `?afin=1`; 28
+llamadas, 173.541 triángulos, 1,3 ms de render. Ninguna pieza se puede medir por
+separado a 60 fps: con PS1 se dibujan seis veces menos píxeles y no hay FXAA.
+
+**Memoria de placa** (`medir-vram.mjs`): **19,4 MB** con PS1 (17,0 de texturas y
+2,4 de búferes) contra 30,7 de antes y de `?sinps1`. El búfer de la escena y el
+halo pasan de 1600 × 900 a 533 × 300.
+
+### Lo que no convence
+
+- **Los parantes de los ventanales se cortan en guiones**: son más finos que un
+  píxel de 300. La sesión de texturas los engrosa en `obra.py`.
+- **La gente se lee más clara que el estudio**, sobre todo las remeras blancas:
+  su luz la decide `CharacterModel.tsx`, que no se tocó.
+- La niebla casi no se nota en el estudio, que mide menos de 26 m.
+
 ## Lo que queda
 
 1. **La trama en vidrio y neón.** Los conos ya son un punteado; el resto sigue
    sin trama.
-2. **Retirar la trama del código** cuando se retiren `?cabana` y `?ps1`: hoy la
-   usan los dos y el plano de la carga.
+2. La trama ya no se retira: es parte del look PS1, que es la omisión.
 
 ## Lo que cuesta
 
