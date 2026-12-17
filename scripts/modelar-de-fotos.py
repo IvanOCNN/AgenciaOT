@@ -1,7 +1,7 @@
 """
 Arma a un integrante PS1 retocando su modelo de Rodin (hoy, Fabricio): cara,
-brazos y piernas a la medida de sus fotos, menos triángulos, zapatillas,
-anteojos y UV. Ver specs/personajes.md.
+brazos y piernas a la medida de sus fotos, menos triángulos, manos y pelo
+modelados, zapatillas, anteojos y UV. Ver specs/personajes.md.
 
     blender --background --factory-startup --python scripts/modelar-de-fotos.py -- fabricio
 
@@ -32,7 +32,7 @@ def cargar(nombre):
 ps1 = cargar('modelar-ps1')
 QUIEN, PUESTO, H = ps1.QUIEN, ps1.PUESTO, ps1.H
 #: Cuánto más densa va cada parte en el atlas, por superficie.
-DENSIDAD = {'cara': 9.0, 'craneo': 1.6, 'cuello': 1.4, 'mano': 1.6, 'zap': 0.7, 'anteojos': 0.3}
+DENSIDAD = {'cara': 9.0, 'craneo': 1.6, 'cuello': 1.4, 'mano': 1.6, 'zap': 0.7, 'anteojos': 0.3, 'pelo': 2.0}
 
 
 def hueso(arm, n):
@@ -178,13 +178,14 @@ def cara(cuerpo):
 # ── Menos triángulos ───────────────────────────────────────────────────────
 
 def bajar(cuerpo, arm):
-    """Colapsa hasta `triangulos`, con la cabeza y las manos como prioridad."""
+    """Colapsa hasta `triangulos`, con la cabeza como prioridad."""
     nombres = {g.index: g.name for g in cuerpo.vertex_groups}
     # Lo que tiene peso 1 se colapsa libre; con menos, cuesta más. Con 0 no se toca.
     prioridad = cuerpo.vertex_groups.new(name='prioridad')
     for v in cuerpo.data.vertices:
         n = principal(v, nombres)
-        cuida = n.endswith(('Head', 'Neck')) or 'Hand' in n
+        # Las manos no: se cambian por unas modeladas.
+        cuida = n.endswith(('Head', 'Neck'))
         prioridad.add([v.index], PUESTO['cuidar'] if cuida else 1.0, 'REPLACE')
     objetivo = PUESTO['triangulos']
     tris = sum(len(p.vertices) - 2 for p in cuerpo.data.polygons)
@@ -209,6 +210,257 @@ def bajar(cuerpo, arm):
     bpy.ops.object.modifier_apply(modifier='Bajar')
     cuerpo.vertex_groups.remove(cuerpo.vertex_groups['prioridad'])
     print(f'[fotos] {tris} → {sum(len(p.vertices) - 2 for p in cuerpo.data.polygons)} triángulos')
+
+
+# ── Las manos ──────────────────────────────────────────────────────────────
+
+DEDOS = ('Thumb', 'Index', 'Middle', 'Ring', 'Pinky')
+#: Cuánto antes de la muñeca se corta el antebrazo del v2 para coser la mano.
+CORTE = 0.05
+#: El medio ancho de cada dedo en sus tres nudillos y antes de la punta, en metros;
+#: el alto es un 86% (un dedo es más ancho que alto).
+GROSOR = {'Thumb': (0.0118, 0.0104, 0.0092, 0.0079), 'Index': (0.0099, 0.0087, 0.0076, 0.0067),
+          'Middle': (0.0103, 0.009, 0.0078, 0.0069), 'Ring': (0.0096, 0.0085, 0.0074, 0.0065),
+          'Pinky': (0.0083, 0.0074, 0.0065, 0.0058)}
+
+
+def suave(a, b, x):
+    t = min(1.0, max(0.0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+def marco(H_, medio):
+    """Los ejes de una mano en T: hacia los dedos, de costado y el dorso (arriba)."""
+    e = (medio - H_).normalized()
+    arriba = Vector((0, 0, 1))
+    arriba = (arriba - e * arriba.dot(e)).normalized()
+    return e, arriba.cross(e), arriba
+
+
+#: La mano de quien mide 1,86 m hasta `HeadTop_End`, en metros y en los ejes de la mano: a lo largo
+#: (desde la muñeca), hacia el pulgar y hacia el dorso. Cada dedo: su nudillo y
+#: el largo de sus tres falanges.
+NUDILLOS = {'Index': (0.096, 0.026), 'Middle': (0.100, 0.008),
+            'Ring': (0.097, -0.011), 'Pinky': (0.088, -0.028)}
+FALANGES = {'Index': (0.039, 0.023, 0.019), 'Middle': (0.044, 0.027, 0.020),
+            'Ring': (0.041, 0.026, 0.020), 'Pinky': (0.032, 0.019, 0.018)}
+#: El pulgar nace en la muñeca, del lado de la palma, y apunta afuera y adelante.
+PULGAR = {'base': (0.022, 0.022, -0.012), 'largos': (0.042, 0.032, 0.027),
+          'dir': ((0.75, 0.55, -0.35), (0.85, 0.35, -0.40), (0.90, 0.25, -0.35))}
+
+
+def esqueleto_de_mano(arm):
+    """Los huesos de la mano, puestos con las medidas de una mano de verdad.
+
+    Los del v2 eran más largos que los dedos y algunos pasaban entre dos dedos:
+    la mano se doblaba en garra. Devuelve, por lado, las articulaciones de cada
+    dedo, la escala y los ejes de la mano.
+    """
+    alto = hueso(arm, 'HeadTop_End').z
+    k = min(1.08, max(0.92, alto / 1.86))
+    juntas = {}
+    for lado in ('Left', 'Right'):
+        hf = hueso(arm, f'{lado}Hand')
+        ef, lf, uf = marco(hf, hueso(arm, f'{lado}HandMiddle1'))
+        # El pulgar, hacia donde quedaba el índice del v2.
+        if (hueso(arm, f'{lado}HandIndex1') - hueso(arm, f'{lado}HandPinky1')).dot(lf) < 0:
+            lf = -lf
+
+        def en(a, b, c):
+            return hf + (ef * a + lf * b + uf * c) * k
+        for d, (a, b) in NUDILLOS.items():
+            # Los dedos se abren un poco, como en una mano suelta.
+            dv = (ef + lf * (b * 1.2)).normalized()
+            j = [en(a, b, 0)]
+            for f in FALANGES[d]:
+                j.append(j[-1] + dv * f * k)
+            juntas[(lado, d)] = j
+        j = [en(*PULGAR['base'])]
+        for f, (a, b, c) in zip(PULGAR['largos'], PULGAR['dir']):
+            j.append(j[-1] + (ef * a + lf * b + uf * c).normalized() * f * k)
+        juntas[(lado, 'Thumb')] = j
+        juntas[(lado, 'escala')] = k
+        juntas[(lado, 'marco')] = (hf, ef, lf, uf)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode='EDIT')
+    inv = arm.matrix_world.inverted()
+    for lado in ('Left', 'Right'):
+        eb = arm.data.edit_bones[f'{H}{lado}Hand']
+        eb.tail = inv @ juntas[(lado, 'Middle')][0]
+        for d in DEDOS:
+            j = juntas[(lado, d)]
+            for i in (1, 2, 3, 4):
+                eb = arm.data.edit_bones[f'{H}{lado}Hand{d}{i}']
+                eb.use_connect = False
+                eb.head = inv @ j[i - 1]
+                eb.tail = inv @ (j[i] if i < 4 else j[3] + (j[3] - j[2]).normalized() * 0.008)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    ps1.igualar_ejes(arm)
+    return juntas
+
+
+def coser_manos(cuerpo, juntas):
+    """Cambia las manos del v2 por las modeladas: corta el antebrazo con un plano
+    antes de la muñeca y cose ahí la palma nueva, en la misma malla."""
+    mw = cuerpo.matrix_world
+    inv = mw.inverted()
+    nombres = {g.index: g.name for g in cuerpo.vertex_groups}
+    bm = bmesh.new()
+    bm.from_mesh(cuerpo.data)
+    # Las caras de cada antebrazo, antes de cortar: el corte cambia los índices.
+    de_cada = {}
+    for lado in ('Left', 'Right'):
+        brazo = {v.index for v in cuerpo.data.vertices
+                 if lado in principal(v, nombres) and any(p in principal(v, nombres) for p in ('Hand', 'ForeArm'))}
+        de_cada[lado] = [f for f in bm.faces if all(v.index in brazo for v in f.verts)]
+    cortes, elipses = {}, {}
+    for lado in ('Left', 'Right'):
+        hf, ef, lf, uf = juntas[(lado, 'marco')]
+        L = uf.cross(ef)
+        caras = [f for f in de_cada[lado] if f.is_valid]
+        geom = list({v for f in caras for v in f.verts}) + list({e for f in caras for e in f.edges}) + caras
+        corte = bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=inv @ (hf - ef * CORTE),
+                                       plane_no=(inv.to_3x3().inverted().transposed() @ ef).normalized(),
+                                       clear_outer=True)['geom_cut']
+        cortes[lado] = [e for e in corte if isinstance(e, bmesh.types.BMEdge)]
+        # El corte, como una elipse: su centro y sus dos radios.
+        pts = [(mw @ v.co) - hf for v in corte if isinstance(v, bmesh.types.BMVert)]
+        cl = sum(p.dot(L) for p in pts) / len(pts)
+        cu = sum(p.dot(uf) for p in pts) / len(pts)
+        rl = math.sqrt(2 * sum((p.dot(L) - cl) ** 2 for p in pts) / len(pts))
+        ru = math.sqrt(2 * sum((p.dot(uf) - cu) ** 2 for p in pts) / len(pts))
+        elipses[lado] = (cl, cu, rl, ru)
+    verts, caras, pesos, primeros = manos(juntas, elipses)
+    dl = bm.verts.layers.deform.verify()
+    grupo = {}
+    for ps in pesos:
+        for n in ps:
+            if n not in grupo:
+                grupo[n] = (cuerpo.vertex_groups.get(n) or cuerpo.vertex_groups.new(name=n)).index
+    nuevos = []
+    for p, ps in zip(verts, pesos):
+        v = bm.verts.new(inv @ p)
+        for n, w in ps.items():
+            v[dl][grupo[n]] = w
+        nuevos.append(v)
+    bm.verts.index_update()
+    hechas = [bm.faces.new([nuevos[i] for i in c]) for c in caras]
+    bmesh.ops.recalc_face_normals(bm, faces=hechas)
+    for lado in ('Left', 'Right'):
+        anillo = primeros[lado]
+        bordes = [bm.edges.get((nuevos[a], nuevos[b])) for a, b in zip(anillo, anillo[1:] + anillo[:1])]
+        puente = bmesh.ops.bridge_loops(bm, edges=cortes[lado] + bordes)['faces']
+        bmesh.ops.recalc_face_normals(bm, faces=puente + hechas)
+    bm.to_mesh(cuerpo.data)
+    bm.free()
+    cuerpo.data.update()
+
+
+def manos(juntas, elipses):
+    """Las manos: la palma en anillos de diez, de la muñeca a los nudillos, y cada
+    dedo en anillos de seis con la punta redonda y los pesos repartidos en cada
+    nudillo. Los dedos nacen adentro de la palma, como en un muñeco de la época."""
+    verts, caras, pesos = [], [], []
+
+    def anillo(c, l, u, rw, rh, peso, n=6):
+        ids = []
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            ids.append(len(verts))
+            verts.append(c + l * (math.cos(a) * rw) + u * (math.sin(a) * rh))
+            pesos.append(peso)
+        return ids
+
+    def puente(a, b):
+        n = len(a)
+        for k in range(n):
+            caras.append((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]))
+
+    def punta(a, p, peso):
+        verts.append(p)
+        pesos.append(peso)
+        i = len(verts) - 1
+        n = len(a)
+        for k in range(n):
+            caras.append((a[k], a[(k + 1) % n], i))
+
+    def tapa(a):
+        caras.append(tuple(reversed(a)))
+
+    def aro(c, L, u, offs, peso):
+        ids = []
+        for a, b in offs:
+            ids.append(len(verts))
+            verts.append(c + L * a + u * b)
+            pesos.append(peso)
+        return ids
+
+    primeros = {}
+    for lado in ('Left', 'Right'):
+        hf, ef, lf, uf = juntas[(lado, 'marco')]
+        L = uf.cross(ef)
+        sg = 1 if lf.dot(L) > 0 else -1
+        s = juntas[(lado, 'escala')]
+        mano, ante = f'{H}{lado}Hand', f'{H}{lado}ForeArm'
+        cl, cu, rl, ru = elipses[lado]
+        nud = [juntas[(lado, d)][0] for d in DEDOS[1:]]
+        largo = sum(((p - hf).dot(ef) for p in nud), 0.0) / 4
+        lat = [(p - hf).dot(L) for p in nud]
+        ancho = (max(lat) - min(lat)) / 2 + GROSOR['Index'][0] * s
+        medio = (max(lat) + min(lat)) / 2
+        angulos = [2 * math.pi * k / 10 for k in range(10)]
+
+        def elipse(rw, rh, c, d=0.0, tenar=True):
+            # Del lado del pulgar la palma es más gruesa (la eminencia tenar).
+            return [(c + math.cos(a) * rw, d + math.sin(a) * rh * (1.12 if tenar and math.cos(a) * sg > 0 else 1.0))
+                    for a in angulos]
+
+        def mezcla(p, q, x):
+            return [(a0 + (a1 - a0) * x, b0 + (b1 - b0) * x) for (a0, b0), (a1, b1) in zip(p, q)]
+        brazo = elipse(rl, ru, cl, cu, tenar=False)
+        muneca = elipse(min(rl, 0.027 * s), min(ru, 0.019 * s), cl, cu, tenar=False)
+        palma_ = elipse(ancho, 0.0140 * s, medio)
+        # La muñeca dobla en estos anillos: el peso pasa del antebrazo a la mano de a poco.
+        cortes = [(-CORTE * 0.5, mezcla(brazo, muneca, 0.6), {ante: 0.96, mano: 0.04}),
+                  (0.0, muneca, {ante: 0.5, mano: 0.5}),
+                  (largo * 0.3, mezcla(muneca, palma_, 0.6), {ante: 0.05, mano: 0.95}),
+                  (largo * 0.7, palma_, {mano: 1.0}),
+                  (largo, elipse(ancho * 0.97, 0.0115 * s, medio), {mano: 1.0}),
+                  # Pasando los nudillos la palma se redondea y se mete en los dedos: sin escalón.
+                  (largo + 0.010 * s, elipse(ancho * 0.84, 0.0078 * s, medio, tenar=False), {mano: 1.0})]
+        palma = [aro(hf + ef * t, L, uf, offs, peso) for t, offs, peso in cortes]
+        for a, b in zip(palma, palma[1:]):
+            puente(a, b)
+        caras.append(tuple(palma[-1]))
+        primeros[lado] = palma[0]
+
+        for d in DEDOS:
+            j = juntas[(lado, d)]
+            g0, g1, g2, g3 = (x * s for x in GROSOR[d])
+            dirs = [(j[k + 1] - j[k]).normalized() for k in range(3)]
+            b1, b2, b3 = (f'{H}{lado}Hand{d}{k}' for k in (1, 2, 3))
+
+            def ejes(dv):
+                u = (uf - dv * uf.dot(dv)).normalized()
+                return u.cross(dv), u
+            puntos = [(j[0] - dirs[0] * 0.012 * s, dirs[0], g0 * 1.05, {mano: 1.0}),
+                      (j[0], dirs[0], g0, {mano: 0.5, b1: 0.5}),
+                      (j[0].lerp(j[1], 0.5), dirs[0], g0 * 0.95, {b1: 1.0}),
+                      (j[1], (dirs[0] + dirs[1]).normalized(), g1, {b1: 0.5, b2: 0.5}),
+                      (j[2], (dirs[1] + dirs[2]).normalized(), g2, {b2: 0.5, b3: 0.5}),
+                      (j[2].lerp(j[3], 0.65), dirs[2], g3, {b3: 1.0}),
+                      # La yema, redonda: no termina en punta.
+                      (j[2].lerp(j[3], 0.92), dirs[2], g3 * 0.78, {b3: 1.0})]
+            aros = []
+            for c, dv, r, peso in puntos:
+                l, u = ejes(dv)
+                # Un dedo es más ancho que alto.
+                aros.append(anillo(c, l, u, r, r * 0.86, peso))
+            for a, b in zip(aros, aros[1:]):
+                puente(a, b)
+            tapa(aros[0])
+            punta(aros[-1], j[3] + dirs[2] * g3 * 0.2, {b3: 1.0})
+    return verts, caras, pesos, primeros
 
 
 # ── Piezas propias ─────────────────────────────────────────────────────────
@@ -297,6 +549,104 @@ def zapatillas(arm):
     return objeto(f'{QUIEN}_zapatillas', verts, caras, pesos, arm)
 
 
+def pelo(arm, bvh):
+    """El pelo: un casco con volumen sobre el cuero cabelludo, de borde dentado.
+
+    Arriba despega 2 cm (el corte texturizado tiene volumen), a los costados
+    casi nada (rapado), y atrás baja en punta hasta la nuca. El borde son
+    mechones en punta: el flequillo largo sobre la frente, cortos en el resto.
+    Una pollera hacia adentro cierra el borde, para que no se vea el hueco.
+    """
+    p = PUESTO['pelo']
+    C = hueso(arm, 'Head') + Vector((0, 0, p['centro']))
+    adelante, arriba = Vector((0, -1, 0)), Vector((0, 0, 1))
+    costado = Vector((1, 0, 0))
+
+    def hacia(a, b):
+        return (costado * (math.sin(a) * math.cos(b)) + adelante * (math.cos(a) * math.cos(b)) + arriba * math.sin(b)).normalized()
+
+    def tabla(t, a):
+        """Interpola una tabla de (grados desde adelante, valor)."""
+        g = math.degrees(abs(a)) % 360
+        g = 360 - g if g > 180 else g
+        xs, ys = zip(*t)
+        return float(np.interp(g, xs, ys))
+
+    def cuero(d):
+        hit = bvh.ray_cast(C, d, 0.4)[0]
+        return (hit - C).length if hit is not None else 0.1
+
+    def ruido(*k):
+        return (math.sin(sum(x * (12.9898 + 7.1 * i) for i, x in enumerate(k))) * 43758.5453) % 1.0
+
+    N, M = p['columnas'], p['filas']
+    verts, caras, pesos = [], [], []
+    cabeza = {f'{H}Head': 1.0}
+
+    def nuevo(q):
+        verts.append(q)
+        pesos.append(cabeza)
+        return len(verts) - 1
+    grilla, borde, adentro = [], [], []
+    for j in range(N):
+        a = 2 * math.pi * j / N
+        # La altura del borde sobre el cuero: se busca el ángulo que la alcanza.
+        z_borde = tabla(p['borde'], a)
+        b0, b1 = math.radians(-70), math.radians(85)
+        for _ in range(24):
+            b = (b0 + b1) / 2
+            if (C + hacia(a, b) * cuero(hacia(a, b))).z < z_borde:
+                b0 = b
+            else:
+                b1 = b
+        bb = (b0 + b1) / 2
+        col = []
+        for i in range(M):
+            t = i / M
+            b = bb + (math.radians(86) - bb) * t ** 0.85
+            d = hacia(a, b)
+            q = C + d * cuero(d)
+            # El volumen crece con la altura: los costados quedan al ras (rapados).
+            x = suave(z_borde, z_borde + 0.07, q.z)
+            vol = tabla(p['borde_vol'], a) + (tabla(p['vol'], a) - tabla(p['borde_vol'], a)) * x
+            # Mechones sueltos arriba, en punta: el contorno no es una esfera.
+            if 0 < i < M - 1 and (i + j) % 2 == 0:
+                vol += p['mechones'] * (0.4 + 0.6 * ruido(j, i)) * x
+            col.append(nuevo(q + d * vol))
+        grilla.append(col)
+        d = hacia(a, bb)
+        adentro.append(nuevo(C + d * (cuero(d) - 0.006)))
+        borde.append((a, bb))
+    tapa = nuevo(C + arriba * (cuero(arriba) + tabla(p['vol'], math.pi / 2)))
+    for j in range(N):
+        k = (j + 1) % N
+        for i in range(M - 1):
+            caras.append((grilla[j][i], grilla[k][i], grilla[k][i + 1], grilla[j][i + 1]))
+        caras.append((grilla[j][M - 1], grilla[k][M - 1], tapa))
+        caras.append((adentro[j], adentro[k], grilla[k][0], grilla[j][0]))
+        # El mechón del borde, entre dos columnas, de los dos lados: largos y
+        # desparejos en el flequillo, que además se peina un poco hacia un costado.
+        a = 2 * math.pi * (j + 0.5) / N
+        largo = tabla(p['puntas'], a) * (0.55 + 0.9 * ruido(j, 99))
+        base = (Vector(verts[grilla[j][0]]) + Vector(verts[grilla[k][0]])) / 2
+        afuera = (base - C)
+        afuera.z = 0
+        afuera = afuera.normalized() if afuera.length > 1e-6 else adelante
+        punta = base - arriba * largo + afuera * largo * 0.2 + costado * largo * p['peinado'] * max(0.0, math.cos(a))
+        # El material es de dos caras: cada mechón es un triángulo solo.
+        caras.append((grilla[j][0], nuevo(punta), grilla[k][0]))
+        # Otra fila, corrida media columna y por delante: tapa los huecos entre puntas.
+        if largo > 0.012:
+            i0 = grilla[(j - 1) % N][0]
+            izq = (Vector(verts[i0]) + Vector(verts[grilla[j][0]])) / 2 + afuera * 0.0015
+            der = base + afuera * 0.0015
+            medio_ = Vector(verts[grilla[j][0]]) + afuera * 0.0015
+            otra = medio_ - arriba * largo * (0.6 + 0.3 * ruido(j, 7)) + afuera * largo * 0.2 + costado * largo * p['peinado'] * max(0.0, math.cos(a))
+            a_, b_, c_ = nuevo(izq), nuevo(otra), nuevo(der)
+            caras.append((a_, b_, c_))
+    return objeto(f'{QUIEN}_pelo', verts, caras, pesos, arm)
+
+
 def anteojos(arm, bvh):
     """Marco negro: dos aros, el puente y las patillas hasta la oreja."""
     a = PUESTO['anteojos']
@@ -378,6 +728,8 @@ def parte(obj, cara, nombres):
         return 'anteojos'
     if obj.name.endswith('_zapatillas'):
         return 'zapatilla'
+    if obj.name.endswith('_pelo'):
+        return 'pelo'
     pesos = {}
     for vi in cara.vertices:
         for g in obj.data.vertices[vi].groups:
@@ -399,6 +751,8 @@ def region(obj, cara, nombres, mw):
         return p
     if p == 'zapatilla':
         return f'zap{c.x > 0}{n.z > 0.3}'
+    if p == 'pelo':
+        return f'pelo{c.x > 0}{c.y < 0.02}'
     if p == 'cabeza':
         # La cara, entera y de frente: la isla que más importa.
         if c.y < -0.035 and c.z < 1.845 and c.z > 1.585 and abs(c.x) < 0.075:
@@ -492,13 +846,19 @@ def main():
     bpy.context.view_layer.objects.active = cuerpo
     bpy.ops.object.vertex_group_limit_total(limit=4)
     bpy.ops.object.vertex_group_normalize_all(lock_active=False)
+    juntas = esqueleto_de_mano(arm)
+    coser_manos(cuerpo, juntas)
+    bpy.context.view_layer.objects.active = cuerpo
+    cuerpo.select_set(True)
+    bpy.ops.object.vertex_group_clean(group_select_mode='ALL', limit=0.001)
+    bpy.ops.object.vertex_group_normalize_all(lock_active=False)
 
     dg = bpy.context.evaluated_depsgraph_get()
     me = cuerpo.evaluated_get(dg).to_mesh()
     bvh = BVHTree.FromPolygons([cuerpo.matrix_world @ v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
     cuerpo.evaluated_get(dg).to_mesh_clear()
 
-    piezas = [cuerpo, zapatillas(arm), anteojos(arm, bvh)]
+    piezas = [cuerpo, pelo(arm, bvh), zapatillas(arm), anteojos(arm, bvh)]
     for o in piezas:
         for p in o.data.polygons:
             p.use_smooth = not o.name.endswith('_anteojos')

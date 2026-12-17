@@ -1544,7 +1544,7 @@ lo hace `?ps1` para todo el sitio (`src/scene/ps1.ts`).
 
 | | por persona |
 |---|---|
-| triángulos | **1.500 a 2.000** (Iván, 1.596; Joaquín, 1.530; Nilo, 1.529); Fabricio, que sale de sus fotos, 7.299 |
+| triángulos | **1.500 a 2.000** (Iván, 1.596; Joaquín, 1.530; Nilo, 1.529); Fabricio, que sale de sus fotos, 7.956 |
 | textura | **una de 1024²** (Joaquín y Nilo, 1024 × 512), color solo, con la luz pintada: la cabeza se lleva un tercio |
 | filtrado | lineal, como basement; con `?ps1`, el más cercano, como todo el sitio |
 | material | uno: una llamada de dibujo por persona, como hoy |
@@ -1723,12 +1723,33 @@ Mixamo) y lo importa como `modelar-ps1.py`: a metros y con los ejes de Iván.
   tenía el jean; en los brazos, la manga. Cada uno se lleva por altura al
   ancho y al fondo medidos (`piernas`, `brazo`), con una rampa de 4 cm desde
   la axila.
-- **El decimado cuida cara, cuello y manos**, hasta `triangulos` (6.000). Un
+- **El decimado cuida cara y cuello**, hasta `triangulos` (5.220; sin las
+  manos de Rodin y con las nuevas, el cuerpo queda en 6.195). Un
   grupo de vértices en el decimado no es una lista de protegidos: con peso 0 el
-  vértice queda trabado y con 1 decima libre. Invertido, la cabeza y las manos
-  quedaban enteras y el resto se deshacía. Lo que se cuida va con `cuidar`
+  vértice queda trabado y con 1 decima libre. Invertido, la cabeza
+  quedaba entera y el resto se deshacía. Lo que se cuida va con `cuidar`
   (0,3) y lo demás con 1; y entre una prueba y otra hace falta `dg.update()`
   antes de contar triángulos.
+- **Las manos son modeladas** (tercera vuelta, el mismo día). Las de Rodin
+  tenían dos dedos cortos de más y huesos más largos que los dedos, que pasaban
+  entre dos: con cualquier pose se cerraban en garra. `esqueleto_de_mano` pone
+  los huesos con las medidas de la mano de quien mide 1,86 m hasta `HeadTop_End` (`NUDILLOS`, `FALANGES`,
+  `PULGAR`, a escala de su altura) y `coser_manos` corta el antebrazo con un
+  plano 5 cm antes de la muñeca (`CORTE`) y cose ahí, en la misma malla, una
+  palma de anillos de diez que arranca del contorno del corte, se ensancha a
+  los nudillos y se redondea sobre ellos. Cada dedo son anillos de seis con la
+  yema redonda (`GROSOR`), con el peso repartido en cada nudillo; nacen
+  adentro de la palma. La muñeca dobla en los primeros anillos: el peso pasa
+  del antebrazo a la mano de a poco. Son unos 1.080 triángulos las dos.
+- **El pelo, también.** El de la foto, pintado sobre el cráneo liso, era un
+  casco sin forma. `pelo` arma una cáscara sobre el cuero, por columnas
+  alrededor de la cabeza: el borde a la altura de `pelo.borde` (de 1,795 m
+  adelante a 1,645 en la punta de la nuca), un volumen que crece con la altura
+  (los costados quedan al ras, rapados; arriba despega 2 cm), mechones sueltos
+  arriba y un borde de puntas desparejas en dos filas: largas en el flequillo,
+  que se peina un poco a un costado, y cortas en el resto. Una pollera hacia
+  adentro tapa el hueco del borde. Cada mechón es un triángulo solo: el
+  material es de dos caras. 461 triángulos.
 - **Zapatillas y anteojos, aparte.** Las zapatillas son 18 secciones con la
   suela, la capellada de superelipse, la punta levantada y las puntas cerradas;
   siguen a `Foot` y `ToeBase`. Los anteojos son tubos cuadrados: los vidrios
@@ -1737,8 +1758,9 @@ Mixamo) y lo importa como `modelar-ps1.py`: a metros y con los ejes de Iván.
   `anteojos` en las fotos.
 - **Las costuras de UV van por región** (parte del cuerpo y lado, según la
   normal), y la cara es una sola isla. Cada región tiene su densidad
-  (`DENSIDAD`): la cara 9 veces el promedio, el cráneo 1,6, las manos 1,6. El
-  atlas se usa al 59% (antes, al 32%) y la cabeza tiene 139.000 téxeles.
+  (`DENSIDAD`): la cara 9 veces el promedio, el cráneo 1,6, las manos 1,6, el
+  pelo 2. El
+  atlas se usa al 61% (la primera vuelta, al 32%) y la cabeza tiene 138.000 téxeles.
 
 **El color, `textura-de-fotos.py`.**
 
@@ -1763,7 +1785,13 @@ Mixamo) y lo importa como `modelar-ps1.py`: a metros y con los ejes de Iván.
   sale de `estampados-ps1.mjs` (el 23 adelante; OT y el 23 atrás).
 - **La cara**: el detalle fino se marca ×1,45 (`detalle_cara`), porque
   proyectada y filtrada se lavaba. La boca baja de saturación y debajo del
-  mentón se funde con el cuello.
+  mentón se funde con el cuello. Las patillas de los anteojos de la foto
+  quedaban pintadas al costado de la cara: en esa franja, lo oscuro toma la
+  piel de alrededor. Y la piel de la cara se lleva a medias hacia el tono de
+  los brazos, porque salía más rosada.
+- **El pelo modelado** toma el tono del pelo de las fotos, más oscuro y menos
+  rojizo, con sus luces acotadas (sin el brillo ni la piel que asoma), y vetas
+  que salen de la coronilla.
 - **La luz va pintada**, como en los otros: oclusión con doce rayos, una luz
   de arriba y una caída hacia abajo. A la piel de la foto se le pinta sólo la
   oclusión, porque la foto ya trae su luz.
@@ -1776,10 +1804,15 @@ Mixamo) y lo importa como `modelar-ps1.py`: a metros y con los ejes de Iván.
 un muñeco, y tecleando, con los hombros arriba. `POSTURA`, en
 `ajustar-poses.py`, le suma por pose giros de columna, cuello y clavículas, y
 un corrimiento de cadera: en el sillón se sienta 22 cm más atrás, contra el
-respaldo, con la columna echada atrás y la cabeza devuelta hacia la tele;
-tecleando, baja las clavículas 7°. Esos giros van a la tabla con los demás.
+respaldo, echado: la espalda baja 12° atrás y la alta 6° encorvada hacia
+adelante. Con toda la columna echada atrás los hombros quedaban lejos: las
+manos se iban a la cadera con los codos abiertos, en jarra. Encorvado, los
+brazos caen al costado y las manos descansan en la falda. Tecleando, baja las
+clavículas 7°. Esos giros van a la tabla con los demás.
 Recostado, la mano tiene que ir más atrás para apoyar en el muslo
 (`PANZA_ATRAS_RECOSTADO`, 30 cm): con el tope de siempre se iba a la panza.
+Con `codo_en_el_muslo` el codo se pide un antebrazo atrás de la muñeca y apenas
+afuera (`CODO_AFUERA`), y la mano se corre `MANO_ADENTRO` del eje del muslo hacia adentro, a la falda.
 
 **Dos trampas del v2 de Rodin**, que no tienen los de Meshy:
 
@@ -1889,17 +1922,18 @@ Entra con 1 MB de aire. Un quinto cuerpo, o Iván en 1024² con otra textura má
 ya no: el próximo que suba va a 1024 × 512, o baja Iván. (Fabricio subió a
 1024² al salir de sus fotos: la medición de abajo es la que vale.)
 
-*Fabricio de fotos, 2026-12-17, mismo equipo, contra `vite preview`.*
+*Fabricio de fotos, 2026-12-17, mismo equipo, contra `vite preview`. La
+tercera vuelta, con manos y pelo modelados.*
 
 | | Fabricio |
 |---|---|
-| triángulos | **7.299** (cuerpo 5.999, zapatillas 936, anteojos 364) |
-| `.glb` | 82 KB |
-| textura | **1024²**, KTX2 de 705 KB (WebP sin pérdida de 322 KB) |
+| triángulos | **7.956** (cuerpo 6.195 con las manos, pelo 461, zapatillas 936, anteojos 364) |
+| `.glb` | 78 KB |
+| textura | **1024²**, KTX2 de 789 KB (WebP sin pérdida de 356 KB) |
 
 | sitio | fps | llamadas | triángulos por cuadro | VRAM |
 |---|---|---|---|---|
-| los cuatro PS1, Fabricio de fotos | 60,1 | 29 | 148.112 | 14,9 MB de la escena, 9,2 de proyectos |
+| los cuatro PS1, Fabricio de fotos | 60,1 | 29 | 148.769 | 14,9 MB de la escena, 9,2 de proyectos |
 
 `medir-vram.mjs` cuenta desde `949d690` por contexto: los 31,0 MB de arriba
 no se comparan con éstos. En la escena, la textura de Fabricio en 1024² suma

@@ -77,7 +77,7 @@ ROPA = {
     'fabricio': dict(
         metodo='fotos', ejes='ivan',
         manga='ninguna', pierna='short', pies='zapatillas', tonos={'arriba': 0, 'abajo': 0},
-        contraste=(1.0, 1.0), textura=(1024, 1024), triangulos=6000, cuidar=0.3,
+        contraste=(1.0, 1.0), textura=(1024, 1024), triangulos=5220, cuidar=0.3,
         # Las piernas del v2 son de jean: debajo del short se llevan al ancho (x) y
         # al fondo (y) de sus fotos, en metros, por altura.
         short=0.57,
@@ -123,6 +123,14 @@ ROPA = {
         # Los anteojos, medidos en las fotos (el alto, en la de costado): alto de los vidrios y de dónde a dónde
         # va cada uno, desde el medio.
         anteojos=dict(z=(1.722, 1.778), x=(0.012, 0.088), color='#232327'),
+        # El pelo modelado (modelar-de-fotos.py, pelo). Las tablas van por ángulo
+        # desde adelante, en grados: el borde, en z del cuero; borde_vol, vol y
+        # puntas, en metros. centro: cuánto arriba del hueso Head está el centro.
+        pelo=dict(centro=0.08, columnas=28, filas=7, mechones=0.014, peinado=0.35,
+                  borde=[(0, 1.795), (35, 1.80), (70, 1.795), (95, 1.785), (125, 1.75), (155, 1.69), (180, 1.645)],
+                  borde_vol=[(0, 0.008), (60, 0.006), (100, 0.003), (150, 0.004), (180, 0.003)],
+                  vol=[(0, 0.022), (60, 0.020), (100, 0.016), (150, 0.012), (180, 0.008)],
+                  puntas=[(0, 0.034), (40, 0.028), (70, 0.012), (95, 0.005), (130, 0.006), (160, 0.010), (180, 0.014)]),
         zapatillas=dict(suela='#e9e7e1', capellada='#2a2d34', puntera='#3b3f48', cordones='#d6d6d2'),
     ),
 }

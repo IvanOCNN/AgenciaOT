@@ -1,6 +1,6 @@
 """
 Pinta la textura de quien sale de fotos (hoy, Fabricio): la cara de sus fotos,
-la piel lisa, la ropa y las zapatillas pintadas, y la luz encima. Ver
+la piel lisa, el pelo modelado, la ropa y las zapatillas pintadas, y la luz encima. Ver
 specs/personajes.md.
 
     blender --background origen/personajes/fabricio.blend --python scripts/textura-de-fotos.py
@@ -28,7 +28,7 @@ ANCHO, ALTO = PUESTO['textura']
 H = 'mixamorig:'
 ALTO_CUERPO = 1.896
 #: Partes, por el hueso que más mueve a cada cara.
-CABEZA, CUELLO, TORSO, BRAZO, MANO, PIERNA, ZAPATILLA, ANTEOJOS = range(1, 9)
+CABEZA, CUELLO, TORSO, BRAZO, MANO, PIERNA, ZAPATILLA, ANTEOJOS, PELO = range(1, 10)
 
 
 def hex_(c):
@@ -46,6 +46,8 @@ def parte_de(obj, nombre_hueso):
         return ANTEOJOS
     if obj.name.endswith('_zapatillas'):
         return ZAPATILLA
+    if obj.name.endswith('_pelo'):
+        return PELO
     n = nombre_hueso
     if n.endswith('Head') or 'HeadTop' in n:
         return CABEZA
@@ -163,7 +165,7 @@ class Foto:
         u_cab = hu + hs * h
         v_cab = np.interp(z, self.cabeza_z, self.cabeza_v)
         # De la base del cuello para arriba, la cabeza; entre medio, mezcla.
-        k = suave(1.53, 1.60, z) * np.isin(partes, (CABEZA, CUELLO))
+        k = suave(1.53, 1.60, z) * np.isin(partes, (CABEZA, CUELLO, PELO))
         u = u + (u_cab - u) * k
         v = v + (v_cab - v) * k
         if self.brazo is not None:
@@ -439,7 +441,7 @@ def main():
 
     # 1. La piel, el pelo y la cara: de las fotos.
     color = np.zeros((ALTO, ANCHO, 3))
-    de_foto = np.isin(partes, (CABEZA, CUELLO, TORSO, BRAZO, MANO, PIERNA))
+    de_foto = np.isin(partes, (CABEZA, CUELLO, TORSO, BRAZO, MANO, PIERNA, PELO))
     ys, xs, c, peso = color_de_fotos(fotos, pos, nor, partes, de_foto, bvh)
     color[ys, xs] = c
     sin_foto = np.zeros(partes.shape, dtype=bool)
@@ -455,11 +457,31 @@ def main():
             continue
         if parte == CABEZA:
             arriba = falta & (pos[..., 2] > 1.80)
-            pelo = hay & (pos[..., 2] > 1.80) & (color.mean(-1) < 0.2)
-            color[arriba] = np.median(color[pelo], axis=0) if pelo.any() else hex_('#141210')
+            oscuro_ = hay & (pos[..., 2] > 1.80) & (color.mean(-1) < 0.2)
+            color[arriba] = np.median(color[oscuro_], axis=0) if oscuro_.any() else hex_('#141210')
             falta &= ~arriba
         claro = hay & piel_de(color)
         color[falta] = np.median(color[claro], axis=0) if claro.any() else piel
+    # El pelo modelado: el tono del de las fotos, con sus luces y sombras acotadas
+    # (sin el brillo ni la piel que asoma), y vetas que salen de la coronilla.
+    pelo = partes == PELO
+    visto = pelo & ~sin_foto & (color.mean(-1) < 0.3)
+    tono_pelo = np.median(color[visto], axis=0) if visto.sum() > 50 else hex_('#141210')
+    # Más oscuro y menos rojizo: en las fotos es casi negro; la proyección lo aclaraba.
+    tono_pelo = (tono_pelo * 0.6 + tono_pelo.mean() * 0.4) * 0.85
+    k = np.clip(desenfoque(color, pelo & ~sin_foto, 2).mean(-1) / max(tono_pelo.mean(), 1e-3), 0.75, 1.15)
+    k[sin_foto] = 1.0
+    az = np.arctan2(pos[..., 0], 0.023 - pos[..., 1])
+    veta = (np.sin(az * 53 + 3 * np.sin(az * 7)) + 0.6 * np.sin(az * 131 + 1.3)) / 1.6
+    veta *= 0.55 + 0.45 * np.sin(pos[..., 2] * 160 + az * 11)
+    color[pelo] = np.clip(tono_pelo * (k * (1 + 0.22 * veta))[pelo][:, None], 0, 1)
+    # Las patillas de los anteojos de la foto quedaron pintadas al costado de la
+    # cara: lo oscuro de esa franja toma la piel de alrededor.
+    franja = ((partes == CABEZA) & (np.abs(pos[..., 0]) > 0.055) & (pos[..., 2] > 1.73) & (pos[..., 2] < 1.80)
+              & (np.abs(nor[..., 0]) > 0.3) & ~sin_foto)
+    alrededor = desenfoque(color, franja & piel_de(color), 6)
+    oscuro = franja & (color.mean(-1) < 0.8 * alrededor.mean(-1))
+    color[oscuro] = alrededor[oscuro]
     # Debajo del mentón la de frente trae el cuello iluminado: el tono del cuello en sombra.
     cuello = (partes == CUELLO) & ~sin_foto & (nor[..., 1] < -0.5) & piel_de(color)
     tono_cuello = np.median(color[cuello], axis=0) if cuello.any() else piel
@@ -485,6 +507,10 @@ def main():
     # Hacia el del cuello, que sale de la foto: si no, el corte se ve en el hombro.
     tono = 0.4 * tono + 0.6 * tono_cuello
     print(f'[textura] piel de los brazos: #{"".join(f"{round(c * 255):02x}" for c in tono)}')
+    # La cara salía más rosada que los brazos: se la lleva a medias hacia ese tono.
+    piel_cara = (partes == CABEZA) & ~sin_foto & piel_de(color)
+    if piel_cara.sum() > 50:
+        color[piel_cara] *= (tono / np.median(color[piel_cara], axis=0)) ** 0.5
     lisa = (np.isin(partes, (BRAZO, MANO, PIERNA)) | (partes == TORSO)) & ~remera & ~short
     color[lisa] = tono
     zapatillas(color, pos, nor, partes, arm)
@@ -495,7 +521,7 @@ def main():
     luz = np.array([0, -0.55, 0.83])
     luz /= np.linalg.norm(luz)
     directa = np.clip(nor @ luz, 0, 1)
-    pintado = remera | short | (partes == ZAPATILLA)
+    pintado = remera | short | (partes == ZAPATILLA) | pelo
     factor = 0.55 + 0.45 * ocl
     factor[pintado] = ((0.62 + 0.38 * directa) * (0.5 + 0.5 * ocl))[pintado] / 0.85
     factor[lisa] = ((0.72 + 0.28 * directa) * (0.55 + 0.45 * ocl))[lisa] / 0.88
