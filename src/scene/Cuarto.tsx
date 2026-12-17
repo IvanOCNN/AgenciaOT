@@ -24,7 +24,8 @@ import { crearVidrio, lluvia } from './lluvia'
 import { conos, crearCono } from './conos'
 import { BLOOM, CONOS, GENTE_NUEVA, HORNEADO, SIN_POST } from './luz'
 import publicado from './cuarto-publicado.json'
-import { cargarAtlas, MaterialPorZonas } from './luzPorZonas'
+import { cargarAtlas, ESCALA_LUZ, MaterialPorZonas } from './luzPorZonas'
+import { PS1, texturaPs1 } from './ps1'
 import type { ManifiestoLuz } from './luzPorZonas'
 
 /**
@@ -32,8 +33,6 @@ import type { ManifiestoLuz } from './luzPorZonas'
  * `?horneado=b`, otro horneado del mismo estudio: ver `luz.ts`.
  */
 const CUARTO = HORNEADO ? `/models/escena/cuarto-${HORNEADO}.glb` : publicado.archivo
-/** Por cuánto se dividió la luz al hornear: `ESCALA_LUZ` en `hornear-cuarto.py`. */
-const ESCALA_LUZ = 4
 
 /** La luz horneada: los atlas por zona y, por canal de UV, el que prende el `lightMap`. */
 interface Luz {
@@ -58,7 +57,9 @@ function sinLuz(m: MeshStandardMaterial, pantallas: Texture, luz: Luz): Material
     return b
   }
   // El piso se mira casi de canto: sin esto la madera se borronea a dos metros.
-  if (m.map) m.map.anisotropy = 8
+  // Con PS1, el téxel duro de la consola.
+  if (m.map && PS1.activo) texturaPs1(m.map)
+  else if (m.map) m.map.anisotropy = 8
   const canal = luz.manifiesto.mallas[m.name]
   let lightMap: Texture | null = null
   if (canal !== undefined && luz.atlas.length) {

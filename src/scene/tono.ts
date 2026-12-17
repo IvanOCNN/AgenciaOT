@@ -43,8 +43,9 @@ export const TONOS: Record<string, Tono> = {
 }
 
 /**
- * El look nuevo es del estudio, que es donde se calibró. El look PS1 (`?ps1`,
- * que vive de su trama) queda como estaba, salvo que la URL pida otra cosa.
+ * Este tono es el del look de basement (`?sinps1`). El look PS1, la omisión
+ * desde el 2026-12-17, lleva su trama y su propio grado (`gradoPs1` en
+ * `Post.tsx`), salvo que la URL pida un tono.
  */
 const LOOK_NUEVO = !PS1.activo
 

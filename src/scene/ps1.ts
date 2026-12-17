@@ -2,33 +2,58 @@ import { NearestFilter, NearestMipmapNearestFilter, ShaderChunk } from 'three'
 import type { Material, Texture } from 'three'
 
 /**
- * El look de PlayStation: resolución de consola, texturas sin filtrar y
- * vértices que tiemblan. Ver `specs/escena.md`.
+ * El look de PlayStation: resolución de consola, color de 15 bits, texturas sin
+ * filtrar, vértices que tiemblan, niebla y la luz en bandas. Ver
+ * `specs/escena.md`, "El look es PS1", y `specs/imagen.md`.
  *
- * **Viene apagado.** La referencia volvió a ser basement: resolución completa,
- * y lo retro sólo en la trama de `Post`.
+ * **Viene prendido desde el 2026-12-17.**
  *
- *   ?ps1        el look con la altura por omisión (240, la de la consola)
- *   ?ps1=360    el look con otra altura del búfer: más alto, menos pixelado
- *   ?sinps1     apagado aunque ALTO_PS1 diga otra cosa
+ *   ?sinps1       apagado: el look de basement de antes
+ *   ?ps1=240      otra altura objetivo del búfer (`?ps1=0` también lo apaga)
+ *   ?afin=0.4     cuánto se deforma la textura sin perspectiva, de 0 a 1
+ *   ?niebla=5,22  dónde empieza y dónde tapa la niebla, en metros; `no` la saca
  */
 const q = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null
 
 /**
- * **La perilla.** Alto en píxeles del búfer en el que se dibuja la escena.
- *
- * 0 lo apaga. 240 es la consola, con píxeles de unos cuatro de pantalla; 360 o
- * 480 son un punto medio. Menos de 120 no se acepta.
+ * **La perilla.** El alto al que se apunta con el búfer de la escena, en píxeles
+ * de consola. El búfer real es el alto del canvas dividido por un entero: cada
+ * píxel de consola es un cuadrado de 3×3 o 4×4 de pantalla, sin columnas de
+ * más. Con 360, un monitor de 1080 da 360 (×3) y uno de 900 da 300 (×3).
  */
-const ALTO_PS1 = 0
+const ALTO_PS1 = 360
+
+const numero = (crudo: string | null | undefined, porOmision: number, minimo: number, maximo: number) => {
+  const n = crudo ? Number(crudo) : NaN
+  return Number.isFinite(n) ? Math.min(maximo, Math.max(minimo, n)) : porOmision
+}
 
 const pedido = q?.get('ps1')
-const alto = pedido === null || pedido === undefined ? ALTO_PS1 : Number(pedido) || 240
+const objetivo = pedido ? Number(pedido) : ALTO_PS1
+
+/**
+ * El alto del búfer para un canvas de `altoCanvas` píxeles: el más cercano al
+ * objetivo que lo divide en un entero.
+ */
+export function altoPs1(altoCanvas: number, alto = objetivo) {
+  const factor = Math.max(1, Math.round(altoCanvas / Math.max(120, alto)))
+  return Math.max(1, Math.round(altoCanvas / factor))
+}
+
+const niebla = q?.get('niebla')
+const [cerca, lejos] = (niebla ?? '').split(',')
 
 export const PS1 = {
-  activo: !q?.has('sinps1') && alto > 0,
-  /** Alto del búfer en el que se dibuja la escena, en píxeles de consola. */
-  alto: Math.max(120, alto),
+  activo: !q?.has('sinps1') && Number.isFinite(objetivo) && objetivo > 0,
+  /** El alto objetivo; el del búfer lo da `altoPs1`. */
+  objetivo: Math.max(120, objetivo || ALTO_PS1),
+  /** De 0 a 1: 0 es la textura con perspectiva; 1, la consola entera. */
+  afin: numero(q?.get('afin'), 0, 0, 1),
+  /** La niebla de distancia, en metros, o `null` sin niebla. */
+  niebla: niebla === 'no' ? null : (() => {
+    const l = numero(lejos, 26, 1, 400)
+    return { cerca: Math.min(numero(cerca, 6, 0, 200), l - 0.5), lejos: l }
+  })(),
 }
 
 /**
@@ -36,16 +61,38 @@ export const PS1 = {
  * que no tenía precisión de subpíxel: al moverse la cámara, la geometría tiembla.
  *
  * Se parchea el chunk una vez al importar, antes de que se compile nada. El
- * aspecto sale de la propia proyección (P11 / P00), así que no hace falta uniform.
+ * aspecto sale de la propia proyección (P11 / P00), así que no hace falta
+ * uniform; el alto, del canvas al cargar la página. Si la ventana cambia de
+ * factor (de 1080 a 900) la grilla queda en 360 y el búfer en 300: los
+ * vértices siguen temblando, ya no sobre el píxel exacto.
+ *
+ * Sólo con cámara en perspectiva (P33 = 0): el carrusel de proyectos usa three
+ * con una ortográfica y sus tarjetas no tienen que saltar.
+ *
+ * Ahí mismo sale la textura afín: la coordenada por `w`, interpolada con
+ * perspectiva y dividida en el fragmento, queda lineal en la pantalla.
  */
 if (PS1.activo && !ShaderChunk.project_vertex.includes('grillaPs1')) {
-  const alto = PS1.alto.toFixed(1)
+  const altoCanvas = typeof window !== 'undefined' ? window.innerHeight : 900
+  const alto = altoPs1(altoCanvas).toFixed(1)
   ShaderChunk.project_vertex += /* glsl */ `
-  if (gl_Position.w > 0.0) {
+  if (gl_Position.w > 0.0 && projectionMatrix[3][3] == 0.0) {
     vec2 grillaPs1 = vec2(${alto} * projectionMatrix[1][1] / projectionMatrix[0][0], ${alto}) * 0.5;
     gl_Position.xy = floor(gl_Position.xy / gl_Position.w * grillaPs1 + 0.5) / grillaPs1 * gl_Position.w;
   }
 `
+  if (PS1.afin > 0) {
+    // UV_AFIN marca que el shader trae `uv_pars_vertex`: el de puntos usa
+    // `project_vertex` sin él y no tiene `vMapUv`.
+    const varying = '\n#ifdef USE_MAP\n\tvarying vec3 vMapUvAfin;\n\t#define UV_AFIN\n#endif\n'
+    ShaderChunk.uv_pars_vertex += varying
+    ShaderChunk.uv_pars_fragment += varying
+    ShaderChunk.project_vertex += '\n#ifdef UV_AFIN\n\tvMapUvAfin = vec3(vMapUv, 1.0) * gl_Position.w;\n#endif\n'
+    ShaderChunk.map_fragment = ShaderChunk.map_fragment.replace(
+      'texture2D( map, vMapUv )',
+      `texture2D( map, mix( vMapUv, vMapUvAfin.xy / vMapUvAfin.z, ${PS1.afin.toFixed(3)} ) )`,
+    )
+  }
 }
 
 /**

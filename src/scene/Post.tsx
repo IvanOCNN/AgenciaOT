@@ -15,12 +15,12 @@ import type { Camera, WebGLRenderer } from 'three'
 import { costoEscena } from './costo'
 import { bufer, escalaBufer } from './bufer'
 import { formatoDeLuz } from './formatoDeLuz'
-import { PS1 } from './ps1'
+import { altoPs1, PS1 } from './ps1'
 import { entrada } from './revelado'
 import { FXAA, MASCARA, TONO, TRAMA, mezclaDeTono } from './tono'
 import { pintarMascara } from './mascara'
 import { crearBloom } from './bloom'
-import { BLOOM, HALO, UMBRAL } from './luz'
+import { BLOOM, GRADO_PS1, HALO, UMBRAL } from './luz'
 import { inspeccion } from './inspeccion/estado'
 
 /** ?aces: sólo ACES, sin el resto del tono. Con un tono puesto no hace nada: ya lo lleva. */
@@ -112,6 +112,10 @@ const FRAGMENT = /* glsl */ `
   uniform float uExposicion;
   uniform float uGamma;
   uniform float uVineta;
+  #ifdef PS1
+  uniform float uContraste;
+  uniform float uSaturacion;
+  #endif
   #ifdef BLOOM
   uniform sampler2D uBloom;
   uniform float uHalo;
@@ -170,6 +174,23 @@ const FRAGMENT = /* glsl */ `
     return mix(c * 12.92, 1.055 * pow(c, vec3(0.4166667)) - 0.055, step(vec3(0.0031308), c));
   }
 
+  #ifdef PS1
+  /**
+   * El grado PS1: saturado y con contraste, sin ACES, que lleva lo saturado al
+   * blanco. El hombro va sobre el canal más alto: una lámpara se pasa de
+   * brillo sin perder el color. Ver specs/imagen.md.
+   */
+  vec3 gradoPs1(vec3 lineal) {
+    vec3 c = max(lineal, vec3(0.0)) * uExposicion;
+    float m = max(c.r, max(c.g, c.b));
+    c *= (1.0 + m * 0.25) / (1.0 + m);
+    vec3 p = aPantalla(c);
+    p = mix(vec3(dot(p, vec3(0.2126, 0.7152, 0.0722))), p, uSaturacion);
+    p = (p - 0.3) * uContraste + 0.3;
+    return clamp(p, 0.0, 1.0);
+  }
+  #endif
+
   /** Un píxel de la escena, ya en valores de pantalla. */
   vec3 muestra(vec2 uv) {
     vec3 lineal = texture2D(uEscena, uv).rgb;
@@ -194,6 +215,8 @@ const FRAGMENT = /* glsl */ `
     #endif
     tono *= 1.0 - uVineta * smoothstep(0.4, 1.4, length(uv - 0.5) * 2.0);
     return mix(aPantalla(lineal), aPantalla(tono), uMezcla);
+    #elif defined(PS1)
+    return mix(aPantalla(lineal), gradoPs1(lineal), uMezcla);
     #else
     #ifdef ACES
     lineal = aces(lineal);
@@ -250,14 +273,21 @@ const FRAGMENT = /* glsl */ `
     return;
     #endif
 
+    #ifdef PS1
+    // Todo al centro del píxel gordo: halo, grado y trama, un valor por píxel de consola.
+    vec2 uv = (floor(vUv * uTamano) + 0.5) / uTamano;
+    #else
+    vec2 uv = vUv;
+    #endif
+
     #ifdef BLOOM
-    gHalo = texture2D(uBloom, vUv).rgb * uHalo;
+    gHalo = texture2D(uBloom, uv).rgb * uHalo;
     #endif
 
     #if defined(PS1) || defined(SIN_FXAA)
-    vec3 color = muestra(vUv);
+    vec3 color = muestra(uv);
     #else
-    vec3 color = suavizado(vUv);
+    vec3 color = suavizado(uv);
     #endif
 
     float luz = dot(color, vec3(0.2126, 0.7152, 0.0722));
@@ -392,7 +422,9 @@ export function Post() {
         uTramaEnClaros: { value: TRAMA_EN_CLAROS },
         uTamano: { value: new Vector2(1, 1) },
         uMezcla: mezcla,
-        uExposicion: { value: TONO?.exposicion ?? 1 },
+        uExposicion: { value: TONO?.exposicion ?? (PS1.activo ? GRADO_PS1.exposicion : 1) },
+        uContraste: { value: GRADO_PS1.contraste },
+        uSaturacion: { value: GRADO_PS1.saturacion },
         uGamma: { value: TONO?.gamma ?? 1 },
         uVineta: { value: TONO?.vineta ?? 0 },
         uBloom: { value: bloom?.textura ?? null },
@@ -422,13 +454,18 @@ export function Post() {
   // El búfer sigue al canvas. Va en un efecto y no en el cuadro para no
   // reservar memoria de video sesenta veces por segundo.
   useEffect(() => {
-    const alto = PS1.activo ? PS1.alto : Math.max(1, Math.round(tamano.height * dpr))
+    // Con PS1 el búfer divide al canvas CSS en un entero: cada píxel de consola
+    // es un cuadrado parejo, con cualquier dpr.
+    const altoP = altoPs1(tamano.height)
+    const alto = PS1.activo ? altoP : Math.max(1, Math.round(tamano.height * dpr))
     const ancho = PS1.activo
-      ? Math.max(1, Math.round((PS1.alto * tamano.width) / Math.max(1, tamano.height)))
+      ? Math.max(1, Math.round((altoP * tamano.width) / Math.max(1, tamano.height)))
       : Math.max(1, Math.round(tamano.width * dpr))
     ajustarBufer(destino, material, ancho, alto, tamano.height)
     // En píxeles CSS: el halo se calibró a dpr 1 y no tiene que achicarse a dpr 2.
-    bloom?.ajustar(tamano.width, tamano.height)
+    // Con PS1, al tamaño del búfer chico (`ajustar` lo parte al medio).
+    if (PS1.activo) bloom?.ajustar(ancho * 2, alto * 2)
+    else bloom?.ajustar(tamano.width, tamano.height)
   }, [destino, material, bloom, tamano.width, tamano.height, dpr])
 
   // Prioridad 1: r3f deja de dibujar solo y el orden lo manejamos acá. Los

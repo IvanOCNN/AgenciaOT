@@ -99,26 +99,87 @@ Cada uno tiene su color, definido en `team.ts`:
 Se usan en la ficha de cada uno y deberían mandar también en la luz de su rincón
 de la cabaña.
 
-### La tipografía: dos familias y un acento
+### La consola: el sitio en clave PlayStation 1 (2026-12-17)
 
-*Cambiado el 21 de septiembre de 2026. El recorrido anterior —Bebas Neue, después
-Cook Conthic para el titular— quedó en el historial.*
+El sitio entero toma el aire de una consola de fin de los 90: pantallas de
+memoria, menús de BIOS, bloques y marcos. Inspirado en el género, **no en un
+producto**: nada de logos, nombres, textos ni la disposición de la pantalla de
+memoria de ninguna consola real.
+
+**La tipografía es propia: Taragüí.** Una pixel dibujada en una grilla —
+mayúsculas de 5×7, minúsculas de 5 con ascendentes y descendentes de 2— que
+`scripts/fuente-pixel.mjs` arma como TTF a mano (sin dependencias: cada glifo es
+el contorno de sus píxeles soldados) y empaqueta como WOFF 1 con el zlib de
+Node: 4 KB en `public/fonts/taragui/`. Cubre ASCII, el español entero, comillas,
+rayas, €, flechas, ▶ ■ y bloques y marcos (█ ▓ ▒ ░ ─ │ ═ ║ y esquinas). El eme
+son 8 píxeles suyos (1024 unidades, 128 por píxel), así que **a 16, 24 o 32 px
+cada píxel cae entero**; los tamaños grandes se redondean a múltiplos de 8 con
+`round()` (`tam-pixel [--tam:…]` en `index.css`). Los acentos de las
+mayúsculas suben hasta 1,25 em: con menos interlineado tocan el renglón de arriba.
+Para cambiar un glifo se toca su grilla en el script y se vuelve a correr.
 
 | dónde | qué |
 |---|---|
-| Titulares, números y el hero | **Helvena**, variable 400–900, de Envato Elements |
-| Todo lo demás | **JetBrains Mono**: bajadas, listas, rótulos y botones |
+| Títulos, menús, rótulos, botones, números | **Taragüí**, nunca por debajo de 16 px |
+| Párrafos | **JetBrains Mono** a 14 px: la pixel se lee bien en un menú, no en diez renglones |
+| La ficha de inspección de la escena | **Helvena**, que queda sólo para eso |
 
-Las dos van **servidas por nosotros**, en `public/fonts/`, con `font-display:
-swap`. Helvena lleva además un `preload` en el `index.html` porque es la del
-titular de la portada: sin él, el primer cuadro sale en la fallback y salta.
-**Si cambia la fuente del titular, cambia esa línea**: Bebas y Cook Conthic
-quedaron precargándose después de dejar de usarse.
+Las tres van servidas por nosotros con `font-display: swap`. `index.html`
+precarga Taragüí, que es la del arranque y el titular.
 
 Los tamaños salen de una escala de cinco roles —título, subtítulo, texto, CTA y
 rótulo— definida una sola vez en `src/index.css` (`--tipo-*` y las clases
-`tipo-*`). Quedan afuera a propósito el titular del hero, la firma de
-contacto y los nombres sobre las fotos del equipo.
+`tipo-*`); `tipo-menu` queda lista para el menú de la escena.
+
+**La paleta**, en `@theme`: el negro de siempre de fondo, el verde `#00E5A0` de
+acento y tres azules de consola — `consola` (#060a1c) para los paneles,
+`consola-barra` (#1d2c8f) para las barras de título y `consola-borde` (#5b6cf0)
+para los marcos. Contrastes medidos (WCAG 2):
+
+| par | contraste |
+|---|---|
+| crema sobre negro / sobre consola | 18,7 / 17,5:1 |
+| crema sobre barra (y sobre la barra con el mouse, #2a3cb0) | 10,4 / 7,9:1 |
+| crema/70 y crema/60 sobre consola | 8,7 / 6,6:1 |
+| crema/60 sobre negro (pie, rótulos) | 6,7:1 |
+| verde sobre consola / sobre negro | 11,9 / 12,7:1 |
+| tinta sobre verde (lo elegido, el botón de mail) | 12,3:1 |
+| marco sobre consola / sobre negro (borde, pide 3:1) | 4,5 / 4,9:1 |
+| acentos del equipo sobre consola | de 5,0 (Nilo) a 9,2:1 |
+
+**Las piezas** (`index.css`, capa `components`): `ventana` (marco doble y fondo
+de consola) con su `ventana-barra` y la `trama` de puntos; `bisel` y
+`bisel-verde`, botones con luz arriba a la izquierda que se invierten al
+apretarlos; `sel`, el cursor ▶ de lo elegido —siempre ocupa su lugar para no
+mover el texto, se ve sobre lo activo, abierto, apretado, con el mouse o con el
+foco, y va con `aria-hidden` para no cambiar el nombre del botón: los scripts de
+capturas buscan los botones por nombre exacto—; y `bloques`, la grilla de
+celdas de memoria de "Qué incluye" y "Lo que hace". En la barra, la sección
+elegida va invertida, tinta sobre verde, como el renglón marcado de un menú.
+
+**La carga es un arranque.** `Cortina.tsx` dejó de ser negro mudo: mientras baja
+la escena muestra un chequeo de consola propio —"OT·WEB", procesador, memoria
+que cuenta hasta 8192K, video, mate cebado y una barra de bloques—. No alarga
+nada: aparece mientras ya se carga y, si la escena llega antes, se va. **Sale a
+negro puro**: al abrirse se apaga el texto en tres saltos y después la cortina en
+cinco, así que el wireframe de la entrada sigue empezando sobre negro. Lo mueve
+todo el CSS (`.arranque`); cada renglón aparece a su hora contada desde que
+arrancó la página, y por eso al montarse por segunda vez —primero en `Portada`,
+después en `CabinScene`— sigue donde iba en vez de empezar otra vez. Con menos
+movimiento aparece entera y quieta.
+
+**El cursor** es pixel y propio: flecha, mano y barra de texto, en SVG dentro de
+`index.css` (salen de `scripts/cursores-pixel.mjs`), con el del sistema de
+respaldo. La CSP ya permite `data:` en `img-src`.
+
+**Nada se funde.** Los bloques con `data-revela` aparecen con un recorte que
+baja a saltos (`steps()`), como una pantalla que se dibuja; la ventana del
+proyecto se abre como un tubo, de una raya al centro hacia afuera; la barra de
+Servicios entra en seis saltos. Todo es `clip-path` o `transform`, sin `filter`
+animado. Con `prefers-reduced-motion` no hay ninguno.
+
+*Antes, del 2026-09-21 al 2026-12-17:* Helvena en los titulares y JetBrains en
+todo lo demás, líneas de 1 px como único separador.
 
 **El hero no tiene imagen ni fondo.** Se sacaron la grilla que derivaba, la
 banda verde que la barría y la foto de los chips, porque eran lo que lo hacía
@@ -128,8 +189,8 @@ px y ampliado se pixela.
 
 **Se fue Inter.** Es la tipografía por defecto de media web y era la mitad de por
 qué la página parecía una plantilla. La otra mitad eran las tarjetas con esquinas
-redondeadas y borde gris: **no queda ni un radio en el sitio**, lo que separa es
-una línea de 1 px, y servicios y equipo pasaron de grilla de tarjetas a filas
+redondeadas y borde gris: **no queda ni un radio en el sitio** —salvo el tubo de
+la terminal—, y servicios y equipo pasaron de grilla de tarjetas a filas
 numeradas a todo el ancho.
 
 El fondo baja a negro puro —el mismo con el que ya arrancaba la carga— y el verde
@@ -183,7 +244,7 @@ Cómo está hecho, en `src/sitio/carrusel/`:
   lente. Con `prefers-reduced-motion` no hay entrada, deriva ni inercia.
 - **Sin WebGL**, una tira de portadas quietas con scroll.
 - **Las portadas se dibujan** en un canvas 2D (`portadas.ts`) mientras no haya
-  capturas: nombre en Helvena, categoría y lo que hace. Si un proyecto tiene
+  capturas: nombre en Taragüí, categoría y lo que hace, sobre la consola. Si un proyecto tiene
   `image` en `projects.ts`, va la captura.
 - **El motor entra con `import()`**: el bundle principal no se lleva three. Su
   ciclo se apaga cuando el carrusel no se ve —incluida la pestaña oculta o

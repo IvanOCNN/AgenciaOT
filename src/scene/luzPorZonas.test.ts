@@ -5,7 +5,8 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import { ShaderLib, Texture } from 'three'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import publicado from './cuarto-publicado.json'
-import { ATRIBUTO_ZONA, inyectarZonas, MaterialPorZonas } from './luzPorZonas'
+import { ATRIBUTO_ZONA, inyectarLuzPs1, inyectarZonas, MaterialPorZonas } from './luzPorZonas'
+import { PS1 } from './ps1'
 import type { ManifiestoLuz } from './luzPorZonas'
 
 /**
@@ -47,7 +48,21 @@ describe('el shader', () => {
     m.onBeforeCompile(s as never, null as never)
     expect(ajeno).toBe(true)
     expect(s.fragmentShader).toContain('luzDeZona')
-    expect(m.customProgramCacheKey()).toBe('zonas3:revelado:nada')
+    // Con el look PS1 (la omisión) la luz en bandas es otro programa.
+    expect(m.customProgramCacheKey()).toBe(`zonas3${PS1.activo ? 'ps1' : ''}:revelado:nada`)
+  })
+
+  it('la luz PS1 envuelve la lectura de la zona, con o sin atlas', () => {
+    const conZonas = shader()
+    inyectarZonas(conZonas, atlas)
+    inyectarLuzPs1(conZonas, { bandas: 5, saturacion: 1.6, sombra: true })
+    expect(conZonas.fragmentShader).toContain('luzPs1( luzDeZona( vLightMapUv ) )')
+    expect(conZonas.fragmentShader).toContain('smoothstep(0.5 - 0.18')
+
+    const suelto = shader()
+    inyectarLuzPs1(suelto, { bandas: 0, saturacion: 1, sombra: false })
+    expect(suelto.fragmentShader).toContain('luzPs1( texture2D( lightMap, vLightMapUv ) )')
+    expect(suelto.fragmentShader).not.toContain('fract(x)')
   })
 
   it('el clon lleva los mismos atlas', () => {

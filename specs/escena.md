@@ -34,7 +34,41 @@ cuerpo ni se mueve con la luz; a cambio no cuesta un segundo pase de render. A
 la distancia a la que se ve la gente, la diferencia entre esto y una sombra de
 verdad es mucho menor que la diferencia entre esto y nada.
 
-### El look es basement, y PS1 queda de perilla
+### El look es PS1
+
+*Decidido por Fabri el 2026-12-17*, con tres referencias de personajes de la
+época: el sitio entero va con temática PlayStation y la luz acompaña. **El look
+PS1 viene prendido**; `?sinps1` devuelve el de basement, que se describe más
+abajo y sigue entero en el código. Las perillas y las medidas de la imagen están
+en [`imagen.md`](imagen.md#el-look-ps1-2026-12-17).
+
+- **El búfer divide al canvas en un entero.** `ALTO_PS1`, en `ps1.ts`, es un
+  objetivo: 360. El búfer real es el alto del canvas dividido por el entero más
+  cercano (`altoPs1`), así cada píxel de consola es un cuadrado parejo de 3×3 o
+  4×4 de pantalla y no hay columnas de más: 360 en un monitor de 1080, 300 en uno
+  de 900. Se probaron 240, 288 y 360 en 1080 (que dan 216, 270 y 360): a 216 la
+  gente no se lee y los parantes de los ventanales desaparecen; a 360 se lee y
+  sigue siendo PS1. El canvas lleva `image-rendering: pixelated` para que el dpr
+  no le ablande los bordes.
+- **Color de 15 bits con trama**, la de siempre: 32 niveles y Bayer 4×4 en la
+  grilla del píxel gordo. El halo, el grado y la trama se toman al centro de
+  ese píxel.
+- **Un grado propio en vez del tono**: exposición, hombro sobre el canal más
+  alto, saturación y contraste (`gradoPs1` en `Post.tsx`). ACES lleva lo
+  saturado al blanco, y acá lo saturado es el punto.
+- **La luz horneada en bandas** (`inyectarLuzPs1`, en `luzPorZonas.ts`): ver
+  "La luz PS1" en [`imagen.md`](imagen.md#la-luz-ps1).
+- **Niebla de distancia**: de 6 a 26 m hacia el azul de la noche, con la
+  `<fog>` de three, que ya pagaban todos los materiales. El vidrio y los conos
+  son `ShaderMaterial` y no la llevan: la ciudad no se empaña.
+- **Las texturas del estudio sin filtrar**, como las de la gente.
+- **Los vértices en la grilla**, como antes.
+
+**La textura afín existe pero viene apagada** (`?afin=0.4`, de 0 a 1). Se
+probó entera: el piso son triángulos de varios metros, y los tablones cambian de
+dirección en cada uno. Quieto se lee como PS1; con la cámara viajando, nada.
+
+### Antes: el look de basement, hoy `?sinps1`
 
 *Decidido por Fabricio el 2026-10-13*, con capturas de basement al lado: "un
 estilo a esto debe quedar el renderizado y calidad". La escena vuelve a
@@ -55,9 +89,9 @@ producción, GTX 1050 Ti, 1600×900, 60 fps con y sin PS1, 3,1-3,2 ms de render.
 Con la CPU ×4, 47 fps en los dos casos: el cuello eran las 185 llamadas de
 dibujo, no los píxeles.
 
-**La perilla es `ALTO_PS1`, en `ps1.ts`**: el alto del búfer en píxeles. En 0 está
-apagado; 240 es la consola y 360 o 480 un punto medio. Para probar sin tocar
-código, `?ps1` (240) o `?ps1=360`. Todo el efecto, si se prende:
+**La perilla es `ALTO_PS1`, en `ps1.ts`**: el alto al que apunta el búfer. Para
+probar sin tocar código, `?ps1=240`; `?sinps1` o `?ps1=0` lo apagan. Lo que
+hacía el efecto antes del 2026-12-17:
 
 *Decidido el 2026-09-25 y vigente hasta el 2026-10-13.* PlayStation, en
 `ps1.ts`, `Post.tsx` y `nitidez.ts`:
@@ -80,11 +114,11 @@ código, `?ps1` (240) o `?ps1=360`. Todo el efecto, si se prende:
 - **Sin normal maps.** La consola iluminaba por vértice. Leídos sin filtro,
   hacían un granulado blanco sobre las sillas y el sillón.
 
-**Lo que no se hizo: el mapeo afín.** Es la textura que se deforma sin
+**El mapeo afín se dejó de perilla.** Es la textura que se deforma sin
 perspectiva, lo más reconocible de la PS1 en un plano quieto. Pero depende del
 tamaño de los triángulos, y una pared son triángulos de varios metros: se
-doblaría como papel. La consola lo disimulaba subdividiendo la geometría, y eso
-acá sería rehacer el modelo.
+dobla como papel. La consola lo disimulaba subdividiendo la geometría, y eso
+acá sería rehacer el modelo. `?afin=` lo prende para mirarlo.
 
 **Lo que se midió en píxeles se escribe en píxeles CSS.** Los shaders que
 trabajan en `gl_FragCoord` —la entrada, el rayado— leen `escalaBufer`: píxeles
