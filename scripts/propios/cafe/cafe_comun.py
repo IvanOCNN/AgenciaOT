@@ -52,14 +52,14 @@ COLORES = {
 
 
 #: Los colores que piden textura, y cuál: las de `texturas.py`.
-CON_TEXTURA = {'acero': 'acero_cepillado', 'chapa': 'chapa_perforada'}
+CON_TEXTURA = {'acero': 'acero_cepillado', 'chapa': 'chapa_perforada', 'esmalte': 'metal'}
 
 
 def mat(clave):
     color, rug = COLORES[clave]
     tile = CON_TEXTURA.get(clave)
     if tile in T.IMAGENES:
-        # La textura es clarita (0,84 de media): el tinte la lleva al color de la pieza.
+        # La textura es clarita (0,82 a 0,84 de media): el tinte la lleva al color de la pieza.
         return T.sup(f'cafe_{clave}', tile, tuple(min(1.0, c / 0.84) for c in color), rug)
     return T.mat(f'cafe_{clave}', color, rug)
 

@@ -24,7 +24,7 @@ SALIDA = os.path.join(RAIZ, 'public', 'models', f'{QUIEN}-ps1')
 
 
 def una_malla():
-    """Cuerpo y pelo en una sola malla: un material, una llamada de dibujo."""
+    """Cuerpo, pelo y estampados en una sola malla: un material, una llamada de dibujo."""
     for o in [o for o in bpy.data.objects if o.name.endswith('_v3_referencia')]:
         bpy.data.objects.remove(o, do_unlink=True)
     mallas = [o for o in bpy.data.objects if o.type == 'MESH']

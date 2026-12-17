@@ -4,7 +4,7 @@ import type { Project } from '../../data/projects'
  * La portada de cada proyecto, dibujada en un canvas 2D.
  *
  * Mientras no haya capturas reales, la portada es tipográfica: el nombre en
- * Helvena, la categoría y lo que hace. Cuando un proyecto tenga `image`, se
+ * Taragüí, la pixel del sitio, la categoría y lo que hace. Cuando un proyecto tenga `image`, se
  * dibuja la captura y nada más. No importa three: lo usa también el respaldo
  * sin WebGL.
  */
@@ -16,7 +16,9 @@ export const ALTO_PORTADA = Math.round(ANCHO_PORTADA / PROPORCION)
 
 const CREMA = '#f2f2f0'
 const VERDE = '#00e5a0'
-const DISPLAY = 'Helvena, "Helvetica Neue", Arial, sans-serif'
+const PIXEL = 'Taragui, "JetBrains Mono", ui-monospace, monospace'
+const CONSOLA = '#060a1c'
+const BARRA = '#1d2c8f'
 const MONO = '"JetBrains Mono", ui-monospace, monospace'
 
 function cargarImagen(src: string) {
@@ -43,24 +45,25 @@ function tipografica(g: CanvasRenderingContext2D, p: Project, i: number, y0: num
   g.textBaseline = 'alphabetic'
 
   g.fillStyle = VERDE
-  g.font = `500 20px ${MONO}`
-  g.fillText(String(i + 1).padStart(2, '0'), x, y0 + 74)
+  g.font = `400 24px ${PIXEL}`
+  g.fillText(`▶ ${String(i + 1).padStart(2, '0')}`, x, y0 + 74)
 
-  // El nombre se achica hasta entrar en un renglón.
+  // El nombre se achica hasta entrar en un renglón, de a 8 px: así cada píxel
+  // de la letra sigue cayendo entero.
   const nombre = p.name.toUpperCase()
   let cuerpo = 104
-  g.font = `800 ${cuerpo}px ${DISPLAY}`
+  g.font = `400 ${cuerpo}px ${PIXEL}`
   while (g.measureText(nombre).width > ANCHO_PORTADA - 2 * x && cuerpo > 40) {
-    cuerpo -= 4
-    g.font = `800 ${cuerpo}px ${DISPLAY}`
+    cuerpo -= 8
+    g.font = `400 ${cuerpo}px ${PIXEL}`
   }
   g.fillStyle = CREMA
-  g.fillText(nombre, x, y0 + 74 + 24 + cuerpo * 0.86)
+  g.fillText(nombre, x, y0 + 74 + 24 + cuerpo * 0.875)
 
-  g.font = `500 24px ${MONO}`
-  g.fillStyle = 'rgba(242,242,240,0.6)'
+  g.font = `400 24px ${PIXEL}`
+  g.fillStyle = 'rgba(242,242,240,0.7)'
   g.letterSpacing = '3px'
-  g.fillText(p.category.toUpperCase(), x, y0 + 74 + 24 + cuerpo * 0.86 + 58)
+  g.fillText(p.category.toUpperCase(), x, y0 + 74 + 24 + cuerpo * 0.875 + 58)
   g.letterSpacing = '0px'
 
   // Cuatro entran sin tocar el nombre; el resto se lee en la ventana.
@@ -70,7 +73,7 @@ function tipografica(g: CanvasRenderingContext2D, p: Project, i: number, y0: num
   visibles.forEach((f, k) => {
     const y = base + k * 48
     g.fillStyle = VERDE
-    g.fillRect(x, y - 10, 12, 3)
+    g.fillRect(x, y - 16, 10, 10)
     g.fillStyle = 'rgba(242,242,240,0.82)'
     g.fillText(f.text, x + 30, y)
   })
@@ -83,21 +86,19 @@ export async function dibujarPortada(p: Project, i: number): Promise<HTMLCanvasE
   lienzo.height = ALTO_PORTADA
   const g = lienzo.getContext('2d')!
 
-  g.fillStyle = '#171717'
+  g.fillStyle = CONSOLA
   g.fillRect(0, 0, ANCHO_PORTADA, ALTO_PORTADA)
 
-  // La barra del navegador, con la dirección del proyecto.
+  // La barra de título, con la dirección del proyecto.
   const barra = 46
-  g.fillStyle = 'rgba(242,242,240,0.12)'
-  g.fillRect(0, barra, ANCHO_PORTADA, 1)
-  g.fillStyle = 'rgba(242,242,240,0.25)'
-  for (let k = 0; k < 3; k++) {
-    g.beginPath()
-    g.arc(26 + k * 20, barra / 2, 5, 0, Math.PI * 2)
-    g.fill()
-  }
-  g.font = `400 17px ${MONO}`
-  g.fillStyle = 'rgba(242,242,240,0.55)'
+  g.fillStyle = BARRA
+  g.fillRect(0, 0, ANCHO_PORTADA, barra)
+  g.fillStyle = '#5b6cf0'
+  g.fillRect(0, barra, ANCHO_PORTADA, 2)
+  g.fillStyle = 'rgba(242,242,240,0.7)'
+  for (let k = 0; k < 3; k++) g.fillRect(20 + k * 20, barra / 2 - 5, 10, 10)
+  g.font = `400 16px ${PIXEL}`
+  g.fillStyle = 'rgba(242,242,240,0.85)'
   g.textAlign = 'center'
   g.fillText(p.browserUrl, ANCHO_PORTADA / 2, barra / 2 + 6)
   g.textAlign = 'left'
@@ -116,9 +117,8 @@ export async function dibujarPortada(p: Project, i: number): Promise<HTMLCanvasE
 
 export async function dibujarPortadas(obras: Project[]) {
   await Promise.all([
-    document.fonts.load(`800 104px ${DISPLAY}`),
+    document.fonts.load(`400 104px ${PIXEL}`),
     document.fonts.load(`400 28px ${MONO}`),
-    document.fonts.load(`500 20px ${MONO}`),
   ]).catch(() => undefined)
   return Promise.all(obras.map((p, i) => dibujarPortada(p, i)))
 }

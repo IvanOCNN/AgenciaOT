@@ -14,10 +14,12 @@ Nilo.
 
 **No es un sitio común.** La portada es una escena 3D: nuestro estudio de
 noche, con los cuatro adentro trabajando, armado y horneado en Blender. Abajo,
-el contenido del sitio en HTML normal. Desde el 2026-12-17 Iván, Joaquín y Nilo
-son PS1, rehechos a mano en Blender al estilo de basement; sus v3 (de Meshy,
-riggeados en Mixamo) quedan detrás de `?gente=v3`. Fabricio sigue v2 hasta
-tener sus fotos. Ver [`specs/personajes.md`](specs/personajes.md). Hasta el 2026-11-28 la portada era una cabaña A-frame comprada;
+el contenido del sitio en HTML normal. Desde el 2026-12-17 los cuatro
+son PS1, rehechos a mano en Blender al estilo de basement; los v3 de Iván, Joaquín y Nilo (de Meshy,
+riggeados en Mixamo) quedan detrás de `?gente=v3`. Desde ese mismo día el sitio
+entero tiene el look PS1 —búfer chico, 15 bits con trama, luz en bandas,
+interfaz de consola—, y `?sinps1` devuelve el de basement: ver
+[`specs/escena.md`](specs/escena.md#el-look-es-ps1). Ver [`specs/personajes.md`](specs/personajes.md). Hasta el 2026-11-28 la portada era una cabaña A-frame comprada;
 se retiró del código el 2026-12-15.
 
 **El estudio se toca en Blender, no en código.** Los scripts, en orden, y cómo
@@ -48,7 +50,7 @@ son la fuente de verdad; el código se deriva de ellas, no al revés.
 | [`specs/imagen.md`](specs/imagen.md) | el look de la pasada final y cómo se mide una captura |
 | [`specs/vida.md`](specs/vida.md) | lo que se mueve en el estudio y cuánto |
 | [`specs/inspeccion.md`](specs/inspeccion.md) | mirar un objeto de cerca: el vuelo y la ficha |
-| [`specs/camaras.md`](specs/camaras.md) | los encuadres cercanos: el juego (a) y qué falta para integrarlo |
+| [`specs/camaras.md`](specs/camaras.md) | los lugares del estudio, cómo se mueve la cámara y el menú |
 | [`specs/deploy.md`](specs/deploy.md) | **dónde se publica y por qué cada header** |
 | [`specs/pendientes.md`](specs/pendientes.md) | **la cola de trabajo, en orden** |
 
@@ -111,19 +113,22 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
           con &desde=x,y,z&hacia=x,y,z (metros de Blender) arranca ahí: ver-cerca.mjs
 ?debug    las medidas de la escena, sin tocar la cámara
 ?sinpost  sin la pasada final: queda el ACES de three, sin tono ni trama ni FXAA
-?trama=1  la trama de puntos de antes; el estudio viene sin trama
-?tono=no  sin tono; también suave, media (la omisión) y fuerte
+?trama=1  la trama de puntos; con PS1 viene puesta (?trama=0 la saca), con ?sinps1 no
+?tono=no  sin tono; también suave, media (la omisión con ?sinps1) y fuerte
 ?entrada=0  clava el barrido en ese progreso y no lo avanza nunca
-?ps1      el look PS1, que viene apagado (búfer de 240 de alto)
-?ps1=360  el look PS1 con otra altura de búfer; la perilla fija es ALTO_PS1
-?sinps1   PS1 apagado aunque ALTO_PS1 lo prenda
+?sinps1   sin el look PS1, que viene prendido: el de basement, con su tono y su FXAA
+?ps1=240  el búfer PS1 apuntando a otro alto; la perilla fija es ALTO_PS1 (360); ?ps1=0 lo apaga
+?afin=0.4 la textura afín de la consola, de 0 a 1; viene apagada
+?niebla=6,26  dónde empieza y dónde tapa la niebla PS1, en metros; ?niebla=no la saca
+?bandas=5 escalones de la luz PS1 (0, continua); ?satluz=1.6 cuánto tiñen las lámparas; ?sombra=no
+?contraste=1.15  el grado PS1, con &saturacion=1.3 y &exposicion=1.3
 ?aces     ACES en la pasada final; sólo hace algo donde no hay tono
 ?ciudad=1   la ciudad del vidrio entera; viene al 60%
 ?conos=no   sin los conos de luz bajo las lámparas
 ?bloom=no   sin el halo de lo que brilla; ?bloom=solo muestra sólo el halo
 ?bufer=medio  la pasada final y el halo en media flotante, como antes de R11G11B10
-?camaras=a  los encuadres cercanos que eligió Fabri (también b y c); sin integrar
-?medir      con ?camaras=, mide a la gente en px por metro: ver specs/camaras.md
+?camaras=antes  las tres vistas de antes del 2026-12-17: 75°, 18 cm de paralaje, sin rincones
+?medir      mide a la gente en px por metro; con #plano=… calibra un encuadre: ver specs/camaras.md
 ?gente=antes  la gente con la luz pareja de antes
 ?gente=v3    Iván, Joaquín y Nilo v3, los de Meshy; la omisión son los PS1
 ?propia=0.25  cuánto de su color se ve sin luz (la omisión, 0,25)
@@ -159,8 +164,10 @@ src/
     CabinScene.tsx     canvas, luz, cámara, encuadre
     Cuarto.tsx         el estudio, horneado en Blender; la portada
     luzPorZonas.ts     la luz horneada por zonas: el shader y los atlas
-    estudio.ts         sus puestos y sus vistas
-    encuadres.ts       los juegos de cámaras cercanas de ?camaras=
+    estudio.ts         sus puestos y sus lugares (tres secciones y tres rincones)
+    encuadres.ts       cómo se mueve la cámara y sus cuentas; las vistas de ?camaras=antes
+    CamaraLugares.tsx  lleva la cámara y el FOV de un lugar a otro: viaje, corte, balanceo
+    MenuLugares.tsx    el menú de lugares, con estética PS1
     MedirCamara.tsx    lo que mide ?medir
     lluvia.ts          el vidrio de los ventanales: la ciudad y la lluvia
     pantallasVivas.ts  las pantallas del estudio, dibujadas en vivo
@@ -192,7 +199,7 @@ public/models/
                        src/scene/cuarto-publicado.json
   objetos/             la espresso de la inspección (espresso-ot.glb)
   poses/               clips de Mixamo, compartidos por los integrantes
-  <nombre>-v3/         cuerpo y textura de cada uno (Fabricio, -v2/); un
+  <nombre>-v3/         el cuerpo de antes (`?gente=v3`; Fabricio, -v2/); un
                        modelo rehecho va a la ruta siguiente, por la caché
   <nombre>-ps1/        el cuerpo PS1, hecho a mano en Blender, el que se ve siempre;
                        se rehace en la misma ruta, por eso caché de un día
@@ -324,6 +331,11 @@ que inyecta su propio shader los encadena con un accessor, como
 empaqueta.** Usaba del 12 al 18% del espacio, o pasaba del 100% con las islas
 pisadas. Cuadrado y en potencia de dos.
 
+**ETC1S arruina una textura de paleta corta.** Codifica bloques de 4 × 4 con
+dos colores cada uno: corre los colores y mancha el borde del píxel. Las
+texturas PS1 del estudio van en UASTC; la fuente editable es el PNG de
+`origen/texturas/`.
+
 **Un material metálico se hornea negro.** No tiene color difuso. Antes de
 hornear, el metal va a cero.
 
@@ -397,7 +409,7 @@ Traer la ventana al frente no alcanza: la pestaña además tiene que ser **la
 activa** de esa ventana.
 
 **Con un navegador propio sí se puede.** Los scripts con Playwright
-(`ver-lugares.mjs`, `medir-fps.mjs`, `medir-hitos.mjs`) abren una pestaña única y
+(`ver-lugares.mjs`, `ver-camaras.mjs`, `medir-fps.mjs`, `medir-hitos.mjs`) abren una pestaña única y
 al frente, dibujan con la placa de verdad y sacan capturas. Contra `pnpm run
 preview` para medir; contra `dev` sólo para mirar.
 

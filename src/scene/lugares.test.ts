@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { lugares, lugarInicial } from './lugares'
 import { puestosCuarto as puestos } from './estudio'
-import { encuadres, movimiento } from './encuadres'
+import { LUGARES_ANTES, MOVIMIENTO, movimiento } from './encuadres'
 import { reparto } from './reparto'
 import { team } from '../data/team'
 import { CLIP_ALIASES, clipNameFromPath } from './clips'
@@ -41,25 +41,22 @@ describe('lugares', () => {
     }
   })
 
-  it('no hay dos vistas para la misma sección del sitio', () => {
-    // Dos vistas apuntando a la misma sección hace que el scroll no sepa a cuál
-    // volver, y la cámara se queda oscilando entre las dos.
-    const secciones = lugares.map((l) => l.seccion).filter(Boolean)
-    expect(new Set(secciones).size).toBe(secciones.length)
+  it('cada sección tiene una sola vista propia, y los rincones abren una que existe', () => {
+    // Dos vistas propias de la misma sección y la barra del sitio no sabe a cuál
+    // volver. Un rincón abre una sección ajena (la de Inicio) y no compite.
+    const propias = lugares.filter((l) => (l.seccion ?? l.id) === l.id).map((l) => l.id)
+    expect(new Set(propias).size).toBe(propias.length)
+    for (const l of lugares) expect(propias, l.id).toContain(l.seccion ?? l.id)
   })
 
-  it('sin la perilla de cámaras todo queda como estaba: 75 grados, 18 cm de paralaje y 1,6 s de viaje', () => {
-    // `?camaras=` es para decidir mirando; producción no cambia hasta que se elija.
-    for (const l of lugares) {
-      expect(l.fov, `${l.id} fov`).toBeUndefined()
-      expect(l.parado, `${l.id} parado`).toBeUndefined()
-    }
-    expect(movimiento).toEqual({ paralaje: 0.18, paralajeVertical: 0.6, viaje: 1.6 })
+  it('sin `?camaras=antes` se mueve como los encuadres cercanos: 7 cm de paralaje, sólo de costado', () => {
+    expect(movimiento).toEqual(MOVIMIENTO)
+    expect(MOVIMIENTO.paralajeVertical).toBe(0)
   })
 
   it('un FOV escrito a mano es un ángulo que se puede mirar', () => {
     // Menos de 20 es un teleobjetivo que tiembla con el paralaje; más de 100 deforma los bordes.
-    for (const l of [...lugares, ...Object.values(encuadres).flat()]) {
+    for (const l of [...lugares, ...LUGARES_ANTES]) {
       for (const fov of [l.fov, l.parado?.fov]) {
         if (fov === undefined) continue
         expect(fov, `${l.id}`).toBeGreaterThanOrEqual(20)

@@ -72,7 +72,7 @@ export function Sitio() {
     <>
       <a
         href="#contenido"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-brand-cream focus:px-5 focus:py-2 focus:font-mono focus:text-xs focus:uppercase focus:tracking-[0.2em] focus:text-brand-ink"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-brand-cream focus:px-5 focus:py-2 focus:tipo-cta focus:text-brand-ink"
       >
         Saltar a la información
       </a>
@@ -97,8 +97,9 @@ export function Sitio() {
               `transform`, y un `transform` en el padre le cambia el marco de
               referencia al `sticky` — la barra terminaba flotando a media
               pantalla. Acá se pega a la ventana y listo. */}
-          <div className="sticky top-0 z-20 border-t border-brand-green-soft bg-brand-ink">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3 border-b border-brand-hair px-4 py-2.5 sm:gap-x-6 sm:px-7 sm:py-3.5">
+          {/* La barra de menú de la consola: azul noche con marco doble abajo. */}
+          <div className="sticky top-0 z-20 border-t border-brand-green-soft bg-consola">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3 border-b-4 border-double border-consola-borde px-4 py-2 sm:gap-x-6 sm:px-7 sm:py-2.5">
               {/* El nombre sólo en pantallas anchas: con él, la barra se partía
                   en tres renglones y se comía el 17% de un teléfono. */}
               <div className="flex items-center gap-3">
@@ -108,35 +109,37 @@ export function Sitio() {
                   className="block w-6 sm:w-[30px]"
                 />
                 <span className="hidden tipo-rotulo sm:inline">
-                  OT Web
+                  OT·Web
                 </span>
               </div>
 
-              <nav aria-label="Secciones del contenido" className="flex gap-1">
+              <nav aria-label="Secciones del contenido" className="flex gap-1 sm:gap-2">
                   {SECCIONES.map((s) => (
                     <button
                       key={s.id}
                       type="button"
                       onClick={() => publicarSeccion(s.id)}
                       aria-current={s.id === seccion ? 'true' : undefined}
-                      className={`relative px-2 py-2 tipo-cta transition-colors hover:text-brand-cream sm:px-3.5 ${
-                        // /45 son 4,15:1: no llega al 4,5:1 de WCAG AA, y a 9 px
-                        // el umbral es el estricto. /60 lo lleva a 6,59:1.
-                        s.id === seccion ? 'text-brand-cream' : 'text-brand-cream/60'
+                      className={`con-sel flex items-center gap-1.5 px-1.5 py-1 tipo-cta max-sm:tracking-normal sm:px-3 ${
+                        // Lo elegido va invertido, como el renglón marcado de un
+                        // menú: tinta sobre verde, 12,3:1. Lo demás, crema/70
+                        // sobre la consola, 8,7:1.
+                        s.id === seccion
+                          ? 'bg-brand-green-soft text-brand-ink'
+                          : 'text-brand-cream/70 hover:text-brand-cream'
                       }`}
                     >
+                      {/* El ▶ no entra en el nombre: los scripts de capturas
+                          buscan el botón por su nombre exacto. */}
+                      <span aria-hidden="true" className={`sel max-sm:hidden ${s.id === seccion ? 'text-brand-ink' : ''}`}>
+                        ▶
+                      </span>
                       {s.rotulo}
-                      {s.id === seccion && (
-                        <span className="absolute inset-x-2 bottom-0.5 h-px bg-brand-green-soft sm:inset-x-3.5" />
-                      )}
                     </button>
                   ))}
               </nav>
 
-              <a
-                href="#contacto"
-                className="border border-brand-cream/20 px-3 py-2 tipo-cta text-brand-cream/70 transition-colors hover:border-brand-green-soft hover:text-brand-green-soft sm:px-4.5 sm:py-2.5"
-              >
+              <a href="#contacto" className="bisel px-3 py-1 tipo-cta sm:px-4">
                 Contacto
               </a>
             </div>
@@ -163,11 +166,10 @@ export function Sitio() {
             <Contacto />
 
             <footer className="px-5 pb-7 sm:px-7">
-              {/* /30 eran 2,46:1, la mitad del mínimo. /50 pasa AA con 4,87:1 y
-                  el pie sigue leyéndose como pie, no como cuerpo de texto. */}
-              <p className="flex items-center gap-2 tipo-rotulo text-brand-cream/50">
+              {/* /60 sobre negro, 6,7:1: el pie sigue leyéndose como pie. */}
+              <p className="flex items-center gap-2 tipo-rotulo text-brand-cream/60">
                 <img loading="lazy" decoding="async" src="/img/marca.webp" alt="" className="w-5 opacity-70" aria-hidden="true" />
-                OT Web · Chaco y Corrientes, Argentina
+                OT·Web · Chaco y Corrientes, Argentina
               </p>
             </footer>
           </div>

@@ -9,8 +9,8 @@ con sus modificadores, que se puede seguir tocando a mano.
 Dos clases de material, y la diferencia importa para el horneado:
 
 - **`sup(...)`: superficies con textura que se repite** —piso, ladrillo, madera,
-  tela—. En el sitio el color sale de esa textura y el atlas les guarda sólo la
-  luz y el tinte. Llevan `ot_tile`. Su UV se arma solo, proyectando en caja.
+  tela—, pintadas PS1 en `texturas.py`. En el sitio el color sale de esa
+  textura y el atlas les guarda sólo la luz y el tinte. Llevan `ot_tile`. Su UV se arma solo, proyectando en caja.
 - **`mat(...)`: color liso**, para lo chico. Se hornea color y luz juntos.
 
 Lo que brilla va por `brillar(...)`: un color de la paleta `BRILLOS`. Y bajo
@@ -19,6 +19,7 @@ una lámpara, `cono_de_luz(...)`: no se hornea, lo dibuja el sitio.
 
 import math
 import os
+import shutil
 import zlib
 
 import bmesh  # pyright: ignore[reportMissingImports]
@@ -79,15 +80,17 @@ def imagen(nombre, px):
 
 
 def preparar_texturas(carpeta):
-    """Genera las texturas, las deja en `carpeta` como PNG y adentro del .blend."""
+    """Carga las texturas de `origen/texturas/` (las pinta si falta alguna), las
+    copia a `carpeta`, que es de donde publica el sitio, y las mete en el .blend."""
     os.makedirs(carpeta, exist_ok=True)
-    for nombre, (px, metros) in texturas.generar().items():
-        alto, ancho = px.shape[:2]
-        img = bpy.data.images.new(f'tex_{nombre}', ancho, alto)
-        img.pixels.foreach_set(px.astype(np.float32).ravel())
-        img.filepath_raw = os.path.join(carpeta, f'{nombre}.png')
-        img.file_format = 'PNG'
-        img.save()
+    faltan = [n for n in texturas.TODAS if not os.path.exists(os.path.join(texturas.FUENTE, f'{n}.png'))]
+    if faltan:
+        texturas.pintar(faltan)
+    for nombre, (_, _, metros) in texturas.TODAS.items():
+        fuente = os.path.join(texturas.FUENTE, f'{nombre}.png')
+        shutil.copyfile(fuente, os.path.join(carpeta, f'{nombre}.png'))
+        img = bpy.data.images.load(fuente)
+        img.name = f'tex_{nombre}'
         img.pack()
         IMAGENES[nombre], TILES[nombre] = img, metros
 
@@ -141,6 +144,7 @@ def sup(nombre, tile, tinte=(1, 1, 1), rug=0.7, metal=0.0):
     bsdf = nodos['Principled BSDF']
     tex = nodos.new('ShaderNodeTexImage')
     tex.image = IMAGENES[tile]
+    tex.interpolation = 'Closest'  # PS1: el téxel entero, como en ?ps1
     llave = _mezcla(nodos, 'MIX', 'ot_textura')
     _entrada(llave, 'A_Color').default_value = (1, 1, 1, 1)
     arbol.links.new(tex.outputs['Color'], _entrada(llave, 'B_Color'))

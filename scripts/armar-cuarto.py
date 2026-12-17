@@ -666,9 +666,9 @@ def rincon_gamer(mats, medidas):
 
     # Los pósters, sobre el ladrillo: en relieve, que se lean.
     col = cuarto()
-    utileria.poster('poster_bieber', (gx - 0.45, -Y0 + 0.026, 2.0), 0, None, col, 0.5, 0.7,
+    utileria.poster('poster_ot', (gx - 0.45, -Y0 + 0.026, 2.0), 0, None, col, 0.5, 0.7,
                     utileria.degrade(64, 48, (0.38, 0.1, 0.5), (0.04, 0.02, 0.09)),
-                    [('JUSTIN', 0.085, 0.16), ('BIEBER', 0.085, 0.06), ('WORLD TOUR', 0.03, -0.06)],
+                    [('OT', 0.16, 0.13), ('WEB', 0.085, 0.0), ('CHACO - CORRIENTES', 0.026, -0.1)],
                     color_texto=(0.95, 0.9, 0.95))
     utileria.poster('poster_hola', (gx + 0.5, -Y0 + 0.026, 1.9), 0, None, col, 0.42, 0.58,
                     utileria.degrade(64, 48, (0.05, 0.12, 0.1), (0.01, 0.03, 0.03)),
@@ -790,11 +790,14 @@ def luces(vidrios, tele):
 # Cámaras y fotos
 
 
-#: El campo de visión de la cámara del sitio (`CabinScene.tsx`): vertical, en grados.
+#: El campo de visión de las vistas de antes del 2026-12-17 (`?camaras=antes`):
+#: vertical, en grados. Los lugares del sitio traen cada uno el suyo.
 FOV = 75
 
-#: Las vistas del sitio: desde dónde y hacia dónde. El punto que se mira queda
-#: en el .glb como `vista_<id>`, para que la cámara del sitio lo encuentre.
+#: Desde dónde y hacia dónde. El punto que se mira queda en el .glb como
+#: `vista_<id>`, y de esos puntos y los `puesto_*` cuelgan los lugares del sitio
+#: (`estudio.ts`, con su FOV). Las cámaras de acá son las de `?camaras=antes`:
+#: sirven para ver si algo tapa, no son los encuadres del sitio. Ver specs/camaras.md.
 VISTAS = {
     'inicio': ((-4.6, -4.5, 2.3), (1.5, 1.5, 1.0)),
     'servicios': ((5.3, -1.1, 1.6), (6.3, 2.6, 0.75)),
@@ -849,7 +852,7 @@ def sacar_foto(cam, ruta, ancho, alto):
 
 
 def para_el_sitio():
-    """Las vistas pasadas a lo que pide `estudio.ts`: distancia, altura y giro
+    """Las vistas pasadas a lo que pide un `Lugar`: distancia, altura y giro
     respecto del punto mirado, en coordenadas de three (x, z, -y)."""
     lineas = []
     for nombre, (desde, hacia) in VISTAS.items():
@@ -874,9 +877,9 @@ def materiales():
         'ladrillo': T.sup('ladrillo', 'ladrillo', (1, 1, 1), 0.9),
         'hormigon': T.sup('hormigon', 'hormigon', (0.5, 0.5, 0.5), 0.85),
         'techo': T.sup('techo', 'hormigon', (0.13, 0.13, 0.14), 0.9),
-        'acero': T.sup('acero', 'hormigon', (0.03, 0.03, 0.034), 0.5),
-        'chapa': T.sup('chapa', 'hormigon', (0.3, 0.31, 0.33), 0.45),
-        'chapa_pintada': T.sup('chapa_pintada', 'hormigon', (0.05, 0.055, 0.06), 0.5),
+        'acero': T.sup('acero', 'metal', (0.03, 0.03, 0.034), 0.5),
+        'chapa': T.sup('chapa', 'metal', (0.3, 0.31, 0.33), 0.45),
+        'chapa_pintada': T.sup('chapa_pintada', 'metal', (0.05, 0.055, 0.06), 0.5),
         'roble': T.sup('roble', 'madera', (0.62, 0.43, 0.26), 0.5),
         'nogal': T.sup('nogal', 'madera', (0.3, 0.17, 0.095), 0.5),
         'nogal_osc': T.sup('nogal_osc', 'madera', (0.16, 0.09, 0.055), 0.55),
@@ -890,7 +893,8 @@ def materiales():
         'cromo': T.mat('cromo', (0.55, 0.56, 0.58), 0.3),
         'inox': T.mat('inox', (0.42, 0.43, 0.45), 0.35),
         'laton': T.mat('laton', (0.55, 0.38, 0.14), 0.4),
-        'laca': T.mat('laca', (0.035, 0.1, 0.075), 0.45),
+        # La laca de la cocina es pintura sobre madera: la piel y los rayones del metal pintado.
+        'laca': T.sup('laca', 'metal', (0.043, 0.122, 0.091), 0.45),
         'esmalte': T.mat('esmalte', (0.03, 0.03, 0.034), 0.4),
         'esmalte_blanco': T.mat('esmalte_blanco', (0.8, 0.78, 0.72), 0.5),
         'esmalte_verde': T.mat('esmalte_verde', (0.02, 0.16, 0.08), 0.35),
@@ -963,7 +967,7 @@ def main():
                 f'  el fondo del set queda {cm(m_gamer["pared"])} cm delante del ladrillo', '',
                 'Los puestos, en el mundo (x, y, z):']
     informe += [f'  {e.name:<14} {e.location.x:6.2f} {e.location.y:6.2f} {e.location.z:6.2f}' for e in puestos]
-    informe += ['', 'Las vistas, para `estudio.ts`:'] + para_el_sitio()
+    informe += ['', 'Las vistas de antes, para `LUGARES_ANTES` en `encuadres.ts` (`?camaras=antes`):'] + para_el_sitio()
     informe += ['', 'Traspasos, cada uno en cada puesto con la pose de ese puesto (en el sitio se sortean):'] + lineas
     informe += ['', 'Cada uno contra sí mismo y contra lo que lleva en la mano, en cada pose:'] + de_cuerpo
     informe += ['', 'Entre puestos, con cualquiera de los cuatro en cada uno:'] + vecinos

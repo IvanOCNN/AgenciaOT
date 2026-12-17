@@ -17,6 +17,7 @@ import { precargarEquipo } from './precarga'
 import { prepararKTX2 } from './cargadores'
 import { MenuLugares } from './MenuLugares'
 import { Post } from './Post'
+import { PS1 } from './ps1'
 import { Cortina } from '../sitio/Cortina'
 import { publicarSeccion, escucharSeccion, escucharActo, actoVivo } from '../sitio/seccionActiva'
 import { lugares, lugarInicial, type Lugar } from './lugares'
@@ -63,8 +64,8 @@ const sinPost = typeof window !== 'undefined' && window.location.search.includes
  *
  * Se puede probar otro valor sin recompilar: `?dpr=0.5`, `?dpr=0.75`, `?dpr=1`.
  *
- * **Con PS1 prendido —`?ps1` o `ALTO_PS1`— esto ya no es la resolución de la
- * escena**: `Post` la dibuja a `PS1.alto` de alto y la estira. Queda para el
+ * **Con PS1, que es la omisión, esto ya no es la resolución de la
+ * escena**: `Post` la dibuja a `altoPs1()` de alto y la estira. Queda para el
  * canvas y la pasada final.
  */
 const RESOLUCION = 1
@@ -210,7 +211,7 @@ export function CabinScene() {
     () =>
       escucharSeccion((seccion) => {
         const elegido = lugares.find((l) => (l.seccion ?? l.id) === seccion)
-        // Si la vista de ahora ya abre esa sección, se queda: con `?camaras=b` hay dos de Inicio.
+        // Si la vista de ahora ya abre esa sección, se queda: los rincones abren la de Inicio.
         if (elegido) setLugar((ahora) => ((ahora.seccion ?? ahora.id) === seccion ? ahora : elegido))
       }),
     [],
@@ -264,7 +265,7 @@ export function CabinScene() {
   return (
     <div
       ref={contenedor}
-      className="escena-pixelada relative h-[100dvh] w-full overflow-hidden bg-black"
+      className={`escena-pixelada ${PS1.activo ? 'escena-ps1 ' : ''}relative h-[100dvh] w-full overflow-hidden bg-black`}
     >
       <Canvas
         // Ya en su sitio desde el primer cuadro: es `lugarInicial.miraHorneada`
@@ -308,12 +309,14 @@ export function CabinScene() {
           luz y no de color, porque de noche no hay a dónde ir desde el oscuro.
 
           La niebla va con el fondo y arranca lejos, a 30 metros: adentro no
-          tiene nada que hacer.
+          tiene nada que hacer. Con PS1 es la niebla de la consola, que tapa lo
+          lejano del estudio: `PS1.niebla`.
         */}
         <color attach="background" args={['#000000']} />
-        <fog attach="fog" args={['#000000', 30, 130]} />
+        <fog attach="fog" args={PS1.activo && PS1.niebla ? ['#000000', PS1.niebla.cerca, PS1.niebla.lejos] : ['#000000', 30, 130]} />
 
-        <FovAdaptable lugar={encuadre} />
+        {/* Fuera de `?ajustar` el FOV lo lleva <CamaraLugares>, con el reloj de su viaje. */}
+        {ajustando && <FovAdaptable lugar={encuadre} />}
         <CuartoLuces />
 
         <Suspense fallback={null}>

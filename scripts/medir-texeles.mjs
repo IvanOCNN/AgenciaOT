@@ -1,6 +1,6 @@
 /**
  * Cuántos téxeles por metro de luz horneada tiene lo que se ve desde cada vista
- * de `?camaras=a`, sin abrir el navegador.
+ * de `estudio.ts`, sin abrir el navegador.
  *
  *   node scripts/medir-texeles.mjs [ruta.glb]     (por omisión, el publicado)
  *
@@ -20,7 +20,8 @@ import { dequantize } from '@gltf-transform/functions'
 import { MeshoptDecoder } from 'meshoptimizer'
 import { readFileSync } from 'node:fs'
 import { BufferAttribute, BufferGeometry, DoubleSide, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3 } from 'three'
-import { encuadres, posicionDe } from '../src/scene/encuadres.ts'
+import { posicionDe } from '../src/scene/encuadres.ts'
+import { lugaresCuarto } from '../src/scene/estudio.ts'
 
 const RUTA = process.argv[2] ?? `public${JSON.parse(readFileSync('src/scene/cuarto-publicado.json', 'utf8')).archivo}`
 const [ANCHO, ALTO, COLUMNAS, FILAS] = [1600, 900, 64, 36]
@@ -82,14 +83,14 @@ const mediana = (xs) => {
 }
 
 const rayo = new Raycaster()
-for (const lugar of encuadres.a) {
+for (const lugar of lugaresCuarto) {
   const centro = puntos[lugar.ancla.objeto]
-  const mira = centro.clone().add(new Vector3(...lugar.ancla.offset))
-  const camara = new PerspectiveCamera(lugar.fov, ANCHO / ALTO, 0.05, 100)
+  const mira = centro.clone().add(new Vector3(...(lugar.ancla.offset ?? [0, 0, 0])))
+  const camara = new PerspectiveCamera((lugar.fov ?? 75), ANCHO / ALTO, 0.05, 100)
   camara.position.set(...posicionDe(lugar, mira.toArray()))
   camara.lookAt(mira)
   camara.updateMatrixWorld(true)
-  const pxPorMetro = (d) => ALTO / (2 * d * Math.tan(((lugar.fov / 2) * Math.PI) / 180))
+  const pxPorMetro = (d) => ALTO / (2 * d * Math.tan((((lugar.fov ?? 75) / 2) * Math.PI) / 180))
   const todo = [], cerca = [], pxTexel = []
   const porMaterial = {}
   for (let f = 0; f < FILAS; f++)

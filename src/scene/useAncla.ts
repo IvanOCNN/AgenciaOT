@@ -36,13 +36,22 @@ export function useGiroDe(nombre: string | null) {
  * centro del estudio. Es una posición mediocre,
  * pero mucho mejor que quedarse sin nada: sin punto no se dibuja nadie y la
  * pantalla queda negra.
+ *
+ * **Con otra ancla devuelve `null` hasta resolverla, no el punto de la de
+ * antes.** El efecto que la resuelve corre después del render, y en ese hueco
+ * puede caer un cuadro: la cámara cortaba a la cocina parada sobre el ancla del
+ * lugar anterior y después se deslizaba metros hasta la buena.
  */
 export function useAncla(ancla: Ancla | null) {
   const scene = useThree((s) => s.scene)
-  const [punto, setPunto] = useState<Vector3 | null>(null)
+  const [hallado, setHallado] = useState<{ clave: string; punto: Vector3 } | null>(null)
+  // Por contenido y no por identidad: hay quien pasa un objeto nuevo en cada render.
+  const clave = ancla ? JSON.stringify(ancla) : null
 
   useEffect(() => {
     if (!ancla) return
+    const deEsta = JSON.stringify(ancla)
+    const setPunto = (punto: Vector3) => setHallado({ clave: deEsta, punto })
     let intentos = 0
 
     // Declarado antes de `buscar` porque la primera llamada es inmediata: si
@@ -92,5 +101,5 @@ export function useAncla(ancla: Ancla | null) {
     }
   }, [scene, ancla])
 
-  return punto
+  return hallado && hallado.clave === clave ? hallado.punto : null
 }

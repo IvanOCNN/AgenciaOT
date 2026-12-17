@@ -1,19 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { PerspectiveCamera } from 'three'
-import { FOV, fovVertical, movimiento, suavizar } from './encuadres'
+import { aplicarFov, FOV, movimiento, suavizar } from './encuadres'
 import type { Lugar } from './lugares'
 
-// Suelta y no en el efecto: el compilador de React no deja escribirle a un
-// valor que viene de un hook, y acá la cámara es un parámetro cualquiera.
-function ajustar(camara: PerspectiveCamera, fov: number) {
-  if (camara.fov === fov) return
-  camara.fov = fov
-  camara.updateProjectionMatrix()
-}
-
 /**
- * El FOV de cada lugar, llevado de uno a otro durante el viaje.
+ * El FOV de cada lugar con `?ajustar`, donde no hay `CamaraLugares`: ahí la
+ * cámara la maneja el mouse y el FOV lo lleva esto. Fuera de `?ajustar` lo
+ * lleva `CamaraLugares`, que sabe cuánto dura cada viaje.
  *
  * En un teléfono en vertical se abre para que entre lo mismo de costado.
  * Alejar la cámara no es opción: a sus espaldas hay una pared.
@@ -32,7 +25,7 @@ export function FovAdaptable({ lugar }: { lugar?: Lugar }) {
   const avance = useRef(1)
 
   useEffect(() => {
-    if (camara instanceof PerspectiveCamera && alto) ajustar(camara, fovVertical(ahora.current, ancho / alto))
+    if (alto) aplicarFov(camara, ahora.current, ancho / alto)
   }, [camara, ancho, alto])
 
   // Mismo reloj y misma curva que `CamaraLugares`: el ángulo llega con la cámara.
@@ -45,10 +38,10 @@ export function FovAdaptable({ lugar }: { lugar?: Lugar }) {
       avance.current = 0
     }
     if (avance.current >= 1) return
-    avance.current = Math.min(1, avance.current + delta / movimiento.viaje)
+    avance.current = Math.min(1, avance.current + delta / movimiento.viajeLargo)
     ahora.current = desde.current + (fov - desde.current) * suavizar(avance.current)
     const { camera, size } = estado
-    if (camera instanceof PerspectiveCamera && size.height) ajustar(camera, fovVertical(ahora.current, size.width / size.height))
+    if (size.height) aplicarFov(camera, ahora.current, size.width / size.height)
   })
 
   return null

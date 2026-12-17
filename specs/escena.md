@@ -34,7 +34,41 @@ cuerpo ni se mueve con la luz; a cambio no cuesta un segundo pase de render. A
 la distancia a la que se ve la gente, la diferencia entre esto y una sombra de
 verdad es mucho menor que la diferencia entre esto y nada.
 
-### El look es basement, y PS1 queda de perilla
+### El look es PS1
+
+*Decidido por Fabri el 2026-12-17*, con tres referencias de personajes de la
+época: el sitio entero va con temática PlayStation y la luz acompaña. **El look
+PS1 viene prendido**; `?sinps1` devuelve el de basement, que se describe más
+abajo y sigue entero en el código. Las perillas y las medidas de la imagen están
+en [`imagen.md`](imagen.md#el-look-ps1-2026-12-17).
+
+- **El búfer divide al canvas en un entero.** `ALTO_PS1`, en `ps1.ts`, es un
+  objetivo: 360. El búfer real es el alto del canvas dividido por el entero más
+  cercano (`altoPs1`), así cada píxel de consola es un cuadrado parejo de 3×3 o
+  4×4 de pantalla y no hay columnas de más: 360 en un monitor de 1080, 300 en uno
+  de 900. Se probaron 240, 288 y 360 en 1080 (que dan 216, 270 y 360): a 216 la
+  gente no se lee y los parantes de los ventanales desaparecen; a 360 se lee y
+  sigue siendo PS1. El canvas lleva `image-rendering: pixelated` para que el dpr
+  no le ablande los bordes.
+- **Color de 15 bits con trama**, la de siempre: 32 niveles y Bayer 4×4 en la
+  grilla del píxel gordo. El halo, el grado y la trama se toman al centro de
+  ese píxel.
+- **Un grado propio en vez del tono**: exposición, hombro sobre el canal más
+  alto, saturación y contraste (`gradoPs1` en `Post.tsx`). ACES lleva lo
+  saturado al blanco, y acá lo saturado es el punto.
+- **La luz horneada en bandas** (`inyectarLuzPs1`, en `luzPorZonas.ts`): ver
+  "La luz PS1" en [`imagen.md`](imagen.md#la-luz-ps1).
+- **Niebla de distancia**: de 6 a 26 m hacia el azul de la noche, con la
+  `<fog>` de three, que ya pagaban todos los materiales. El vidrio y los conos
+  son `ShaderMaterial` y no la llevan: la ciudad no se empaña.
+- **Las texturas del estudio sin filtrar**, como las de la gente.
+- **Los vértices en la grilla**, como antes.
+
+**La textura afín existe pero viene apagada** (`?afin=0.4`, de 0 a 1). Se
+probó entera: el piso son triángulos de varios metros, y los tablones cambian de
+dirección en cada uno. Quieto se lee como PS1; con la cámara viajando, nada.
+
+### Antes: el look de basement, hoy `?sinps1`
 
 *Decidido por Fabricio el 2026-10-13*, con capturas de basement al lado: "un
 estilo a esto debe quedar el renderizado y calidad". La escena vuelve a
@@ -55,9 +89,9 @@ producción, GTX 1050 Ti, 1600×900, 60 fps con y sin PS1, 3,1-3,2 ms de render.
 Con la CPU ×4, 47 fps en los dos casos: el cuello eran las 185 llamadas de
 dibujo, no los píxeles.
 
-**La perilla es `ALTO_PS1`, en `ps1.ts`**: el alto del búfer en píxeles. En 0 está
-apagado; 240 es la consola y 360 o 480 un punto medio. Para probar sin tocar
-código, `?ps1` (240) o `?ps1=360`. Todo el efecto, si se prende:
+**La perilla es `ALTO_PS1`, en `ps1.ts`**: el alto al que apunta el búfer. Para
+probar sin tocar código, `?ps1=240`; `?sinps1` o `?ps1=0` lo apagan. Lo que
+hacía el efecto antes del 2026-12-17:
 
 *Decidido el 2026-09-25 y vigente hasta el 2026-10-13.* PlayStation, en
 `ps1.ts`, `Post.tsx` y `nitidez.ts`:
@@ -75,16 +109,16 @@ código, `?ps1` (240) o `?ps1=360`. Todo el efecto, si se prende:
   paralaje del mouse.
 - **Texturas sin suavizar**, con el téxel más cercano. **Con mipmaps, aunque la
   consola no los tenía**: allá las texturas casi siempre se agrandaban; acá, a
-  240 de alto y con texturas de 512, se achican, y sin mipmaps las telas
+  240 de alto, lo lejano las achica, y sin mipmaps las telas
   hervían de ruido.
 - **Sin normal maps.** La consola iluminaba por vértice. Leídos sin filtro,
   hacían un granulado blanco sobre las sillas y el sillón.
 
-**Lo que no se hizo: el mapeo afín.** Es la textura que se deforma sin
+**El mapeo afín se dejó de perilla.** Es la textura que se deforma sin
 perspectiva, lo más reconocible de la PS1 en un plano quieto. Pero depende del
 tamaño de los triángulos, y una pared son triángulos de varios metros: se
-doblaría como papel. La consola lo disimulaba subdividiendo la geometría, y eso
-acá sería rehacer el modelo.
+dobla como papel. La consola lo disimulaba subdividiendo la geometría, y eso
+acá sería rehacer el modelo. `?afin=` lo prende para mirarlo.
 
 **Lo que se midió en píxeles se escribe en píxeles CSS.** Los shaders que
 trabajan en `gl_FragCoord` —la entrada, el rayado— leen `escalaBufer`: píxeles
@@ -158,33 +192,38 @@ de 40 × 40— y la cámara se va lejísimos. Ya nos pasó.
 
 ### La cámara salta entre lugares fijos
 
-**Tres lugares**, en `lugaresCuarto` (`estudio.ts`): inicio, servicios y
-equipo. Los dos últimos abren además una sección del sitio, así que elegir
-"Equipo" en el menú lleva la cámara a la oficina y no a un ancla de scroll.
+**Seis lugares**, en `lugaresCuarto` (`estudio.ts`): inicio, servicios y
+equipo, que abren su sección del sitio —elegir "Equipo" lleva la cámara a la
+isla y no a un ancla de scroll—, y desde el 2026-12-17 tres rincones, gamer,
+pool y cocina, que abren la de Inicio. Qué encuadra cada uno, el criterio y las
+medidas, en [`camaras.md`](camaras.md).
 
 Eran cinco, uno por sección, y el resultado era un desfile de primeros planos a
 dos metros y medio de un mueble: todos parecidos y ninguno mostrando el lugar.
 Tres vistas bien separadas cuentan mucho más que cinco pegadas.
 
-La vista inicial mira el loft entero, desde el frente a la izquierda y con el
-río de fondo. Es lo que da profundidad y deja ver el piso, las paredes y la
-ciudad de una sola vez, como en la referencia.
+La vista inicial mira el estudio entero desde la biblioteca, baja y con 60°,
+con la ciudad de fondo. Es lo que da profundidad y deja ver el piso, las paredes
+y la ciudad de una sola vez, como en la referencia. Las otras son planos
+cercanos: la persona a 330 px por metro o más.
 
 Mirar a lo ancho de un interior, o apuntar a una baranda, deja la cámara contra
 una pared o mirando al techo. Con la cabaña nos pasó dos veces.
 
-El FOV va en **75 grados**. En un interior el ángulo importa más que la
-distancia, porque alejarse te mete adentro de una pared.
+**El FOV es de cada lugar** desde el 2026-12-17 (`Lugar.fov`): 60° en Inicio,
+38–55 en los planos cercanos; antes eran 75 fijos. Cerrar el ángulo acerca a la
+persona sin meter la cámara entre los muebles.
 
-**En un teléfono en vertical se abre** (`FovAdaptable.tsx`, 2026-09-25). Los 75°
-son verticales, así que en retrato el ángulo de costado caía a unos 40° y los
-bordes de cada vista quedaban afuera. Ahora el FOV sube hasta abarcar al menos
-75° de costado, con tope en 100° verticales —más deforma los bordes como un ojo
-de pez—. En una pantalla apaisada la cuenta da menos de 75 y queda como estaba.
+**En un teléfono en vertical se abre** (2026-09-25): el FOV sube hasta abarcar
+de costado los grados del lugar, con tope en 100° verticales —más deforma los
+bordes como un ojo de pez—. Un lugar puede traer además otro encuadre parado
+(`Lugar.parado`).
 
-El movimiento entre lugares es exponencial y no lineal: arranca rápido y frena al
-llegar, que es como se mueve una cámara de verdad. El primer cuadro no se anima,
-para que la escena abra ya encuadrada.
+**El viaje entre lugares** dura según los metros, de 0,85 a 1,35 s, arranca y
+llega quieto y va en arco por encima de los muebles; la cámara se inclina un
+poco hacia donde gira. A la cocina, que es una cámara fija de survival horror,
+se entra y se sale **cortando**. El primer cuadro no se anima, para que la
+escena abra ya encuadrada. Con `prefers-reduced-motion`, todo es corte.
 
 *Por qué así y no un recorrido libre:* controlamos exactamente qué se ve en cada
 plano.
@@ -208,11 +247,16 @@ sola fuente de verdad.
 
 ### El menú de arriba
 
-A la derecha, Inicio, Servicios y Equipo. A la izquierda vivía el logo, que
+A la derecha, Inicio, Servicios y Equipo, y desde el 2026-12-17, separados, los
+rincones: Gamer, Pool y Cocina. Es una ventana de menú de PS1, con un cursor ▶
+en el elegido y un cartel que escribe el nombre del lugar al elegirlo; se recorre
+también con las flechas. Ver [`camaras.md`](camaras.md#el-menú). A la
+izquierda vivía el logo, que
 apuntaba a `/ot-logo-reverse.svg` —borrado en `ab1b5b0`— y se veía como imagen
 rota con el `alt` al lado; después, el rótulo de dónde estás parado
-(`lugar.detalle`), que se sacó el 2026-12-03 porque sobraba a la vista. Sigue
-como texto sólo para el lector de pantalla, que lo anuncia al cambiar de lugar.
+(`lugar.detalle`), que se sacó el 2026-12-03 porque sobraba a la vista; volvió
+el 2026-12-17 como el cartel que aparece al elegir un lugar y se va solo. El lector de
+pantalla lo anuncia al cambiar de lugar.
 Inicio pasó a la lista porque sin el logo no quedaba forma de volver desde el
 teclado. Mientras carga, el menú es invisible **e `inert`**: antes se podía
 tabular a botones que no se veían.
@@ -234,7 +278,11 @@ siendo el mismo— pero alcanza para que la escena se sienta viva en lugar de un
 foto. Es lo que hace la referencia.
 
 El desvío se aplica **perpendicular a la mirada**, no en ejes del mundo: así
-funciona igual desde cualquier ángulo del espacio.
+funciona igual desde cualquier ángulo del espacio. Desde el 2026-12-17 son
+**7 cm y sólo de costado** (eran 18, y 60% de eso hacia arriba): de cerca lo
+que cuenta son los píxeles que corre a la persona, y subir y bajar una cámara
+baja hamaca el piso. Encima, quieta, la cámara se balancea como una de mano:
+1,2 cm y 0,25°. En la cámara fija de la cocina no hay ni una cosa ni la otra.
 
 ### Los encuadres se ajustan a ojo, no a mano
 
@@ -464,17 +512,16 @@ primero. `propia()` y `puesta()`, en `armar-cuarto.py`, les ponen `ot_propia`
 —el nombre del mueble al que pertenece cada malla— y lo que cada una pida de
 `ot_resolucion` o `ot_tolerancia`. No llevan `ot_mueble`, que es lo que mira
 `adelgazar()`: ya vienen con los triángulos justos, 46.600 entre todas. Las
-texturas que repiten van a `texturas.py` como las demás, a unos 4 px por cm: el
-paño del pool (`pano`) y el acero cepillado de la espresso (`acero_cepillado`),
-las dos de 256 px cada 0,6 m; el cuero de la silla gamer (`cuero`, 256 px cada
-0,64 m) y la chapa perforada del calientatazas de la espresso
-(`chapa_perforada`, 64 px cada 0,16 m). En la silla, las franjas rojas van con
+texturas que repiten van a `texturas.py` como las demás —el paño del pool
+(`pano`), el acero cepillado de la espresso (`acero_cepillado`), el cuero de la
+silla gamer (`cuero`) y la chapa perforada del calientatazas
+(`chapa_perforada`)—; sus tamaños están en
+[Las texturas son PS1](#las-texturas-son-ps1). En la silla, las franjas rojas van con
 el mismo cuero teñido: el horneado parte por material y las dos comparten
-azulejo, una sola malla y una sola textura. El cuero viene contrastado (grano
-de 0,62 a 0,86) porque tiñe casi negro y sin brillo horneado el grano es lo
-único que lo dice. Lo demás que queda liso de cerca —la laca de la cocina, el
-esmalte de la heladera y la espresso, el plástico— es liso de verdad: lo que
-lo distingue es el reflejo, que no se hornea, y una textura no lo arregla.
+azulejo, una sola malla y una sola textura. El cuero viene contrastado porque tiñe casi negro y sin brillo horneado el
+grano es lo único que lo dice. La laca de la cocina, el esmalte de la heladera
+y el de la espresso fueron lisos hasta el 2026-12-17; ahora llevan `metal`. El
+plástico sigue liso.
 La pantalla del set gamer es `setup_pantalla`: como las de
 las iMac, es un azulejo de las pantallas vivas y hornea su resplandor (6 W).
 **La torre va a la izquierda del monitor** (+X, `TORRE` en `setup_gamer.py`):
@@ -651,9 +698,9 @@ iMac de 24" con su pie y su pera de color, Magic Keyboard y Magic Mouse,
 MacBook Air, tocadiscos, vinilos con tapas inventadas, pato de goma, joystick,
 una consola portátil genérica, Suzanne en un pedestal, cubo Rubik, suculentas,
 un cartel `</>` que brilla y pósters con letras en relieve. Las letras van en
-relieve y no pintadas porque en el atlas un píxel es un centímetro. **El póster
-de Justin Bieber es sólo tipográfico**: no hay foto suya que podamos usar; si
-aparece una con derechos, va como textura del papel.
+relieve y no pintadas porque en el atlas un píxel es un centímetro. Los dos
+pósters son de OT Web (`poster_ot` y `poster_hola`): el de Justin Bieber se
+fue el 2026-12-17, con el resto de lo que nombraba a terceros.
 
 **El pool tiene juego de verdad**: 1,45 m contra cada pared (`JUEGO_POOL`), lo
 que pide un taco de 1,47 echado atrás. No se adelgaza y se lleva unas cinco
@@ -697,7 +744,7 @@ haría quien modela.
 | script | qué hace |
 |---|---|
 | `taller.py` | las herramientas y los dos tipos de material |
-| `texturas.py` | madera, ladrillo, hormigón, tela, azulejo, terrazo y las alfombras |
+| `texturas.py` | las texturas PS1 que se repiten: piso, ladrillo, hormigón, madera, metal, tela, cuero, paño, azulejo, terrazo, acero, chapa y las alfombras |
 | `obra.py` | piso, paredes, ventanales, techo, conducto, rieles de focos |
 | `cocina.py` | la cocina entera |
 | `mobiliario.py` | silla de oficina, banquetas, lámparas, biblioteca, tele, puerta, cuadros |
@@ -717,11 +764,12 @@ vacíos: el aire también es parte.
 malla con nervio, pliegue y caída. Se ven de los dos lados: su material lleva
 `ot_doble` y en el sitio son la malla `hojas`, dibujada sin descartar caras.
 
-**Las vistas** siguen siendo tres y están en `VISTAS`, en `armar-cuarto.py`,
-que imprime en `informe.txt` los números para `estudio.ts`. *Inicio* mira el
-loft entero desde el frente a la izquierda, con el río de fondo; *servicios*,
-el estar desde el sur; *equipo*, la oficina con la cocina atrás. Las cámaras de
-Blender usan los 75° de campo del sitio: un encuadre probado allá es el de acá.
+**Las vistas** de `VISTAS`, en `armar-cuarto.py`, dejan en el .glb los
+`vista_*` de los que cuelgan algunos lugares del sitio. Sus cámaras, con 75°,
+son las de `?camaras=antes`, y el informe imprime los números de
+`LUGARES_ANTES`: desde el 2026-12-17 los lugares del sitio se calibran en el
+navegador, relativos a los puestos y con su FOV (ver [`camaras.md`](camaras.md)).
+Un encuadre probado en Blender ya no es el del sitio.
 
 ##### El color y la luz van por separado
 
@@ -735,25 +783,11 @@ centímetro y medio: de cerca se veía lavado, y subir el atlas no alcanzaba.
 - **El atlas guarda la luz** de todo, más el tinte de esas superficies y el
   color de lo chico (`props`, `hojas`), que no tiene textura propia.
 
-| textura | px | se repite cada |
-|---|---|---|
-| `piso` (tablas de roble) | 1024 | 3,2 m |
-| `ladrillo` | 1024 | 2,4 m |
-| `alfombra` (las dos, no se repite) | 1024 | — |
-| `hormigon` | 512 | 3 m |
-| `madera` (chapa, se tiñe) | 512 | 1,2 m |
-| `tela` (se tiñe) | 512 | 0,45 m |
-| `azulejo` | 512 | 0,9 m |
-| `piedra` (terrazo) | 512 | 1,2 m |
-| `pano` (el del pool, se tiñe) | 256 | 0,6 m |
-| `acero_cepillado` (la espresso) | 256 | 0,6 m |
-
-Las genera `texturas.py` con numpy, y **cierran sin costura**: el ruido se arma
-en frecuencias, que es periódico, y las tablas y los ladrillos entran un número
-entero de veces. Un material con textura se hace con `T.sup(nombre, textura,
-tinte)`; uno liso, con `T.mat`. Roble, nogal y hierro negro son la misma
-`madera` u `hormigon` con otro tinte: el tinte va al atlas, así que no cuesta
-otra llamada de dibujo. Una malla puede mezclar los dos tipos —el termo, acero
+Las texturas son PS1 desde el 2026-12-17: ver
+[Las texturas son PS1](#las-texturas-son-ps1), abajo. Un material con textura
+se hace con `T.sup(nombre, textura, tinte)`; uno liso, con `T.mat`. Roble,
+nogal y hierro negro son la misma `madera` o `metal` con otro tinte: el tinte
+va al atlas, así que no cuesta otra llamada de dibujo. Una malla puede mezclar los dos tipos —el termo, acero
 con tapa lisa—: el UV de la textura se arma con el primer material que tenga
 una, no con el primero de la lista.
 
@@ -780,7 +814,7 @@ y [`rendimiento.md`](rendimiento.md).
 
 **Mil objetos sueltos eran veinte minutos por pasada.** Cycles arranca de cero
 con cada objeto que hornea. Juntándolos antes en una malla por textura, las dos
-pasadas —la luz a 192 muestras y el color— tardan cuatro minutos y medio.
+pasadas —la luz a 384 muestras (192 hasta el 2026-12-17) y el color— tardan cuatro minutos y medio.
 
 **Las islas de UV se comían el atlas.** Cada isla paga su margen, por chica que
 sea, y había 27.700: las paredes y el piso quedaban apretados en un tercio de
@@ -819,6 +853,81 @@ machón tenía su propio corrimiento y las juntas no coincidían.
 **Se limpia la luz sola**, antes de multiplicarla por el color: pasar el
 denoiser sobre las dos juntas borroneaba las texturas de los muebles.
 
+##### Las texturas son PS1
+
+*Pedido de Fabri el 2026-12-17:* temática PS1 en todo el sitio, con texturas
+de alta calidad y el mejor rendimiento. Las de antes eran ruido FFT de 512 y
+1024 px: limpias, pero se leían generadas —todos los ladrillos el mismo
+rectángulo— y a 3 o 4 px por centímetro no tenían nada de consola.
+
+**Se pintan píxel a píxel y se llevan a una paleta.** `texturas.py` dibuja
+cada tabla, ladrillo, azulejo o esquirla por separado, con su tono, su canto
+con luz arriba y su sombra abajo, y el desgaste en el dibujo: clavos, nudos,
+rayones, despuntes, salitre, pasadores con su chorreadura, óxido. Al final
+cada una va a su paleta de 5 a 14 colores elegidos a mano, con una trama
+Bayer suave, como el CLUT de la consola. El ruido FFT queda sólo para la nube
+de fondo, nunca para el dibujo.
+
+| textura | px | se repite cada | px por cm | lo usan |
+|---|---|---|---|---|
+| `piso` (tablas de roble de 16 cm) | 256 | 2,56 m | 1 | el piso |
+| `ladrillo` | 256 | 2,4 m | 1,07 | paredes, machones, antepechos |
+| `alfombra` (las dos, no se repite) | 256 × 512 | — | ~0,7 | kilim del living, grafito de la oficina |
+| `hormigon` (un paño de encofrado) | 128 | 1,5 m | 0,85 | pilares, dinteles, techo, vigas |
+| `madera` (chapa, se tiñe) | 128 | 1,2 m | 1,07 | roble, nogal, el pool |
+| `azulejo` (de subte, 16 × 8 cm) | 128 | 1,28 m | 1 | la cocina |
+| `piedra` (terrazo) | 128 | 0,8 m | 1,6 | las mesadas |
+| `metal` (hierro pintado, se tiñe) | 64 | 0,5 m | 1,28 | el hierro negro, la chapa, el conducto, la laca de la cocina, la heladera, el esmalte de las cafeteras |
+| `tela` (se tiñe) | 64 | 0,32 m | 2 | sillón, almohadones, puff, sillas, macetas de mimbre |
+| `cuero` (se tiñe) | 64 | 0,32 m | 2 | la silla gamer |
+| `pano` (se tiñe) | 64 | 0,5 m | 1,28 | el pool |
+| `acero_cepillado` | 64 | 0,4 m | 1,6 | la espresso y la de filtro |
+| `chapa_perforada` | 64 | 0,16 m | 4 | el calientatazas |
+
+**La fuente es el PNG, y se toca a mano.** Viven en `origen/texturas/`, se
+versionan y pesan 1 a 40 KB cada una. `armar-cuarto.py` las carga de ahí (si
+falta alguna, la pinta) y las copia a `blender/salida/cuarto/texturas/`, de
+donde publica el sitio. Para retocar una: abrir el PNG en Blender (Texture
+Paint) o en cualquier editor de píxeles, **sin suavizar y sin salirse de la
+paleta**, guardar y volver a armar y hornear. Para pintarlas de nuevo desde el
+código —lo que pisa los retoques—:
+
+```bash
+"C:/Program Files/Blender Foundation/Blender 5.3/5.3/python/bin/python.exe" scripts/texturas.py [nombre…]
+```
+
+Usa el Python de Blender sin abrir Blender: no ocupa la placa. Imprime la
+media de cada una: las que se tiñen tienen que quedar cerca de la media con
+que se calculó su tinte —0,84 en general, 0,74 el cuero, 0,82 el metal—; las demás, cerca de las de antes (piso
+0,48 / 0,35 / 0,23), o el horneado cambia de tono.
+
+**Cierran sin costura** porque todo lo que se dibuja da la vuelta por los
+bordes (`Lienzo`), los cortes de cada hilada suman el ancho justo y las hebras
+de la madera vuelven a su altura. La trama Bayer es de 4 × 4 y todos los lados
+son múltiplos de 4.
+
+**Sin filtrar en `?ps1`.** El `.glb` las trae con lineal y mipmaps; el téxel
+más cercano lo pone `sinLuz`, en `Cuarto.tsx`, con `texturaPs1` cuando PS1 está
+prendido. Ese cambio es de la rama del look PS1 (2026-12-17): hasta juntarlas,
+en el sitio se agrandan con lineal. En Blender el nodo va en `Closest`, así que
+la foto de la vista muestra lo mismo que `?ps1`.
+
+**Van en UASTC, no en ETC1S.** ETC1S trabaja por bloques de 4 × 4 con dos
+colores por bloque: a una textura de paleta corta le corría los colores y le
+manchaba el borde de cada píxel. Las trece juntas son unos 0,4 MB en el `.glb`.
+
+**Lo liso que pasó a tener textura.** La laca de la cocina, la heladera y el
+esmalte de las cafeteras eran color plano en el atlas: ahora son `metal`
+teñido —la piel de naranja de la pintura, rayones, algún golpe—, y el hierro
+negro, la chapa y el conducto dejan de usar el hormigón con sus pasadores.
+Siguen lisos lo chico (libros, macetas, hojas, lo de Apple), que en el atlas
+mide pocos téxeles y no se ve de cerca.
+
+**Los parantes de los ventanales, más gruesos.** Con PS1 a 360 de alto, los de
+3 cm se cortaban en guiones: la cuadrícula pasó a 5 cm y el marco a 7. El
+horneado, de 192 a 384 muestras: la luz en bandas de la pasada final
+agrandaba el ruido de los oscuros, sobre todo en el techo.
+
 ##### Las texturas en KTX2, sin instalar nada
 
 Un PNG o un WebP se descomprimen enteros en la placa, a 4 bytes por píxel; KTX2
@@ -826,8 +935,10 @@ llega comprimido a la GPU, a 1. `publicar-cuarto.mjs` codifica con
 `ktx2-encoder` —el codificador de Basis en wasm, una dependencia de
 desarrollo—, así que **no hace falta KTX-Software**, que era lo que tenía
 frenado el atlas en 1536. El atlas va en UASTC, casi sin pérdida: sus degradés
-en lo oscuro son justo donde ETC1S hace bloques. Lo demás, en ETC1S. Lo
-codificado se guarda en `blender/salida/cuarto/ktx/`.
+en lo oscuro son justo donde ETC1S hace bloques. La ciudad, en ETC1S. Lo
+codificado se guarda en `blender/salida/cuarto/ktx/`. Desde el 2026-12-17 las
+texturas que se repiten también van en UASTC: ver
+[Las texturas son PS1](#las-texturas-son-ps1).
 
 ##### La ciudad y la lluvia
 

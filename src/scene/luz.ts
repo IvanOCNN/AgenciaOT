@@ -46,3 +46,24 @@ export const HALO = numero('halo', 0.8, 0, 8)
 
 /** La gente con una luz dominante por puesto, la de su lámpara. */
 export const GENTE_NUEVA = q?.get('gente') !== 'antes'
+
+/**
+ * La luz PS1, sobre el horneado y en la pasada final (`luzPorZonas.ts`,
+ * `Post.tsx`). Viene con el look PS1. Ver `specs/imagen.md`, "La luz PS1".
+ *
+ *   ?bandas=5      escalones de la luz horneada; 0 la deja continua
+ *   ?satluz=1.6    cuánto tiñen las lámparas: la saturación de la luz, no del color
+ *   ?sombra=no     sin el azul en lo oscuro
+ *   &exposicion= &contraste= &saturacion=   el grado de `Post`
+ */
+export const LUZ_PS1 = {
+  bandas: Math.round(numero('bandas', 5, 0, 32)),
+  saturacion: numero('satluz', 1.6, 0, 4),
+  sombra: q?.get('sombra') !== 'no',
+}
+
+export const GRADO_PS1 = {
+  exposicion: numero('exposicion', 1.3, 0, 8),
+  contraste: numero('contraste', 1.15, 0.2, 3),
+  saturacion: numero('saturacion', 1.3, 0, 3),
+}
