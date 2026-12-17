@@ -1,5 +1,5 @@
 """
-Pinta la textura de un integrante PS1: 1024 × 1024, la piel de la foto y la ropa plana.
+Pinta la textura de un integrante PS1 (1024², o 1024 × 512): la piel de la foto y la ropa plana.
 
     blender --background origen/personajes/ivan.blend --python scripts/textura-ps1.py
 
@@ -14,14 +14,17 @@ Es lo que hace basement: el cuerpo es simple y la cara es una foto.
    mano, sin Cycles y sin placa. La cara se proyecta de frente, para que los
    ojos y la boca caigan donde se ven y no donde apunta la normal de una malla
    más gruesa.
-2. **La ropa, plana.** La remera y el short se quedan con dos o tres tonos
-   (k-medias): así se leen por el color y no por el ruido de una foto.
-3. **Lo que el v3 no tiene.** Las zapatillas y las medias: está descalzo.
+2. **La ropa, plana.** Cada prenda se queda con los tonos que diga
+   `ps1_ropa.py` (k-medias): así se lee por el color y no por el ruido de una
+   foto. Con 0 tonos queda la foto, para un estampado.
+3. **Lo que el v3 no tiene.** Las zapatillas y las medias de quien está
+   descalzo (`pies='zapatillas'`); los demás llevan lo que trae el v3.
 
 Si se toca la textura a mano en Blender, no volver a correr esto: la pisa.
 """
 
 import os
+import sys
 
 import bmesh  # pyright: ignore[reportMissingImports]
 import bpy  # pyright: ignore[reportMissingImports]
@@ -29,9 +32,13 @@ import numpy as np
 from mathutils import Vector  # pyright: ignore[reportMissingImports]
 from mathutils.bvhtree import BVHTree  # pyright: ignore[reportMissingImports]
 
-LADO = 1024
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ps1_ropa import ROPA  # noqa: E402
+
 COLORES = 20
 QUIEN = os.path.splitext(os.path.basename(bpy.data.filepath))[0]
+PUESTO = ROPA[QUIEN]
+ANCHO, ALTO = PUESTO['textura']
 H = 'mixamorig:'
 
 
@@ -53,7 +60,7 @@ def referencia():
     tris = [tuple(t.vertices) for t in me.loop_triangles]
     uvs = [[tuple(uv[li].uv) for li in t.loops] for t in me.loop_triangles]
     ev.to_mesh_clear()
-    img = next(i for i in bpy.data.images if i.size[0] >= 1024)
+    img = next(i for i in bpy.data.images if i.size[0] >= 1024 and i.name != f'{QUIEN}-textura')
     w, h = img.size
     px = np.empty(w * h * 4, dtype=np.float32)
     img.pixels.foreach_get(px)
@@ -114,9 +121,9 @@ def parte(obj, pesos):
 
 def texeles(objs):
     """Para cada téxel cubierto: dónde está en el mundo, hacia dónde mira y de qué parte es."""
-    pos = np.zeros((LADO, LADO, 3))
-    nor = np.zeros((LADO, LADO, 3))
-    partes = np.full((LADO, LADO), '', dtype=object)
+    pos = np.zeros((ALTO, ANCHO, 3))
+    nor = np.zeros((ALTO, ANCHO, 3))
+    partes = np.full((ALTO, ANCHO), '', dtype=object)
     for obj in objs:
         nombres = {g.index: g.name for g in obj.vertex_groups}
         bm = bmesh.new()
@@ -138,15 +145,15 @@ def texeles(objs):
             cual = parte(obj, pesos)
             P = [mw @ l.vert.co for l in f.loops]
             N = [(rot @ l.vert.normal).normalized() for l in f.loops]
-            U = np.array([tuple(l[capa].uv) for l in f.loops]) * LADO
+            U = np.array([tuple(l[capa].uv) for l in f.loops]) * (ANCHO, ALTO)
             x0, y0 = np.floor(U.min(0)).astype(int)
             x1, y1 = np.ceil(U.max(0)).astype(int)
             (ax, ay), (bx, by), (cx, cy) = U
             den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
             if abs(den) < 1e-9:
                 continue
-            for y in range(max(0, y0 - 1), min(LADO, y1 + 1)):
-                for x in range(max(0, x0 - 1), min(LADO, x1 + 1)):
+            for y in range(max(0, y0 - 1), min(ALTO, y1 + 1)):
+                for x in range(max(0, x0 - 1), min(ANCHO, x1 + 1)):
                     px, py = x + 0.5, y + 0.5
                     l0 = ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / den
                     l1 = ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / den
@@ -201,19 +208,20 @@ def regiones(pos, partes, ys, xs):
     z_short = hueso('LeftLeg').z + 0.11
     x_manga = hueso('LeftArm').x + 0.10
     z_cuello = hueso('Neck').z - 0.01
-    reg = np.full((LADO, LADO), '', dtype=object)
+    reg = np.full((ALTO, ANCHO), '', dtype=object)
     for y, x in zip(ys, xs):
         cual = partes[y, x]
         if cual == 'cuerpo':
             px, _, pz = pos[y, x]
-            if pz < 0.19:
+            largo = PUESTO['pierna'] == 'largo'
+            if pz < (0.11 if largo else 0.19):
                 cual = ''
             elif pz < z_short - 0.001:
-                cual = 'pierna'
+                cual = 'short' if largo else 'pierna'
             elif pz < z_remera - 0.002:
                 cual = 'short'
             elif px > x_manga + 0.001:
-                cual = 'brazo'
+                cual = 'remera' if PUESTO['manga'] == 'larga' else 'brazo'
             elif pz > z_cuello:
                 cual = ''
             else:
@@ -223,10 +231,9 @@ def regiones(pos, partes, ys, xs):
 
 
 # Lo que se aplana: la ropa. La piel y el pelo quedan como en la foto.
-TONOS = {'remera': 1, 'short': 2}
+TONOS = {'remera': PUESTO['tonos']['arriba'], 'short': PUESTO['tonos']['abajo']}
 # Cuánto se marcan los rasgos de la cabeza: el detalle fino y el contraste con la piel.
-CONTRASTE_DETALLE = 2.2
-CONTRASTE_CARA = 1.25
+CONTRASTE_DETALLE, CONTRASTE_CARA = PUESTO['contraste']
 
 
 def desenfoque(color, dentro, r):
@@ -271,10 +278,10 @@ def main():
     objs = [o for o in bpy.data.objects if o.type == 'MESH' and not o.name.endswith('_v3_referencia')]
     pos, nor, partes = texeles(objs)
     cubierto = partes != ''
-    print(f'[textura] {cubierto.sum()} téxeles de {LADO * LADO}, cabeza {(partes == "cabeza").sum()}')
+    print(f'[textura] {cubierto.sum()} téxeles de {ANCHO * ALTO}, cabeza {(partes == "cabeza").sum()}')
 
     # 1. El color del v3, una muestra por téxel.
-    color = np.zeros((LADO, LADO, 3))
+    color = np.zeros((ALTO, ANCHO, 3))
     ys, xs = np.nonzero(cubierto)
     for y, x in zip(ys, xs):
         p, n = Vector(pos[y, x]), Vector(nor[y, x])
@@ -293,18 +300,18 @@ def main():
     piel = np.median(color[mejilla], axis=0)
 
     # 2. La ropa, plana: paleta, mayoría y unos pocos tonos por prenda.
-    ropa = np.isin(reg, list(TONOS))
+    ropa = np.isin(reg, [p for p, k in TONOS.items() if k])
     centros, cual = k_medias(color[ropa], COLORES)
-    indice = np.full((LADO, LADO), -1)
+    indice = np.full((ALTO, ANCHO), -1)
     indice[ropa] = cual
-    grupo = np.zeros((LADO, LADO), dtype=np.int8)
+    grupo = np.zeros((ALTO, ANCHO), dtype=np.int8)
     for g, prenda in enumerate(TONOS, 1):
         grupo[reg == prenda] = g
     indice = mayoria(indice, grupo, COLORES)
     color[ropa] = centros[indice[ropa]]
     for prenda, k in TONOS.items():
         sel = reg == prenda
-        if not sel.any():
+        if not k or not sel.any():
             continue
         tonos, cuantos = np.unique(color[sel].round(5), axis=0, return_counts=True)
         mios = tonos[np.argsort(-cuantos)[:k]]
@@ -334,8 +341,10 @@ def main():
     veta = np.clip(lum / max(np.median(lum[pelo]), 1e-3), 0.75, 1.25)
     color[pelo] = tono * veta[pelo][:, None]
 
-    # 3. Lo que el v3 no tiene.
+    # 3. Lo que el v3 no tiene: las zapatillas de quien está descalzo.
     for y, x in zip(ys, xs):
+        if PUESTO['pies'] != 'zapatillas':
+            break
         p, n = Vector(pos[y, x]), Vector(nor[y, x])
         if partes[y, x] == 'zapatilla':
             color[y, x] = zapatilla(p, n)
@@ -355,8 +364,8 @@ def main():
         lleno = nuevo
 
     img = next(i for i in bpy.data.images if i.name == f'{QUIEN}-textura')
-    img.scale(LADO, LADO)
-    rgba = np.concatenate([color, np.ones((LADO, LADO, 1))], axis=2).astype(np.float32)
+    img.scale(ANCHO, ALTO)
+    rgba = np.concatenate([color, np.ones((ALTO, ANCHO, 1))], axis=2).astype(np.float32)
     img.pixels.foreach_set(rgba.ravel())
     # El `.blend` apunta al PNG de al lado, con ruta relativa: se edita con cualquier programa.
     img.filepath_raw = os.path.join(os.path.dirname(bpy.data.filepath), f'{QUIEN}-textura.png')

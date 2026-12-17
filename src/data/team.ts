@@ -121,6 +121,7 @@ const equipo: TeamMember[] = [
     modelPath: '/models/joaquin-v3/joaquin-idle.glb',
     clipPaths: POSES,
     texturePath: '/models/joaquin-v3/joaquin-textura.ktx2',
+    ps1: { modelPath: '/models/joaquin-ps1/joaquin-idle.glb', texturePath: '/models/joaquin-ps1/joaquin-textura.ktx2' },
     photo: '/team/joaquin.webp',
     socials: {
       github: 'https://github.com/JoaBrocal',
@@ -143,6 +144,7 @@ const equipo: TeamMember[] = [
     modelPath: '/models/nilo-v3/nilo-idle.glb',
     clipPaths: POSES,
     texturePath: '/models/nilo-v3/nilo-textura.ktx2',
+    ps1: { modelPath: '/models/nilo-ps1/nilo-idle.glb', texturePath: '/models/nilo-ps1/nilo-textura.ktx2' },
     photo: '/team/nilo.webp',
     socials: {
       github: 'https://github.com/DaniloAgustinBenitez',

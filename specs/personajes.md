@@ -1493,9 +1493,10 @@ pasa por Mixamo. El chequeo de acá se hace sobre la malla sola.
 
 ## El estilo PS1: los cuatro rehechos a mano
 
-*2026-12-16. Piloto con Iván, detrás de `?gente=ps1`; los otros tres esperan el
-visto bueno de Fabri. Segunda vuelta el mismo día: la cara pasó de pintada a
-foto (ver "La cara es la foto").*
+*2026-12-16. Piloto con Iván, detrás de `?gente=ps1`. Segunda vuelta el mismo
+día: la cara pasó de pintada a foto (ver "La cara es la foto"). El 2026-12-17,
+con el sí de Fabri, Joaquín y Nilo (ver "Joaquín y Nilo"); Fabricio espera
+sus fotos.*
 
 Los v3 de Meshy se reconocen, pero se ven generados: 30.000 triángulos de
 superficie blanda, una textura de foto (2048 de origen, 512 en el sitio) y manos que nunca terminan de
@@ -1542,8 +1543,8 @@ lo hace `?ps1` para todo el sitio (`src/scene/ps1.ts`).
 
 | | por persona |
 |---|---|
-| triángulos | **1.500 a 2.000** (Iván, 1.596) |
-| textura | **una de 1024²**, color solo: la cabeza se lleva un tercio |
+| triángulos | **1.500 a 2.000** (Iván, 1.596; Joaquín, 1.530; Nilo, 1.529) |
+| textura | **una de 1024²** (Joaquín y Nilo, 1024 × 512), color solo: la cabeza se lleva un tercio |
 | filtrado | lineal, como basement; con `?ps1`, el más cercano, como todo el sitio |
 | material | uno: una llamada de dibujo por persona, como hoy |
 | mapas | sin normal ni roughness |
@@ -1590,7 +1591,7 @@ blender --background origen/personajes/ivan.blend --python scripts/publicar-ps1.
   (mitad y mitad en las articulaciones); costuras, UV y el material. El espejo
   se aplica al final y la malla queda con la simetría en X de edición prendida.
   **Pisa el `.blend`**: una vez que alguien lo toca a mano, no se corre más.
-- **`textura-ps1.py`** hornea el color del v3 a la textura de 1024 sin Cycles:
+- **`textura-ps1.py`** hornea el color del v3 a la textura sin Cycles:
   para cada téxel busca su punto en la malla nueva, tira un rayo hasta el v3 y
   lee su textura (en la cara, de frente). La piel y el pelo quedan tal cual; la
   ropa pasa por la paleta (k-medias) y un filtro que borra téxeles sueltos. Escribe `<quien>-textura.png` al lado del
@@ -1660,6 +1661,37 @@ la isla la caja se iba al fondo. El nivel se eligió mirando las capturas.
 (409 px/m): la de basement, en planos parecidos, también. Con `?ps1` son
 unos 12 téxeles del búfer.
 
+### Joaquín y Nilo
+
+*2026-12-17, con el mismo recorrido que Iván.*
+
+**Lo que cambia de uno a otro vive en `scripts/ps1_ropa.py`**: la manga
+(corta o larga), el largo de la pierna (short o pantalón), los pies (las
+zapatillas pintadas de Iván, que en el v3 está descalzo, o lo que trae el v3),
+cuántos tonos se queda cada prenda, cuánto se marcan los rasgos y los mechones
+del pelo. Los dos scripts lo leen; la geometría de todo lo demás es la misma.
+
+- **Joaquín**: remera con el estampado y short. La remera va con la foto tal
+  cual (`tonos` 0): aplanada a pocos tonos, el amarillo de la cara del
+  estampado se perdía en el crema, y es lo que más lo identifica. Los rasgos
+  se marcan menos (×1,5 y ×1,1): tiene barba de unos días y la nariz se volvía
+  un agujero. El pelo es lacio y corto: cuatro mechones de flequillo y dos en
+  la nuca; los costados ya los da la cabeza, y un mechón ahí se abría como una
+  oreja.
+- **Nilo**: camisa de manga larga y pantalón ancho, con los zapatos del v3. El
+  flequillo es recto y termina arriba de los anteojos, y los costados le tapan
+  las orejas: un casco, como en las fotos. Los anteojos son los del v3,
+  pintados en la cara.
+
+**A los dos les faltaban dedos.** Se riggearon en Mixamo con un solo dedo por
+mano (33 huesos; Iván tiene 65). `modelar-ps1.py` les injerta el pulgar, el
+medio, el anular y el meñique de Iván, puestos en su mano y a su escala
+(`injertar_dedos`). Las poses son clips de Mixamo con los cinco dedos, así que
+en el PS1 los dedos de los dos ahora se doblan; en el v3 no.
+
+**Fabricio no tiene PS1.** Su v2 de Rodin no trae textura y está en pose A, y
+el PS1 sale de la foto: espera sus fotos, como su v3.
+
 ### `?gente=ps1`
 
 `team.ts` le da a quien tenga versión PS1 un campo `ps1` con su modelo y su
@@ -1686,13 +1718,34 @@ once mechones, el resto.
 | `?gente=ps1` | 60,2 | 28 | 232.499 | 30,0 MB |
 | `?gente=ps1&ps1` | 60,1 | 28 | 232.499 | — |
 
-**Con los cuatro en 1024 no entra.** La textura de Iván sube 1 MB contra su v3
-de 512; con los cuatro así serían unos 33 MB de 32. Para los otros tres hay que
-elegir: 512 con la cabeza a la misma densidad que hoy (la cara quedaría en la
-mitad de los téxeles) o un atlas de caras compartido, como basement.
+**Con tres en 1024² no entra.** La textura de Iván sube 1 MB contra su v3 de
+512; con Joaquín y Nilo igual, `?gente=ps1` medía **32,0 MB de 32**. Ellos dos van
+en **1024 × 512**: el mismo ancho y la mitad de alto, con el téxel cuadrado (las
+islas se estiran en v antes de acomodarlas y no se giran). La cabeza de cada
+uno queda en unos 90.000 a 100.000 téxeles; la de Iván tiene 230.000; en pantalla la cara
+mide unos 50 px de alto y no se ve la diferencia. Iván sigue en 1024², como se
+aprobó.
 
-El ajuste de poses: tres poses, nadie se atraviesa, `--comprobar` 0,00 mm. El
-chequeo del cuarto con Iván PS1 en los cuatro puestos: nadie atraviesa nada.
+*Los tres, 2026-12-17, mismo equipo y mismo servidor.*
+
+| | Joaquín | Nilo |
+|---|---|---|
+| triángulos | 1.530 | 1.529 |
+| `.glb` | 32 KB | 32 KB |
+| textura | 1024 × 512, KTX2 de 313 KB | 1024 × 512, KTX2 de 288 KB |
+
+| sitio | fps | llamadas | triángulos por cuadro | VRAM |
+|---|---|---|---|---|
+| sin perilla | 60,2 | 28 | 261.976 | 29,0 MB |
+| `?gente=ps1` | 60,1 | 28 | 173.541 | **30,7 MB** |
+| `?gente=ps1&ps1` | 60 | 28 | 173.541 | — |
+
+Fabricio sigue v2 también con la perilla: si tiene su PS1, a 1024 × 512 serían
+unos 31 MB.
+
+El ajuste de poses: tres poses, nadie se atraviesa, `--comprobar` 0,00 mm con
+los cuatro cuerpos. El chequeo del cuarto con los tres PS1 en los cuatro
+puestos: nadie atraviesa nada.
 
 Para que el ajuste del PS1 no borre el del v3, `preparar-cuarto.mjs` escribe
 también `vigentes.json` con todos los cuerpos que el sitio puede mostrar, y

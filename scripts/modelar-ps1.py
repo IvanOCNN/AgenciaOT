@@ -16,13 +16,13 @@ Cómo se modela, en el orden de un box modeling:
   el eje del hueso hasta su superficie): es una retopología, y por eso la
   silueta y las proporciones son las de la persona.
 - **Lo que la retopología no da, se dibuja.** Las manos (las del v3 tienen los
-  dedos pegados), las zapatillas (el v3 está descalzo), los bordes de la ropa y
-  los mechones de pelo.
+  dedos pegados), el pie con forma de zapatilla, los bordes de la ropa y los
+  mechones de pelo. Lo que cambia de uno a otro está en `ps1_ropa.py`.
 - **Pesos por anillo.** Cada anillo sabe de qué hueso es: en el medio de un
   hueso pesa 1; en la articulación, mitad y mitad. Son los pesos rígidos de un
   personaje de consola, sin manchas.
 
-Después va `textura-ps1.py`, que hornea el color del v3 a 1024: la piel y
+Después va `textura-ps1.py`, que hornea el color del v3 a su textura: la piel y
 el pelo tal cual, de la foto, y la ropa en una paleta corta.
 """
 
@@ -32,21 +32,26 @@ import sys
 
 import bmesh  # pyright: ignore[reportMissingImports]
 import bpy  # pyright: ignore[reportMissingImports]
-from mathutils import Vector  # pyright: ignore[reportMissingImports]
+from mathutils import Matrix, Vector  # pyright: ignore[reportMissingImports]
 from mathutils.bvhtree import BVHTree  # pyright: ignore[reportMissingImports]
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ps1_ropa import ROPA  # noqa: E402
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 QUIEN = next((a for a in ARGS if not a.startswith('--')), 'ivan')
 
 #: De dónde sale cada uno: el FBX de Mixamo, con su esqueleto y su textura.
 FUENTES = {
     'ivan': 'ivan-v3/ivan-idle.fbx',
+    'joaquin': 'joaquin-v3/joaquin-idle.fbx',
+    'nilo': 'nilo-v3/nilo-idle.fbx',
 }
 FUENTE = os.path.join(RAIZ, 'origen', 'modelos', FUENTES[QUIEN])
 SALIDA = os.path.join(RAIZ, 'origen', 'personajes', f'{QUIEN}.blend')
 
 H = 'mixamorig:'
+PUESTO = ROPA[QUIEN]
 
 
 # ── Escena y referencia ────────────────────────────────────────────────────
@@ -68,7 +73,50 @@ def importar():
     for pb in arm.pose.bones:
         pb.matrix_basis.identity()
     arm.data.pose_position = 'REST'
+    injertar_dedos(arm)
     return arm, ref
+
+
+def injertar_dedos(arm):
+    """Joaquín y Nilo se riggearon con un solo dedo por mano: les faltan pulgar,
+    medio, anular y meñique. Se copian los de Iván, puestos en su mano y a su
+    escala; así la orientación de cada dedo respecto de la mano es la de
+    Mixamo y las poses compartidas los doblan igual.
+    """
+    if H + 'LeftHandMiddle1' in arm.data.bones:
+        return
+    antes = set(bpy.data.objects)
+    bpy.ops.import_scene.fbx(filepath=os.path.join(RAIZ, 'origen', 'modelos', FUENTES['ivan']),
+                             automatic_bone_orientation=True)
+    nuevos = [o for o in bpy.data.objects if o not in antes]
+    donante = next(o for o in nuevos if o.type == 'ARMATURE')
+
+    def reposo(a):
+        return {b.name: (a.matrix_world @ b.matrix_local, a.matrix_world @ b.head_local, a.matrix_world @ b.tail_local)
+                for b in a.data.bones}
+    D, O = reposo(donante), reposo(arm)
+    for o in nuevos:
+        bpy.data.objects.remove(o, do_unlink=True)
+
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode='EDIT')
+    eb = arm.data.edit_bones
+    local = arm.matrix_world.inverted()
+    for lado in ('Left', 'Right'):
+        mano = f'{H}{lado}Hand'
+        escala = ((O[f'{mano}Index1'][1] - O[mano][1]).length / (D[f'{mano}Index1'][1] - D[mano][1]).length)
+        T = O[mano][0] @ Matrix.Scale(escala, 4) @ D[mano][0].inverted()
+        for dedo in ('Thumb', 'Middle', 'Ring', 'Pinky'):
+            for i in range(1, 5):
+                n = f'{mano}{dedo}{i}'
+                nuevo = eb.new(n)
+                nuevo.head = local @ (T @ D[n][1])
+                nuevo.tail = local @ (T @ D[n][2])
+                z = local.to_3x3() @ T.to_3x3() @ D[n][0].to_3x3().col[2]
+                nuevo.align_roll(z.normalized())
+                nuevo.parent = eb[mano if i == 1 else f'{mano}{dedo}{i - 1}']
+    bpy.ops.object.mode_set(mode='OBJECT')
+    print(f'[ps1] {QUIEN}: dedos injertados de Iván')
 
 
 def arbol(ref):
@@ -342,6 +390,13 @@ def construir(arm, bvh):
         ((codo.x + muneca.x) / 2, dict(rmin=0.02, rmax=0.055, extra=0.003)),
         (muneca.x - 0.02, dict(rmin=0.016, rmax=0.045, extra=0.002)),
     ]
+    if PUESTO['manga'] == 'larga':
+        # Tela hasta la muñeca: sin el escalón de la manga y con lugar para la tela.
+        pasos = [(hombro.x + 0.045, dict(rmin=0.04, rmax=0.11, extra=0.006)),
+                 (x_manga, dict(rmin=0.035, rmax=0.11, extra=0.006))]
+        pasos += [(x, dict(rmin=0.03, rmax=0.10, extra=0.005)) for x in
+                  (hombro.x + 0.18, codo.x - 0.045, codo.x, codo.x + 0.045, (codo.x + muneca.x) / 2)]
+        pasos.append((muneca.x - 0.02, dict(rmin=0.02, rmax=0.07, extra=0.004)))
     for x, kw in pasos:
         brazo_ids.append(anillo_brazo(x, **kw))
     # El hueco se recorre en el mismo orden que el hexágono: 0, 60, 120, 180, 240, 300.
@@ -481,7 +536,7 @@ def construir_mano(m, B, muneca_ids, centro_brazo, dir_brazo):
 
 
 def construir_pierna(m, B, bvh, pelvis, columnas, z_entrepierna, y_columna, rayo):
-    """Ocho lados, de la ingle al tobillo, y la zapatilla abajo."""
+    """Ocho lados, de la ingle al tobillo, y el pie abajo: su color lo decide la textura."""
     cadera, rodilla, tobillo = B('LeftUpLeg'), B('LeftLeg'), B('LeftFoot')
     cadena = [(H + 'Hips', cadera.z + 0.06), (H + 'LeftUpLeg', cadera.z), (H + 'LeftLeg', rodilla.z),
               (H + 'LeftFoot', tobillo.z), ('fin', tobillo.z - 0.2)]
@@ -524,8 +579,14 @@ def construir_pierna(m, B, bvh, pelvis, columnas, z_entrepierna, y_columna, rayo
         anillo(rodilla.z, 0.035, 0.09, 0.003),
         anillo(rodilla.z - 0.045, 0.035, 0.09, 0.003),
         anillo((rodilla.z + tobillo.z) / 2 + 0.06, 0.03, 0.09, 0.003),         # pantorrilla
-        anillo(tobillo.z + 0.07, 0.025, 0.07, 0.003),                          # tobillo, con la media
+        anillo(tobillo.z + 0.07, 0.025, 0.07, 0.003),                          # tobillo
     ]
+    if PUESTO['pierna'] == 'largo':
+        # Pantalón hasta el tobillo: sin el borde del short, y ancho si es ancho.
+        anillos = [arriba, anillo(cadera.z - 0.12, 0.05, 0.16, 0.006, achicar_adentro=0.85)]
+        anillos += [anillo(z, 0.04, 0.15, 0.005) for z in
+                    (z_short, rodilla.z + 0.045, rodilla.z, rodilla.z - 0.045, (rodilla.z + tobillo.z) / 2 + 0.06)]
+        anillos.append(anillo(tobillo.z + 0.07, 0.035, 0.12, 0.004))
     for a, b in zip(anillos, anillos[1:]):
         m.puente(a, b)
     m.costura_lazo(arriba)
@@ -685,21 +746,8 @@ def construir_pelo(B, bvh):
         m.costura(ib[0], im[0])
         m.costura(im[0], ip[0])
 
-    h = cabeza.z
-    # Flequillo: pocos mechones anchos que caen hacia un costado. Seis finos
-    # iguales se leían como una fila de dientes.
-    for th, dz, largo, lado, ancho in ((-40, 0.0, 0.062, -0.5, 0.046), (-14, 0.012, 0.078, -0.15, 0.056),
-                                       (14, 0.01, 0.07, 0.3, 0.05), (42, -0.002, 0.058, 0.55, 0.044)):
-        mechon(th, h + 0.17 + dz, (lado, -0.2, -1), largo, ancho, rulo=0.008)
-    # Los costados: tapan la oreja y se abren un poco en la punta.
-    for sig in (1, -1):
-        for th, dz, largo in ((82, 0.0, 0.064), (112, -0.01, 0.06)):
-            mechon(th * sig, h + 0.125 + dz, (sig * 0.1, 0.15, -1), largo, 0.044, rulo=0.008)
-    # La nuca.
-    for th, largo in ((155, 0.055), (180, 0.06), (205, 0.055)):
-        mechon(th, h + 0.105, (math.sin(math.radians(th)) * 0.2, 0.3, -1), largo, 0.045, rulo=0.01)
-    # El remolino de arriba, el que se ve en el v3.
-    mechon(-4, h + 0.222, (0.15, 0.4, 1.0), 0.035, 0.016, rulo=0.004, grosor=0.5)
+    for th, dz, crecer, largo, ancho, rulo, grosor in PUESTO['pelo']:
+        mechon(th, cabeza.z + dz, crecer, largo, ancho, rulo=rulo, grosor=grosor)
     return m
 
 
@@ -846,14 +894,25 @@ def desplegar(objs):
     # Cada isla parada con el alto del cuerpo hacia arriba, y al acomodar sólo
     # giros de 90°: una ceja o una boca a 20° se pintan en escalones.
     bpy.ops.uv.align_rotation(method='GEOMETRY', axis='Z')
-    bpy.ops.uv.pack_islands(rotate=True, rotate_method='CARDINAL', margin_method='FRACTION', margin=0.006)
+    ancho, alto = PUESTO['textura']
+    if ancho == alto:
+        bpy.ops.uv.pack_islands(rotate=True, rotate_method='CARDINAL', margin_method='FRACTION', margin=0.006)
+    else:
+        # Una textura apaisada: las islas se estiran en v antes de acomodarlas,
+        # así el téxel queda cuadrado. Sin giros de 90°, que deshacen el estiramiento.
+        bpy.ops.object.mode_set(mode='OBJECT')
+        for o in objs:
+            for d in o.data.uv_layers.active.data:
+                d.uv.y *= ancho / alto
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.uv.pack_islands(rotate=False, margin_method='FRACTION', margin=0.006)
     bpy.ops.object.mode_set(mode='OBJECT')
 
 
 def material(objs):
     """Un material, una textura: la consola no tenía más, y es una llamada de dibujo."""
 
-    img = bpy.data.images.get(f'{QUIEN}-textura') or bpy.data.images.new(f'{QUIEN}-textura', 1024, 1024)
+    img = bpy.data.images.get(f'{QUIEN}-textura') or bpy.data.images.new(f'{QUIEN}-textura', *PUESTO['textura'])
     mat = bpy.data.materials.new(f'{QUIEN}_ps1')
     mat.use_nodes = True
     nodos = mat.node_tree.nodes
