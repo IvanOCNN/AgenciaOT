@@ -715,8 +715,8 @@ def main():
     with open(TABLA, encoding='utf-8') as f:
         tabla = json.load(f)
     quienes = [a for a in ARGS if not a.startswith('--')] or list(modelos)
-    # Con `preparar-cuarto.mjs --ps1`, sin nombres se ajustan sólo los PS1: los
-    # demás se ajustaron contra el equipo de siempre y el sitio sin perilla es ése.
+    # Con los PS1 preparados (la omisión), sin nombres se ajustan sólo ellos: los
+    # demás se ajustaron antes y Fabricio sigue v2.
     if not [a for a in ARGS if not a.startswith('--')] and '--comprobar' not in ARGS:
         ps1 = [i for i in quienes if '-ps1/' in modelos[i]]
         if ps1:
@@ -743,7 +743,7 @@ def main():
     with open(TABLA, encoding='utf-8') as f:
         tabla = {**json.load(f), **nuevas}
     # Sólo los modelos que el equipo usa hoy, y sólo los que necesitan algo. Un
-    # cuerpo con dos versiones (`?gente=ps1`) conserva el ajuste de las dos.
+    # cuerpo con dos versiones (PS1 y `?gente=v3`) conserva el ajuste de las dos.
     vigentes = os.path.join(PERSONAJES, 'vigentes.json')
     usados = set(modelos.values())
     if os.path.exists(vigentes):

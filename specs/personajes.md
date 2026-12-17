@@ -1692,11 +1692,11 @@ en el PS1 los dedos de los dos ahora se doblan; en el v3 no.
 **Fabricio no tiene PS1.** Su v2 de Rodin no trae textura y está en pose A, y
 el PS1 sale de la foto: espera sus fotos, como su v3.
 
-### `?gente=ps1`
+### Los PS1 son la omisión; `?gente=v3`, los de antes
 
 `team.ts` le da a quien tenga versión PS1 un campo `ps1` con su modelo y su
-textura; `?gente=ps1` los usa en lugar de los v3 y no toca a los demás. Sin la
-perilla el sitio queda igual. Los ajustes de pose van por `modelPath`, así que
+textura. Desde el 2026-12-17 el sitio los usa en lugar de los v3 (lo decidió
+Fabri); `?gente=v3` vuelve a los de antes. A Fabricio no lo toca. Los ajustes de pose van por `modelPath`, así que
 el PS1 tiene los suyos en `ajustes-de-pose.json`.
 
 ### Medido
@@ -1714,12 +1714,12 @@ once mechones, el resto.
 
 | sitio | fps | llamadas | triángulos por cuadro | VRAM |
 |---|---|---|---|---|
-| sin perilla | 60,1 | 28 | 261.976 | 29,0 MB |
-| `?gente=ps1` | 60,2 | 28 | 232.499 | 30,0 MB |
-| `?gente=ps1&ps1` | 60,1 | 28 | 232.499 | — |
+| v3 (hoy `?gente=v3`) | 60,1 | 28 | 261.976 | 29,0 MB |
+| Iván PS1 | 60,2 | 28 | 232.499 | 30,0 MB |
+| Iván PS1 con `?ps1` | 60,1 | 28 | 232.499 | — |
 
 **Con tres en 1024² no entra.** La textura de Iván sube 1 MB contra su v3 de
-512; con Joaquín y Nilo igual, `?gente=ps1` medía **32,0 MB de 32**. Ellos dos van
+512; con Joaquín y Nilo igual, los tres PS1 medían **32,0 MB de 32**. Ellos dos van
 en **1024 × 512**: el mismo ancho y la mitad de alto, con el téxel cuadrado (las
 islas se estiran en v antes de acomodarlas y no se giran). La cabeza de cada
 uno queda en unos 90.000 a 100.000 téxeles; la de Iván tiene 230.000; en pantalla la cara
@@ -1736,11 +1736,11 @@ aprobó.
 
 | sitio | fps | llamadas | triángulos por cuadro | VRAM |
 |---|---|---|---|---|
-| sin perilla | 60,2 | 28 | 261.976 | 29,0 MB |
-| `?gente=ps1` | 60,1 | 28 | 173.541 | **30,7 MB** |
-| `?gente=ps1&ps1` | 60 | 28 | 173.541 | — |
+| v3 (hoy `?gente=v3`) | 60,2 | 28 | 261.976 | 29,0 MB |
+| los tres PS1 (hoy la omisión) | 60,1 | 28 | 173.541 | **30,7 MB** |
+| los tres PS1 con `?ps1` | 60 | 28 | 173.541 | — |
 
-Fabricio sigue v2 también con la perilla: si tiene su PS1, a 1024 × 512 serían
+Fabricio sigue v2 en los dos casos: si tiene su PS1, a 1024 × 512 serían
 unos 31 MB.
 
 El ajuste de poses: tres poses, nadie se atraviesa, `--comprobar` 0,00 mm con
@@ -1752,19 +1752,19 @@ también `vigentes.json` con todos los cuerpos que el sitio puede mostrar, y
 `ajustar-poses.py` conserva el de cada uno:
 
 ```
-node scripts/preparar-cuarto.mjs --ps1
+node scripts/preparar-cuarto.mjs              # los PS1, la omisión
 blender --background --factory-startup --python scripts/ajustar-poses.py -- ivan
-node scripts/preparar-cuarto.mjs --ps1
+node scripts/preparar-cuarto.mjs
 blender --background --factory-startup --python scripts/ajustar-poses.py -- --comprobar
-node scripts/preparar-cuarto.mjs        # de vuelta al equipo sin perilla
+node scripts/preparar-cuarto.mjs --v3         # para ajustar a los v3
 ```
 
-Con `--ps1` preparado, `ajustar-poses.py` sin nombres ajusta sólo a los PS1:
+Con los PS1 preparados, `ajustar-poses.py` sin nombres ajusta sólo a ellos:
 la altura de las manos sale de la media de los cuatro que haya en
 `modelos.json`, y los v3 no se tienen que mover por eso.
 
-`?gente=` ya era una perilla, `?gente=antes` (la luz pareja de antes, en
-`luz.ts`): las dos no se combinan.
+`?gente=antes` (la luz pareja de antes, en `luz.ts`) se ve con los PS1; no se
+combina con `?gente=v3`.
 
 El `.ktx2` de un PS1 va sin RDO y con la calidad UASTC más alta: la cara entera
 cabe en unos pocos cientos de píxeles y el RDO le corre los rasgos.

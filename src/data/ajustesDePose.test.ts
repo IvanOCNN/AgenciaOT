@@ -134,7 +134,7 @@ function problemas(tabla: unknown, equipo: Cuerpo[], poses: Poses): string[] {
 /* ── La tabla de verdad, contra los .glb ────────────────────────────────── */
 
 describe('ajustes-de-pose.json', () => {
-  const integrantes = todasLasVersiones(team).filter((m) => m.modelPath && !m.modelPending)
+  const integrantes = todasLasVersiones().filter((m) => m.modelPath && !m.modelPending)
   const equipo: Cuerpo[] = []
   const poses: Poses = {}
 

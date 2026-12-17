@@ -28,7 +28,7 @@ export interface TeamMember {
   /** Mapa de rugosidad, el que entrega Rodin junto al albedo. */
   roughnessPath?: string
   /**
-   * La versión PS1, rehecha a mano en Blender, que se ve con `?gente=ps1`.
+   * La versión PS1, rehecha a mano en Blender, la que se ve siempre; `?gente=v3` muestra la de antes.
    * Ver specs/personajes.md, "El estilo PS1".
    */
   ps1?: { modelPath: string; texturePath: string }
@@ -61,7 +61,8 @@ const POSES = [
   '/models/poses/pose-telefono.glb',
 ]
 
-const equipo: TeamMember[] = [
+/** Los cuatro con sus cuerpos de antes; el sitio usa `team`. */
+export const equipo: TeamMember[] = [
   {
     id: 'ivan',
     name: 'Ivan',
@@ -161,13 +162,13 @@ function aPs1(m: TeamMember): TeamMember {
   return { ...m, ...m.ps1, normalPath: undefined, roughnessPath: undefined }
 }
 
-/** El equipo según `?gente=`: con `ps1`, los cuerpos PS1 donde los haya. */
+/** El equipo según `?gente=`: los cuerpos PS1 donde los haya; con `v3`, los de antes. */
 export function conGente(lista: TeamMember[], gente: string | null): TeamMember[] {
-  return gente === 'ps1' ? lista.map(aPs1) : lista
+  return gente === 'v3' ? lista : lista.map(aPs1)
 }
 
 /** Cada cuerpo que el sitio puede mostrar, con las versiones PS1 aparte: para los tests. */
-export function todasLasVersiones(lista: TeamMember[]): TeamMember[] {
+export function todasLasVersiones(lista: TeamMember[] = equipo): TeamMember[] {
   return [...lista, ...lista.filter((m) => m.ps1).map(aPs1)]
 }
 
