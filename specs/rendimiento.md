@@ -39,7 +39,7 @@ diálogo. Ver [`personajes.md`](personajes.md#trampas).
 ### El horneado por zonas (2026-12-15)
 
 El atlas de luz único, de 2048, pasa a **seis atlas, uno por zona**, con el AO
-multiplicado adentro al hornear. Es para los planos cercanos de `?camaras=a`:
+multiplicado adentro al hornear. Es para los planos cercanos (los de `?camaras=a` hasta el 2026-12-17; hoy, los del sitio):
 con un atlas para todo, el sillón de servicios tenía 56 téxeles por metro a
 menos de 5 m y cada téxel ocupaba 7 píxeles.
 
@@ -798,7 +798,7 @@ en la placa, recorriendo las tres vistas. Contar por los archivos miente: un
 WebP chico se descomprime entero y una textura sin uso nunca se sube.
 
 **La resolución de la luz horneada:** `node scripts/medir-texeles.mjs [archivo.glb]`
-da los téxeles por metro de lo que se ve desde cada vista de `?camaras=a`, sin
+da los téxeles por metro de lo que se ve desde cada lugar de `estudio.ts`, sin
 navegador. Sin argumento, mide el estudio publicado.
 
 ---

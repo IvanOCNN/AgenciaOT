@@ -1,44 +1,65 @@
+import { PerspectiveCamera, type Camera } from 'three'
 import type { Lugar } from './lugares'
 
 /**
- * **Encuadres a prueba, detrás de `?camaras=a|b|c`.** Sin la perilla el sitio
- * usa los de `estudio.ts` y nada de esto corre. El criterio, las medidas y lo
- * que queda por decidir están en `specs/camaras.md`.
+ * Cómo se mueve la cámara y las cuentas que comparten `CamaraLugares`, el test
+ * de los encuadres y los scripts. Los lugares viven en `estudio.ts`; el criterio
+ * y las medidas, en `specs/camaras.md`.
  *
- * Cada encuadre cuelga de un `puesto_*` o de una `vista_*` del .glb: si el
- * puesto se corre unos centímetros al rehornear, la cámara se corre con él.
+ * `?camaras=antes` vuelve a las tres vistas de antes del 2026-12-17: 75°, 18 cm
+ * de paralaje y 1,6 s de viaje. Es para comparar; no se mantiene calibrada.
  */
-
-export type Juego = 'a' | 'b' | 'c'
 
 const parametros = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null
 
-const pedido = parametros?.get('camaras')
-export const juego: Juego | null = pedido === 'a' || pedido === 'b' || pedido === 'c' ? pedido : null
+/** `?camaras=antes`: las vistas de antes de integrar los encuadres cercanos. */
+export const camarasAntes = parametros?.get('camaras') === 'antes'
 
-/** Cómo se mueve la cámara: el viaje entre lugares y el paralaje con el mouse. */
+/** Cómo se mueve la cámara: el viaje entre lugares, el paralaje y el balanceo. */
 export interface Movimiento {
   /** Cuánto acompaña al mouse de costado, en metros. */
   paralaje: number
   /** Y cuánto hacia arriba y abajo, como fracción de lo anterior. */
   paralajeVertical: number
-  /** Cuánto dura el viaje, en segundos. */
-  viaje: number
+  /** Lo que dura un viaje corto y uno de diez metros o más, en segundos. */
+  viajeCorto: number
+  viajeLargo: number
+  /** Si la cámara se balancea quieta y se inclina en las curvas. Ver `BALANCEO`. */
+  balanceo: boolean
 }
-
-/** El de hoy. Por qué 18 cm, en `CamaraLugares.tsx`. */
-export const MOVIMIENTO_HOY: Movimiento = { paralaje: 0.18, paralajeVertical: 0.6, viaje: 1.6 }
 
 /**
  * El de los encuadres cercanos. A 150 px por metro, 18 cm corren a la persona
  * 27 px; a 400 serían 72, y eso ya es manejar la cámara. 7 cm deja los mismos
  * 27 px. Sólo de costado: con la cámara baja, subirla y bajarla hamaca el piso.
+ *
+ * El viaje dura según lo que recorre: un salto de la isla al sillón no puede
+ * tardar lo mismo que cruzar el estudio, o el corto se arrastra.
  */
-export const MOVIMIENTO_CERCA: Movimiento = { paralaje: 0.07, paralajeVertical: 0, viaje: 1.25 }
+export const MOVIMIENTO: Movimiento = { paralaje: 0.07, paralajeVertical: 0, viajeCorto: 0.85, viajeLargo: 1.35, balanceo: true }
 
-export const movimiento: Movimiento = juego ? MOVIMIENTO_CERCA : MOVIMIENTO_HOY
+/** El de antes del 2026-12-17, para `?camaras=antes`. Por qué 18 cm, en `specs/escena.md`. */
+export const MOVIMIENTO_ANTES: Movimiento = { paralaje: 0.18, paralajeVertical: 0.6, viajeCorto: 1.6, viajeLargo: 1.6, balanceo: false }
 
-/** El FOV de siempre, vertical. Un lugar sin `fov` usa éste. */
+export const movimiento: Movimiento = camarasAntes ? MOVIMIENTO_ANTES : MOVIMIENTO
+
+/** Cuánto dura el viaje según los metros que recorre la cámara. */
+export function duracionDelViaje(largo: number, m: Movimiento = movimiento) {
+  return Math.min(m.viajeLargo, m.viajeCorto + ((m.viajeLargo - m.viajeCorto) * largo) / 10)
+}
+
+/**
+ * **La cámara de mano de un juego de PS1.** Quieta, la cámara deriva unos
+ * milímetros de costado y de alto y se ladea apenas, en tres ciclos de períodos
+ * que no se repiten juntos; en un viaje se inclina hacia donde gira, como un
+ * travelling sobre rieles. Todo por debajo de lo que marea: 1,2 cm, 0,25° y
+ * 1,2° de inclinación en la mitad de la curva.
+ *
+ * No en un lugar `fija` ni con `prefers-reduced-motion`.
+ */
+export const BALANCEO = { metros: 0.012, grados: 0.25, inclinacion: 1.2, periodos: [7.3, 5.1, 9.7] as const }
+
+/** El FOV de antes, vertical. Un lugar sin `fov` usa éste. */
 export const FOV = 75
 /** Más que esto deforma los bordes como un ojo de pez. */
 const TOPE_FOV = 100
@@ -54,12 +75,30 @@ export function fovVertical(fov: number, aspecto: number) {
   return Math.min(TOPE_FOV, Math.max(fov, necesario))
 }
 
+/**
+ * Le pone a la cámara el FOV de un lugar para una pantalla de ese aspecto.
+ * Suelta y no en un componente: el compilador de React no deja escribirle a un
+ * valor que viene de un hook, y acá la cámara es un parámetro cualquiera.
+ */
+export function aplicarFov(camara: Camera, fov: number, aspecto: number) {
+  if (!(camara instanceof PerspectiveCamera)) return
+  const v = fovVertical(fov, aspecto)
+  if (camara.fov === v) return
+  camara.fov = v
+  camara.updateProjectionMatrix()
+}
+
 /** Cuánto se levanta el viaje sobre la recta, por metro. Por qué, en `CamaraLugares.tsx`. */
 export const ALTO_ARCO = 0.18
 
 /** Un ease in-out de toda la vida: arranca quieto y llega quieto. */
 export function suavizar(t: number) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+}
+
+/** Si de `desde` a `hasta` se corta en vez de viajar: entrando o saliendo de una cámara fija. */
+export function hayCorte(desde: Pick<Lugar, 'fija'> | undefined, hasta: Pick<Lugar, 'fija'>) {
+  return Boolean(desde?.fija || hasta.fija)
 }
 
 type Punto = [number, number, number]
@@ -77,143 +116,42 @@ export function puntoDelViaje(a: Punto, b: Punto, t: number): Punto {
   return [0, 1, 2].map((i) => u * u * a[i] + 2 * u * t * control[i] + t * t * b[i]) as Punto
 }
 
-/** Lo que no cambia de un juego a otro: el nombre en el menú y la sección que abre. */
-const INICIO = { id: 'inicio', nombre: 'Inicio' }
-const SERVICIOS = { id: 'servicios', nombre: 'Servicios', seccion: 'servicios' }
-const EQUIPO = { id: 'equipo', nombre: 'Equipo', seccion: 'equipo' }
-
 /**
- * El estudio entero, más bajo y más cerrado que el de hoy: la cámara a 1,25 m
- * y casi horizontal, desde el rincón de la biblioteca. Entran los cuatro.
+ * Las tres vistas de antes del 2026-12-17, con 75° fijos: `?camaras=antes`.
+ * Las imprimía `armar-cuarto.py` desde sus `VISTAS`.
  */
-const GENERAL: Omit<Lugar, 'id' | 'nombre'> = {
-  detalle: 'El estudio entero, con la ciudad al fondo',
-  ancla: { objeto: 'vista_inicio', offset: [-0.8, 0.5, -0.5] },
-  distancia: 9.823,
-  altura: -0.25,
-  giro: -0.9008,
-  fov: 60,
-  miraHorneada: [0.7, 1.5, -2.0],
-  parado: { fov: 46 },
-}
-
-/*
-  Los tres juegos. Los números salen de calibrar con `scripts/ver-camaras.mjs`
-  y `?medir#plano=`; al lado de cada uno, los píxeles por metro que deja sobre
-  la persona a 1600 × 900. `parado` con sólo `fov`: la misma cámara, más cerrada.
-*/
-export const encuadres: Record<Juego, Lugar[]> = {
-  // (a) Inicio sigue siendo la vista general; Servicios y Equipo, plano cercano.
-  a: [
-    { ...INICIO, ...GENERAL },
-    {
-      // El sillón entero de tres cuartos, desde al lado de la tele. 347 px/m.
-      ...SERVICIOS,
-      detalle: 'El estar, con la tele',
-      ancla: { objeto: 'puesto_sillon', offset: [-0.54, 0.83, -0.1] },
-      distancia: 3.538,
-      altura: 0.35,
-      giro: -0.7454,
-      fov: 38,
-      parado: { fov: 26 },
-    },
-    {
-      // De frente, por sobre los monitores, con la cocina y quien se hace el café atrás. 395 px/m.
-      ...EQUIPO,
-      detalle: 'La oficina, con la cocina atrás',
-      ancla: { objeto: 'puesto_isla', offset: [-0.15, 0.95, -0.12] },
-      distancia: 3.397,
-      altura: 0.35,
-      giro: 0.7438,
-      fov: 40,
-      parado: { fov: 26 },
-    },
-  ],
-
-  // (b) Las tres son planos cercanos; el estudio entero pasa a una cuarta vista.
-  b: [
-    {
-      // La PC gamer de perfil, con el pool, el estar y la ciudad detrás. 445 px/m.
-      // Desde el otro lado se veían la isla y la cocina, pero el viaje a
-      // Estudio pasaba por encima de quien juega.
-      ...INICIO,
-      detalle: 'La PC gamer, con la ciudad al fondo',
-      ancla: { objeto: 'puesto_gamer', offset: [0.8, 0.79, -0.97] },
-      distancia: 3.669,
-      altura: 0.25,
-      giro: -1.2663,
-      fov: 42,
-      miraHorneada: [0.8, 1.0, 3.0],
-      // Parada mira a la persona: apaisada está en el tercio derecho y no entraba.
-      parado: { ancla: { objeto: 'puesto_gamer', offset: [0.5, 0.69, -0.02] }, distancia: 3.167, altura: 0.3, giro: -1.7775, fov: 36, miraHorneada: [0.5, 0.9, 3.95] },
-    },
-    {
-      // Más cerca y más de frente que (a): la persona y el sillón, nada más. 419 px/m.
-      ...SERVICIOS,
-      detalle: 'En el sillón',
-      ancla: { objeto: 'puesto_sillon', offset: [-0.04, 0.83, 0] },
-      distancia: 3.023,
-      altura: 0.3,
-      giro: -0.9736,
-      fov: 40,
-      parado: { fov: 26 },
-    },
-    {
-      // De costado iba acá, pero el viaje desde Servicios pasaba por las lámparas de la isla.
-      // Por sobre el hombro: lo que hay en pantalla, y la PC gamer al fondo. 453 px/m.
-      ...EQUIPO,
-      detalle: 'La isla, por sobre el hombro',
-      ancla: { objeto: 'puesto_isla', offset: [0.05, 0.95, 0.08] },
-      distancia: 2.64,
-      altura: 0.2,
-      giro: -2.2219,
-      fov: 40,
-      parado: { fov: 26 },
-    },
-    // Abre la sección de Inicio: no tiene contenido propio.
-    { id: 'estudio', nombre: 'Estudio', seccion: 'inicio', ...GENERAL },
-  ],
-
-  // (c) Intermedia: Inicio es un plano medio de la oficina; las otras dos, cercanos de perfil.
-  c: [
-    {
-      // Desde la biblioteca: la isla y la PC gamer enteras, el pool y el estar al fondo. 215 y 182 px/m.
-      ...INICIO,
-      detalle: 'La oficina, de la isla a la PC gamer',
-      ancla: { objeto: 'puesto_isla', offset: [1.25, 1, 2.38] },
-      distancia: 5.523,
-      altura: 0.3,
-      giro: -1.4801,
-      fov: 50,
-      miraHorneada: [0, 1.0, 1.0],
-      parado: { ancla: { objeto: 'puesto_isla', offset: [0, 0.95, 0.03] }, distancia: 3.705, altura: 0.3, giro: -1.0165, fov: 30, miraHorneada: [-1.25, 0.95, -1.35] },
-    },
-    {
-      // De perfil, a lo largo del sillón, con los ventanales del fondo. 375 px/m.
-      ...SERVICIOS,
-      detalle: 'El estar, de perfil',
-      ancla: { objeto: 'puesto_sillon', offset: [-0.24, 0.83, 0] },
-      distancia: 3.256,
-      altura: 0.25,
-      giro: -0.1853,
-      fov: 40,
-      parado: { fov: 26 },
-    },
-    {
-      // De costado, con las pantallas a la vista y los ventanales atrás. 435 px/m.
-      ...EQUIPO,
-      detalle: 'En la isla, de costado',
-      ancla: { objeto: 'puesto_isla', offset: [0, 0.95, 0.08] },
-      distancia: 2.843,
-      altura: 0.25,
-      giro: -0.973,
-      fov: 40,
-      parado: { fov: 26 },
-    },
-  ],
-}
-
-export const lugaresDelJuego: Lugar[] | null = juego ? encuadres[juego] : null
+export const LUGARES_ANTES: Lugar[] = [
+  {
+    id: 'inicio',
+    nombre: 'Inicio',
+    detalle: 'El estudio entero, con la ciudad al fondo',
+    ancla: { objeto: 'vista_inicio' },
+    distancia: 8.556,
+    altura: 1.3,
+    giro: -0.7937,
+    miraHorneada: [1.5, 1.0, -1.5],
+  },
+  {
+    id: 'servicios',
+    nombre: 'Servicios',
+    detalle: 'El estar, con la tele',
+    seccion: 'servicios',
+    ancla: { objeto: 'vista_servicios' },
+    distancia: 3.833,
+    altura: 0.85,
+    giro: -0.264,
+  },
+  {
+    id: 'equipo',
+    nombre: 'Equipo',
+    detalle: 'La oficina, con la cocina atrás',
+    seccion: 'equipo',
+    ancla: { objeto: 'vista_equipo' },
+    distancia: 3.667,
+    altura: 0.8,
+    giro: 0.4515,
+  },
+]
 
 /** `?medir`: vuelca en el DOM cuánto ocupa cada persona. Ver `MedirCamara.tsx`. */
 export const midiendo = Boolean(parametros?.has('medir'))
@@ -221,14 +159,16 @@ export const midiendo = Boolean(parametros?.has('medir'))
 /**
  * Un encuadre escrito en la URL, para calibrar sin recompilar. Sólo con `?medir`:
  *
- *   ?medir#plano=puesto_sillon,0,0.9,0,3.2,0.3,-1.2,40[,28]
+ *   ?medir#plano=puesto_sillon,0,0.9,0,3.2,0.3,-1.2,40[,28[,fija]]
  *
- * objeto, corrimiento x y z, distancia, altura, giro, fov y fov parado.
+ * objeto, corrimiento x y z, distancia, altura, giro, fov, fov parado y, si
+ * termina en `fija`, sin paralaje ni balanceo.
  */
 export function lugarDePlano(hash: string): Lugar | null {
   if (!midiendo || !hash.startsWith('#plano=')) return null
   const [objeto, ...resto] = decodeURIComponent(hash.slice('#plano='.length)).split(',')
-  const n = resto.map(Number)
+  const fija = resto.at(-1) === 'fija'
+  const n = (fija ? resto.slice(0, -1) : resto).map(Number)
   if (!objeto || n.length < 7 || n.some((v) => !Number.isFinite(v))) return null
   return {
     id: `plano:${hash}`,
@@ -241,5 +181,6 @@ export function lugarDePlano(hash: string): Lugar | null {
     giro: n[5],
     fov: n[6],
     parado: n[7] ? { fov: n[7] } : undefined,
+    fija,
   }
 }

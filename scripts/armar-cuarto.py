@@ -790,11 +790,14 @@ def luces(vidrios, tele):
 # Cámaras y fotos
 
 
-#: El campo de visión de la cámara del sitio (`CabinScene.tsx`): vertical, en grados.
+#: El campo de visión de las vistas de antes del 2026-12-17 (`?camaras=antes`):
+#: vertical, en grados. Los lugares del sitio traen cada uno el suyo.
 FOV = 75
 
-#: Las vistas del sitio: desde dónde y hacia dónde. El punto que se mira queda
-#: en el .glb como `vista_<id>`, para que la cámara del sitio lo encuentre.
+#: Desde dónde y hacia dónde. El punto que se mira queda en el .glb como
+#: `vista_<id>`, y de esos puntos y los `puesto_*` cuelgan los lugares del sitio
+#: (`estudio.ts`, con su FOV). Las cámaras de acá son las de `?camaras=antes`:
+#: sirven para ver si algo tapa, no son los encuadres del sitio. Ver specs/camaras.md.
 VISTAS = {
     'inicio': ((-4.6, -4.5, 2.3), (1.5, 1.5, 1.0)),
     'servicios': ((5.3, -1.1, 1.6), (6.3, 2.6, 0.75)),
@@ -849,7 +852,7 @@ def sacar_foto(cam, ruta, ancho, alto):
 
 
 def para_el_sitio():
-    """Las vistas pasadas a lo que pide `estudio.ts`: distancia, altura y giro
+    """Las vistas pasadas a lo que pide un `Lugar`: distancia, altura y giro
     respecto del punto mirado, en coordenadas de three (x, z, -y)."""
     lineas = []
     for nombre, (desde, hacia) in VISTAS.items():
@@ -963,7 +966,7 @@ def main():
                 f'  el fondo del set queda {cm(m_gamer["pared"])} cm delante del ladrillo', '',
                 'Los puestos, en el mundo (x, y, z):']
     informe += [f'  {e.name:<14} {e.location.x:6.2f} {e.location.y:6.2f} {e.location.z:6.2f}' for e in puestos]
-    informe += ['', 'Las vistas, para `estudio.ts`:'] + para_el_sitio()
+    informe += ['', 'Las vistas de antes, para `LUGARES_ANTES` en `encuadres.ts` (`?camaras=antes`):'] + para_el_sitio()
     informe += ['', 'Traspasos, cada uno en cada puesto con la pose de ese puesto (en el sitio se sortean):'] + lineas
     informe += ['', 'Cada uno contra sí mismo y contra lo que lleva en la mano, en cada pose:'] + de_cuerpo
     informe += ['', 'Entre puestos, con cualquiera de los cuatro en cada uno:'] + vecinos

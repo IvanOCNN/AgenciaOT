@@ -7,6 +7,7 @@ import { resolverAncla } from './anclas'
 import { lugaresCuarto, puestosCuarto } from './estudio'
 import publicado from './cuarto-publicado.json'
 import { lugares } from './lugares'
+import { LUGARES_ANTES } from './encuadres'
 
 /**
  * Que cada `puesto_N` que lee el código siga estando en el .glb. Un Empty
@@ -27,7 +28,8 @@ describe('el estudio', () => {
   })
 
   it('cada vista apunta a algo del modelo', () => {
-    expect(lugaresCuarto.map((l) => l.ancla.objeto).filter((n) => !nombres.has(n))).toEqual([])
+    const todas = [...lugaresCuarto, ...lugaresCuarto.flatMap((l) => (l.parado?.ancla ? [l.parado] : [])), ...LUGARES_ANTES]
+    expect(todas.map((l) => l.ancla!.objeto).filter((n) => !nombres.has(n))).toEqual([])
   })
 
   it('index.html precarga el publicado, con su hash', () => {
@@ -37,12 +39,13 @@ describe('el estudio', () => {
     expect(publicado.archivo).toMatch(/^\/models\/escena\/cuarto\.[0-9a-f]{10}\.glb$/)
   })
 
-  it('sin `?camaras=`, sus vistas son las del sitio', () => {
+  it('sin `?camaras=antes`, sus vistas son las del sitio', () => {
     expect(lugares).toBe(lugaresCuarto)
   })
 
-  it('trae una vista por sección, para que el menú y las secciones anden', () => {
-    expect(lugaresCuarto.map((l) => l.id)).toEqual(['inicio', 'servicios', 'equipo'])
+  it('trae una vista por sección, para que el menú y las secciones anden, y después los rincones', () => {
+    expect(lugaresCuarto.slice(0, 3).map((l) => l.id)).toEqual(['inicio', 'servicios', 'equipo'])
+    expect(LUGARES_ANTES.map((l) => l.id)).toEqual(['inicio', 'servicios', 'equipo'])
   })
 })
 

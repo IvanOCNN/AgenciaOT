@@ -48,7 +48,7 @@ son la fuente de verdad; el código se deriva de ellas, no al revés.
 | [`specs/imagen.md`](specs/imagen.md) | el look de la pasada final y cómo se mide una captura |
 | [`specs/vida.md`](specs/vida.md) | lo que se mueve en el estudio y cuánto |
 | [`specs/inspeccion.md`](specs/inspeccion.md) | mirar un objeto de cerca: el vuelo y la ficha |
-| [`specs/camaras.md`](specs/camaras.md) | los encuadres cercanos: el juego (a) y qué falta para integrarlo |
+| [`specs/camaras.md`](specs/camaras.md) | los lugares del estudio, cómo se mueve la cámara y el menú |
 | [`specs/deploy.md`](specs/deploy.md) | **dónde se publica y por qué cada header** |
 | [`specs/pendientes.md`](specs/pendientes.md) | **la cola de trabajo, en orden** |
 
@@ -122,8 +122,8 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?conos=no   sin los conos de luz bajo las lámparas
 ?bloom=no   sin el halo de lo que brilla; ?bloom=solo muestra sólo el halo
 ?bufer=medio  la pasada final y el halo en media flotante, como antes de R11G11B10
-?camaras=a  los encuadres cercanos que eligió Fabri (también b y c); sin integrar
-?medir      con ?camaras=, mide a la gente en px por metro: ver specs/camaras.md
+?camaras=antes  las tres vistas de antes del 2026-12-17: 75°, 18 cm de paralaje, sin rincones
+?medir      mide a la gente en px por metro; con #plano=… calibra un encuadre: ver specs/camaras.md
 ?gente=antes  la gente con la luz pareja de antes
 ?gente=v3    Iván, Joaquín y Nilo v3, los de Meshy; la omisión son los PS1
 ?propia=0.25  cuánto de su color se ve sin luz (la omisión, 0,25)
@@ -159,8 +159,10 @@ src/
     CabinScene.tsx     canvas, luz, cámara, encuadre
     Cuarto.tsx         el estudio, horneado en Blender; la portada
     luzPorZonas.ts     la luz horneada por zonas: el shader y los atlas
-    estudio.ts         sus puestos y sus vistas
-    encuadres.ts       los juegos de cámaras cercanas de ?camaras=
+    estudio.ts         sus puestos y sus lugares (tres secciones y tres rincones)
+    encuadres.ts       cómo se mueve la cámara y sus cuentas; las vistas de ?camaras=antes
+    CamaraLugares.tsx  lleva la cámara y el FOV de un lugar a otro: viaje, corte, balanceo
+    MenuLugares.tsx    el menú de lugares, con estética PS1
     MedirCamara.tsx    lo que mide ?medir
     lluvia.ts          el vidrio de los ventanales: la ciudad y la lluvia
     pantallasVivas.ts  las pantallas del estudio, dibujadas en vivo
@@ -397,7 +399,7 @@ Traer la ventana al frente no alcanza: la pestaña además tiene que ser **la
 activa** de esa ventana.
 
 **Con un navegador propio sí se puede.** Los scripts con Playwright
-(`ver-lugares.mjs`, `medir-fps.mjs`, `medir-hitos.mjs`) abren una pestaña única y
+(`ver-lugares.mjs`, `ver-camaras.mjs`, `medir-fps.mjs`, `medir-hitos.mjs`) abren una pestaña única y
 al frente, dibujan con la placa de verdad y sacan capturas. Contra `pnpm run
 preview` para medir; contra `dev` sólo para mirar.
 

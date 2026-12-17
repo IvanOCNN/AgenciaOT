@@ -1,6 +1,6 @@
 import type { Ancla } from './anclas'
 import { lugaresCuarto } from './estudio'
-import { lugaresDelJuego } from './encuadres'
+import { camarasAntes, LUGARES_ANTES } from './encuadres'
 
 /** Una vista del estudio: el menú la muestra y la cámara va hasta ahí. */
 export interface Lugar {
@@ -27,6 +27,11 @@ export interface Lugar {
    */
   parado?: Partial<Pick<Lugar, 'ancla' | 'distancia' | 'altura' | 'giro' | 'fov' | 'miraHorneada'>>
   /**
+   * Cámara fija de survival horror: se llega y se sale **cortando**, sin viaje,
+   * y quieta, sin paralaje ni balanceo. Ver `specs/camaras.md`.
+   */
+  fija?: boolean
+  /**
    * Dónde cae `ancla`, medido de antemano.
    *
    * El ancla sólo se resuelve con el estudio ya en la escena, y el contorno de
@@ -40,10 +45,7 @@ export interface Lugar {
   miraHorneada?: [number, number, number]
 }
 
-/**
- * Las del estudio, salvo con `?camaras=a|b|c`: los encuadres a prueba de
- * `encuadres.ts`.
- */
-export const lugares: Lugar[] = lugaresDelJuego ?? lugaresCuarto
+/** Las del estudio, salvo con `?camaras=antes`: las de antes del 2026-12-17. */
+export const lugares: Lugar[] = camarasAntes ? LUGARES_ANTES : lugaresCuarto
 
 export const lugarInicial = lugares[0]

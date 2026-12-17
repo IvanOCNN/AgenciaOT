@@ -136,8 +136,8 @@ queda, en orden:
 1. **Mirarlo con ojos.** Las capturas las sacó un agente con Playwright; falta
    que alguien lo recorra en su máquina y en el teléfono, y diga qué se ve mal.
    En el teléfono, sobre todo la lluvia: es el único shader pesado del cuarto.
-   Y el encuadre: con la pantalla parada, *inicio* muestra mucho piso y techo y
-   deja afuera la cocina y la PC gamer.
+   Y la cámara: el balanceo, la inclinación de los viajes y el corte a la
+   cocina (2026-12-17) se midieron en cuadros sueltos, no mirándolos moverse.
 2. ~~La caché de `cuarto.glb`~~: desde el 2026-12-14 lleva el hash en el
    nombre, ver [`deploy.md`](deploy.md#caché). Falta mirar el header con
    `curl -I` en el primer deploy.

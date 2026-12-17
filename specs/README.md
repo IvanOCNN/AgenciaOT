@@ -43,7 +43,7 @@ contenido sea responsive" sí.
 | [`escena.md`](escena.md) | el estudio, la cámara, la luz, dónde va cada uno |
 | [`personajes.md`](personajes.md) | de la foto al personaje animado en la web |
 | [`contenido.md`](contenido.md) | qué dice el sitio y en qué orden |
-| [`camaras.md`](camaras.md) | encuadres cercanos a prueba, detrás de `?camaras=` |
+| [`camaras.md`](camaras.md) | los lugares del estudio, cómo se mueve la cámara y el menú |
 
 ---
 
