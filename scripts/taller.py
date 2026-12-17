@@ -9,8 +9,8 @@ con sus modificadores, que se puede seguir tocando a mano.
 Dos clases de material, y la diferencia importa para el horneado:
 
 - **`sup(...)`: superficies con textura que se repite** —piso, ladrillo, madera,
-  tela—, pintadas PS1 en `texturas.py`. En el sitio el color sale de esa textura y el atlas les guarda sólo la
-  luz y el tinte. Llevan `ot_tile`. Su UV se arma solo, proyectando en caja.
+  tela—, pintadas PS1 en `texturas.py`. En el sitio el color sale de esa
+  textura y el atlas les guarda sólo la luz y el tinte. Llevan `ot_tile`. Su UV se arma solo, proyectando en caja.
 - **`mat(...)`: color liso**, para lo chico. Se hornea color y luz juntos.
 
 Lo que brilla va por `brillar(...)`: un color de la paleta `BRILLOS`. Y bajo

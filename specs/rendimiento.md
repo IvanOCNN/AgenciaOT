@@ -47,7 +47,7 @@ chapa, la laca de la cocina, la heladera y el esmalte de las cafeteras. Ver
 | | fps | ms de render | llamadas | triángulos | texturas | memoria total | `.glb` |
 |---|---|---|---|---|---|---|---|
 | antes | 60 | 0,6 | 28 | 173.541 | 17,0 MB | 30,7 MB | 5,57 MB |
-| después | **60,1** | 0,6 | **29** | 173.317 | **11,5 MB** | **25,2 MB** | **4,44 MB** |
+| después | **60,1** | 0,6 | **29** | 173.317 | **11,5 MB** | **25,2 MB** | **4,43 MB** |
 
 La llamada de más es `sup_metal`. Las trece texturas juntas pesan unos 220 KB
 en el `.glb`; la diferencia grande es la memoria: un UASTC de 256 px ocupa 64

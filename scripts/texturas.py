@@ -4,7 +4,7 @@ paleta corta y el desgaste en el dibujo. Ver specs/escena.md, "Las texturas
 son PS1".
 
 Cada una se pinta píxel a píxel —tabla por tabla, ladrillo por ladrillo— y al
-final se lleva a su paleta, de 8 a 16 colores elegidos a mano, con una trama
+final se lleva a su paleta, de 5 a 14 colores elegidos a mano, con una trama
 Bayer suave, como un CLUT de la consola.
 
 **La fuente es el PNG**, no esta función: `origen/texturas/<nombre>.png`, que
@@ -452,18 +452,18 @@ def pano(semilla=21):
 def acero_cepillado(semilla=21):
     """Acero cepillado a lo largo: rayas de varios grises, alguna marca de dedo. Clarito, para teñir."""
     rng = np.random.default_rng(semilla)
-    fila = 1 + rng.normal(0, 0.025, 64)
+    fila = 1 + rng.normal(0, 0.015, 64)
     L = Lienzo(64, 64, (0.84, 0.845, 0.85))
     L.c *= fila[:, None, None]
-    for _ in range(40):
+    for _ in range(28):
         y, x = rng.integers(0, 64), rng.integers(0, 64)
-        L.linea(y, x, y, x + rng.integers(6, 30), k=rng.choice([0.93, 1.06]))
-    for _ in range(4):  # rayones finos en diagonal
+        L.linea(y, x, y, x + rng.integers(8, 30), k=rng.choice([0.96, 1.035]))
+    for _ in range(3):  # rayones finos en diagonal
         y, x = rng.integers(0, 64), rng.integers(0, 64)
-        L.linea(y, x, y + rng.integers(2, 5), x + rng.integers(4, 9), k=1.1)
-    L.mancha(rng.integers(0, 64), rng.integers(0, 64), 3, 2.4, 0.95)
-    paleta = hexa('#a5a8ac', '#b1b4b8', '#bcbfc3', '#c6c9cd', '#d0d3d7', '#dadde1', '#e6e8eb')
-    return _final(L.c, paleta, trama=0.015)
+        L.linea(y, x, y + rng.integers(2, 5), x + rng.integers(4, 9), k=1.06)
+    L.mancha(rng.integers(0, 64), rng.integers(0, 64), 3, 2.4, 0.96)
+    paleta = hexa('#b3b6ba', '#bec1c5', '#c8cbcf', '#d2d5d9', '#dcdfe3')
+    return _final(L.c, paleta, trama=0.0)
 
 
 @_textura(64, 64, 0.32)
@@ -519,7 +519,7 @@ def metal(semilla=29):
     yy, xx = L.distancia(rng.integers(0, 64), rng.integers(0, 64))
     L.mezclar(np.hypot(yy * 1.6, xx) + 1.5 * ruido(64, beta=0.8, semilla=semilla + 1) < 3.0, (0.5, 0.38, 0.32), 0.6)
     L.c *= (1 + 0.035 * ruido(64, beta=2.4, semilla=semilla))[..., None]
-    paleta = hexa('#5e4a40', '#7a6458', '#a3a3a6', '#b3b3b6', '#c1c1c4', '#cdcdd0', '#d9d9dc', '#e9e9eb')
+    paleta = hexa('#5e4a40', '#7a6458', '#8a6f62', '#a3a3a6', '#b3b3b6', '#c1c1c4', '#cdcdd0', '#d9d9dc', '#e9e9eb')
     return _final(L.c, paleta, trama=0.02)
 
 

@@ -62,8 +62,8 @@ def tela_ocre():
 
 def acero():
     """El hierro negro del cuarto."""
-    _tile('hormigon')
-    return T.sup('acero', 'hormigon', (0.03, 0.03, 0.034), 0.5)
+    _tile('metal')
+    return T.sup('acero', 'metal', (0.03, 0.03, 0.034), 0.5)
 
 
 def laton():

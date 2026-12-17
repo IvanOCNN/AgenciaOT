@@ -75,7 +75,7 @@ código, `?ps1` (240) o `?ps1=360`. Todo el efecto, si se prende:
   paralaje del mouse.
 - **Texturas sin suavizar**, con el téxel más cercano. **Con mipmaps, aunque la
   consola no los tenía**: allá las texturas casi siempre se agrandaban; acá, a
-  240 de alto y con texturas de 512, se achican, y sin mipmaps las telas
+  240 de alto, lo lejano las achica, y sin mipmaps las telas
   hervían de ruido.
 - **Sin normal maps.** La consola iluminaba por vértice. Leídos sin filtro,
   hacían un granulado blanco sobre las sillas y el sillón.
@@ -696,7 +696,7 @@ haría quien modela.
 | script | qué hace |
 |---|---|
 | `taller.py` | las herramientas y los dos tipos de material |
-| `texturas.py` | madera, ladrillo, hormigón, tela, azulejo, terrazo y las alfombras |
+| `texturas.py` | las texturas PS1 que se repiten: piso, ladrillo, hormigón, madera, metal, tela, cuero, paño, azulejo, terrazo, acero, chapa y las alfombras |
 | `obra.py` | piso, paredes, ventanales, techo, conducto, rieles de focos |
 | `cocina.py` | la cocina entera |
 | `mobiliario.py` | silla de oficina, banquetas, lámparas, biblioteca, tele, puerta, cuadros |
@@ -815,7 +815,7 @@ rectángulo— y a 3 o 4 px por centímetro no tenían nada de consola.
 cada tabla, ladrillo, azulejo o esquirla por separado, con su tono, su canto
 con luz arriba y su sombra abajo, y el desgaste en el dibujo: clavos, nudos,
 rayones, despuntes, salitre, pasadores con su chorreadura, óxido. Al final
-cada una va a su paleta de 6 a 14 colores elegidos a mano, con una trama
+cada una va a su paleta de 5 a 14 colores elegidos a mano, con una trama
 Bayer suave, como el CLUT de la consola. El ruido FFT queda sólo para la nube
 de fondo, nunca para el dibujo.
 
@@ -848,8 +848,8 @@ código —lo que pisa los retoques—:
 ```
 
 Usa el Python de Blender sin abrir Blender: no ocupa la placa. Imprime la
-media de cada una: las que se tiñen tienen que quedar cerca de 0,84, que es
-con lo que se calcularon los tintes; las demás, cerca de las de antes (piso
+media de cada una: las que se tiñen tienen que quedar cerca de la media con
+que se calculó su tinte —0,84 en general, 0,74 el cuero, 0,82 el metal—; las demás, cerca de las de antes (piso
 0,48 / 0,35 / 0,23), o el horneado cambia de tono.
 
 **Cierran sin costura** porque todo lo que se dibuja da la vuelta por los
@@ -857,10 +857,11 @@ bordes (`Lienzo`), los cortes de cada hilada suman el ancho justo y las hebras
 de la madera vuelven a su altura. La trama Bayer es de 4 × 4 y todos los lados
 son múltiplos de 4.
 
-**Sin filtrar en `?ps1`.** `Cuarto.tsx` les pasa `texturaPs1` —el téxel más
-cercano, con mipmaps— cuando PS1 está prendido; si no, siguen con lineal y
-anisotropía 8. En Blender el nodo va en `Closest`, así que la foto de la vista
-muestra lo mismo que `?ps1`.
+**Sin filtrar en `?ps1`.** El `.glb` las trae con lineal y mipmaps; el téxel
+más cercano lo pone `sinLuz`, en `Cuarto.tsx`, con `texturaPs1` cuando PS1 está
+prendido. Ese cambio es de la rama del look PS1 (2026-12-17): hasta juntarlas,
+en el sitio se agrandan con lineal. En Blender el nodo va en `Closest`, así que
+la foto de la vista muestra lo mismo que `?ps1`.
 
 **Van en UASTC, no en ETC1S.** ETC1S trabaja por bloques de 4 × 4 con dos
 colores por bloque: a una textura de paleta corta le corría los colores y le
@@ -885,7 +886,7 @@ llega comprimido a la GPU, a 1. `publicar-cuarto.mjs` codifica con
 `ktx2-encoder` —el codificador de Basis en wasm, una dependencia de
 desarrollo—, así que **no hace falta KTX-Software**, que era lo que tenía
 frenado el atlas en 1536. El atlas va en UASTC, casi sin pérdida: sus degradés
-en lo oscuro son justo donde ETC1S hace bloques. Lo demás, en ETC1S. Lo
+en lo oscuro son justo donde ETC1S hace bloques. La ciudad, en ETC1S. Lo
 codificado se guarda en `blender/salida/cuarto/ktx/`. Desde el 2026-12-17 las
 texturas que se repiten también van en UASTC: ver
 [Las texturas son PS1](#las-texturas-son-ps1).
