@@ -1491,12 +1491,13 @@ pasa por Mixamo. El chequeo de acá se hace sobre la malla sola.
 
 ---
 
-## El estilo PS1: Iván, Joaquín y Nilo rehechos a mano
+## El estilo PS1: los cuatro rehechos a mano
 
 *2026-12-16. Piloto con Iván, detrás de `?gente=ps1`. Segunda vuelta el mismo
 día: la cara pasó de pintada a foto (ver "La cara es la foto"). El 2026-12-17,
-con el sí de Fabri, Joaquín y Nilo (ver "Joaquín y Nilo"); Fabricio espera
-sus fotos.*
+con el sí de Fabri, Joaquín y Nilo (ver "Joaquín y Nilo"); ese mismo día,
+Fabricio desde sus fotos y la luz pintada para los cuatro (ver "Fabricio, desde
+sus fotos" y "La luz va pintada").*
 
 Los v3 de Meshy se reconocen, pero se ven generados: 30.000 triángulos de
 superficie blanda, una textura de foto (2048 de origen, 512 en el sitio) y manos que nunca terminan de
@@ -1543,8 +1544,8 @@ lo hace `?ps1` para todo el sitio (`src/scene/ps1.ts`).
 
 | | por persona |
 |---|---|
-| triángulos | **1.500 a 2.000** (Iván, 1.596; Joaquín, 1.530; Nilo, 1.529) |
-| textura | **una de 1024²** (Joaquín y Nilo, 1024 × 512), color solo: la cabeza se lleva un tercio |
+| triángulos | **1.500 a 2.000** (Iván, 1.596; Fabricio, 1.602; Joaquín, 1.530; Nilo, 1.529) |
+| textura | **una de 1024²** (Fabricio, Joaquín y Nilo, 1024 × 512), color solo, con la luz pintada: la cabeza se lleva un tercio |
 | filtrado | lineal, como basement; con `?ps1`, el más cercano, como todo el sitio |
 | material | uno: una llamada de dibujo por persona, como hoy |
 | mapas | sin normal ni roughness |
@@ -1647,10 +1648,11 @@ foto**. Se rehizo así:
   pelo de la cabeza. Seis finos iguales se leían como una fila de dientes.
 - **Filtrada**, como basement; `?ps1` la pixela igual que al resto.
 - **Menos sombreado.** El material de un PS1 lleva su color como emisión:
-  `LUZ_PROPIA_PS1` (0,25; `?propia=` lo prueba) se ve igual con cualquier luz
-  y el resto la recibe del cuarto, así que no se suma brillo. Con 0,35 y 0,6
-  la remera clara se quemaba y la cara se lavaba; con 0 la mitad de la cara
-  queda en sombra.
+  `LUZ_PROPIA_PS1` (`?propia=` lo prueba) se ve igual con cualquier luz y el
+  resto la recibe del cuarto, así que no se suma brillo. Hasta el 2026-12-17
+  valía 0,25: con 0,35 y 0,6 la remera clara se quemaba y la cara se lavaba;
+  con 0 la mitad de la cara queda en sombra. Desde que la luz va pintada vale
+  0,6 (ver "La luz va pintada").
 
 **El contraste no se pudo medir limpio.** Se probó el percentil 5 contra la
 mediana dentro de una caja en la piel de la cara: mezcla el sombreado con los
@@ -1689,14 +1691,82 @@ medio, el anular y el meñique de Iván, puestos en su mano y a su escala
 (`injertar_dedos`). Las poses son clips de Mixamo con los cinco dedos, así que
 en el PS1 los dedos de los dos ahora se doblan; en el v3 no.
 
-**Fabricio no tiene PS1.** Su v2 de Rodin no trae textura y está en pose A, y
-el PS1 sale de la foto: espera sus fotos, como su v3.
+### Fabricio, desde sus fotos
+
+*2026-12-17, con sus nueve fotos en pose T: frente, perfiles y espalda.*
+
+No tiene v3: la forma sale de su v2 de Rodin y el color, de las fotos.
+
+- **La forma.** El v2 está en pose A y sin textura. `fabricio-en-t.py` le sube
+  los brazos a la T y lo deja en `origen/modelos/fabricio-v2/fabricio-t.fbx`;
+  `modelar-ps1.py` mide los anillos contra ése, como contra un v3. El
+  esqueleto es el Mixamo de 65 huesos de los otros tres.
+- **La cabeza, de tres fotos.** `textura-ps1.py` (`fuente='fotos'`) proyecta la
+  de frente, la de su izquierda y la de espalda, cada una con su peso según
+  hacia dónde mira el téxel. Cada foto lleva su registro, medido a ojo con una
+  grilla: centro y escala en u, arriba y escala en v (`fotos` en
+  `ps1_ropa.py`). La de frente va espejada: en su ojo izquierdo, el del medio
+  cuerpo, el vidrio trae un reflejo verde. Lo verde que quede se pasa a gris.
+  **No hay primer plano y alcanzó**: la de frente da unos 180 px de cara.
+- **Las fotos no están en el repo.** Son de una persona: viven en
+  `blender/fotos/fabricio/`, que no se versiona. Sin ellas, `textura-ps1.py`
+  no corre para él; el `.png` que dejó sí está.
+- **La ropa se pinta, no se copia.** La camiseta de las fotos tiene escudo,
+  logo y nombre de marca; el sitio no lleva marcas de terceros. `camiseta()`
+  pinta una musculosa negra con los paneles de los costados y los vivos del
+  cuello y las sisas claros, y el short liso; la sisa y el escote son cortes en
+  la textura, con piel afuera (`manga='ninguna'`).
+- **El número va en parches.** El cuerpo es medio cuerpo espejado: un "23" en
+  su textura saldría al revés de un lado. `modelar-ps1.py` apoya sobre el pecho
+  y la espalda dos grillas de 7 × 5 vértices sin espejo (`<quien>_estampado`,
+  7 mm afuera, con los pesos del vértice de abajo; del lado -x, con los huesos
+  `Right`, como el cuerpo al espejarse), con su isla propia; lo que llevan sale
+  de `estampados-ps1.mjs`: el 23 adelante, OT y el 23 atrás.
+- **La piel del cuerpo es la de sus brazos** (`piel` en `ps1_ropa.py`): la
+  mejilla trae la luz cálida de la cara y, en brazos y piernas, se veía naranja.
+- **Descalzo en las fotos**: lleva las zapatillas de Iván.
+
+**Dos trampas del v2 de Rodin**, que no tienen los de Meshy:
+
+- **Viene en centímetros**, con el esqueleto a 0,01. `publicar-ps1.py` cuenta
+  con metros: la cadera quedaba a 93 m en el `.glb`, el ajuste de poses la
+  corría 80 m y doblaba piernas y brazos 90° para compensar. `a_metros()`
+  aplica la escala al importar.
+- **Los ejes de reposo no son los de Mixamo en T.** Al subirle los brazos de
+  la A a la T, a la mano y los dedos les quedó el giro de reposo hasta 41°
+  torcido, y las poses son giros locales: el mismo clip los dobla para otro
+  lado. `igualar_ejes()` (`ejes='ivan'`) les pone a todos los huesos el eje de
+  Iván, antes de armar la malla.
+
+### La luz va pintada
+
+*2026-12-17, para los cuatro.* La vara son los juegos de la época: el volumen,
+los pliegues y la oclusión van en el dibujo. `pintar_luz()` en
+`textura-ps1.py`:
+
+- **Oclusión**: diez rayos por téxel (uno de cada cuatro, y se rellena) contra
+  el cuerpo en reposo, hasta 25 cm. Salen 2 cm afuera: con pocos polígonos la
+  normal suavizada mira a la cara vecina y el rayo se tapaba solo, en manchas.
+- **Una luz de arriba y de frente**, simétrica porque el cuerpo es espejado, y
+  abajo un poco más oscuro.
+- **En la cara, la mitad, y sólo oscurece**: la foto ya trae su luz, y
+  aclararla la lavaba. En lo demás aclara hasta un 5%, sin quemar lo blanco.
+- **Colores saturados** (×1,3), sólo en la ropa: la piel saturada se volvía naranja.
+- **Costuras** (`detalles()`, `detalles` en `ps1_ropa.py`): una banda más
+  oscura en el cuello y los bordes de manga y remera, y a Nilo la tira de
+  botones de la camisa, al medio, que el espejo no rompe.
+
+Con la luz en la textura, `LUZ_PROPIA_PS1` sube a **0,6**: la del cuarto
+asienta al cuerpo y no le lava la cara. Contra 0,25 se nota poco: en el sillón
+la cara queda menos en sombra; en la isla, igual. Ahí la cara de Iván se ve
+pálida y fría con cualquier valor: es la luz del cuarto sobre la isla, no el
+material, y la maneja la pasada final.
 
 ### Los PS1 son la omisión; `?gente=v3`, los de antes
 
 `team.ts` le da a quien tenga versión PS1 un campo `ps1` con su modelo y su
 textura. Desde el 2026-12-17 el sitio los usa en lugar de los v3 (lo decidió
-Fabri); `?gente=v3` vuelve a los de antes. A Fabricio no lo toca. Los ajustes de pose van por `modelPath`, así que
+Fabri); `?gente=v3` vuelve a los de antes, y para Fabricio, a su v2. Los ajustes de pose van por `modelPath`, así que
 el PS1 tiene los suyos en `ajustes-de-pose.json`.
 
 ### Medido
@@ -1740,11 +1810,31 @@ aprobó.
 | los tres PS1 (hoy la omisión) | 60,1 | 28 | 173.541 | **30,7 MB** |
 | los tres PS1 con `?ps1` | 60 | 28 | 173.541 | — |
 
-Fabricio sigue v2 en los dos casos: si tiene su PS1, a 1024 × 512 serían
-unos 31 MB.
+Fabricio seguía v2 en los dos casos.
+
+*Los cuatro, con la luz pintada, 2026-12-17, mismo equipo y mismo servidor,
+con Blender cerrado.*
+
+| | Fabricio |
+|---|---|
+| triángulos | 1.602 (los parches del número, 48) |
+| `.glb` | 33 KB |
+| textura | 1024 × 512, KTX2 de 331 KB |
+
+Con la luz pintada las texturas pesan más en KTX2 (Iván, 750 KB; Joaquín, 371;
+Nilo, 396): hay más detalle que comprimir. En la placa miden lo mismo.
+
+| sitio | fps | llamadas | triángulos por cuadro | VRAM |
+|---|---|---|---|---|
+| v3 (`?gente=v3`) | 60,1 | 28 | 261.976 | 29,0 MB |
+| los cuatro PS1 (la omisión) | 60,1 | 28 | 142.639 | **31,0 MB** |
+| los cuatro PS1 con `?ps1` | 60 | 28 | 142.639 | — |
+
+Entra con 1 MB de aire. Un quinto cuerpo, o Iván en 1024² con otra textura más,
+ya no: el próximo que suba va a 1024 × 512, o baja Iván.
 
 El ajuste de poses: tres poses, nadie se atraviesa, `--comprobar` 0,00 mm con
-los cuatro cuerpos. El chequeo del cuarto con los tres PS1 en los cuatro
+los cuatro cuerpos. El chequeo del cuarto con los cuatro PS1 en los cuatro
 puestos: nadie atraviesa nada.
 
 Para que el ajuste del PS1 no borre el del v3, `preparar-cuarto.mjs` escribe

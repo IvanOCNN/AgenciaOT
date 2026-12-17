@@ -34,6 +34,7 @@ import bmesh  # pyright: ignore[reportMissingImports]
 import bpy  # pyright: ignore[reportMissingImports]
 from mathutils import Matrix, Vector  # pyright: ignore[reportMissingImports]
 from mathutils.bvhtree import BVHTree  # pyright: ignore[reportMissingImports]
+from mathutils.kdtree import KDTree  # pyright: ignore[reportMissingImports]
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -46,6 +47,8 @@ FUENTES = {
     'ivan': 'ivan-v3/ivan-idle.fbx',
     'joaquin': 'joaquin-v3/joaquin-idle.fbx',
     'nilo': 'nilo-v3/nilo-idle.fbx',
+    # El v2 de Rodin, pasado a pose T por fabricio-en-t.py: sólo la forma; el color sale de sus fotos.
+    'fabricio': 'fabricio-v2/fabricio-t.fbx',
 }
 FUENTE = os.path.join(RAIZ, 'origen', 'modelos', FUENTES[QUIEN])
 SALIDA = os.path.join(RAIZ, 'origen', 'personajes', f'{QUIEN}.blend')
@@ -73,8 +76,46 @@ def importar():
     for pb in arm.pose.bones:
         pb.matrix_basis.identity()
     arm.data.pose_position = 'REST'
+    a_metros(arm)
     injertar_dedos(arm)
+    if PUESTO.get('ejes') == 'ivan':
+        igualar_ejes(arm)
     return arm, ref
+
+
+def a_metros(arm):
+    """El FBX de Rodin trae el esqueleto en centímetros con el objeto a 0,01; los
+    de Meshy, en metros. `publicar-ps1.py` cuenta con metros: si no, la cadera
+    quedaba a 93 m en el .glb y las poses no se podían ajustar."""
+    if abs(arm.scale.x - 1) < 1e-6:
+        return
+    for o in [arm] + list(arm.children):
+        bpy.ops.object.select_all(action='DESELECT')
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    print(f'[ps1] {QUIEN}: esqueleto pasado a metros')
+
+
+def igualar_ejes(arm):
+    """Los ejes de cada hueso, como los de Iván. Las poses son giros locales: con
+    otro giro de reposo en un hueso (a Fabricio la mano le quedaba 41° torcida al
+    pasar de A a T), el mismo clip lo dobla para otro lado."""
+    antes = set(bpy.data.objects)
+    bpy.ops.import_scene.fbx(filepath=os.path.join(RAIZ, 'origen', 'modelos', FUENTES['ivan']),
+                             automatic_bone_orientation=True)
+    nuevos = [o for o in bpy.data.objects if o not in antes]
+    donante = next(o for o in nuevos if o.type == 'ARMATURE')
+    z = {b.name: (donante.matrix_world @ b.matrix_local).to_3x3().col[2] for b in donante.data.bones}
+    for o in nuevos:
+        bpy.data.objects.remove(o, do_unlink=True)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode='EDIT')
+    local = arm.matrix_world.inverted().to_3x3()
+    for eb in arm.data.edit_bones:
+        if eb.name in z:
+            eb.align_roll((local @ z[eb.name]).normalized())
+    bpy.ops.object.mode_set(mode='OBJECT')
 
 
 def injertar_dedos(arm):
@@ -390,6 +431,10 @@ def construir(arm, bvh):
         ((codo.x + muneca.x) / 2, dict(rmin=0.02, rmax=0.055, extra=0.003)),
         (muneca.x - 0.02, dict(rmin=0.016, rmax=0.045, extra=0.002)),
     ]
+    if PUESTO['manga'] == 'ninguna':
+        # Musculosa: el brazo es piel desde el hombro, sin el escalón de la manga.
+        pasos = [(hombro.x + 0.045, dict(rmin=0.04, rmax=0.10, extra=0.004)),
+                 (x_manga, dict(rmin=0.03, rmax=0.08, extra=0.003))] + pasos[3:]
     if PUESTO['manga'] == 'larga':
         # Tela hasta la muñeca: sin el escalón de la manga y con lugar para la tela.
         pasos = [(hombro.x + 0.045, dict(rmin=0.04, rmax=0.11, extra=0.006)),
@@ -753,14 +798,56 @@ def construir_pelo(B, bvh):
 
 # ── A Blender ──────────────────────────────────────────────────────────────
 
-def ordenar(arm, ref, cuerpo, pelo):
+def construir_estampados(m):
+    """Lo que no es simétrico y va sobre la ropa: el número de la camiseta.
+
+    El cuerpo es medio cuerpo espejado, así que un "23" en su textura saldría
+    "Ɛ3". Va en un parche aparte, sin espejo: una grilla de 6 × 4 apoyada sobre
+    el pecho o la espalda, 7 mm afuera, con los pesos del vértice más cercano.
+    Lo que dibuja cada parche lo decide `textura-ps1.py` (`ps1_ropa.py`).
+    """
+    bvh = BVHTree.FromPolygons(m.v, m.f)
+    kd = KDTree(len(m.v))
+    for i, v in enumerate(m.v):
+        kd.insert(v, i)
+    kd.balance()
+    e = Malla()
+    for est in PUESTO.get('estampados', []):
+        sig = -1 if est['lado'] == 'frente' else 1   # de qué lado se mira, en y
+        filas = []
+        for k in range(5):
+            z = est['z'][0] + (est['z'][1] - est['z'][0]) * k / 4
+            fila = []
+            for j in range(7):
+                x = est['ancho'] * (j / 6 - 0.5)
+                # El medio cuerpo está en +x: del otro lado se mira el espejo.
+                o = Vector((abs(x), sig * 0.6, z))
+                loc, nor, _, _ = bvh.ray_cast(o, Vector((0, -sig, 0)), 1.0)
+                if loc is None:
+                    raise RuntimeError(f'el estampado {est["lado"]} no encontró el cuerpo en x={x:.2f} z={z:.2f}')
+                n = nor if nor.y * sig > 0 else -nor
+                p = loc + n * 0.007
+                p.x = x
+                _, i, _ = kd.find(loc)
+                pesos = m.w[i]
+                if x < 0:
+                    # Del otro lado sigue al hueso de ese lado, como el cuerpo al espejarse.
+                    pesos = {n.replace('Left', 'Right'): w for n, w in pesos.items()}
+                fila.append(e.vert(p, pesos))
+            filas.append(fila)
+        for a, b in zip(filas, filas[1:]):
+            e.puente(a, b, cerrado=False)  # las normales las endereza recalc_face_normals
+    return e
+
+
+def ordenar(arm, ref, cuerpo, pelo, *otros):
     """Dos colecciones: la persona, y el v3 escondido para comparar."""
     esc = bpy.context.scene
     persona = bpy.data.collections.new(QUIEN.capitalize())
     referencia = bpy.data.collections.new('Referencia v3')
     esc.collection.children.link(persona)
     esc.collection.children.link(referencia)
-    for o, col in ((arm, persona), (cuerpo, persona), (pelo, persona), (ref, referencia)):
+    for o, col in [(arm, persona), (cuerpo, persona), (pelo, persona), (ref, referencia)] + [(o, persona) for o in otros]:
         for c in list(o.users_collection):
             c.objects.unlink(o)
         col.objects.link(o)
@@ -813,12 +900,14 @@ def a_objeto(m, nombre, arm, ref):
 
 #: Cuánto más textura que el promedio se lleva cada parte. La cara es lo que
 #: se mira y sale de la foto: como en basement, se lleva casi un tercio del atlas.
-DENSIDAD = {'cabeza': 7.0, 'mano': 0.7, 'zapatilla': 0.5, 'pelo': 1.6}
+DENSIDAD = {'cabeza': 7.0, 'mano': 0.7, 'zapatilla': 0.5, 'pelo': 1.6, 'estampado': 2.5}
 
 
 def parte_de(obj, cara):
     if obj.name.endswith('_pelo'):
         return 'pelo'
+    if obj.name.endswith('_estampado'):
+        return 'estampado'
     nombres = {g.index: g.name for g in obj.vertex_groups}
     pesos = {}
     for vi in cara.vertices:
@@ -977,19 +1066,24 @@ def main():
     pelo = a_objeto(construir_pelo(lambda n: arm.matrix_world @ arm.data.bones[H + n].head_local, bvh),
                     f'{QUIEN}_pelo', arm, ref)
     pelo.modifiers.new('Esqueleto', 'ARMATURE').object = arm
-    for o in (cuerpo, pelo):
+    sueltos = [pelo]
+    if PUESTO.get('estampados'):
+        est = a_objeto(construir_estampados(m), f'{QUIEN}_estampado', arm, ref)
+        est.modifiers.new('Esqueleto', 'ARMATURE').object = arm
+        sueltos.append(est)
+    for o in [cuerpo] + sueltos:
         bpy.ops.object.select_all(action='DESELECT')
         o.select_set(True)
         bpy.context.view_layer.objects.active = o
         bpy.ops.object.shade_smooth()
-    desplegar([cuerpo, pelo])
-    material([cuerpo, pelo])
+    desplegar([cuerpo] + sueltos)
+    material([cuerpo] + sueltos)
     espejar(cuerpo)
     defo = cuerpo.modifiers.new('Esqueleto', 'ARMATURE')
     defo.object = arm
-    ordenar(arm, ref, cuerpo, pelo)
-    tris = sum(len(p.vertices) - 2 for o in (cuerpo, pelo) for p in o.data.polygons)
-    print(f'[ps1] {QUIEN}: {len(cuerpo.data.vertices) + len(pelo.data.vertices)} vértices, {tris} triángulos')
+    ordenar(arm, ref, cuerpo, *sueltos)
+    tris = sum(len(p.vertices) - 2 for o in [cuerpo] + sueltos for p in o.data.polygons)
+    print(f'[ps1] {QUIEN}: {sum(len(o.data.vertices) for o in [cuerpo] + sueltos)} vértices, {tris} triángulos')
     os.makedirs(os.path.dirname(SALIDA), exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0  # sin .blend1 al lado
     bpy.ops.wm.save_as_mainfile(filepath=SALIDA)

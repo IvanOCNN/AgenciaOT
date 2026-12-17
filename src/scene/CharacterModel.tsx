@@ -426,11 +426,14 @@ function prepararColor(x: Texture) {
   if (PS1.activo) texturaPs1(x)
 }
 
-/** Cuánto de su color se ve un cuerpo PS1 sin luz; `?propia=` lo prueba. */
+/**
+ * Cuánto de su color se ve un cuerpo PS1 sin luz; `?propia=` lo prueba. La luz y la
+ * sombra ya vienen pintadas en su textura: la del cuarto lo asienta, no le lava la cara.
+ */
 const LUZ_PROPIA_PS1 = (() => {
   const crudo = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('propia')
   const n = crudo ? Number(crudo) : NaN
-  return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0.25
+  return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0.6
 })()
 
 /** PNG transparente de 1×1: useTexture no puede llamarse condicionalmente. */

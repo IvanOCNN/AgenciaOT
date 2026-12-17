@@ -130,7 +130,7 @@ describe('archivos que el HTML pide', () => {
 describe('la gente por omisión', () => {
   it('son los PS1 donde los hay, y ?gente=v3 vuelve a los de antes', () => {
     for (const m of team) if (m.ps1) expect(m.modelPath).toBe(m.ps1.modelPath)
-    expect(team.filter((m) => m.ps1)).toHaveLength(3)
+    expect(team.filter((m) => m.ps1)).toHaveLength(4)
     expect(conGente(team, 'v3')).toBe(team)
   })
 })

@@ -100,6 +100,7 @@ export const equipo: TeamMember[] = [
     modelPath: '/models/fabricio-v2/fabricio-idle.glb',
     clipPaths: POSES,
     texturePath: '/models/fabricio-v2/fabricio-textura.ktx2',
+    ps1: { modelPath: '/models/fabricio-ps1/fabricio-idle.glb', texturePath: '/models/fabricio-ps1/fabricio-textura.ktx2' },
     photo: '/team/fabricio.webp',
     socials: {
       github: 'https://github.com/fabrithompson',

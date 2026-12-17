@@ -9,6 +9,14 @@
   la piel); una foto con barba o con sombra en la nariz pide menos.
 - textura: ancho y alto en téxeles. Iván va en 1024²; Joaquín y Nilo, en 1024 × 512,
   porque con tres en 1024² la placa llega a 32,0 MB de 32 (ver specs/personajes.md).
+- manga 'ninguna': una musculosa.
+- fuente 'fotos': sin v3; la cabeza sale de sus fotos (`fotos`: archivo, eje
+  horizontal, centro y escala en u, arriba y escala en v, alto del modelo) y la
+  ropa se pinta (`camiseta`). `estampados`: parches sin espejo para lo que
+  no es simétrico, con su dibujo en `origen/personajes/<quien>-<dibujo>.png`.
+- ejes 'ivan': los ejes de reposo de cada hueso, los de Iván (un rig que no es de Mixamo en T).
+- piel: el tono de brazos y piernas, si no sirve el de la mejilla.
+- detalles: costuras pintadas en la ropa ('cuello', 'ruedo', 'tapeta').
 - pelo: los mechones, cada uno (ángulo, altura sobre el hueso Head, hacia dónde
   cae, largo, ancho, rulo, grosor). El ángulo es 0 adelante y crece hacia la
   izquierda del personaje; el rulo lo despega de la cabeza.
@@ -53,11 +61,36 @@ def _nilo():
     return m
 
 
+def _fabricio():
+    # Corto y oscuro, con el flequillo hacia su derecha; los costados, rapados.
+    m = [(th, 0.165, (-0.45, -0.3, -1), largo, 0.04, 0.004, 0.25)
+         for th, largo in ((-30, 0.045), (-8, 0.055), (16, 0.05), (38, 0.04))]
+    m += [(th, 0.12, (0, 0.2, -1), 0.035, 0.045, 0.002, 0.25) for th in (165, 195)]
+    return m
+
+
 ROPA = {
     'ivan': dict(manga='corta', pierna='short', pies='zapatillas', tonos={'arriba': 1, 'abajo': 2},
-                 contraste=(2.2, 1.25), textura=(1024, 1024), pelo=_ivan()),
+                 contraste=(2.2, 1.25), textura=(1024, 1024), pelo=_ivan(),
+                 detalles=('cuello', 'ruedo')),
     'joaquin': dict(manga='corta', pierna='short', pies='foto', tonos={'arriba': 0, 'abajo': 1},
-                    contraste=(1.5, 1.1), textura=(1024, 512), pelo=_joaquin()),
+                    contraste=(1.5, 1.1), textura=(1024, 512), pelo=_joaquin(),
+                    detalles=('cuello', 'ruedo')),
     'nilo': dict(manga='larga', pierna='largo', pies='foto', tonos={'arriba': 2, 'abajo': 3},
-                 contraste=(2.0, 1.2), textura=(1024, 512), pelo=_nilo()),
+                 contraste=(2.0, 1.2), textura=(1024, 512), pelo=_nilo(),
+                 detalles=('cuello', 'ruedo', 'tapeta')),
+    'fabricio': dict(
+        manga='ninguna', pierna='short', pies='zapatillas', tonos={'arriba': 0, 'abajo': 0},
+        contraste=(1.6, 1.15), textura=(1024, 512), pelo=_fabricio(), fuente='fotos', ejes='ivan',
+        # Medidas sobre fabri-2 (frente), fabri-6 (su izquierda) y fabri-7 (espalda), de 1200 × 1600.
+        # La de frente va espejada: el medio cuerpo es su izquierda, y en ese vidrio
+        # de los anteojos la foto trae un reflejo verde que tapa el ojo.
+        fotos=[('fabri-2.jpeg', (-1, 0, 0), 590, 591, 345, 659, 1.896),
+               ('fabri-6.jpeg', (0, 1, 0), 568, 662, 317, 663, 1.896),
+               ('fabri-7.jpeg', (-1, 0, 0), 624, 600, 375, 600, 1.896)],
+        piel='#d09c80',
+        camiseta=dict(base='#17171b', panel='#e6e3dc', vivo='#e6e3dc', short='#141417'),
+        # Sin las marcas de la camiseta de verdad: el 23 adelante, OT y el 23 atrás.
+        estampados=[dict(lado='frente', ancho=0.24, z=(1.10, 1.316), dibujo='frente'),
+                    dict(lado='espalda', ancho=0.28, z=(1.06, 1.46), dibujo='espalda')]),
 }
