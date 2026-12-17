@@ -1,6 +1,6 @@
 """
 Arma a un integrante PS1 retocando su modelo de Rodin (hoy, Fabricio): cara,
-brazos y piernas a la medida de sus fotos, menos triángulos, manos y pelo
+brazos y piernas a la medida de la tabla, menos triángulos, manos y pelo
 modelados, zapatillas, anteojos y UV. Ver specs/personajes.md.
 
     blender --background --factory-startup --python scripts/modelar-de-fotos.py -- fabricio
@@ -77,10 +77,16 @@ def limpiar(cuerpo, arm):
     bm.free()
 
 
-# ── Las piernas, al ancho de las fotos ─────────────────────────────────────
+# ── Brazos y piernas, a la medida de la tabla ─────────────────────────────────────
+
+#: Cuánto puede engordar un corte de brazo o pierna: más, y la malla del v2 se
+#: estira hasta verse inflada.
+ENGORDE_MAXIMO = 1.7
+
 
 def piernas(cuerpo):
-    """Debajo del short, cada corte de la pierna al ancho y al fondo de las fotos."""
+    """Debajo del short, cada corte de la pierna al ancho y al fondo de la tabla:
+    achica el jean del v2 y engorda la pantorrilla, hasta `ENGORDE_MAXIMO`."""
     tabla = np.array(PUESTO['piernas'])
     ruedo = PUESTO['short']
     mw = cuerpo.matrix_world
@@ -99,8 +105,8 @@ def piernas(cuerpo):
             quiero_y = np.interp(z, tabla[::-1, 0], tabla[::-1, 2])
             # Justo abajo del ruedo, el cambio en un centímetro y medio: el escalón del short.
             k = np.clip((ruedo - z) / 0.015, 0, 1)
-            sx = 1 + (min(1.0, quiero_x / ancho) - 1) * k
-            sy = 1 + (min(1.0, quiero_y / fondo) - 1) * k
+            sx = 1 + (min(ENGORDE_MAXIMO, quiero_x / ancho) - 1) * k
+            sy = 1 + (min(ENGORDE_MAXIMO, quiero_y / fondo) - 1) * k
             for i in np.nonzero(corte)[0]:
                 p = P[i]
                 nuevo = Vector((c[0] + (p[0] - c[0]) * sx, c[1] + (p[1] - c[1]) * sy, p[2]))
@@ -108,10 +114,9 @@ def piernas(cuerpo):
 
 
 def brazos(cuerpo, arm):
-    """Saca la manga del v2: cada corte del brazo, al alto y al fondo de las fotos.
-
-    Sólo achica, desde la axila (`brazo[0]`) hacia la mano, y entra de a poco en
-    los primeros 4 cm para no dejar un escalón.
+    """Saca la manga del v2 y le da músculo: cada corte del brazo, al alto y al
+    fondo de la tabla, desde la axila (`brazo[0]`) hacia la mano. Entra de a poco
+    en los primeros 4 cm para no dejar un escalón.
     """
     tabla = np.array(PUESTO['brazo'])
     mw = cuerpo.matrix_world
@@ -130,8 +135,8 @@ def brazos(cuerpo, arm):
             alto = np.percentile(P[corte, 2], 98) - np.percentile(P[corte, 2], 2)
             fondo = np.percentile(P[corte, 1], 98) - np.percentile(P[corte, 1], 2)
             k = np.clip((x - axila) / 0.04, 0, 1)
-            sz = 1 + (min(1.0, np.interp(x, tabla[:, 0], tabla[:, 1]) / alto) - 1) * k
-            sy = 1 + (min(1.0, np.interp(x, tabla[:, 0], tabla[:, 2]) / fondo) - 1) * k
+            sz = 1 + (min(ENGORDE_MAXIMO, np.interp(x, tabla[:, 0], tabla[:, 1]) / alto) - 1) * k
+            sy = 1 + (min(ENGORDE_MAXIMO, np.interp(x, tabla[:, 0], tabla[:, 2]) / fondo) - 1) * k
             for i in np.nonzero(corte)[0]:
                 p = P[i]
                 vs[i].co = mw.inverted() @ Vector((p[0], c[1] + (p[1] - c[1]) * sy, c[2] + (p[2] - c[2]) * sz))
@@ -664,7 +669,7 @@ def anteojos(arm, bvh):
     y = min(adelante) - 0.007
     verts, caras = [], []
 
-    def tubo(camino, cerrado, grosor=0.0045, fondo=0.0045):
+    def tubo(camino, cerrado, grosor=0.003, fondo=0.004):
         """Un tubo de sección cuadrada por los puntos del camino."""
         anillos = []
         m = len(camino)

@@ -497,6 +497,13 @@ def main():
     boca = (partes == CABEZA) & (np.abs(pos[..., 0]) < 0.03) & (np.abs(pos[..., 2] - PUESTO['boca_z']) < 0.013) & (nor[..., 1] < -0.5)
     lum = color[boca].mean(-1, keepdims=True)
     color[boca] = lum + (color[boca] - lum) * 0.7
+    # Ojos y boca, más marcados: en el sitio la cara mide unos 30 píxeles y se borraban.
+    a = PUESTO['anteojos']
+    ojos = (np.abs(pos[..., 0]) > a['x'][0]) & (np.abs(pos[..., 0]) < a['x'][1] - 0.012) & (pos[..., 2] > a['z'][0] + 0.006) & (pos[..., 2] < a['z'][1] - 0.012)
+    boca_ = (np.abs(pos[..., 0]) < 0.03) & (np.abs(pos[..., 2] - PUESTO['boca_z']) < 0.015)
+    rasgos = (partes == CABEZA) & ~sin_foto & (nor[..., 1] < -0.5) & (ojos | boca_)
+    fondo = desenfoque(color, cara, 6)
+    color[rasgos] = np.clip(fondo[rasgos] + (color[rasgos] - fondo[rasgos]) * PUESTO['contraste_rasgos'], 0, 1)
 
     # 2. La ropa y lo modelado.
     remera, short = ropa(color, pos, nor, partes, arm)
@@ -507,10 +514,10 @@ def main():
     # Hacia el del cuello, que sale de la foto: si no, el corte se ve en el hombro.
     tono = 0.4 * tono + 0.6 * tono_cuello
     print(f'[textura] piel de los brazos: #{"".join(f"{round(c * 255):02x}" for c in tono)}')
-    # La cara salía más rosada que los brazos: se la lleva a medias hacia ese tono.
+    # La cara salía más rosada que los brazos: se la lleva a ese tono.
     piel_cara = (partes == CABEZA) & ~sin_foto & piel_de(color)
     if piel_cara.sum() > 50:
-        color[piel_cara] *= (tono / np.median(color[piel_cara], axis=0)) ** 0.5
+        color[piel_cara] *= tono / np.median(color[piel_cara], axis=0)
     lisa = (np.isin(partes, (BRAZO, MANO, PIERNA)) | (partes == TORSO)) & ~remera & ~short
     color[lisa] = tono
     zapatillas(color, pos, nor, partes, arm)
@@ -527,6 +534,16 @@ def main():
     factor[lisa] = ((0.72 + 0.28 * directa) * (0.55 + 0.45 * ocl))[lisa] / 0.88
     factor *= np.clip(0.85 + 0.15 * pos[..., 2], 0.85, 1.0)
     color[cubierto] = np.clip(color[cubierto] * np.minimum(factor[cubierto], 1.08)[:, None], 0, 1)
+    # Con la luz ya puesta, la cara de frente al matiz del brazo de frente, sin
+    # tocar lo clara que es: la de la foto quedaba más rosada. Y un poco más oscura:
+    # mira a las lámparas y en el sitio se aclara más que el brazo.
+    de_frente = nor[..., 1] < -0.6
+    brazo_f, cara_f = lisa & (partes == BRAZO) & de_frente, piel_cara & de_frente
+    if brazo_f.sum() > 50 and cara_f.sum() > 50:
+        meta = np.median(color[brazo_f], axis=0)
+        ahora = np.median(color[cara_f], axis=0)
+        matiz = (meta / meta.mean()) / (ahora / ahora.mean())
+        color[piel_cara] = np.clip(color[piel_cara] * np.clip(matiz, 0.85, 1.15) * 0.92, 0, 1)
 
     # Lo de afuera de las islas copia al vecino, para que el mipmap no traiga negro.
     lleno = cubierto.copy()

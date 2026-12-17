@@ -79,17 +79,21 @@ ROPA = {
         manga='ninguna', pierna='short', pies='zapatillas', tonos={'arriba': 0, 'abajo': 0},
         contraste=(1.0, 1.0), textura=(1024, 1024), triangulos=5220, cuidar=0.3,
         # Las piernas del v2 son de jean: debajo del short se llevan al ancho (x) y
-        # al fondo (y) de sus fotos, en metros, por altura.
+        # al fondo (y), en metros, por altura. Corpulento, no flaco: rodilla firme,
+        # pantorrilla con músculo y tobillo fino.
         short=0.57,
-        piernas=[(0.47, 0.115, 0.10), (0.36, 0.105, 0.10), (0.25, 0.075, 0.075), (0.13, 0.062, 0.062)],
+        piernas=[(0.47, 0.128, 0.118), (0.38, 0.136, 0.134), (0.30, 0.118, 0.116), (0.22, 0.090, 0.088),
+                 (0.13, 0.068, 0.066)],
         # La frente del v2 salía tanto como la nariz (Rodin pegó los anteojos a la cara):
         # de las cejas para arriba, a lo sumo hasta `frente` (y en metros), y los ojos más hondos.
         frente=-0.104,
         # Desde dónde va la zapatilla: la pierna se corta ahí, adentro de ella.
         corte_pies=0.07,
-        # Lo mismo en los brazos, sin la manga del v2: (x, alto, fondo), de la axila a la muñeca.
-        brazo=[(0.24, 0.125, 0.115), (0.30, 0.112, 0.105), (0.40, 0.095, 0.09), (0.48, 0.082, 0.08),
-               (0.55, 0.075, 0.07), (0.65, 0.062, 0.058), (0.75, 0.05, 0.045)],
+        # Lo mismo en los brazos, sin la manga del v2: (x, alto, fondo), de la axila a la
+        # muñeca. Brazos de alguien armado: hombro y bíceps llenos, el antebrazo grueso
+        # bajo el codo y la muñeca fina.
+        brazo=[(0.24, 0.150, 0.140), (0.31, 0.140, 0.132), (0.39, 0.130, 0.122), (0.47, 0.104, 0.098),
+               (0.53, 0.104, 0.092), (0.62, 0.086, 0.072), (0.70, 0.068, 0.056), (0.75, 0.058, 0.048)],
         # Cada foto, de 1200 × 1600: hacia dónde va su u (eje) y a qué lado mira (mira).
         # Cuerpo: u = cu + su·(p·eje), v = cv + sv·(1,896 - z). Cabeza: u con sus números
         # y v por puntos medidos con una grilla (z del modelo → fila): coronilla, cejas,
@@ -111,6 +115,8 @@ ROPA = {
         boca_z=1.67,
         # Cuánto se marca el detalle fino de la cara (1, como sale de la foto).
         detalle_cara=1.45,
+        # Y los ojos y la boca, contra un desenfoque más ancho.
+        contraste_rasgos=1.4,
         # La musculosa, en metros del modelo: el tirante (|x| de adentro y de afuera, y su
         # altura), el sobaco, la hondura del escote, el ruedo y el ancho de los vivos.
         musculosa=dict(tirante_x=(0.095, 0.15), tirante_z=1.55, sobaco_x=0.185, sobaco_z=1.29,
@@ -122,7 +128,7 @@ ROPA = {
                     dict(lado='espalda', ancho=0.28, z=(1.06, 1.46), dibujo='espalda')],
         # Los anteojos, medidos en las fotos (el alto, en la de costado): alto de los vidrios y de dónde a dónde
         # va cada uno, desde el medio.
-        anteojos=dict(z=(1.722, 1.778), x=(0.012, 0.088), color='#232327'),
+        anteojos=dict(z=(1.722, 1.778), x=(0.012, 0.088), color='#3b4442'),
         # El pelo modelado (modelar-de-fotos.py, pelo). Las tablas van por ángulo
         # desde adelante, en grados: el borde, en z del cuero; borde_vol, vol y
         # puntas, en metros. centro: cuánto arriba del hueso Head está el centro.

@@ -1544,7 +1544,7 @@ lo hace `?ps1` para todo el sitio (`src/scene/ps1.ts`).
 
 | | por persona |
 |---|---|
-| triángulos | **1.500 a 2.000** (Iván, 1.596; Joaquín, 1.530; Nilo, 1.529); Fabricio, que sale de sus fotos, 7.956 |
+| triángulos | **1.500 a 2.000** (Iván, 1.596; Joaquín, 1.530; Nilo, 1.529); Fabricio, que sale de sus fotos, 7.942 |
 | textura | **una de 1024²** (Joaquín y Nilo, 1024 × 512), color solo, con la luz pintada: la cabeza se lleva un tercio |
 | filtrado | lineal, como basement; con `?ps1`, el más cercano, como todo el sitio |
 | material | uno: una llamada de dibujo por persona, como hoy |
@@ -1719,12 +1719,15 @@ Mixamo) y lo importa como `modelar-ps1.py`: a metros y con los ejes de Iván.
   las cejas para arriba la cara se limita a `frente` (en y, con una curva de
   0,9·x² hacia los costados), los ojos se hunden 7 mm y los párpados se
   alisan: si no, sus rayas se veían a través del vidrio.
-- **Piernas y brazos a la medida de las fotos.** Debajo del short, el v2
-  tenía el jean; en los brazos, la manga. Cada uno se lleva por altura al
-  ancho y al fondo medidos (`piernas`, `brazo`), con una rampa de 4 cm desde
-  la axila.
+- **Piernas y brazos con músculo.** Debajo del short, el v2 tenía el jean;
+  en los brazos, la manga. Cada corte se lleva por altura al ancho y al fondo
+  de la tabla (`piernas`, `brazo`), con una rampa de 4 cm desde la axila.
+  Hasta el 2026-12-17 sólo se achicaba y los brazos quedaban como fideos: Fabri
+  lo pidió corpulento, armado pero normal. Ahora también engorda, hasta
+  `ENGORDE_MAXIMO` (×1,7). La tabla pide hombro de 15 cm, bíceps de 13, el antebrazo de 10
+  bajo el codo y la muñeca de 6; la pantorrilla, de 13,6.
 - **El decimado cuida cara y cuello**, hasta `triangulos` (5.220; sin las
-  manos de Rodin y con las nuevas, el cuerpo queda en 6.195). Un
+  manos de Rodin y con las nuevas, el cuerpo queda en 6.181). Un
   grupo de vértices en el decimado no es una lista de protegidos: con peso 0 el
   vértice queda trabado y con 1 decima libre. Invertido, la cabeza
   quedaba entera y el resto se deshacía. Lo que se cuida va con `cuidar`
@@ -1753,7 +1756,8 @@ Mixamo) y lo importa como `modelar-ps1.py`: a metros y con los ejes de Iván.
 - **Zapatillas y anteojos, aparte.** Las zapatillas son 18 secciones con la
   suela, la capellada de superelipse, la punta levantada y las puntas cerradas;
   siguen a `Foot` y `ToeBase`. Los anteojos son tubos cuadrados: los vidrios
-  curvados hacia atrás, apoyados 7 mm delante de la cara, el puente sobre la
+  curvados hacia atrás, de 3 × 4 mm y gris verdoso (no negro puro, que se leía
+  como un antifaz), apoyados 7 mm delante de la cara, el puente sobre la
   nariz y las patillas 4 mm afuera de la cabeza; siguen a `Head`. Los mide
   `anteojos` en las fotos.
 - **Las costuras de UV van por región** (parte del cuerpo y lado, según la
@@ -1784,11 +1788,15 @@ Mixamo) y lo importa como `modelar-ps1.py`: a metros y con los ejes de Iván.
   costados y los vivos blancos de 1,2 cm con su línea del medio; el número
   sale de `estampados-ps1.mjs` (el 23 adelante; OT y el 23 atrás).
 - **La cara**: el detalle fino se marca ×1,45 (`detalle_cara`), porque
-  proyectada y filtrada se lavaba. La boca baja de saturación y debajo del
+  proyectada y filtrada se lavaba; los ojos y la boca, ×1,4 más contra un
+  desenfoque ancho (`contraste_rasgos`), porque en el sitio la cara mide unos
+  30 píxeles. La boca baja de saturación y debajo del
   mentón se funde con el cuello. Las patillas de los anteojos de la foto
   quedaban pintadas al costado de la cara: en esa franja, lo oscuro toma la
-  piel de alrededor. Y la piel de la cara se lleva a medias hacia el tono de
-  los brazos, porque salía más rosada.
+  piel de alrededor. Y la piel de la cara se lleva al tono de los brazos,
+  porque salía más rosada; con la luz ya pintada, la de frente toma el matiz
+  del brazo de frente y queda un 8% más oscura, porque mira a las lámparas y
+  en el sitio se aclaraba más que el brazo.
 - **El pelo modelado** toma el tono del pelo de las fotos, más oscuro y menos
   rojizo, con sus luces acotadas (sin el brillo ni la piel que asoma), y vetas
   que salen de la coronilla.
@@ -1923,17 +1931,17 @@ ya no: el próximo que suba va a 1024 × 512, o baja Iván. (Fabricio subió a
 1024² al salir de sus fotos: la medición de abajo es la que vale.)
 
 *Fabricio de fotos, 2026-12-17, mismo equipo, contra `vite preview`. La
-tercera vuelta, con manos y pelo modelados.*
+tercera vuelta, con manos y pelo modelados y músculo.*
 
 | | Fabricio |
 |---|---|
-| triángulos | **7.956** (cuerpo 6.195 con las manos, pelo 461, zapatillas 936, anteojos 364) |
-| `.glb` | 78 KB |
-| textura | **1024²**, KTX2 de 789 KB (WebP sin pérdida de 356 KB) |
+| triángulos | **7.942** (cuerpo 6.181 con las manos, pelo 461, zapatillas 936, anteojos 364) |
+| `.glb` | 79 KB |
+| textura | **1024²**, KTX2 de 800 KB (WebP sin pérdida de 363 KB) |
 
 | sitio | fps | llamadas | triángulos por cuadro | VRAM |
 |---|---|---|---|---|
-| los cuatro PS1, Fabricio de fotos | 60,1 | 29 | 148.769 | 14,9 MB de la escena, 9,2 de proyectos |
+| los cuatro PS1, Fabricio de fotos | 60,1 | 29 | 148.755 | 14,9 MB de la escena, 9,2 de proyectos |
 
 `medir-vram.mjs` cuenta desde `949d690` por contexto: los 31,0 MB de arriba
 no se comparan con éstos. En la escena, la textura de Fabricio en 1024² suma
