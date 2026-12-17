@@ -73,13 +73,13 @@
     <link rel="preload" href="/draco/draco_decoder.wasm" as="fetch" type="application/wasm" crossorigin />
 
     <!--
-      La display va antes que nada: es el titular de la portada y el arranque,
-      y sin esto el navegador recién la pide después de bajar y parsear el CSS,
+      La display va antes que nada: es el titular de la portada, pesa 40 KB y
+      sin esto el navegador recién la pide después de bajar y parsear el CSS,
       con lo que el primer cuadro sale en la fallback y salta al cambiar.
 
-      Es Taragüí, la pixel propia, desde el look PS1 (2026-12-17). Antes fueron
-      Helvena, Bebas y Cook Conthic, y las que quedaban precargadas se bajaban
-      sin usarse: si cambia la fuente del titular, cambia esta línea.
+      Es Helvena desde que el hero dejó Cook Conthic. Antes se precargaron Bebas
+      y Cook Conthic, y las dos quedaron bajándose sin usarse: si cambia la
+      fuente del titular, cambia esta línea.
 
       `crossorigin` es obligatorio aunque el archivo sea nuestro: las fuentes se
       piden en modo CORS, y sin el atributo el preload no coincide con el pedido
@@ -87,9 +87,9 @@
     -->
     <link
       rel="preload"
-      href="/fonts/taragui/taragui.woff"
+      href="/fonts/helvena/helvena-variable.woff2"
       as="font"
-      type="font/woff"
+      type="font/woff2"
       crossorigin
     />
 

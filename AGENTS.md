@@ -16,9 +16,9 @@ Nilo.
 noche, con los cuatro adentro trabajando, armado y horneado en Blender. Abajo,
 el contenido del sitio en HTML normal. Desde el 2026-12-17 los cuatro
 son PS1, rehechos a mano en Blender al estilo de basement; los v3 de Iván, Joaquín y Nilo (de Meshy,
-riggeados en Mixamo) quedan detrás de `?gente=v3`. Desde ese mismo día el sitio
-entero tiene el look PS1 —búfer chico, 15 bits con trama, luz en bandas,
-interfaz de consola—, y `?sinps1` devuelve el de basement: ver
+riggeados en Mixamo) quedan detrás de `?gente=v3`. Desde ese mismo día el estudio 3D
+tiene el look PS1 —búfer chico, 15 bits con trama, luz en bandas— y la landing
+HTML queda con su estilo de siempre; `?sinps1` devuelve el render de basement: ver
 [`specs/escena.md`](specs/escena.md#el-look-es-ps1). Ver [`specs/personajes.md`](specs/personajes.md). Hasta el 2026-11-28 la portada era una cabaña A-frame comprada;
 se retiró del código el 2026-12-15.
 
@@ -117,7 +117,9 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?tono=no  sin tono; también suave, media (la omisión con ?sinps1) y fuerte
 ?entrada=0  clava el barrido en ese progreso y no lo avanza nunca
 ?sinps1   sin el look PS1, que viene prendido: el de basement, con su tono y su FXAA
-?ps1=240  el búfer PS1 apuntando a otro alto; la perilla fija es ALTO_PS1 (360); ?ps1=0 lo apaga
+?ps1=360  el búfer PS1 apuntando a otro alto; la perilla fija es ALTO_PS1 (540); ?ps1=0 lo apaga
+?entero=no  el búfer al alto pedido aunque el píxel no sea un entero de pantalla
+?tramaps1=1 la trama de 15 bits entera; viene a la mitad
 ?afin=0.4 la textura afín de la consola, de 0 a 1; viene apagada
 ?niebla=6,26  dónde empieza y dónde tapa la niebla PS1, en metros; ?niebla=no la saca
 ?bandas=5 escalones de la luz PS1 (0, continua); ?satluz=1.6 cuánto tiñen las lámparas; ?sombra=no

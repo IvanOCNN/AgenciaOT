@@ -306,15 +306,17 @@ de otra forma y no se comparan con estos.
 
 ## El look PS1 (2026-12-17)
 
-*Decidido por Fabri el 2026-12-17*: el sitio entero con temática PlayStation y
-una luz que acompañe. **Es la omisión**; `?sinps1` devuelve la imagen de
+*Decidido por Fabri el 2026-12-17*: el estudio 3D con temática PlayStation y
+una luz que acompañe (la landing HTML queda como estaba). **Es la omisión**; `?sinps1` devuelve la imagen de
 arriba, comprobado: sus medidas son las mismas cifras que el build anterior sin
 perillas. Qué hace cada pieza y por qué: [`escena.md`](escena.md#el-look-es-ps1).
 
 ```
-(nada)            PS1: búfer de 360 (en 1080) o 300 (en 900), 15 bits con trama, luz en bandas
+(nada)            PS1: búfer de 540 (en 1080) o 450 (en 900), 15 bits con media trama, luz en bandas
 ?sinps1           el look de basement: tono media, sin trama, FXAA
-?ps1=240          otro alto objetivo del búfer; ?ps1=0 lo apaga
+?ps1=360          otro alto objetivo del búfer; ?ps1=0 lo apaga
+?entero=no        el búfer al alto pedido, con el píxel desparejo
+?tramaps1=1       la trama de 15 bits entera; viene a 0,5
 ?bandas=5         escalones de la luz por unidad; 0 la deja continua
 ?satluz=1.6       cuánto tiñen las lámparas
 ?sombra=no        sin el azul en lo oscuro
@@ -370,6 +372,14 @@ separado a 60 fps: con PS1 se dibujan seis veces menos píxeles y no hay FXAA.
 **Memoria de placa** (`medir-vram.mjs`): **19,4 MB** con PS1 (17,0 de texturas y
 2,4 de búferes) contra 30,7 de antes y de `?sinps1`. El búfer de la escena y el
 halo pasan de 1600 × 900 a 533 × 300.
+
+### Más nítido: 540 (2026-12-17, a la tarde)
+
+Fabri lo vio publicado a 360 y lo pidió más nítido. Con 540 y media trama, a
+1600 × 900 (búfer de 450) y con las cámaras nuevas de `camaras.md`, mediana de
+luma 34 / 56 / 65 contra 23 / 50 / 57 de `?sinps1`. Con Blender cerrado: **60
+fps**, 29 llamadas, 142.415 triángulos, 1 ms de render; **17,3 MB** de placa
+(11,8 de texturas y 5,5 de búferes) contra 25,6 de `?sinps1`.
 
 ### Lo que no convence
 

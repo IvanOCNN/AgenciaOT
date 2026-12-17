@@ -29,7 +29,7 @@ export function PortadaPlana({ motivo }: { motivo?: string }) {
           Chaco y Corrientes, Argentina
         </p>
 
-        <h1 className="tipo-pixel tam-pixel mt-5 [--tam:clamp(40px,8vw,104px)]">
+        <h1 className="display mt-5 text-[clamp(2.4rem,8vw,6.5rem)] leading-[0.95]">
           OT&nbsp;Web
         </h1>
 
@@ -46,7 +46,7 @@ export function PortadaPlana({ motivo }: { motivo?: string }) {
             saber que el navegador no tiene WebGL, y decirlo suena a que el sitio
             está roto cuando no lo está. */}
         {import.meta.env.DEV && motivo && (
-          <p className="mt-4 tipo-texto text-brand-cream/60">[dev] {motivo}</p>
+          <p className="mt-4 font-mono text-[10px] text-brand-cream/50">[dev] {motivo}</p>
         )}
       </div>
     </section>
