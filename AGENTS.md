@@ -126,6 +126,8 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?camaras=a  los encuadres cercanos que eligió Fabri (también b y c); sin integrar
 ?medir      con ?camaras=, mide a la gente en px por metro: ver specs/camaras.md
 ?gente=antes  la gente con la luz pareja de antes
+?gente=ps1   Iván, Joaquín y Nilo PS1, hechos a mano en Blender; Fabricio sigue v2
+?propia=0.25  con ?gente=ps1, cuánto de su color se ve sin luz (la omisión, 0,25)
 ?horneado=b  otro horneado del estudio, cuarto-b.glb, para comparar luces
 ?vida=no    como antes del 2026-12-14: sin autos ni ventanas, la tele con el Pong y sin tope de tiempo
 ?inspeccion mirar de cerca los objetos del estudio (por ahora la espresso); sólo escritorio
@@ -193,6 +195,8 @@ public/models/
   poses/               clips de Mixamo, compartidos por los integrantes
   <nombre>-v3/         cuerpo y textura de cada uno (Fabricio, -v2/); un
                        modelo rehecho va a la ruta siguiente, por la caché
+  <nombre>-ps1/        el cuerpo PS1, hecho a mano en Blender, para ?gente=ps1;
+                       se rehace en la misma ruta, por eso caché de un día
 ```
 
 **Convención de nombres de modelos.** El proyecto deduce el nombre del clip del

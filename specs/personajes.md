@@ -1491,7 +1491,7 @@ pasa por Mixamo. El chequeo de acá se hace sobre la malla sola.
 
 ---
 
-## El estilo PS1: los cuatro rehechos a mano
+## El estilo PS1: Iván, Joaquín y Nilo rehechos a mano
 
 *2026-12-16. Piloto con Iván, detrás de `?gente=ps1`. Segunda vuelta el mismo
 día: la cara pasó de pintada a foto (ver "La cara es la foto"). El 2026-12-17,
