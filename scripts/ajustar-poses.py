@@ -43,6 +43,23 @@ BRAZO = ('Arm', 'ForeArm', 'Hand')
 PIERNA = ('UpLeg', 'Leg', 'Foot')
 CADENA = BRAZO + PIERNA
 HUESOS = {lado + h for lado in LADOS for h in CADENA}
+#: La postura de un cuerpo en una pose, antes de ajustar brazos y piernas: por
+#: modelo y por pose, un giro por hueso (eje del hueso, grados) y cuánto se corre
+#: la cadera (m, en el mundo: +y es hacia atrás). Va a la tabla con lo demás.
+#: Recostarse es sentarse más atrás, echar atrás la espalda baja y encorvar la
+#: alta; teclear con los hombros bajos, bajar las clavículas. Con
+#: `codo_en_el_muslo`, el codo se pide atrás de la muñeca. Ver specs/personajes.md.
+POSTURA = {
+    '/models/fabricio-ps1/fabricio-idle.glb': {
+        # Recostado, el antebrazo descansa a lo largo del muslo: el codo, atrás de la muñeca.
+        'viendo': {'cadera': (0, 0.22, -0.02), 'codo_en_el_muslo': True,
+                   # Echado: la espalda baja contra el respaldo y la alta, encorvada hacia adelante.
+                   'giros': {'Spine': ((1, 0, 0), -12), 'Spine2': ((1, 0, 0), 6),
+                             'Neck': ((1, 0, 0), 3), 'Head': ((1, 0, 0), 3)}},
+        'tipeando': {'giros': {'LeftShoulder': ((0, 0, 1), -7), 'RightShoulder': ((0, 0, 1), 7)}},
+    },
+}
+HUESOS_POSTURA = {h for por_pose in POSTURA.values() for p in por_pose.values() for h in p.get('giros', {})}
 FRENO = 0.01                        # m por radián: entre dos giros que llegan igual, el más chico
 PESO_CODO = 0.1                     # el codo acompaña al de la pose, sin quitarle la muñeca de su lugar
 PESO_CODO_CORRIDO = 0.3             # y cuando hubo que correrlo pesa más, o no se corre
@@ -71,6 +88,11 @@ APOYO_MAXIMO = 0.40                 # m: lo más que se corre una mano para apoy
 #: Si para apoyarse la mano tiene que irse hacia la cadera más que esto, el brazo
 #: no llega al muslo: las dos manos van a la panza, con los codos al costado.
 PANZA_ATRAS = 0.15                  # m
+#: Quien se recuesta lleva los hombros atrás: la mano apoya más cerca de la cadera
+#: antes de irse a la panza (nunca en la ingle: eso lo cuida MUSLO_LIBRE).
+PANZA_ATRAS_RECOSTADO = 0.30
+CODO_AFUERA = 0.03                  # m: con el codo en el muslo, lo que se abre hacia afuera
+MANO_ADENTRO = 0.05                 # m: y lo que la mano se corre del eje del muslo hacia el medio
 PANZA_ALTO = 0.85                   # la muñeca, de Spine a Spine1; los dedos bajan al ombligo
 PANZA_ANCHO = 0.16                  # m del medio a cada muñeca
 PANZA_AIRE = 0.04                   # m de la panza a la muñeca: el grueso de la mano
@@ -270,7 +292,7 @@ class Giros:
             if not fc.data_path.endswith('.rotation_quaternion'):
                 continue
             nombre = fc.data_path.split('"')[1].split(':')[-1]
-            if nombre in HUESOS:
+            if nombre in HUESOS or nombre in HUESOS_POSTURA:
                 self.curvas.setdefault(nombre, [None] * 4)[fc.array_index] = fc
         for nombre, cuatro in self.curvas.items():
             claves = []
@@ -514,7 +536,13 @@ def escribir(ajuste, cadena, lado, salida):
         salida[nombre] = [round(q.x, 5), round(q.y, 5), round(q.z, 5), round(q.w, 5)]
 
 
-def ajustar(id_, manos):
+def postura(modelo, pose):
+    """Los giros de la postura de ese cuerpo en esa pose, como cuaterniones."""
+    return {h: Quaternion(Vector(eje).normalized(), np.radians(g))
+            for h, (eje, g) in POSTURA.get(modelo, {}).get(pose, {}).get('giros', {}).items()}
+
+
+def ajustar(id_, manos, modelo=''):
     """
     Devuelve {pose: {'giros': {hueso: [x, y, z, w]}, 'cadera': [x, y, z]}} y lo que
     no pudo arreglar. `manos`: por pose con teclado, la altura común de las manos.
@@ -539,18 +567,18 @@ def ajustar(id_, manos):
     nueva, quedan = {}, []
     for pose in POSES:
         giros = Giros(acciones[pose])
-        ajuste = {}
+        ajuste = postura(modelo, pose)
         giros.poner(ajuste)
         chequeo.usar_pose(arm, pose)
 
         # De pie, la cadera sube hasta que los pies pisan donde pisan los de la pose;
         # frente a un teclado, se arrima hasta llegar con las manos.
-        cadera = np.zeros(3)
+        cadera = np.array(POSTURA.get(modelo, {}).get(pose, {}).get('cadera', (0, 0, 0)), dtype=float)
         if pose in DE_PIE:
             hay = lo_mas_bajo(arm, malla, dg, pies)
-            cadera[2] = float(np.mean([pisa[pose][lado] - hay[lado] for lado in LADOS]))
+            cadera[2] += float(np.mean([pisa[pose][lado] - hay[lado] for lado in LADOS]))
         if pose in CON_TECLADO:
-            cadera[1] = -avance(quiere[pose], muestras(arm, pose))
+            cadera[1] -= avance(quiere[pose], muestras(arm, pose))
         if cadera.any():
             arm.location = parado + Vector(cadera.tolist())
             bpy.context.view_layer.update()
@@ -587,6 +615,7 @@ def ajustar(id_, manos):
         peor, donde, lejos = {}, {}, {}
         baja = {lado: np.zeros(3) for lado in LADOS}
         en_la_panza = False
+        codo_en_el_muslo = POSTURA.get(modelo, {}).get(pose, {}).get('codo_en_el_muslo', False)
 
         def poner_brazos():
             for lado, brazo in brazos.items():
@@ -625,10 +654,20 @@ def ajustar(id_, manos):
                         atras = np.sign(al_hombro[1]) * adelante - al_hombro[1]
                         baja[lado][1] += min(atras, max(a_la_ingle, 0.0))
                     baja[lado] = tope(baja[lado], APOYO_MAXIMO)
-            if max(baja[lado][1] for lado in LADOS) > PANZA_ATRAS:
+                    if codo_en_el_muslo:
+                        # La mano, del lado de adentro del muslo: en la falda, no en la cadera.
+                        baja[lado][0] -= MANO_ADENTRO if lado == 'Left' else -MANO_ADENTRO
+                        # El codo, un antebrazo atrás de la muñeca y apenas afuera: no se abre.
+                        ante = np.linalg.norm(lugar(tiene[lado]['Hand']) - lugar(tiene[lado]['ForeArm']), axis=1).mean()
+                        afuera = CODO_AFUERA if lado == 'Left' else -CODO_AFUERA
+                        quiere_codo = lugar(meta[lado]['Hand']) + baja[lado] + np.array((afuera, 0.95 * ante, 0.02))
+                        corrido[lado][0] = (quiere_codo - lugar(meta[lado]['ForeArm'])).mean(axis=0)
+            hasta = PANZA_ATRAS_RECOSTADO if postura(modelo, pose) else PANZA_ATRAS
+            if max(baja[lado][1] for lado in LADOS) > hasta:
                 en_la_panza = True
                 meta = panza.metas(arm, dg, tiene)
                 baja = {lado: np.zeros(3) for lado in LADOS}
+                corrido = {lado: [np.zeros(3), np.zeros(3)] for lado in LADOS}
         for vuelta in range(VUELTAS + 1):
             poner_brazos()
             peor = chequeo.probar_cuerpo(cuerpo, dg, CADA, pose)
@@ -644,6 +683,9 @@ def ajustar(id_, manos):
             print(f'      {id_} {pose} vuelta {vuelta + 1}: {len(peor)} pares, el peor {a} {chequeo.cm(d)} cm en {b} (cuadro {f})', flush=True)
 
         de_la_pose = {}
+        for h, q in postura(modelo, pose).items():
+            q = q.normalized()
+            de_la_pose[h] = [round(c, 5) for c in (q.x, q.y, q.z, q.w)]
         for lado in LADOS:
             escribir(ajuste, BRAZO, lado, de_la_pose)
             escribir(ajuste, PIERNA, lado, de_la_pose)
@@ -734,7 +776,7 @@ def main():
     manos = {pose: altura_de_manos(modelos, pose) for pose in CON_TECLADO}
     quedan, nuevas = [], {}
     for id_ in quienes:
-        nuevas[modelos[id_]], mal = ajustar(id_, manos)
+        nuevas[modelos[id_]], mal = ajustar(id_, manos, modelos[id_])
         quedan += mal
     if '--sin-empujar' in ARGS:
         print('\nCon --sin-empujar no se escribe la tabla: es para mirar.')

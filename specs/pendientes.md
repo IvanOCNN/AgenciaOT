@@ -164,8 +164,14 @@ queda, en orden:
 Blender, al estilo de basement, y desde el 2026-12-17 son la gente del sitio; los v3, con `?gente=v3` —ver
 [`personajes.md`](personajes.md)—. Falta:
 
-- **Fabricio PS1**, cuando estén sus fotos: su v2 no tiene textura. Con él a
-  1024 × 512 la memoria de video quedaría en unos 31 de 32 MB.
+- ~~Fabricio PS1~~: hecho el 2026-12-17, desde sus fotos, con manos y pelo
+  modelados, 1024² y 14,9 de 32 MB en la escena —ver
+  [`personajes.md`](personajes.md#fabricio-desde-sus-fotos)—.
+- ~~Iván, Joaquín y Nilo con el método de Fabricio~~: hechos el 2026-12-17,
+  desde su v3, con manos modeladas y músculo —ver
+  [`personajes.md`](personajes.md#iván-joaquín-y-nilo-desde-su-v3)—.
+- **El tatuaje del antebrazo de Nilo**: su v3 no lo trae. Hace falta un primer
+  plano del tatuaje para pintarlo.
 - **Que Fabri decida** si `?ps1` se prende en todo el sitio.
 
 Lo de abajo es el camino de antes, con Meshy y Rodin.

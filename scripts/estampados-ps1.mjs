@@ -6,9 +6,9 @@
  *   node scripts/estampados-ps1.mjs
  *
  * Deja `origen/personajes/fabricio-frente.png` y `fabricio-espalda.png`, blanco
- * sobre transparente; `textura-ps1.py` los pone sobre los parches que arma
- * `modelar-ps1.py`. Se pueden retocar a mano: el tamaño de cada imagen guarda
- * la proporción del parche (ver `estampados` en `scripts/ps1_ropa.py`).
+ * sobre transparente; `textura-de-fotos.py` los estampa en la camiseta. Se
+ * pueden retocar a mano: el tamaño de cada imagen guarda la proporción del
+ * estampado (ver `estampados` en `scripts/ps1_ropa.py`).
  */
 import sharp from 'sharp'
 
