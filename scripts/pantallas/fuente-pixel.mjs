@@ -1,7 +1,9 @@
 /**
- * Arma Taragüí, la fuente pixel del sitio, y la deja en public/fonts/taragui/.
+ * Arma Taragüí, la fuente pixel de las pantallas del estudio, y la deja en
+ * public/fonts/pantallas/. La carga `src/scene/pantallas/pincel.ts` con
+ * `FontFace`: no depende del CSS del sitio, que desde el 2026-12-17 no la usa.
  *
- *   node scripts/fuente-pixel.mjs
+ *   node scripts/pantallas/fuente-pixel.mjs
  *
  * Los glifos están dibujados acá abajo, en una grilla: mayúsculas de 5×7,
  * minúsculas de 5 de alto con ascendentes y descendentes de 2. Cada píxel son
@@ -19,7 +21,7 @@ const PX = 128
 const EME = 8 * PX
 const ASCENSO = 10
 const DESCENSO = 2
-const SALIDA = 'public/fonts/taragui'
+const SALIDA = 'public/fonts/pantallas'
 
 // ── Los glifos ────────────────────────────────────────────────────────────
 // Filas de arriba abajo; `base` es la altura de la fila de abajo (0 = línea

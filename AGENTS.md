@@ -16,9 +16,9 @@ Nilo.
 noche, con los cuatro adentro trabajando, armado y horneado en Blender. Abajo,
 el contenido del sitio en HTML normal. Desde el 2026-12-17 los cuatro
 son PS1, rehechos a mano en Blender al estilo de basement; los v3 de Iván, Joaquín y Nilo (de Meshy,
-riggeados en Mixamo) quedan detrás de `?gente=v3`. Desde ese mismo día el sitio
-entero tiene el look PS1 —búfer chico, 15 bits con trama, luz en bandas,
-interfaz de consola—, y `?sinps1` devuelve el de basement: ver
+riggeados en Mixamo) quedan detrás de `?gente=v3`. Desde ese mismo día el estudio 3D
+tiene el look PS1 —búfer chico, 15 bits con trama, luz en bandas— y la landing
+HTML queda con su estilo de siempre; `?sinps1` devuelve el render de basement: ver
 [`specs/escena.md`](specs/escena.md#el-look-es-ps1). Ver [`specs/personajes.md`](specs/personajes.md). Hasta el 2026-11-28 la portada era una cabaña A-frame comprada;
 se retiró del código el 2026-12-15.
 
@@ -117,7 +117,9 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?tono=no  sin tono; también suave, media (la omisión con ?sinps1) y fuerte
 ?entrada=0  clava el barrido en ese progreso y no lo avanza nunca
 ?sinps1   sin el look PS1, que viene prendido: el de basement, con su tono y su FXAA
-?ps1=240  el búfer PS1 apuntando a otro alto; la perilla fija es ALTO_PS1 (360); ?ps1=0 lo apaga
+?ps1=360  el búfer PS1 apuntando a otro alto; la perilla fija es ALTO_PS1 (540); ?ps1=0 lo apaga
+?entero=no  el búfer al alto pedido aunque el píxel no sea un entero de pantalla
+?tramaps1=1 la trama de 15 bits entera; viene a la mitad
 ?afin=0.4 la textura afín de la consola, de 0 a 1; viene apagada
 ?niebla=6,26  dónde empieza y dónde tapa la niebla PS1, en metros; ?niebla=no la saca
 ?bandas=5 escalones de la luz PS1 (0, continua); ?satluz=1.6 cuánto tiñen las lámparas; ?sombra=no
@@ -170,7 +172,9 @@ src/
     MenuLugares.tsx    el menú de lugares, con estética PS1
     MedirCamara.tsx    lo que mide ?medir
     lluvia.ts          el vidrio de los ventanales: la ciudad y la lluvia
-    pantallasVivas.ts  las pantallas del estudio, dibujadas en vivo
+    pantallasVivas.ts  las pantallas del estudio, dibujadas en vivo en un lienzo
+    pantallas/         una app por pantalla: editor, radio, diseño, métricas, terminal, juego;
+                       su letra, Taragüí, en public/fonts/pantallas/ (scripts/pantallas/fuente-pixel.mjs)
     vida.ts            el reloj de lo que se mueve, con su tope de paso
     tele.ts            lo que pasa en la tele del living
     ventanasCiudad.ts  las ventanas de la ciudad que se prenden y apagan
@@ -296,7 +300,7 @@ eso la textura no carga y el objeto sale blanco. Las precargas corren desde el
 `onCreated` del `<Canvas>`.
 
 **Un tamaño en píxeles de `gl_FragCoord` no es un tamaño en pantalla.** Con PS1
-el búfer mide 240 de alto y cada píxel suyo son cuatro de pantalla: los
+a 240 de alto (hoy `ALTO_PS1` es 540) cada píxel del búfer eran cuatro de pantalla: los
 cuadraditos de la entrada salían de 22 px contra los 9 de basement. Lo que se
 mide mirando la referencia va en píxeles CSS, multiplicado por `escalaBufer`.
 
@@ -380,6 +384,18 @@ anterior.** three devuelve a su lugar lo que el clip nuevo no anima; Blender no.
 Medir `telefono` después de `viendo` daba traspasos que el sitio no tiene. Las
 poses se ponen con `poner_accion`, en `chequear-traspaso.py`.
 
+**Un `?raw` en Windows trae los CRLF.** El editor de las pantallas lee
+archivos del sitio con `?raw`, y cada renglón terminaba en un `\r` que la
+fuente no tiene: salía un `?` al final de cada uno, sin un error. `resaltar`,
+en `pantallas/codigo.ts`, los saca. Lo mismo vale para un test que busca un
+renglón con `$`.
+
+**Un lienzo que escribe antes de que llegue la fuente escribe con otra.** El
+`fillText` no espera a Taragüí: con la fuente todavía bajando, el lienzo usa la
+de reserva, borrosa, y la textura queda así hasta el próximo redibujo.
+`esperarLetra`, en `pantallas/pincel.ts`, no escribe nada hasta que llega y
+después redibuja todo.
+
 **Ningún recorte de un clip de Mixamo cierra solo el bucle.** El tecleo saltaba
 de 2,4 a 5,7 cm al reiniciar, y ningún par de cuadros coincide. Un recorte con
 `empalme` funde su final con los cuadros de antes del principio (`empalmar`, en
@@ -409,7 +425,7 @@ Traer la ventana al frente no alcanza: la pestaña además tiene que ser **la
 activa** de esa ventana.
 
 **Con un navegador propio sí se puede.** Los scripts con Playwright
-(`ver-lugares.mjs`, `ver-camaras.mjs`, `medir-fps.mjs`, `medir-hitos.mjs`) abren una pestaña única y
+(`ver-lugares.mjs`, `ver-camaras.mjs`, `ver-pantallas.mjs`, `medir-fps.mjs`, `medir-hitos.mjs`) abren una pestaña única y
 al frente, dibujan con la placa de verdad y sacan capturas. Contra `pnpm run
 preview` para medir; contra `dev` sólo para mirar.
 

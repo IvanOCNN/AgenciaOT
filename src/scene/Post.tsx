@@ -106,6 +106,7 @@ const FRAGMENT = /* glsl */ `
   uniform float uNiveles;
   uniform float uEscala;
   uniform float uTramaEnClaros;
+  uniform float uTramaPs1;
   uniform vec2 uTamano;
   // Cuánto entran el tono y el sin-trama: 0 durante el plano de la carga.
   uniform float uMezcla;
@@ -297,7 +298,8 @@ const FRAGMENT = /* glsl */ `
     // arriba o al de abajo, y el promedio de la zona queda donde estaba.
     #ifdef PS1
     // La trama de la consola: 4×4 y un punto por píxel del búfer chico, no de la pantalla.
-    float umbral = (bayer4(floor(vUv * uTamano)) - 0.5) * fuerza;
+    // A media trama: a 540 la entera se leía como grano en los oscuros.
+    float umbral = (bayer4(floor(vUv * uTamano)) - 0.5) * fuerza * uTramaPs1;
     #else
     float umbral = (bayer8(gl_FragCoord.xy / uEscala) - 0.5) * fuerza;
     #endif
@@ -420,6 +422,7 @@ export function Post() {
         uNiveles: { value: PS1.activo ? NIVELES_PS1 : NIVELES },
         uEscala: { value: ESCALA_TRAMA },
         uTramaEnClaros: { value: TRAMA_EN_CLAROS },
+        uTramaPs1: { value: GRADO_PS1.trama },
         uTamano: { value: new Vector2(1, 1) },
         uMezcla: mezcla,
         uExposicion: { value: TONO?.exposicion ?? (PS1.activo ? GRADO_PS1.exposicion : 1) },

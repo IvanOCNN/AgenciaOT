@@ -72,19 +72,94 @@ cuadro. **Todavía no tiñe nada:** la luz que podría usarlo es la de la tele e
 `LucesDePuesto`, en `Cuarto.tsx`, que alumbra a quien está en el sillón. Es un
 renglón por cuadro, pendiente.
 
-### Las otras pantallas (`pantallasVivas.ts`)
+### Las pantallas (`pantallasVivas.ts` y `pantallas/`)
 
-A ritmo de persona:
+*Pedido de Fabri el 2026-12-17:* que lo que se ve en las computadoras quede
+"como en basement, más lindo: un reproductor de música, código, cosas así".
+Hasta ese día eran renglones de bloques de color, un cubo de alambre y un
+reproductor con los colores de otro.
 
-| pantalla | antes | ahora |
+**Cada pantalla es una app de OT Web**, con la sensación de la que imita y
+ningún logo ni nombre de terceros:
+
+| azulejo | dónde | qué muestra | qué se mueve | se redibuja |
+|---|---|---|---|---|
+| 0 | iMac de la isla, la de quien trabaja | el editor, con `reparto.ts`, `vida.ts` y `lugares.ts` de verdad (`codigo.ts`) | se teclea de a ratos, el cursor titila, cambia de archivo al terminar | 12/s |
+| 1 | iMac de al lado | OT Radio: tapa, tema, barra, controles, ecualizador y los que siguen | la barra, el ecualizador a 120 por minuto, el tema cuando termina | 12/s |
+| 2 | iMac de enfrente | el lienzo de diseño con la portada de OT armándose | un cursor elige piezas (recuadro, tiradores, medida), el de "Nilo" mira, el botón cambia de color | 12/s |
+| 3 | iMac de adelante en Equipo | las métricas del sitio | la curva de visitas corre, los números suben, "en vivo" late | 6/s |
+| 4 | MacBook de la isla | la terminal: build, tests y subida, en bucle de 29 s | se tipean los comandos, caen las salidas, se llena la barra, el prompt espera | 6/s |
+| 5 | MacBook del escritorio vacío | bloqueada: el río de noche, la hora, la contraseña | la hora, desde las 23:47 | 1/s |
+| 6 | PC gamer | RUTA 12, carreras de noche con lluvia, en seudo 3D | la ruta, la curva, los rivales, la lluvia, el tablero | 12/s |
+| 7 | la tele del living | `tele.ts`, sin cambios; con `?vida=no`, el Pong | | 12/s |
+
+**El lienzo es de 1024 × 256, potencia de dos: cada azulejo, 256 × 128.** Antes
+era de 1024 × 320. El monitor lo estira a 16:9 (16:10 las MacBook), así que el
+píxel se ve un 12 a 25% más alto que ancho y la letra queda angosta, como una
+condensada. No hace falta más: desde Equipo, la pantalla más cercana ocupa unos
+160 × 90 píxeles del búfer PS1, y el azulejo ya tiene 1,6 por cada uno. La tele
+se dibuja a 256 × 160 como antes y se achata al pegarla.
+
+**La letra es Taragüí a 8 px**, una pixel propia: cada píxel suyo cae en uno
+del lienzo y no hay borroneo. Fue la letra de la landing hasta que ésta volvió
+a la suya (2026-12-17); desde entonces es sólo de las pantallas y vive aparte:
+la arma `scripts/pantallas/fuente-pixel.mjs` en `public/fonts/pantallas/`, y
+`esperarLetra`, en `pincel.ts`, la carga con `FontFace` sin pasar por el CSS.
+El lienzo no escribe nada hasta que llega —si no llega, escribe con la de
+reserva—; lo que ella no tiene —✓ ● ⏸ ⏭ ⎇— son íconos dibujados a mano, y lo
+que traen los archivos y ella no, un `?`.
+
+**Con el look PS1 se lee la forma, no la letra.** En el búfer chico ninguna
+pantalla deja leer palabras; lo que se entiende es la curva verde de las
+métricas, la tapa amarilla del disco, la ruta con el auto rojo, el código en
+renglones de colores. Por eso cada app tiene **una idea grande y un acento
+fuerte sobre el azul casi negro del sitio**: verde las métricas y el editor,
+amarillo la radio, azul el diseño. La letra se gana de cerca: en
+`ver-pantallas.mjs` y en una captura ampliada se lee todo.
+
+**De basement se tomó la idea, no la técnica.** Su pantalla grande es una
+escena aparte que se renderiza a un `WebGLRenderTarget` de 1024² cada cuadro,
+con un shader de tubo (curvatura, barrido, una sola tinta naranja); las demás
+son videos. Acá no entra: una escena por pantalla son llamadas y megas de
+placa, y los videos, descargas. De ellos vale: **texto corto en mayúsculas,
+mucho contraste, una paleta corta y algo que siempre se mueve un poco.**
+
+**Sigue siendo una sola textura, y late a 12 por segundo.** En cada pulso
+(`PASO`) se redibujan las pantallas que tocan —`CADA` dice cada cuántos
+pulsos— y el lienzo se sube a la placa una vez. **Todas en el mismo pulso, a
+propósito:** desfasarlas repartiría el dibujo entre cuadros, pero el lienzo se
+sube entero cada vez que algo cambia, y desfasado se subiría en casi todos los
+cuadros. Un pulso cuesta 1,9 ms de promedio y 5,2 en el peor, unos 0,4 ms por
+cuadro; medido en desarrollo con `window.__pantallasCosto`.
+
+| 2026-12-17, 1050 Ti, 1600 × 900, Blender abierto por otra sesión | antes | ahora |
 |---|---|---|
-| el código que se escribe | 60 px/s parejo, hasta ×7,7 con el mouse | de a ratos, 34 px/s de pico, hasta ×2,5 |
-| la tapa del disco | cambiaba de color, 12°/s | una por pantalla, fija |
-| el ecualizador | 3 a 12 rad/s, salta 22 px con el mouse | a la mitad de ritmo, 8 px |
-| el modelo 3D | 0,8 rad/s | 0,3 rad/s, como un visor |
-| la terminal | un renglón cada 1,5 s | cada 2,4 s |
+| fps | 60,1 | 60,1 |
+| fps con la CPU 4 veces más lenta | 60 a 60,1 | 59,1 a 60,1 |
+| ms de render (CPU ×4), tres corridas | 3,2 · 4,0 · 4,7 | 3,9 · 3,9 · 6,3 |
+| memoria de video, la escena | 14,3 MB | 13,9 MB |
+| llamadas | 29 | 29 |
 
-El cursor sigue titilando a 1 Hz, como el de un editor.
+`?vida=no` deja las apps y apura el tecleo (16 pulsaciones por segundo contra 8)
+y el ecualizador, y la tele vuelve al Pong.
+
+**Para mirarlas:**
+
+```bash
+pnpm exec vite build --outDir blender/salida/pantallas/dist
+node scripts/con-preview.mjs blender/salida/pantallas/dist -- node scripts/ver-pantallas.mjs --salida blender/salida/pantallas/despues
+# el lienzo entero, plano: contra pnpm run dev
+URL=http://localhost:5173/ node scripts/ver-pantallas.mjs --solo 99 --lienzo
+```
+
+`ver-pantallas.mjs` no tiene tomas escritas: lee del `.glb` publicado dónde
+está cada azulejo y hacia dónde mira, y pone la cámara de `?ajustar` enfrente.
+
+**Lo que queda:**
+- Desde la vista Gamer la pantalla del juego no se ve: la tapan quien juega y
+  la torre (ver la entrega de la sesión "juego"). Se ve de costado y en
+  `ver-pantallas.mjs`.
+- La tele es 4:3 y el azulejo 16:10: el canal se ve un poco angosto. Es de `tele.ts`.
 
 ### El tope del paso de tiempo (`vida.ts`)
 
@@ -124,7 +199,7 @@ tabla.
 **Costo:** 60 fps, 26 llamadas y 263.864 triángulos, iguales con y sin vida. Ni
 una textura nueva: los autos y las ventanas son cuentas del shader del vidrio
 (18 rectángulos y 6 carriles de tres autos por fragmento), y la tele se dibuja en el mismo
-lienzo de 1024 × 320 de las pantallas.
+lienzo de las pantallas (de 1024 × 320 entonces; 1024 × 256 desde el 2026-12-17).
 
 ---
 
@@ -156,7 +231,8 @@ el normal.
 | `CUANTAS` | `ventanas-ciudad.mjs` | cuántas ventanas cambian; hay que volver a correrlo |
 | `apagada()` | `lluvia.ts` | el ciclo de cada ventana |
 | `PLANOS`, `TINTE` | `tele.ts` | qué pasa la tele, cuánto dura cada plano y su color |
-| `RITMO` | `pantallasVivas.ts` | las velocidades de las otras pantallas |
+| `RITMO` | `pantallasVivas.ts` | el tecleo del editor y el ecualizador |
+| `CADA` | `pantallasVivas.ts` | cada cuánto se redibuja cada pantalla |
 
 **Si se rehace la ciudad**, `ciudad.png` cambia y las ventanas elegidas ya no
 caen sobre ventanas: `node scripts/ventanas-ciudad.mjs

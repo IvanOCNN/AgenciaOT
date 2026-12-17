@@ -24,7 +24,7 @@ SALIDA = os.path.join(RAIZ, 'public', 'models', f'{QUIEN}-ps1')
 
 
 def una_malla():
-    """Cuerpo, pelo y estampados en una sola malla: un material, una llamada de dibujo."""
+    """Todas las piezas en una sola malla: un material, una llamada de dibujo."""
     for o in [o for o in bpy.data.objects if o.name.endswith('_v3_referencia')]:
         bpy.data.objects.remove(o, do_unlink=True)
     mallas = [o for o in bpy.data.objects if o.type == 'MESH']
@@ -33,6 +33,9 @@ def una_malla():
     for o in mallas:
         o.hide_set(False)
         o.select_set(True)
+        # La UV del v3 sólo sirve para pintar: al sitio va la de la textura.
+        if 'v3' in o.data.uv_layers:
+            o.data.uv_layers.remove(o.data.uv_layers['v3'])
     bpy.context.view_layer.objects.active = cuerpo
     bpy.ops.object.join()
     cuerpo.name = f'{QUIEN}_ps1'

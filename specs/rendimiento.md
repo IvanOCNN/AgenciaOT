@@ -59,6 +59,24 @@ en vez de 4 y medio.
 Los triángulos por cuadro dependen de quién cae en cada puesto; el del espacio
 es el mismo, 136.136.
 
+### Las computadoras, el termo y los mates (2026-12-17)
+
+Monitores de bisel fino, notebooks y teclados con las teclas en una textura
+nueva, `teclados` (256 × 128, UASTC, 8 KB); el termo y el mate de Fabri; dos
+mates y dos cafés en vez de cuatro y cuatro. Ver
+[`escena.md`](escena.md#el-estudio-es-la-portada). Build de producción, GTX
+1050 Ti, 1600 × 900:
+
+| | fps | ms de render | llamadas | texturas | contextos | `.glb` |
+|---|---|---|---|---|---|---|
+| antes | 60,1 | 0,9 | 29 | 11,8 MB | 14,3 + 9,2 MB | 4,43 MB |
+| después | **60,1** | 0,9 | **30** | 11,9 MB | 14,3 + 9,2 MB | **4,41 MB** |
+
+La llamada de más es `sup_teclados`. El `.glb` trae 131.702 triángulos; los
+por cuadro dependen de quién cae en cada puesto. El después se midió con
+Blender cerrado; el antes, con un Blender de otra sesión abierto, que no movió
+los fps.
+
 ### El horneado por zonas (2026-12-15)
 
 El atlas de luz único, de 2048, pasa a **seis atlas, uno por zona**, con el AO

@@ -34,7 +34,6 @@ import bmesh  # pyright: ignore[reportMissingImports]
 import bpy  # pyright: ignore[reportMissingImports]
 from mathutils import Matrix, Vector  # pyright: ignore[reportMissingImports]
 from mathutils.bvhtree import BVHTree  # pyright: ignore[reportMissingImports]
-from mathutils.kdtree import KDTree  # pyright: ignore[reportMissingImports]
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -798,48 +797,6 @@ def construir_pelo(B, bvh):
 
 # ── A Blender ──────────────────────────────────────────────────────────────
 
-def construir_estampados(m):
-    """Lo que no es simétrico y va sobre la ropa: el número de la camiseta.
-
-    El cuerpo es medio cuerpo espejado, así que un "23" en su textura saldría
-    "Ɛ3". Va en un parche aparte, sin espejo: una grilla de 6 × 4 apoyada sobre
-    el pecho o la espalda, 7 mm afuera, con los pesos del vértice más cercano.
-    Lo que dibuja cada parche lo decide `textura-ps1.py` (`ps1_ropa.py`).
-    """
-    bvh = BVHTree.FromPolygons(m.v, m.f)
-    kd = KDTree(len(m.v))
-    for i, v in enumerate(m.v):
-        kd.insert(v, i)
-    kd.balance()
-    e = Malla()
-    for est in PUESTO.get('estampados', []):
-        sig = -1 if est['lado'] == 'frente' else 1   # de qué lado se mira, en y
-        filas = []
-        for k in range(5):
-            z = est['z'][0] + (est['z'][1] - est['z'][0]) * k / 4
-            fila = []
-            for j in range(7):
-                x = est['ancho'] * (j / 6 - 0.5)
-                # El medio cuerpo está en +x: del otro lado se mira el espejo.
-                o = Vector((abs(x), sig * 0.6, z))
-                loc, nor, _, _ = bvh.ray_cast(o, Vector((0, -sig, 0)), 1.0)
-                if loc is None:
-                    raise RuntimeError(f'el estampado {est["lado"]} no encontró el cuerpo en x={x:.2f} z={z:.2f}')
-                n = nor if nor.y * sig > 0 else -nor
-                p = loc + n * 0.007
-                p.x = x
-                _, i, _ = kd.find(loc)
-                pesos = m.w[i]
-                if x < 0:
-                    # Del otro lado sigue al hueso de ese lado, como el cuerpo al espejarse.
-                    pesos = {n.replace('Left', 'Right'): w for n, w in pesos.items()}
-                fila.append(e.vert(p, pesos))
-            filas.append(fila)
-        for a, b in zip(filas, filas[1:]):
-            e.puente(a, b, cerrado=False)  # las normales las endereza recalc_face_normals
-    return e
-
-
 def ordenar(arm, ref, cuerpo, pelo, *otros):
     """Dos colecciones: la persona, y el v3 escondido para comparar."""
     esc = bpy.context.scene
@@ -900,14 +857,12 @@ def a_objeto(m, nombre, arm, ref):
 
 #: Cuánto más textura que el promedio se lleva cada parte. La cara es lo que
 #: se mira y sale de la foto: como en basement, se lleva casi un tercio del atlas.
-DENSIDAD = {'cabeza': 7.0, 'mano': 0.7, 'zapatilla': 0.5, 'pelo': 1.6, 'estampado': 2.5}
+DENSIDAD = {'cabeza': 7.0, 'mano': 0.7, 'zapatilla': 0.5, 'pelo': 1.6}
 
 
 def parte_de(obj, cara):
     if obj.name.endswith('_pelo'):
         return 'pelo'
-    if obj.name.endswith('_estampado'):
-        return 'estampado'
     nombres = {g.index: g.name for g in obj.vertex_groups}
     pesos = {}
     for vi in cara.vertices:
@@ -1059,6 +1014,8 @@ def espejar(cuerpo):
 
 
 def main():
+    if PUESTO.get('metodo') == 'fotos':
+        raise SystemExit(f'{QUIEN} sale de sus fotos: lo modela modelar-de-fotos.py')
     arm, ref = importar()
     bvh = arbol(ref)
     m = construir(arm, bvh)
@@ -1067,10 +1024,6 @@ def main():
                     f'{QUIEN}_pelo', arm, ref)
     pelo.modifiers.new('Esqueleto', 'ARMATURE').object = arm
     sueltos = [pelo]
-    if PUESTO.get('estampados'):
-        est = a_objeto(construir_estampados(m), f'{QUIEN}_estampado', arm, ref)
-        est.modifiers.new('Esqueleto', 'ARMATURE').object = arm
-        sueltos.append(est)
     for o in [cuerpo] + sueltos:
         bpy.ops.object.select_all(action='DESELECT')
         o.select_set(True)
@@ -1090,4 +1043,5 @@ def main():
     print('[ps1] guardado', SALIDA)
 
 
-main()
+if __name__ == "__main__":
+    main()

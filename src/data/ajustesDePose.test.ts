@@ -32,7 +32,9 @@ type Poses = Record<string, { giran: ReadonlySet<string>; cadera: string | null 
 
 const LADOS = ['Left', 'Right']
 const MIEMBROS = ['Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot']
-const HUESOS = LADOS.flatMap((lado) => MIEMBROS.map((h) => lado + h))
+/** Lo que `POSTURA`, en `ajustar-poses.py`, puede girar además de brazos y piernas. */
+const POSTURA = ['Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftShoulder', 'RightShoulder']
+const HUESOS = [...LADOS.flatMap((lado) => MIEMBROS.map((h) => lado + h)), ...POSTURA]
 /** Más que esto no es un ajuste: es un error del cálculo. */
 const GIRO_MAXIMO = 90
 /** En las unidades de la pista de la cadera, que son casi centímetros. */
@@ -109,7 +111,7 @@ function problemas(tabla: unknown, equipo: Cuerpo[], poses: Poses): string[] {
         else {
           for (const [hueso, giro] of Object.entries(giros)) {
             const aca = `${donde} ${hueso}`
-            if (!HUESOS.includes(hueso)) mal.push(`${aca}: no es un hueso de brazo ni de pierna`)
+            if (!HUESOS.includes(hueso)) mal.push(`${aca}: no es un hueso de brazo, de pierna ni de la postura`)
             for (const problema of problemasDelGiro(giro)) mal.push(`${aca}: ${problema}`)
             if (!laPose) continue
             // Las dos cosas que dejan el giro sin aplicar, sin un error.
@@ -305,11 +307,11 @@ const MALAS: { caso: string; romper: (t: Tabla) => void; aviso: RegExp }[] = [
     aviso: /viendo LeftArm: no es giros ni cadera/,
   },
   {
-    caso: 'un hueso que no es de brazo ni de pierna',
+    caso: 'un hueso que no es de brazo, de pierna ni de la postura',
     romper: (t) => {
-      girosDe(t, ANA, 'viendo').LeftShoulder = [0.01847, -0.00882, -0.01415, 0.99969]
+      girosDe(t, ANA, 'viendo').Hips = [0.01847, -0.00882, -0.01415, 0.99969]
     },
-    aviso: /LeftShoulder: no es un hueso de brazo ni de pierna/,
+    aviso: /viendo Hips: no es un hueso de brazo, de pierna ni de la postura/,
   },
   {
     caso: 'un giro para un hueso que la pose no gira',

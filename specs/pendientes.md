@@ -164,8 +164,14 @@ queda, en orden:
 Blender, al estilo de basement, y desde el 2026-12-17 son la gente del sitio; los v3, con `?gente=v3` —ver
 [`personajes.md`](personajes.md)—. Falta:
 
-- **Fabricio PS1**, cuando estén sus fotos: su v2 no tiene textura. Con él a
-  1024 × 512 la memoria de video quedaría en unos 31 de 32 MB.
+- ~~Fabricio PS1~~: hecho el 2026-12-17, desde sus fotos, con manos y pelo
+  modelados, 1024² y 14,9 de 32 MB en la escena —ver
+  [`personajes.md`](personajes.md#fabricio-desde-sus-fotos)—.
+- ~~Iván, Joaquín y Nilo con el método de Fabricio~~: hechos el 2026-12-17,
+  desde su v3, con manos modeladas y músculo —ver
+  [`personajes.md`](personajes.md#iván-joaquín-y-nilo-desde-su-v3)—.
+- **El tatuaje del antebrazo de Nilo**: su v3 no lo trae. Hace falta un primer
+  plano del tatuaje para pintarlo.
 - **Que Fabri decida** si `?ps1` se prende en todo el sitio.
 
 Lo de abajo es el camino de antes, con Meshy y Rodin.
@@ -173,8 +179,8 @@ Lo de abajo es el camino de antes, con Meshy y Rodin.
 *Abierto el 2026-09-21, en pausa del 25 al 2026-10-13.* Desde el 2026-11-28
 Iván, Joaquín y Nilo son v3 de Meshy, desde una sola foto —ver
 [`personajes.md`](personajes.md#iván-joaquín-y-nilo-v3-de-meshy-hoy-gentev3)—.
-Lo que les falta son **dedos separados**: los tres los traen pegados. Falta
-Fabricio, que necesita sus fotos. Para cualquiera de esas dos cosas, el orden
+Lo que les falta son **dedos separados**: los tres los traen pegados (resuelto en los PS1 del
+2026-12-17, que también suman a Fabricio). Para rehacer un v3, el orden
 que ya se sabe que funciona con Rodin:
 
 1. **Las fotos.** Cuerpo entero de frente, perfil y espalda, más un primer plano

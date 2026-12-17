@@ -62,8 +62,9 @@ if (args.includes('--tele')) {
       const c = document.createElement('canvas')
       c.width = 256
       c.height = 160
-      // El azulejo 7 está en la fila de arriba del lienzo, a la derecha.
-      c.getContext('2d').drawImage(lienzo, 768, 0, 256, 160, 0, 0, 256, 160)
+      // El azulejo 7 está en la fila de arriba del lienzo, a la derecha. Mide
+      // 256 × 128 y la tele va dibujada achatada: acá se estira de vuelta.
+      c.getContext('2d').drawImage(lienzo, 768, 0, 256, 128, 0, 0, 256, 160)
       return c.toDataURL('image/png').split(',')[1]
     })
     writeFileSync(join(crudo, `${String(k).padStart(4, '0')}.png`), Buffer.from(png, 'base64'))

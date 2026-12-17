@@ -18,6 +18,8 @@ import bpy  # pyright: ignore[reportMissingImports]
 import numpy as np
 from mathutils import Matrix, Vector  # pyright: ignore[reportMissingImports]
 
+from texturas import TECLADOS
+
 # ---------------------------------------------------------------------------
 # Materiales e imágenes
 
@@ -218,73 +220,127 @@ def texto(nombre, cuerpo, tam, lugar, material, padre, col, extruir=0.002, rot=(
 
 
 # ---------------------------------------------------------------------------
-# Apple, a medida real
+# Las computadoras, a medida real
 
 
 ALUMINIO = (0.78, 0.79, 0.8)
+GRAFITO = (0.16, 0.165, 0.175)
 
 
-def imac(nombre, lugar, giro, color, padre, col, pantalla):
+def _uv(o, rect, canto):
+    """La cara de arriba toma `rect` de la imagen de `teclados` —(x, y, ancho, alto)
+    en píxeles, la fila 0 arriba—, con lo de lejos (-Y) arriba y la izquierda de
+    quien teclea (+X) a la izquierda. Los cantos toman el píxel `canto`."""
+    ancho_img, alto_img = 256, 128
+    me = o.data
+    capa = me.uv_layers.get('UVMap') or me.uv_layers.new(name='UVMap')
+    co = np.array([v.co for v in me.vertices])
+    lo, hi = co.min(axis=0), co.max(axis=0)
+    x, y, w, h = rect
+    cu, cv = (canto[0] + 0.5) / ancho_img, 1 - (canto[1] + 0.5) / alto_img
+    for p in me.polygons:
+        for li in p.loop_indices:
+            c = me.vertices[me.loops[li].vertex_index].co
+            if p.normal.z > 0.7:
+                fu = (hi[0] - c.x) / (hi[0] - lo[0])
+                fv = (c.y - lo[1]) / (hi[1] - lo[1])
+                capa.data[li].uv = ((x + fu * w) / ancho_img, 1 - (y + fv * h) / alto_img)
+            else:
+                capa.data[li].uv = (cu, cv)
+
+
+def _losa(nombre, ancho, fondo, radio, atras, adelante, material, padre, col, lugar=(0, 0, 0), lados=4):
+    """Una losa de esquinas redondas apoyada en z 0: `atras` de alto del lado de -Y
+    y `adelante` del de +Y. Un teclado en cuña, la base de una notebook."""
+    puntos = []
+    for cx, cy, a0 in ((ancho / 2 - radio, fondo / 2 - radio, 0), (-ancho / 2 + radio, fondo / 2 - radio, 90),
+                       (-ancho / 2 + radio, -fondo / 2 + radio, 180), (ancho / 2 - radio, -fondo / 2 + radio, 270)):
+        for k in range(lados + 1):
+            a = math.radians(a0 + 90 * k / lados)
+            puntos.append((cx + radio * math.cos(a), cy + radio * math.sin(a)))
+    bm = bmesh.new()
+    abajo = [bm.verts.new((x, y, 0)) for x, y in puntos]
+    arriba = [bm.verts.new((x, y, atras + (adelante - atras) * (y / fondo + 0.5))) for x, y in puntos]
+    bm.faces.new(abajo[::-1])
+    bm.faces.new(arriba)
+    n = len(puntos)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((abajo[i], abajo[j], arriba[j], arriba[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return _objeto(nombre, bm, material, padre, col, lugar)
+
+
+def monitor(nombre, lugar, giro, padre, col, pantalla):
     """
-    Un iMac de 24": 54,7 × 46,1 cm, 11,5 mm de espesor, la pera del color de la
-    carcasa y el marco blanco. `pantalla` es el material de la pantalla viva; el
-    plano que la lleva se llama `<nombre>_pantalla` y mide 52,8 × 29,7.
+    Un monitor de 24" de bisel fino: 7 mm de vidrio negro alrededor de la imagen,
+    gabinete de aluminio grafito con su joroba atrás y un pie de chapa doblada,
+    inclinado, sobre una base chata. `pantalla` es el material de la pantalla
+    viva; el plano `<nombre>_pantalla` mide 52,8 × 29,7 y su centro queda a 31 cm
+    de la mesa.
     """
     e = vacio(nombre, lugar, giro, padre, col)
-    carcasa = mat(f'imac_{color}', color, 0.35, 0.6)
-    claro = mat(f'imac_{color}_claro', tuple(min(1, c * 1.25 + 0.1) for c in color), 0.4, 0.5)
-    blanco = mat('imac_marco', (0.92, 0.92, 0.92), 0.3)
-    negro = mat('imac_vidrio', (0.01, 0.01, 0.012), 0.1)
-    # El panel: 39 cm de alto, apoyado 7 cm sobre la mesa por el pie.
-    z0 = 0.07
-    placa(f'{nombre}_carcasa', 0.547, 0.39, 0.009, 0.018, (0, -0.002, z0 + 0.195), carcasa, e, col)
-    placa(f'{nombre}_marco', 0.545, 0.30, 0.003, 0.016, (0, 0.004, z0 + 0.09 + 0.15), blanco, e, col)
-    placa(f'{nombre}_pera', 0.545, 0.095, 0.003, 0.016, (0, 0.004, z0 + 0.0475), claro, e, col)
-    caja(f'{nombre}_vidrio', (0.528, 0.002, 0.297), (0, 0.006, z0 + 0.09 + 0.15), negro, e, col)
+    gabinete = mat('monitor_grafito', GRAFITO, 0.4, 0.7)
+    alu = mat('monitor_aluminio', ALUMINIO, 0.35, 0.8)
+    vidrio = mat('pantalla_vidrio', (0.01, 0.01, 0.012), 0.1)
+    zc = 0.31
+    placa(f'{nombre}_carcasa', 0.546, 0.315, 0.016, 0.009, (0, -0.003, zc), gabinete, e, col)
+    placa(f'{nombre}_joroba', 0.30, 0.20, 0.014, 0.03, (0, -0.017, zc - 0.01), gabinete, e, col)
+    caja(f'{nombre}_vidrio', (0.542, 0.002, 0.311), (0, 0.006, zc), vidrio, e, col)
     # 2 mm por delante del vidrio: menos, y la cuantización del .glb los cruza.
-    plano(f'{nombre}_pantalla', 0.528, 0.297, (0, 0.009, z0 + 0.09 + 0.15), pantalla, e, col)
-    # El pie: una chapa doblada, inclinada hacia atrás, y su base.
-    caja(f'{nombre}_pie', (0.147, 0.01, 0.2), (0, -0.07, 0.12), claro, e, col, rot=(math.radians(-12), 0, 0), b=0.003)
-    caja(f'{nombre}_base', (0.147, 0.13, 0.006), (0, -0.06, 0.003), claro, e, col, b=0.002)
+    plano(f'{nombre}_pantalla', 0.528, 0.297, (0, 0.009, zc), pantalla, e, col)
+    # El pie: una chapa de 12 mm que baja hacia atrás desde la joroba, con su bisagra.
+    abajo, arriba = Vector((0, -0.112, 0.008)), Vector((0, -0.03, zc - 0.07))
+    largo, medio = (arriba - abajo).length, (arriba + abajo) / 2
+    inclinacion = -math.atan2(arriba.y - abajo.y, arriba.z - abajo.z)
+    caja(f'{nombre}_pie', (0.16, 0.012, largo), tuple(medio), alu, e, col, rot=(inclinacion, 0, 0), b=0.003)
+    cilindro(f'{nombre}_bisagra', 0.009, 0.15, (0, -0.026, zc - 0.07), alu, e, col, lados=12, rot=(0, math.pi / 2, 0))
+    placa(f'{nombre}_base', 0.17, 0.15, 0.007, 0.03, (0, -0.075, 0.0035), alu, e, col, rot=(math.pi / 2, 0, 0))
     return e
 
 
-def magic_keyboard(nombre, lugar, giro, padre, col):
-    """27,9 × 11,5 cm y 11 mm en la parte alta: la medida de la tapa la decide la mano."""
+def teclado(nombre, lugar, giro, padre, col, teclas):
+    """27,9 × 11,5 cm, en cuña: 6 mm adelante y 11 atrás, que es la medida que
+    decide la mano. Las teclas son la textura `teclados`, en el material `teclas`."""
     e = vacio(nombre, lugar, giro, padre, col)
-    blanco = mat('teclado_blanco', (0.9, 0.9, 0.9), 0.4)
-    teclas = mat('teclado_teclas', (0.8, 0.8, 0.82), 0.5)
-    placa(f'{nombre}_cuerpo', 0.279, 0.115, 0.009, 0.008, (0, 0, 0.0045), blanco, e, col, rot=(math.pi / 2, 0, 0))
-    caja(f'{nombre}_teclas', (0.26, 0.098, 0.002), (0, 0, 0.01), teclas, e, col)
+    o = _losa(f'{nombre}_cuerpo', 0.279, 0.115, 0.008, 0.011, 0.006, teclas, e, col)
+    _uv(o, TECLADOS['teclado'], (60, 100))
     return e
 
 
-def magic_mouse(nombre, lugar, giro, padre, col):
+def mouse(nombre, lugar, giro, padre, col):
+    """Grafito como el teclado, bajo y liso, más alto y ancho atrás (+Y, bajo la palma),
+    sobre una base gris."""
     e = vacio(nombre, lugar, giro, padre, col)
-    blanco = mat('teclado_blanco', (0.9, 0.9, 0.9), 0.4)
+    cuerpo = mat('mouse_grafito', (0.05, 0.052, 0.056), 0.4)
+    gris = mat('mouse_base', (0.32, 0.33, 0.34), 0.5)
     bm = bmesh.new()
     bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=8, radius=1.0)
     for v in bm.verts:
-        v.co = Vector((v.co.x * 0.029, v.co.y * 0.057, max(v.co.z, 0) * 0.022))
-    o = _objeto(f'{nombre}_cuerpo', bm, blanco, e, col)
+        alto = 0.019 - 0.005 * max(-v.co.y, 0)   # baja hacia la punta (-Y)
+        v.co = Vector((v.co.x * 0.03 * (1 + 0.08 * v.co.y), v.co.y * 0.056, 0.003 + max(v.co.z, 0) * alto))
+    o = _objeto(f'{nombre}_cuerpo', bm, cuerpo, e, col)
     for p in o.data.polygons:
         p.use_smooth = True
+    placa(f'{nombre}_base', 0.054, 0.104, 0.003, 0.02, (0, 0, 0.0015), gris, e, col, rot=(math.pi / 2, 0, 0))
     return e
 
 
-def macbook(nombre, lugar, giro, padre, col, pantalla, abierta=105):
-    """Una MacBook Air de 13": 30,4 × 21,5 cm, abierta `abierta` grados. La pantalla
-    viva es `<nombre>_pantalla`."""
+def notebook(nombre, lugar, giro, padre, col, pantalla, teclas, abierta=105):
+    """Una notebook de 13": 30,4 × 21,5 cm, abierta `abierta` grados, con bisel
+    fino, sin marca. La base es la textura `teclados` (teclas y trackpad); la
+    pantalla viva es `<nombre>_pantalla`."""
     e = vacio(nombre, lugar, giro, padre, col)
-    alu = mat('macbook_aluminio', ALUMINIO, 0.35, 0.8)
-    negro = mat('imac_vidrio', (0.01, 0.01, 0.012), 0.1)
-    teclas = mat('macbook_teclas', (0.05, 0.05, 0.055), 0.5)
-    placa(f'{nombre}_base', 0.304, 0.215, 0.009, 0.012, (0, 0, 0.0045), alu, e, col, rot=(math.pi / 2, 0, 0))
-    caja(f'{nombre}_teclado', (0.27, 0.11, 0.001), (0, -0.03, 0.0095), teclas, e, col)
-    bisagra = vacio(f'{nombre}_bisagra', (0, -0.105, 0.009), 0, e, col)
+    alu = mat('notebook_aluminio', ALUMINIO, 0.35, 0.8)
+    vidrio = mat('pantalla_vidrio', (0.01, 0.01, 0.012), 0.1)
+    base = _losa(f'{nombre}_base', 0.304, 0.215, 0.01, 0.011, 0.009, teclas, e, col)
+    _uv(base, TECLADOS['notebook'], (190, 110))
+    cilindro(f'{nombre}_bisagra', 0.0045, 0.24, (0, -0.104, 0.011), mat('monitor_grafito', GRAFITO, 0.4, 0.7), e, col, lados=8,
+             rot=(0, math.pi / 2, 0))
+    bisagra = vacio(f'{nombre}_bisagra_eje', (0, -0.105, 0.011), 0, e, col)
     bisagra.rotation_euler = (math.radians(abierta - 90), 0, 0)
-    placa(f'{nombre}_tapa', 0.304, 0.212, 0.005, 0.012, (0, 0.0025, 0.106), alu, bisagra, col)
-    caja(f'{nombre}_vidrio', (0.285, 0.001, 0.185), (0, 0.0055, 0.108), negro, bisagra, col)
+    placa(f'{nombre}_tapa', 0.304, 0.212, 0.005, 0.01, (0, 0.0025, 0.106), alu, bisagra, col)
+    caja(f'{nombre}_vidrio', (0.296, 0.001, 0.204), (0, 0.0055, 0.108), vidrio, bisagra, col)
     plano(f'{nombre}_pantalla', 0.275, 0.175, (0, 0.008, 0.108), pantalla, bisagra, col)
     return e
 
