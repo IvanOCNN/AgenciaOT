@@ -5,7 +5,7 @@ campana, torre de horno, heladera y una isla con banquetas.
 
 La máquina de espresso va en el tramo del fondo: ahí se para el que se está
 haciendo un café, de espaldas al cuarto y mirando la ciudad. Las dos
-cafeteras, las tazas y el mate son los de `propios/cafe/`.
+cafeteras y la taza son las de `propios/cafe/`.
 
 Todo en coordenadas del mundo, colgado del Empty `cocina`.
 """
@@ -23,7 +23,7 @@ sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'propio
 import mobiliario
 import plantas
 import taller as T
-from propios.cafe import espresso, filtro, mate as mate_termo, taza
+from propios.cafe import espresso, filtro, taza
 
 PROF = 0.62
 ALTO = 0.92
@@ -117,9 +117,8 @@ def _mesada_fondo(X, Y, mats, e, puesta):
            quitar='+y+z-z+x-x', ot_sin_choque=True)
 
     sanremo = puesta(espresso.construir('sanremo'), 'sanremo', (x0 + 1.76, Y - 0.33), ALTO, 0, ot_resolucion=2.0)
-    # Las tazas, del otro lado de la bacha: entre la bacha y la máquina quedan 13 cm y un plato mide 20.
-    puesta(taza.construir('taza_barra'), 'taza_barra', (x0 + 0.37, Y - 0.39), ALTO, 0.6, ot_resolucion=2.0)
-    puesta(taza.construir('taza_barra_2', esmalte='rojo'), 'taza_barra_2', (x0 + 0.2, Y - 0.2), ALTO, 2.1, ot_resolucion=2.0)
+    # La taza, del otro lado de la bacha: entre la bacha y la máquina quedan 13 cm y un plato mide 20.
+    puesta(taza.construir('taza_barra', esmalte='rojo'), 'taza_barra', (x0 + 0.37, Y - 0.39), ALTO, 0.6, ot_resolucion=2.0)
     # En el alféizar, contra el vidrio: la albahaca y un par de cactus.
     alfeizar = 1.125
     plantas.mata('albahaca', (xs - 0.35, Y + 0.03, alfeizar), 0, e, mats, semilla=1)
@@ -245,14 +244,13 @@ def _isla(H, mats, e, puesta):
         mobiliario.banqueta(f'banqueta_{k}', (ix + dx, iy - 0.74, 0), 0.3 * k, mats)
         mobiliario.colgante(f'globo_isla_{k}', (ix + dx, iy - 0.03, 1.74), H, mats, estilo='globo', energia=26, color=mobiliario.CALIDA)
 
-    # Sobre la tapa: fruta, el mate con su termo y un florero.
+    # Sobre la tapa: fruta y un florero.
     z = 0.92
     T.revolucion('isla_frutera', [(0, 0), (0.06, 0), (0.13, 0.04), (0.16, 0.085)], mats['nogal'], e, lados=24, lugar=(ix - 0.25, iy, z), grosor=0.008)
     naranja, limon = T.mat('fruta_naranja', (0.8, 0.3, 0.03), 0.5), T.mat('fruta_limon', (0.75, 0.6, 0.06), 0.5)
     for k, (dx, dy, dz, m) in enumerate(((-0.05, 0.0, 0.05, naranja), (0.04, 0.045, 0.05, naranja), (0.03, -0.05, 0.05, limon),
                                          (-0.01, 0.0, 0.105, naranja), (-0.06, -0.06, 0.055, limon))):
         T.esfera(f'isla_fruta_{k}', 0.037, (ix - 0.25 + dx, iy + dy, z + dz), m, e, u=10, v=7)
-    puesta(mate_termo.construir('mate_isla'), 'mate_isla', (ix - 0.8, iy - 0.2), z, 0.5, ot_resolucion=2.0)
     plantas.florero('florero_isla', (ix + 0.72, iy + 0.02, z), 0.4, e, mats, semilla=3)
 
 

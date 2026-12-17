@@ -86,10 +86,8 @@ ISLA = Vector((-0.6, 0.4))
 #: que llegara a la tapa la cruzaba siempre. A 1,48 se apaga por encima.
 CONO_ISLA = 1.48
 MESA_ANCHO, MESA_FONDO, MESA_GRUESO = 1.30, 0.70, 0.025
-#: Un Magic Keyboard: 27,9 × 11,5 cm, y 11 mm hasta arriba de las teclas.
+#: El teclado de mesa: 27,9 × 11,5 cm, y 11 mm hasta arriba de las teclas de atrás.
 TECLADO = (0.279, 0.115, 0.011)
-#: Los colores de los cuatro iMac, como los de verdad.
-COLORES_IMAC = [(0.22, 0.42, 0.68), (0.3, 0.58, 0.42), (0.78, 0.42, 0.5), (0.62, 0.62, 0.64)]
 #: Cuánto juego deja el pool contra cada pared: un taco mide 1,47 m y hay que poder echarlo atrás.
 JUEGO_POOL = 1.45
 #: Su centro: la mesa mide 2,36 × 1,38 y va contra la esquina del frente a la derecha.
@@ -106,8 +104,8 @@ VIDRIO = 0.005
 #: Cuánto se hunde la cola en el almohadón. Sin esto se lee flotando.
 HUNDE_ASIENTO = 0.01
 
-#: Las pantallas comparten una imagen de 4 × 2 azulejos: los cuatro iMac (0-3),
-#: las dos MacBook (4, 5), la notebook gamer (6) y la tele (7). El sitio dibuja cada uno en
+#: Las pantallas comparten una imagen de 4 × 2 azulejos: los cuatro monitores (0-3),
+#: las dos notebooks (4, 5), el monitor gamer (6) y la tele (7). El sitio dibuja cada uno en
 #: vivo, en `pantallasVivas.ts`, con este mismo orden.
 AZULEJOS = (4, 2)
 
@@ -418,27 +416,32 @@ def puesto(n, empty, p, mats, ocupado=True):
     T.caja(f'mesa_faldon{sufijo}', (MESA_ANCHO - 0.2, 0.018, 0.22), P(0, p['borde'] + MESA_FONDO - 0.04, alto_pata - 0.11),
            mats['acero'], empty)
 
-    # Teclado y mouse de Apple bajo las manos; mirando a -Y, la derecha queda del lado -X.
-    utileria.magic_keyboard(f'teclado{sufijo}', P(p['teclado_x'], p['teclado_f'], p['tapa']), 0, empty, col)
-    utileria.magic_mouse(f'mouse{sufijo}', P(p['teclado_x'] - 0.3, p['teclado_f'], p['tapa']), 0, empty, col)
+    # Teclado y mouse bajo las manos; mirando a -Y, la derecha queda del lado -X.
+    utileria.teclado(f'teclado{sufijo}', P(p['teclado_x'], p['teclado_f'], p['tapa']), 0, empty, col, mats['teclados'])
+    utileria.mouse(f'mouse{sufijo}', P(p['teclado_x'] - 0.3, p['teclado_f'], p['tapa']), 0, empty, col)
 
-    # Un iMac de 24" por mesa, cada uno de un color. Su pantalla es un azulejo de
-    # la imagen compartida que el sitio anima.
-    utileria.imac(f'imac{sufijo}', P(0, p['monitor_f'], p['tapa']), 0, COLORES_IMAC[n - 1], empty, col, mats['pantallas'])
+    # Un monitor de 24" de bisel fino por mesa. Su pantalla es un azulejo de la imagen
+    # compartida que el sitio anima; se sigue llamando `imac_<n>_pantalla`, el nombre
+    # que conoce la sesión de las pantallas.
+    utileria.monitor(f'imac{sufijo}', P(0, p['monitor_f'], p['tapa']), 0, empty, col, mats['pantallas'])
     azulejo(bpy.data.objects[f'imac{sufijo}_pantalla'], n - 1)
 
-    # Lo de cada uno, a la izquierda y lejos del mouse: la MacBook al lado en dos, el mate en los otros dos.
+    # Lo de cada uno, a la izquierda y lejos del mouse: la notebook al lado en dos, una
+    # suculenta en los otros dos. En todo el estudio hay dos cafés y dos mates: acá
+    # va el café de quien trabaja y el mate de la mesa de al lado.
+    mundo = empty.matrix_world
     if n in (1, 3):
-        utileria.macbook(f'macbook{sufijo}', P(0.47, p['monitor_f'] - 0.08, p['tapa']), math.radians(-25), empty, col, mats['pantallas'])
+        utileria.notebook(f'macbook{sufijo}', P(0.47, p['monitor_f'] - 0.08, p['tapa']), math.radians(-25), empty, col,
+                          mats['pantallas'], mats['teclados'])
         azulejo(bpy.data.objects[f'macbook{sufijo}_pantalla'], 4 + (n == 3))
-        mundo = empty.matrix_world
-        puesta(taza.construir(f'taza{sufijo}', esmalte='verde' if n == 1 else 'grafito'), f'taza{sufijo}',
-               (mundo @ P(-0.52, p['borde'] + 0.2, 0)).xy, p['tapa'], empty.rotation_euler.z, empty, ot_resolucion=2.0)
     else:
-        mundo = empty.matrix_world
+        utileria.maceta_suculenta(f'suculenta_mesa{sufijo}', P(-0.5, p['borde'] + 0.5, p['tapa']), 0, empty, col, n)
+    if n == 1:
+        puesta(taza.construir(f'taza{sufijo}', esmalte='verde'), f'taza{sufijo}',
+               (mundo @ P(-0.52, p['borde'] + 0.2, 0)).xy, p['tapa'], empty.rotation_euler.z, empty, ot_resolucion=2.0)
+    elif n == 2:
         puesta(mate_termo.construir(f'mate{sufijo}'), f'mate{sufijo}', (mundo @ P(0.5, p['borde'] + 0.3, 0)).xy, p['tapa'],
                empty.rotation_euler.z + math.radians(30), empty, ot_resolucion=2.0)
-        utileria.maceta_suculenta(f'suculenta_mesa{sufijo}', P(-0.5, p['borde'] + 0.5, p['tapa']), 0, empty, col, n)
 
     # La silla cuelga de su propio Empty: en las mesas vacías queda corrida y
     # girada, como la deja quien se levanta.
@@ -888,6 +891,7 @@ def materiales():
         'azulejo': T.sup('azulejo', 'azulejo', (1, 1, 1), 0.2),
         'piedra': T.sup('piedra', 'piedra', (1, 1, 1), 0.35),
         'alfombra': T.sup('alfombra', 'alfombra', (1, 1, 1), 1.0),
+        'teclados': T.sup('teclados', 'teclados', (1, 1, 1), 0.5),
         # Lisos.
         'plastico': T.mat('plastico', (0.025, 0.025, 0.028), 0.5),
         'cromo': T.mat('cromo', (0.55, 0.56, 0.58), 0.3),

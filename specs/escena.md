@@ -523,7 +523,7 @@ grano es lo único que lo dice. La laca de la cocina, el esmalte de la heladera
 y el de la espresso fueron lisos hasta el 2026-12-17; ahora llevan `metal`. El
 plástico sigue liso.
 La pantalla del set gamer es `setup_pantalla`: como las de
-las iMac, es un azulejo de las pantallas vivas y hornea su resplandor (6 W).
+los monitores, es un azulejo de las pantallas vivas y hornea su resplandor (6 W).
 **La torre va a la izquierda del monitor** (+X, `TORRE` en `setup_gamer.py`):
 del otro lado, la de *inicio*, que mira casi de canto desde -X, la tenía justo
 delante de la pantalla viva. Sigue con el frente y sus ventiladores hacia -X,
@@ -543,7 +543,7 @@ bajo de las manos de los cuatro a 64,0 cm: la tapa queda a 62,6, el asiento a
 
 **`chequear-traspaso.py` prueba a cada uno en cada puesto**, porque se
 sortean, y dice qué parte del cuerpo entra cuántos centímetros en qué mueble.
-Con la Mac, el mate y la taza de verdad sobre las mesas, **ninguno de los 16
+Con el monitor, la notebook, el mate y la taza de verdad sobre las mesas, **ninguno de los 16
 casos atraviesa nada**. **Las paredes no las miraba**: un mueble adentro del
 ladrillo daba OK. Pasó el 2026-12-12 con el set gamer, que quedó 13 cm
 adentro del frente con la pantalla tapada, por alejarlo de las manos midiendo
@@ -693,22 +693,47 @@ más atrás que los otros: la silla gamer va 13 cm detrás de la cadera y no 10,
 la estrella de las sillas de la isla está girada 36° para que una pata apunte
 entre los pies.
 
-**Lo de Apple y el estante se modela en Blender**, en `scripts/utileria.py`:
-iMac de 24" con su pie y su pera de color, Magic Keyboard y Magic Mouse,
-MacBook Air, tocadiscos, vinilos con tapas inventadas, pato de goma, joystick,
+**Las computadoras y el estante se modelan en Blender**, en `scripts/utileria.py`:
+monitor de 24" de bisel fino, teclado en cuña, mouse y notebook de 13",
+tocadiscos, vinilos con tapas inventadas, pato de goma, joystick,
 una consola portátil genérica, Suzanne en un pedestal, cubo Rubik, suculentas,
 un cartel `</>` que brilla y pósters con letras en relieve. Las letras van en
 relieve y no pintadas porque en el atlas un píxel es un centímetro. Los dos
 pósters son de OT Web (`poster_ot` y `poster_hola`): el de Justin Bieber se
 fue el 2026-12-17, con el resto de lo que nombraba a terceros.
 
+**Las computadoras, a nivel basement** (pedido de Fabri del 2026-12-17). Los
+iMac de colores con su pera blanca se leían de juguete. Ahora cada mesa tiene un
+monitor de 24" de bisel fino —7 mm de vidrio negro alrededor de la imagen—,
+gabinete grafito con una joroba atrás y un pie de chapa de aluminio que baja
+inclinado hacia una base chata, con su bisagra. La imagen mide lo mismo que
+antes (52,8 × 29,7) y su centro sigue a 31 cm de la mesa: el encuadre de las
+cámaras y el contenido de las pantallas no cambian. Los nombres tampoco:
+`imac_<n>_pantalla` y `macbook_<n>_pantalla` son los que conoce
+`pantallasVivas.ts`, aunque ya no sean de Apple. La notebook tiene bisel fino,
+bisagra y base en cuña; el teclado de mesa es una cuña de 6 a 11 mm y el mouse,
+bajo y liso sobre una base gris. **Las teclas se leen porque son textura**: en
+el atlas un píxel es un centímetro y una tecla mide 1,9, así que el teclado y la
+base de la notebook llevan `teclados`, una imagen PS1 de 256 × 128 que no se
+repite, con teclas negras sobre grafito en el de mesa —blancas se quemaban bajo la
+campana de la isla— y negras en un cajón plata, con trackpad, en la otra
+(`TECLADOS`, en `texturas.py`, dice dónde cae cada uno). Sin marcas.
+
+**Dos mates y dos cafés en todo el estudio** (mismo pedido): el mate en la mesa
+de al lado de la que trabaja y en la mesa ratona del living; el café en la mesa
+de quien trabaja y junto a la espresso. El termo y el mate son los de Fabri,
+sacados de sus fotos: termo de acero negro mate, recto, de 8,6 cm de diámetro,
+con asa lateral, cuello roscado y cebadora con el pico rojo; mate negro de copa
+con pie y virola alta de alpaca, cincelada con una greca. Sin los stickers que
+tiene el de verdad.
+
 **El pool tiene juego de verdad**: 1,45 m contra cada pared (`JUEGO_POOL`), lo
 que pide un taco de 1,47 echado atrás. No se adelgaza y se lleva unas cinco
 veces los píxeles del atlas: su `ot_resolucion` de 2,2 agranda sus islas de UV
 por eje antes de empacar, y el área crece con el cuadrado.
 
-**Las pantallas son una sola imagen de 4 × 2 azulejos** —cuatro iMac, dos
-MacBook, la notebook gamer y la tele del living— y en el sitio la dibuja `pantallasVivas.ts`:
+**Las pantallas son una sola imagen de 4 × 2 azulejos** —cuatro monitores, dos
+notebooks, el monitor gamer y la tele del living— y en el sitio la dibuja `pantallasVivas.ts`:
 código que se escribe solo, un reproductor de música, una terminal, un cubo
 girando como en un programa de 3D y el sitio en un navegador. **Responde al
 mouse**: moverlo acelera la escritura y hace saltar el ecualizador. Una
@@ -749,7 +774,7 @@ haría quien modela.
 | `cocina.py` | la cocina entera |
 | `mobiliario.py` | silla de oficina, banquetas, lámparas, biblioteca, tele, puerta, cuadros |
 | `plantas.py` | monstera, ficus, strelitzia, lengua de suegra, potus, cactus, hoja por hoja |
-| `utileria.py` | lo de Apple y lo del estante, de la vuelta anterior |
+| `utileria.py` | las computadoras y lo del estante |
 | `propios/` | los once muebles que eran de terceros: `living/`, `juego/`, `cafe/` |
 | `ciudad.py` | la ciudad, aparte |
 
@@ -787,8 +812,8 @@ Las texturas son PS1 desde el 2026-12-17: ver
 [Las texturas son PS1](#las-texturas-son-ps1), abajo. Un material con textura
 se hace con `T.sup(nombre, textura, tinte)`; uno liso, con `T.mat`. Roble,
 nogal y hierro negro son la misma `madera` o `metal` con otro tinte: el tinte
-va al atlas, así que no cuesta otra llamada de dibujo. Una malla puede mezclar los dos tipos —el termo, acero
-con tapa lisa—: el UV de la textura se arma con el primer material que tenga
+va al atlas, así que no cuesta otra llamada de dibujo. Una malla puede mezclar los dos tipos —el mate, cuero
+con virola lisa—: el UV de la textura se arma con el primer material que tenga
 una, no con el primero de la lista.
 
 **La luz se guarda dividida por 4** (`ESCALA_LUZ`): cerca de una lámpara pasa
@@ -873,13 +898,14 @@ de fondo, nunca para el dibujo.
 | `piso` (tablas de roble de 16 cm) | 256 | 2,56 m | 1 | el piso |
 | `ladrillo` | 256 | 2,4 m | 1,07 | paredes, machones, antepechos |
 | `alfombra` (las dos, no se repite) | 256 × 512 | — | ~0,7 | kilim del living, grafito de la oficina |
+| `teclados` (los dos, no se repite) | 256 × 128 | — | 4,4 | el teclado de mesa, la base de la notebook |
 | `hormigon` (un paño de encofrado) | 128 | 1,5 m | 0,85 | pilares, dinteles, techo, vigas |
 | `madera` (chapa, se tiñe) | 128 | 1,2 m | 1,07 | roble, nogal, el pool |
 | `azulejo` (de subte, 16 × 8 cm) | 128 | 1,28 m | 1 | la cocina |
 | `piedra` (terrazo) | 128 | 0,8 m | 1,6 | las mesadas |
 | `metal` (hierro pintado, se tiñe) | 64 | 0,5 m | 1,28 | el hierro negro, la chapa, el conducto, la laca de la cocina, la heladera, el esmalte de las cafeteras |
 | `tela` (se tiñe) | 64 | 0,32 m | 2 | sillón, almohadones, puff, sillas, macetas de mimbre |
-| `cuero` (se tiñe) | 64 | 0,32 m | 2 | la silla gamer |
+| `cuero` (se tiñe) | 64 | 0,32 m | 2 | la silla gamer, el mate |
 | `pano` (se tiñe) | 64 | 0,5 m | 1,28 | el pool |
 | `acero_cepillado` | 64 | 0,4 m | 1,6 | la espresso y la de filtro |
 | `chapa_perforada` | 64 | 0,16 m | 4 | el calientatazas |
@@ -914,13 +940,13 @@ la foto de la vista muestra lo mismo que `?ps1`.
 
 **Van en UASTC, no en ETC1S.** ETC1S trabaja por bloques de 4 × 4 con dos
 colores por bloque: a una textura de paleta corta le corría los colores y le
-manchaba el borde de cada píxel. Las trece juntas son unos 0,4 MB en el `.glb`.
+manchaba el borde de cada píxel. Las catorce juntas son unos 0,4 MB en el `.glb`.
 
 **Lo liso que pasó a tener textura.** La laca de la cocina, la heladera y el
 esmalte de las cafeteras eran color plano en el atlas: ahora son `metal`
 teñido —la piel de naranja de la pintura, rayones, algún golpe—, y el hierro
 negro, la chapa y el conducto dejan de usar el hormigón con sus pasadores.
-Siguen lisos lo chico (libros, macetas, hojas, lo de Apple), que en el atlas
+Siguen lisos lo chico (libros, macetas, hojas, monitores, el termo), que en el atlas
 mide pocos téxeles y no se ve de cerca.
 
 **Los parantes de los ventanales, más gruesos.** Con PS1 a 360 de alto, los de
