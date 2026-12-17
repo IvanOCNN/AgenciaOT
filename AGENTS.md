@@ -300,7 +300,7 @@ eso la textura no carga y el objeto sale blanco. Las precargas corren desde el
 `onCreated` del `<Canvas>`.
 
 **Un tamaño en píxeles de `gl_FragCoord` no es un tamaño en pantalla.** Con PS1
-el búfer mide 240 de alto y cada píxel suyo son cuatro de pantalla: los
+a 240 de alto (hoy `ALTO_PS1` es 540) cada píxel del búfer eran cuatro de pantalla: los
 cuadraditos de la entrada salían de 22 px contra los 9 de basement. Lo que se
 mide mirando la referencia va en píxeles CSS, multiplicado por `escalaBufer`.
 

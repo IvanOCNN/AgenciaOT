@@ -1545,7 +1545,7 @@ lo hace `?ps1` para todo el sitio (`src/scene/ps1.ts`).
 
 | | por persona |
 |---|---|
-| triángulos | **1.500 a 2.000** (Iván, 1.596; Joaquín, 1.530; Nilo, 1.529); Fabricio, que sale de sus fotos, 7.942 |
+| triángulos | **6.000 a 8.000** desde el 2026-12-17 (Iván, 7.134; Joaquín, 6.220; Nilo, 6.101; Fabricio, de sus fotos, unos 7.300); los primeros PS1, armados con anillos, tenían 1.500 a 2.000 |
 | textura | **una de 1024²**, color solo, con la luz pintada: la cabeza se lleva un tercio |
 | filtrado | lineal, como basement; con `?ps1`, el más cercano, como todo el sitio |
 | material | uno: una llamada de dibujo por persona, como hoy |

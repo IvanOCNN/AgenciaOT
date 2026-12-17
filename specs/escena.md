@@ -739,7 +739,7 @@ por eje antes de empacar, y el área crece con el cuadrado.
 
 **Las pantallas son una sola imagen de 4 × 2 azulejos** —cuatro monitores, dos
 notebooks, el monitor gamer y la tele del living— y en el sitio la dibuja `pantallasVivas.ts`:
-desde el 2026-12-17, apps propias de OT Web con la letra del sitio —un editor
+desde el 2026-12-17, apps propias de OT Web con su letra pixel, Taragüí —un editor
 con código de verdad, OT Radio, un lienzo de diseño, las métricas, la
 terminal, una notebook bloqueada y RUTA 12 en la gamer—; ver
 [`vida.md`](vida.md#las-pantallas-pantallasvivasts-y-pantallas). **Responde
