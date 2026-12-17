@@ -715,6 +715,13 @@ def main():
     with open(TABLA, encoding='utf-8') as f:
         tabla = json.load(f)
     quienes = [a for a in ARGS if not a.startswith('--')] or list(modelos)
+    # Con `preparar-cuarto.mjs --ps1`, sin nombres se ajustan sólo los PS1: los
+    # demás se ajustaron contra el equipo de siempre y el sitio sin perilla es ése.
+    if not [a for a in ARGS if not a.startswith('--')] and '--comprobar' not in ARGS:
+        ps1 = [i for i in quienes if '-ps1/' in modelos[i]]
+        if ps1:
+            print(f'Con cuerpos PS1 preparados, se ajustan sólo {", ".join(ps1)}.')
+            quienes = ps1
 
     if '--comprobar' in ARGS:
         peor = max(comprobar(id_, tabla.get(modelos[id_], {})) for id_ in quienes)
@@ -735,8 +742,14 @@ def main():
     # Se vuelve a leer: otra corrida puede haber escrito a los demás mientras tanto.
     with open(TABLA, encoding='utf-8') as f:
         tabla = {**json.load(f), **nuevas}
-    # Sólo los modelos que el equipo usa hoy, y sólo los que necesitan algo.
-    tabla = {modelo: tabla[modelo] for modelo in sorted(modelos.values()) if tabla.get(modelo)}
+    # Sólo los modelos que el equipo usa hoy, y sólo los que necesitan algo. Un
+    # cuerpo con dos versiones (`?gente=ps1`) conserva el ajuste de las dos.
+    vigentes = os.path.join(PERSONAJES, 'vigentes.json')
+    usados = set(modelos.values())
+    if os.path.exists(vigentes):
+        with open(vigentes, encoding='utf-8') as f:
+            usados |= set(json.load(f))
+    tabla = {modelo: tabla[modelo] for modelo in sorted(usados) if tabla.get(modelo)}
     with open(TABLA, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(tabla, f, indent=2)
         f.write('\n')

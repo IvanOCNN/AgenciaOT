@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { projects } from './projects'
 import { caseStudies } from './caseStudies'
-import { team } from './team'
+import { team, todasLasVersiones } from './team'
 import { services, contact } from './services'
 
 /**
@@ -65,7 +65,7 @@ describe('equipo', () => {
   it('la textura de color de cada uno va en KTX2', () => {
     // Un WebP anda igual, pero sube descomprimido: 1,4 MB de placa por persona
     // contra 0,35, y el tope son 20. Se pasa con `scripts/texturas-gente-ktx2.mjs`.
-    const sinComprimir = team.filter((m) => m.texturePath && !m.texturePath.endsWith('.ktx2'))
+    const sinComprimir = todasLasVersiones(team).filter((m) => m.texturePath && !m.texturePath.endsWith('.ktx2'))
     expect(sinComprimir.map((m) => m.id)).toEqual([])
   })
 
@@ -79,7 +79,7 @@ describe('equipo', () => {
       import: 'default',
       eager: true,
     })
-    for (const m of team) {
+    for (const m of todasLasVersiones(team)) {
       if (!m.texturePath?.endsWith('.ktx2')) continue
       const base64 = archivos[`/public${m.texturePath}`].split(',')[1]
       const ktx = new DataView(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)).buffer)
@@ -92,7 +92,7 @@ describe('equipo', () => {
 
   it('cada archivo que nombra el equipo existe en public/', () => {
     // Una ruta rota no tira error: el integrante no aparece y listo.
-    const rutas = team.flatMap((m) =>
+    const rutas = todasLasVersiones(team).flatMap((m) =>
       [m.modelPath, m.texturePath, m.normalPath, m.roughnessPath, m.photo, ...(m.clipPaths ?? [])].filter(
         (r): r is string => Boolean(r),
       ),

@@ -8,7 +8,7 @@
  * persona. El KTX2 llega comprimido, a 1 byte por téxel: 0,35 MB.
  *
  * Toma cada `public/models/<quien>-vN/<quien>-textura.webp` —ahí los deja
- * `pasar-personajes.py`— y escribe el `.ktx2` con el mismo nombre. El WebP
+ * `pasar-personajes.py`; las de `-ps1/`, `publicar-ps1.py`— y escribe el `.ktx2` con el mismo nombre. El WebP
  * queda donde está: es la fuente.
  *
  * - **UASTC y no ETC1S.** Los atlas de Meshy son cientos de islas de pocos
@@ -34,13 +34,15 @@ const leerImagen = async (bytes) => {
   return { width: info.width, height: info.height, data: new Uint8Array(data) }
 }
 
-async function aKTX2(imagen) {
+async function aKTX2(imagen, fiel) {
   // El codificador cuenta lo que hace por consola.
   const silencio = console.log
   console.log = () => {}
   try {
     return await encodeToKTX2(new Uint8Array(imagen), {
       ...UASTC,
+      // La de un PS1 junta la cara entera en poco lugar: sin RDO y más fiel.
+      ...(fiel && { enableRDO: false, uastcLDRQualityLevel: 4 }),
       isKTX2File: true,
       generateMipmap: true,
       isPerceptual: true,
@@ -58,10 +60,10 @@ const kb = (bytes) => `${(bytes / 1024).toFixed(1).padStart(6)} KB`
 
 const [solo] = process.argv.slice(2)
 const texturas = readdirSync(MODELOS, { withFileTypes: true })
-  .filter((d) => d.isDirectory() && /-v\d+$/.test(d.name))
+  .filter((d) => d.isDirectory() && /-(v\d+|ps1)$/.test(d.name))
   .flatMap((d) => readdirSync(`${MODELOS}/${d.name}`).map((f) => `${MODELOS}/${d.name}/${f}`))
   .filter((f) => f.endsWith(`${solo ?? ''}-textura.webp`))
-if (texturas.length === 0) throw new Error(`No hay ningún ${solo ?? '*'}-textura.webp en ${MODELOS}/*-vN/`)
+if (texturas.length === 0) throw new Error(`No hay ningún ${solo ?? '*'}-textura.webp en ${MODELOS}/*-vN/ ni *-ps1/`)
 
 let antes = 0
 let despues = 0
@@ -72,7 +74,7 @@ for (const entrada of texturas) {
   // Los bloques son de 4 × 4, y la cadena de mipmaps pide potencias de 2.
   if (!potenciaDe2(width) || !potenciaDe2(height)) throw new Error(`${entrada} mide ${width} × ${height}: tiene que ser potencia de 2`)
 
-  const ktx = await aKTX2(webp)
+  const ktx = await aKTX2(webp, entrada.includes('-ps1/'))
 
   // Leída como la va a leer el sitio: sin mipmaps titila, y sin sRGB sale lavada.
   const { levels, dataFormatDescriptor } = read(ktx)

@@ -1488,3 +1488,283 @@ reparto se ve sin tener que renderizar nada.
 **Esto se mira antes de riggear.** `ver-manos.py` pide esqueleto, y en este punto
 del recorrido todavía no hay: la malla liviana sale sin huesos y recién después
 pasa por Mixamo. El chequeo de acá se hace sobre la malla sola.
+
+---
+
+## El estilo PS1: los cuatro rehechos a mano
+
+*2026-12-16. Piloto con Iván, detrás de `?gente=ps1`. Segunda vuelta el mismo
+día: la cara pasó de pintada a foto (ver "La cara es la foto"). El 2026-12-17,
+con el sí de Fabri, Joaquín y Nilo (ver "Joaquín y Nilo"); Fabricio espera
+sus fotos.*
+
+Los v3 de Meshy se reconocen, pero se ven generados: 30.000 triángulos de
+superficie blanda, una textura de foto (2048 de origen, 512 en el sitio) y manos que nunca terminan de
+cerrar. La idea es lo contrario: **pocos polígonos puestos a propósito y el
+detalle pintado**, como un juego de PlayStation. La fuente de cada uno es un
+`.blend` en `origen/personajes/`, editable a mano; los scripts son la
+herramienta, no el resultado.
+
+### Lo que se aprendió de basement
+
+Se leyó su repo (`basementstudio/website-2k25`, sin licencia: se estudia, no se
+copia) y la captura `blender/salida/referencia/2026-12-11/b-people.png`.
+
+- **Triángulos.** Cada persona son unos 2.200: cuerpo 1.062, cabeza 484, brazos
+  642; con pelo y anteojos, hasta 2.900. Todos comparten un solo `BatchedMesh`.
+- **Textura.** El cuerpo, 1024² en WebP de 18 KB; los brazos, 512². Las caras
+  van aparte, en un atlas de 2048² con 16 caras de 512 px: **la cara es una
+  foto pintada sobre una cabeza de 484 triángulos**, y cada persona elige la
+  suya corriendo la UV. Un morph por cara ajusta la forma.
+- **Filtrado.** Lineal con anisotropía 16. El grano viene de la pasada final,
+  no de la textura; su shader de gente no tiene vértices temblando ni trama.
+- **Luz.** Un `ShaderMaterial` propio con una luz direccional falsa y una
+  puntual por persona; nada de PBR.
+- **Rig y animación.** 65 huesos propios (no Mixamo), cuatro dedos por mano, IK.
+  Diez clips de 1,4 a 4,7 s horneados a una textura de matrices a 25 cuadros,
+  sin mezcla entre clips. El teléfono y la historieta son mallas en el mismo
+  esqueleto.
+
+Sirve como vara de **presupuesto** (2.000 triángulos alcanzan para que alguien
+se lea entero a esa distancia) y como prueba de que **la cara es una foto sobre
+una cabeza simple, no se modela**. No se toma su atlas de caras —son cuatro—
+y de su luz propia se toma una parte: ver "La cara es la foto".
+
+### Lo que hacía PS1 de verdad
+
+Pocos polígonos (un protagonista, 500 a 1.500), texturas chicas —128 o 256 de
+lado, de 4 u 8 bits con paleta— **sin filtrar**: se ve el téxel. Sin normal
+maps ni brillo: el volumen y las sombras van pintados en el color. Las caras,
+pintadas en la textura, a veces con dos o tres versiones. Los vértices
+saltaban al píxel entero y la textura se deformaba con la perspectiva; eso ya
+lo hace `?ps1` para todo el sitio (`src/scene/ps1.ts`).
+
+### El estilo, en números
+
+| | por persona |
+|---|---|
+| triángulos | **1.500 a 2.000** (Iván, 1.596; Joaquín, 1.530; Nilo, 1.529) |
+| textura | **una de 1024²** (Joaquín y Nilo, 1024 × 512), color solo: la cabeza se lleva un tercio |
+| filtrado | lineal, como basement; con `?ps1`, el más cercano, como todo el sitio |
+| material | uno: una llamada de dibujo por persona, como hoy |
+| mapas | sin normal ni roughness |
+| huesos | el esqueleto Mixamo de su v3, mismos nombres: sirven las poses y los ajustes |
+
+**Las proporciones salen del v3**, no de una plantilla: la malla nueva se arma
+con anillos sobre los huesos y el radio de cada anillo se mide contra la
+superficie del v3. Así Iván tiene el alto, el ancho de hombros y el largo de
+brazo que ya tenía, y las poses caen en el mismo lugar.
+
+**Las manos tienen cinco dedos**, cada uno con un anillo de cuatro vértices por
+falange en los huesos de Mixamo: teclear, la taza y el teléfono necesitan dedos
+que se doblen. Una mano son 184 triángulos. basement usa cuatro; acá el
+pulgar y el índice se leen en `tipeando` y conviene no perderlos.
+
+**La cara es la del v3, que salió de la foto**, simétrica como en basement: las
+dos mitades del cuerpo comparten las UV, así que media cara alcanza. Ver "La
+cara es la foto".
+
+**La ropa es la del v3**, plana —la remera de un tono, el short de dos—, y
+brazos y piernas son piel lisa. **Salvo los pies**: el v3 está descalzo, y en el PS1 Iván lleva
+zapatillas bajas oscuras con medias blancas, que se leen mejor y no piden
+modelar dedos de pie.
+
+### Cómo se ve con la pasada de hoy y con `?ps1`
+
+Sin `?ps1`, filtrada como en basement: la foto de la cara se lee sin
+escalones. Con `?ps1` se suma lo de siempre —búfer de 240, vértices al píxel,
+el téxel más cercano— y la cara se vuelve de consola. El material recibe la luz
+del cuarto, pero una parte de su color se ve igual con cualquier luz: ver "La
+cara es la foto".
+
+### Las herramientas
+
+```
+blender --background --factory-startup --python scripts/modelar-ps1.py -- ivan
+blender --background origen/personajes/ivan.blend --python scripts/textura-ps1.py
+blender --background origen/personajes/ivan.blend --python scripts/publicar-ps1.py
+```
+
+- **`modelar-ps1.py`** arma el `.blend` de cero desde el FBX del v3: medio
+  cuerpo con anillos (torso de 12 lados, brazos de 6, piernas de 8, cabeza de
+  12), las manos, las zapatillas y el pelo en mechones; pesos rígidos por anillo
+  (mitad y mitad en las articulaciones); costuras, UV y el material. El espejo
+  se aplica al final y la malla queda con la simetría en X de edición prendida.
+  **Pisa el `.blend`**: una vez que alguien lo toca a mano, no se corre más.
+- **`textura-ps1.py`** hornea el color del v3 a la textura sin Cycles:
+  para cada téxel busca su punto en la malla nueva, tira un rayo hasta el v3 y
+  lee su textura (en la cara, de frente). La piel y el pelo quedan tal cual; la
+  ropa pasa por la paleta (k-medias) y un filtro que borra téxeles sueltos. Escribe `<quien>-textura.png` al lado del
+  `.blend`. También pisa: si se pinta a mano, no se corre más.
+- **`publicar-ps1.py`** exporta a `public/models/<quien>-ps1/` igual que
+  `pasar-personajes.py` (centímetros, Draco, sin animaciones) y deja la textura
+  en WebP; `texturas-gente-ktx2.mjs` la pasa a KTX2.
+
+### Trampas
+
+**Un peso antes del primer hueso caía en el último.** `carpa()` reparte
+entre los huesos de una cadena; el ruedo de la remera, a 0,99 m, quedaba debajo
+de la cadera (1,00) y el bucle lo mandaba al último tramo: seguía al cuello. Lo
+encontró el chequeo del cuarto, porque en la silla gamer la espalda se metía
+3,1 cm en el almohadón. Si un pedazo del cuerpo hace algo raro al posar, mirar
+primero sus pesos.
+
+**Mixamo lleva el lado en el medio del nombre.** El espejo de Blender da vuelta
+los grupos de vértices sólo si el lado está en una punta (`Hand.L`); con
+`mixamorig:LeftHand` la mitad derecha seguía al brazo izquierdo y se estiraba
+en varillas al animar. Por eso el espejo se aplica y los grupos se renombran a
+mano.
+
+**El v3 tiene cáscaras adentro.** Ojos, el cuero cabelludo bajo el pelo, la
+remera bajo el short: un rayo que sale del hueso pega primero en ésas. Para la
+cabeza y el torso los rayos van de afuera hacia adentro.
+
+**El punto más cercano del v3 no es el de enfrente.** Muestrear con el más
+cercano a secas traía el azul del short al muslo y una mancha a la panza. El
+color se toma por la normal.
+
+### La cara es la foto
+
+*2026-12-17, segunda vuelta del piloto.*
+
+La primera vuelta tenía la cara pintada a mano a 256: con la luz del estudio
+quedaba casi lisa y en los planos de `?camaras=a` no se leía. Fabri pasó las
+capturas de basement como vara, y ahí **el cuerpo es simple y la cara es una
+foto**. Se rehizo así:
+
+- **La cara sale del v3, que salió de las fotos.** `textura-ps1.py` la proyecta
+  de frente (`hacia_la_foto`): con la normal de una cabeza de 276 triángulos los
+  ojos caían corridos. Las fotos originales ya no están en la máquina; el v3 de
+  Iván las conserva bien (ver "La cara se pierde en la lámina").
+- **1024² y la cabeza se lleva un tercio del atlas** (`DENSIDAD` de 7): unos
+  230.000 téxeles de 650.000. Media cara alcanza, como en basement.
+- **Los rasgos, marcados en la textura.** La foto del v3 es pálida y a 50 px de
+  alto se borraba: `marcar()` sube el detalle fino (×2,2) y el contraste con la
+  piel (×1,25), sólo en la piel de la cara.
+- **La ropa plana y la piel lisa.** La remera de un tono, el short de dos;
+  brazos y piernas, piel pareja (el v3 traía vello en manchas).
+- **El flequillo, cuatro mechones anchos** que caen a un costado, del tono del
+  pelo de la cabeza. Seis finos iguales se leían como una fila de dientes.
+- **Filtrada**, como basement; `?ps1` la pixela igual que al resto.
+- **Menos sombreado.** El material de un PS1 lleva su color como emisión:
+  `LUZ_PROPIA_PS1` (0,25; `?propia=` lo prueba) se ve igual con cualquier luz
+  y el resto la recibe del cuarto, así que no se suma brillo. Con 0,35 y 0,6
+  la remera clara se quemaba y la cara se lavaba; con 0 la mitad de la cara
+  queda en sombra.
+
+**El contraste no se pudo medir limpio.** Se probó el percentil 5 contra la
+mediana dentro de una caja en la piel de la cara: mezcla el sombreado con los
+rasgos (sin luz propia da más "contraste" porque media cara está oscura) y en
+la isla la caja se iba al fondo. El nivel se eligió mirando las capturas.
+
+**La cara mide unos 50 px de alto** en el sillón (352 px/m) y en la isla
+(409 px/m): la de basement, en planos parecidos, también. Con `?ps1` son
+unos 12 téxeles del búfer.
+
+### Joaquín y Nilo
+
+*2026-12-17, con el mismo recorrido que Iván.*
+
+**Lo que cambia de uno a otro vive en `scripts/ps1_ropa.py`**: la manga
+(corta o larga), el largo de la pierna (short o pantalón), los pies (las
+zapatillas pintadas de Iván, que en el v3 está descalzo, o lo que trae el v3),
+cuántos tonos se queda cada prenda, cuánto se marcan los rasgos y los mechones
+del pelo. Los dos scripts lo leen; la geometría de todo lo demás es la misma.
+
+- **Joaquín**: remera con el estampado y short. La remera va con la foto tal
+  cual (`tonos` 0): aplanada a pocos tonos, el amarillo de la cara del
+  estampado se perdía en el crema, y es lo que más lo identifica. Los rasgos
+  se marcan menos (×1,5 y ×1,1): tiene barba de unos días y la nariz se volvía
+  un agujero. El pelo es lacio y corto: cuatro mechones de flequillo y dos en
+  la nuca; los costados ya los da la cabeza, y un mechón ahí se abría como una
+  oreja.
+- **Nilo**: camisa de manga larga y pantalón ancho, con los zapatos del v3. El
+  flequillo es recto y termina arriba de los anteojos, y los costados le tapan
+  las orejas: un casco, como en las fotos. Los anteojos son los del v3,
+  pintados en la cara.
+
+**A los dos les faltaban dedos.** Se riggearon en Mixamo con un solo dedo por
+mano (33 huesos; Iván tiene 65). `modelar-ps1.py` les injerta el pulgar, el
+medio, el anular y el meñique de Iván, puestos en su mano y a su escala
+(`injertar_dedos`). Las poses son clips de Mixamo con los cinco dedos, así que
+en el PS1 los dedos de los dos ahora se doblan; en el v3 no.
+
+**Fabricio no tiene PS1.** Su v2 de Rodin no trae textura y está en pose A, y
+el PS1 sale de la foto: espera sus fotos, como su v3.
+
+### `?gente=ps1`
+
+`team.ts` le da a quien tenga versión PS1 un campo `ps1` con su modelo y su
+textura; `?gente=ps1` los usa en lugar de los v3 y no toca a los demás. Sin la
+perilla el sitio queda igual. Los ajustes de pose van por `modelPath`, así que
+el PS1 tiene los suyos en `ajustes-de-pose.json`.
+
+### Medido
+
+*Iván, 2026-12-17, GTX 1050 Ti, 1600 × 900, contra `pnpm run preview`.*
+
+| | v3 | PS1 |
+|---|---|---|
+| triángulos | 31.073 | **1.596** |
+| `.glb` | — | 32 KB |
+| textura | 512², KTX2 | **1024²**, KTX2 de 518 KB (WebP sin pérdida de 348 KB) |
+
+Por partes: cuerpo 680, cabeza 276, cada mano 184, los pies 140 y el pelo, en
+once mechones, el resto.
+
+| sitio | fps | llamadas | triángulos por cuadro | VRAM |
+|---|---|---|---|---|
+| sin perilla | 60,1 | 28 | 261.976 | 29,0 MB |
+| `?gente=ps1` | 60,2 | 28 | 232.499 | 30,0 MB |
+| `?gente=ps1&ps1` | 60,1 | 28 | 232.499 | — |
+
+**Con tres en 1024² no entra.** La textura de Iván sube 1 MB contra su v3 de
+512; con Joaquín y Nilo igual, `?gente=ps1` medía **32,0 MB de 32**. Ellos dos van
+en **1024 × 512**: el mismo ancho y la mitad de alto, con el téxel cuadrado (las
+islas se estiran en v antes de acomodarlas y no se giran). La cabeza de cada
+uno queda en unos 90.000 a 100.000 téxeles; la de Iván tiene 230.000; en pantalla la cara
+mide unos 50 px de alto y no se ve la diferencia. Iván sigue en 1024², como se
+aprobó.
+
+*Los tres, 2026-12-17, mismo equipo y mismo servidor.*
+
+| | Joaquín | Nilo |
+|---|---|---|
+| triángulos | 1.530 | 1.529 |
+| `.glb` | 32 KB | 32 KB |
+| textura | 1024 × 512, KTX2 de 313 KB | 1024 × 512, KTX2 de 288 KB |
+
+| sitio | fps | llamadas | triángulos por cuadro | VRAM |
+|---|---|---|---|---|
+| sin perilla | 60,2 | 28 | 261.976 | 29,0 MB |
+| `?gente=ps1` | 60,1 | 28 | 173.541 | **30,7 MB** |
+| `?gente=ps1&ps1` | 60 | 28 | 173.541 | — |
+
+Fabricio sigue v2 también con la perilla: si tiene su PS1, a 1024 × 512 serían
+unos 31 MB.
+
+El ajuste de poses: tres poses, nadie se atraviesa, `--comprobar` 0,00 mm con
+los cuatro cuerpos. El chequeo del cuarto con los tres PS1 en los cuatro
+puestos: nadie atraviesa nada.
+
+Para que el ajuste del PS1 no borre el del v3, `preparar-cuarto.mjs` escribe
+también `vigentes.json` con todos los cuerpos que el sitio puede mostrar, y
+`ajustar-poses.py` conserva el de cada uno:
+
+```
+node scripts/preparar-cuarto.mjs --ps1
+blender --background --factory-startup --python scripts/ajustar-poses.py -- ivan
+node scripts/preparar-cuarto.mjs --ps1
+blender --background --factory-startup --python scripts/ajustar-poses.py -- --comprobar
+node scripts/preparar-cuarto.mjs        # de vuelta al equipo sin perilla
+```
+
+Con `--ps1` preparado, `ajustar-poses.py` sin nombres ajusta sólo a los PS1:
+la altura de las manos sale de la media de los cuatro que haya en
+`modelos.json`, y los v3 no se tienen que mover por eso.
+
+`?gente=` ya era una perilla, `?gente=antes` (la luz pareja de antes, en
+`luz.ts`): las dos no se combinan.
+
+El `.ktx2` de un PS1 va sin RDO y con la calidad UASTC más alta: la cara entera
+cabe en unos pocos cientos de píxeles y el RDO le corre los rasgos.
