@@ -4,14 +4,16 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import { dequantize } from '@gltf-transform/functions'
 import { PropertyBinding } from 'three'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
-import { encuadres, fovVertical, MOVIMIENTO_CERCA, posicionDe, puntoDelViaje, type Juego } from './encuadres'
+import { duracionDelViaje, fovVertical, hayCorte, MOVIMIENTO, posicionDe, puntoDelViaje } from './encuadres'
+import { lugaresCuarto } from './estudio'
 import type { Lugar } from './lugares'
 import publicado from './cuarto-publicado.json'
 
 /**
- * Los encuadres de `?camaras=`, contra el `cuarto.glb` que haya: que ninguna
- * cámara quede pegada a una malla, que el viaje no atraviese un mueble ni a
- * nadie, y que la persona se vea del tamaño que pide `specs/camaras.md`.
+ * Los lugares del estudio, contra el `cuarto.glb` que haya: que ninguna cámara
+ * quede pegada a una malla ni fuera del cuarto, que el viaje no atraviese un
+ * mueble ni a nadie, y que la persona se vea del tamaño que pide
+ * `specs/camaras.md`.
  *
  * Corre contra el modelo y no contra números escritos porque los puestos se
  * corren al rehornear, y los encuadres cuelgan de ellos.
@@ -28,6 +30,10 @@ const PASO = 0.1
 const PX_POR_METRO = 330
 /** Una persona, como un cilindro parado en su puesto: radio y alto. */
 const CUERPO = { radio: 0.4, alto: 1.75 }
+/** Adentro del cuarto: el piso mide 16 × 10 y el techo está a 3,9. */
+const CUARTO = { x: 8, z: 5, techo: 3.9 }
+/** Quién es la persona principal de cada plano cercano. */
+const PRINCIPAL: Record<string, string> = { servicios: 'puesto_sillon', equipo: 'puesto_isla', gamer: 'puesto_gamer' }
 
 type P = [number, number, number]
 
@@ -151,12 +157,11 @@ function mira(l: Pick<Lugar, 'ancla'>): P {
 
 const camara = (l: Lugar) => posicionDe(l, mira(l))
 const parado = (l: Lugar): Lugar => ({ ...l, ...l.parado })
-const JUEGOS = Object.keys(encuadres) as Juego[]
-/** Cada juego, apaisado y parado: son dos recorridos distintos. */
-const recorridos = JUEGOS.flatMap((j) => [
-  { nombre: `${j} apaisado`, lugares: encuadres[j] },
-  { nombre: `${j} parado`, lugares: encuadres[j].map(parado) },
-])
+/** Apaisado y parado: son dos recorridos distintos. */
+const recorridos = [
+  { nombre: 'apaisado', lugares: lugaresCuarto },
+  { nombre: 'parado', lugares: lugaresCuarto.map(parado) },
+]
 
 describe('el FOV de un lugar', () => {
   it('con 75 da lo de siempre: 75 apaisado y el tope de 100 en un teléfono parado', () => {
@@ -172,22 +177,29 @@ describe('el FOV de un lugar', () => {
   })
 })
 
-describe('los juegos de encuadres', () => {
-  it('traen las tres vistas de siempre, en orden y con su sección', () => {
-    for (const j of JUEGOS) {
-      expect(encuadres[j].slice(0, 3).map((l) => l.id), j).toEqual(['inicio', 'servicios', 'equipo'])
-      expect(encuadres[j].slice(0, 3).map((l) => l.seccion ?? l.id), j).toEqual(['inicio', 'servicios', 'equipo'])
-      expect(new Set(encuadres[j].map((l) => l.id)).size, j).toBe(encuadres[j].length)
-      for (const l of encuadres[j]) expect(l.nombre && l.detalle, `${j} ${l.id}`).toBeTruthy()
-    }
+describe('el viaje', () => {
+  it('dura según lo que recorre, entre lo corto y lo largo', () => {
+    expect(duracionDelViaje(0, MOVIMIENTO)).toBe(MOVIMIENTO.viajeCorto)
+    expect(duracionDelViaje(30, MOVIMIENTO)).toBe(MOVIMIENTO.viajeLargo)
+    expect(duracionDelViaje(3, MOVIMIENTO)).toBeLessThan(duracionDelViaje(8, MOVIMIENTO))
   })
 
-  it('una cuarta vista no trae sección propia: abre la de Inicio', () => {
+  it('a una cámara fija se entra y se sale cortando', () => {
+    expect(hayCorte({ fija: true }, {})).toBe(true)
+    expect(hayCorte({}, { fija: true })).toBe(true)
+    expect(hayCorte({}, {})).toBe(false)
+    expect(hayCorte(undefined, {})).toBe(false)
+  })
+})
+
+describe('los lugares del estudio', () => {
+  it('traen las tres secciones primero, en orden; los rincones abren la de Inicio', () => {
+    expect(lugaresCuarto.slice(0, 3).map((l) => l.seccion ?? l.id)).toEqual(['inicio', 'servicios', 'equipo'])
     // El sitio esconde todo el contenido si le publican una sección que no conoce.
-    for (const j of JUEGOS) for (const l of encuadres[j].slice(3)) expect(l.seccion, `${j} ${l.id}`).toBe('inicio')
+    for (const l of lugaresCuarto.slice(3)) expect(l.seccion, l.id).toBe('inicio')
   })
 
-  it('cada encuadre cuelga de un puesto o de una vista del modelo', () => {
+  it('cada uno cuelga de un puesto o de una vista del modelo', () => {
     for (const { nombre, lugares } of recorridos) {
       for (const l of lugares) {
         expect(l.ancla.objeto, `${nombre} ${l.id}`).toMatch(/^(puesto|vista)_/)
@@ -211,18 +223,26 @@ describe('los juegos de encuadres', () => {
     }
   })
 
-  it(`en Servicios y Equipo la persona se ve a ${PX_POR_METRO} px por metro o más`, () => {
-    for (const j of JUEGOS) {
-      for (const l of encuadres[j].filter((x) => x.id === 'servicios' || x.id === 'equipo')) {
-        const en = nodos.get(l.ancla.objeto) as P
-        const c = camara(l)
-        const m = mira(l)
-        const haciaDonde = resta(m, c)
-        const largo = Math.hypot(...haciaDonde)
-        // A cuánto queda el cuerpo —a la altura del pecho—, medido sobre el eje de la cámara.
-        const fondo = punto(resta([en[0], en[1] + 0.8, en[2]], c), haciaDonde) / largo
-        const visible = 2 * fondo * Math.tan((fovVertical(l.fov ?? 75, 16 / 9) * Math.PI) / 360)
-        expect(900 / visible, `${j} ${l.id}`).toBeGreaterThanOrEqual(PX_POR_METRO)
+  it(`en los planos cercanos la persona se ve a ${PX_POR_METRO} px por metro o más`, () => {
+    for (const l of lugaresCuarto.filter((x) => PRINCIPAL[x.id])) {
+      const en = nodos.get(PRINCIPAL[l.id]) as P
+      const c = camara(l)
+      const m = mira(l)
+      const haciaDonde = resta(m, c)
+      const largo = Math.hypot(...haciaDonde)
+      // A cuánto queda el cuerpo —a la altura del pecho—, medido sobre el eje de la cámara.
+      const fondo = punto(resta([en[0], en[1] + 0.8, en[2]], c), haciaDonde) / largo
+      const visible = 2 * fondo * Math.tan((fovVertical(l.fov ?? 75, 16 / 9) * Math.PI) / 360)
+      expect(900 / visible, l.id).toBeGreaterThanOrEqual(PX_POR_METRO)
+    }
+  })
+
+  it('ninguna cámara queda fuera del cuarto', () => {
+    // Una cámara del otro lado de una pared no la toca, así que el aire no la ve.
+    for (const { nombre, lugares } of recorridos) {
+      for (const l of lugares) {
+        const [x, y, z] = camara(l)
+        expect(Math.abs(x) < CUARTO.x && Math.abs(z) < CUARTO.z && y > 0 && y < CUARTO.techo, `${nombre} ${l.id}`).toBe(true)
       }
     }
   })
@@ -232,9 +252,9 @@ describe('los juegos de encuadres', () => {
     for (const { nombre, lugares } of recorridos) {
       for (const l of lugares) {
         const c = camara(l)
-        // Con el mouse en cada punta: el paralaje corre la cámara de costado.
-        for (const lado of [-1, 0, 1]) {
-          const d = lado * MOVIMIENTO_CERCA.paralaje
+        // Con el mouse en cada punta: el paralaje corre la cámara de costado. Una fija no se mueve.
+        for (const lado of l.fija ? [0] : [-1, 0, 1]) {
+          const d = lado * MOVIMIENTO.paralaje
           const p: P = [c[0] + Math.cos(l.giro) * d, c[1], c[2] - Math.sin(l.giro) * d]
           const libre = Math.min(aire(p, AIRE), aLaGente(p))
           if (libre < AIRE) malas.push(`${nombre} ${l.id} (${lado}): ${libre.toFixed(2)} m`)
@@ -245,11 +265,12 @@ describe('los juegos de encuadres', () => {
   })
 
   it('el viaje entre dos vistas no atraviesa un mueble ni a nadie', () => {
+    // Entrando o saliendo de una cámara fija no hay viaje: se corta.
     const malos: string[] = []
     for (const { nombre, lugares } of recorridos) {
       for (const desde of lugares) {
         for (const hasta of lugares) {
-          if (desde === hasta) continue
+          if (desde === hasta || hayCorte(desde, hasta)) continue
           const a = camara(desde)
           const b = camara(hasta)
           let peor = Infinity

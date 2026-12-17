@@ -22,41 +22,97 @@ export const puestosCuarto: Puesto[] = [
 ]
 
 /*
-  Las tres vistas, una por sección del sitio. Cada una mira a un `vista_*` del
-  .glb; la distancia, la altura y el giro los imprime `armar-cuarto.py` en
-  `informe.txt`, a partir de sus `VISTAS`.
+  Las vistas del estudio. Las tres primeras abren una sección del sitio; las
+  otras son rincones y abren la de Inicio. Cada una cuelga de un `puesto_*` o
+  una `vista_*` del .glb: si el puesto se corre al rehornear, la cámara se corre
+  con él y `encuadres.test.ts` vuelve a medir el aire. Al lado, los píxeles por
+  metro que deja sobre la persona a 1600 × 900. Criterio y medidas en
+  `specs/camaras.md`.
 */
 export const lugaresCuarto: Lugar[] = [
   {
+    // El estudio entero, más bajo y cerrado que antes: a 1,25 m y casi horizontal,
+    // desde el rincón de la biblioteca. Entran los cuatro.
     id: 'inicio',
     nombre: 'Inicio',
     detalle: 'El estudio entero, con la ciudad al fondo',
-    ancla: { objeto: 'vista_inicio' },
-    distancia: 8.556,
-    altura: 1.3,
-    giro: -0.7937,
-    miraHorneada: [1.5, 1.0, -1.5],
+    ancla: { objeto: 'vista_inicio', offset: [-0.8, 0.5, -0.5] },
+    distancia: 9.823,
+    altura: -0.25,
+    giro: -0.9008,
+    fov: 60,
+    miraHorneada: [0.7, 1.5, -2.0],
+    // Parado, de lejos la gente quedaba de 60 px por metro: más cerca y mirando a la isla.
+    parado: { ancla: { objeto: 'vista_inicio', offset: [-0.8, 0, -0.5] }, distancia: 5.982, altura: 0.3, giro: -0.9039, fov: 46, miraHorneada: [0.7, 1.0, -2.0] },
   },
   {
+    // El sillón entero de tres cuartos, desde al lado de la tele. 352 px/m.
     id: 'servicios',
     nombre: 'Servicios',
     detalle: 'El estar, con la tele',
     seccion: 'servicios',
-    ancla: { objeto: 'vista_servicios' },
-    distancia: 3.833,
-    altura: 0.85,
-    giro: -0.264,
-    miraHorneada: [6.3, 0.75, -2.6],
+    ancla: { objeto: 'puesto_sillon', offset: [-0.54, 0.83, -0.1] },
+    distancia: 3.538,
+    altura: 0.35,
+    giro: -0.7454,
+    fov: 38,
+    parado: { fov: 26 },
   },
   {
+    // De frente, por sobre los monitores, con la cocina y quien se hace el café atrás. 414 px/m.
     id: 'equipo',
     nombre: 'Equipo',
-    detalle: 'La oficina, con la cocina atrás',
+    detalle: 'La isla, con la cocina atrás',
     seccion: 'equipo',
-    ancla: { objeto: 'vista_equipo' },
-    distancia: 3.667,
-    altura: 0.8,
-    giro: 0.4515,
-    miraHorneada: [-1.8, 0.95, -0.6],
+    ancla: { objeto: 'puesto_isla', offset: [-0.15, 0.95, -0.12] },
+    distancia: 3.397,
+    altura: 0.35,
+    giro: 0.7438,
+    fov: 40,
+    parado: { fov: 26 },
+  },
+  {
+    // De perfil, con el pool, el estar y la ciudad detrás. 443 px/m.
+    // Parada mira a la persona: apaisada está en el tercio derecho y no entraba.
+    id: 'gamer',
+    nombre: 'Gamer',
+    detalle: 'La PC gamer, con la ciudad al fondo',
+    seccion: 'inicio',
+    ancla: { objeto: 'puesto_gamer', offset: [0.8, 0.79, -0.97] },
+    distancia: 3.669,
+    altura: 0.25,
+    giro: -1.2663,
+    fov: 42,
+    parado: { ancla: { objeto: 'puesto_gamer', offset: [0.5, 0.69, -0.02] }, distancia: 3.167, altura: 0.3, giro: -1.7775, fov: 36 },
+  },
+  {
+    // Desde el lado del estar, por sobre la mesa de pool: quien juega y la
+    // biblioteca al fondo. Del rincón de enfrente se veía todo el estudio, pero
+    // el viaje desde Gamer le pasaba por encima a quien juega.
+    id: 'pool',
+    nombre: 'Pool',
+    detalle: 'La mesa de pool, bajo sus lámparas',
+    seccion: 'inicio',
+    ancla: { objeto: 'vista_inicio', offset: [3.3, -0.15, 4.5] },
+    distancia: 3.111,
+    altura: 1.05,
+    giro: 2.3562,
+    fov: 55,
+    parado: { fov: 40 },
+  },
+  {
+    // Cámara fija de esquina, desde arriba, como en un survival horror: se
+    // entra y se sale cortando, y quieta. La persona en la espresso. 226 px/m.
+    id: 'cocina',
+    nombre: 'Cocina',
+    detalle: 'La cocina, con el café en marcha',
+    seccion: 'inicio',
+    ancla: { objeto: 'puesto_cafe', offset: [-0.28, 0.95, -0.147] },
+    distancia: 2.746,
+    altura: 2.15,
+    giro: 0.9929,
+    fov: 52,
+    parado: { fov: 40 },
+    fija: true,
   },
 ]

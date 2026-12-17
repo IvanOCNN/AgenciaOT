@@ -211,7 +211,7 @@ export function CabinScene() {
     () =>
       escucharSeccion((seccion) => {
         const elegido = lugares.find((l) => (l.seccion ?? l.id) === seccion)
-        // Si la vista de ahora ya abre esa sección, se queda: con `?camaras=b` hay dos de Inicio.
+        // Si la vista de ahora ya abre esa sección, se queda: los rincones abren la de Inicio.
         if (elegido) setLugar((ahora) => ((ahora.seccion ?? ahora.id) === seccion ? ahora : elegido))
       }),
     [],
@@ -315,7 +315,8 @@ export function CabinScene() {
         <color attach="background" args={['#000000']} />
         <fog attach="fog" args={PS1.activo && PS1.niebla ? ['#000000', PS1.niebla.cerca, PS1.niebla.lejos] : ['#000000', 30, 130]} />
 
-        <FovAdaptable lugar={encuadre} />
+        {/* Fuera de `?ajustar` el FOV lo lleva <CamaraLugares>, con el reloj de su viaje. */}
+        {ajustando && <FovAdaptable lugar={encuadre} />}
         <CuartoLuces />
 
         <Suspense fallback={null}>

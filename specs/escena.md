@@ -192,33 +192,38 @@ de 40 × 40— y la cámara se va lejísimos. Ya nos pasó.
 
 ### La cámara salta entre lugares fijos
 
-**Tres lugares**, en `lugaresCuarto` (`estudio.ts`): inicio, servicios y
-equipo. Los dos últimos abren además una sección del sitio, así que elegir
-"Equipo" en el menú lleva la cámara a la oficina y no a un ancla de scroll.
+**Seis lugares**, en `lugaresCuarto` (`estudio.ts`): inicio, servicios y
+equipo, que abren su sección del sitio —elegir "Equipo" lleva la cámara a la
+isla y no a un ancla de scroll—, y desde el 2026-12-17 tres rincones, gamer,
+pool y cocina, que abren la de Inicio. Qué encuadra cada uno, el criterio y las
+medidas, en [`camaras.md`](camaras.md).
 
 Eran cinco, uno por sección, y el resultado era un desfile de primeros planos a
 dos metros y medio de un mueble: todos parecidos y ninguno mostrando el lugar.
 Tres vistas bien separadas cuentan mucho más que cinco pegadas.
 
-La vista inicial mira el loft entero, desde el frente a la izquierda y con el
-río de fondo. Es lo que da profundidad y deja ver el piso, las paredes y la
-ciudad de una sola vez, como en la referencia.
+La vista inicial mira el estudio entero desde la biblioteca, baja y con 60°,
+con la ciudad de fondo. Es lo que da profundidad y deja ver el piso, las paredes
+y la ciudad de una sola vez, como en la referencia. Las otras son planos
+cercanos: la persona a 330 px por metro o más.
 
 Mirar a lo ancho de un interior, o apuntar a una baranda, deja la cámara contra
 una pared o mirando al techo. Con la cabaña nos pasó dos veces.
 
-El FOV va en **75 grados**. En un interior el ángulo importa más que la
-distancia, porque alejarse te mete adentro de una pared.
+**El FOV es de cada lugar** desde el 2026-12-17 (`Lugar.fov`): 60° en Inicio,
+38–55 en los planos cercanos; antes eran 75 fijos. Cerrar el ángulo acerca a la
+persona sin meter la cámara entre los muebles.
 
-**En un teléfono en vertical se abre** (`FovAdaptable.tsx`, 2026-09-25). Los 75°
-son verticales, así que en retrato el ángulo de costado caía a unos 40° y los
-bordes de cada vista quedaban afuera. Ahora el FOV sube hasta abarcar al menos
-75° de costado, con tope en 100° verticales —más deforma los bordes como un ojo
-de pez—. En una pantalla apaisada la cuenta da menos de 75 y queda como estaba.
+**En un teléfono en vertical se abre** (2026-09-25): el FOV sube hasta abarcar
+de costado los grados del lugar, con tope en 100° verticales —más deforma los
+bordes como un ojo de pez—. Un lugar puede traer además otro encuadre parado
+(`Lugar.parado`).
 
-El movimiento entre lugares es exponencial y no lineal: arranca rápido y frena al
-llegar, que es como se mueve una cámara de verdad. El primer cuadro no se anima,
-para que la escena abra ya encuadrada.
+**El viaje entre lugares** dura según los metros, de 0,85 a 1,35 s, arranca y
+llega quieto y va en arco por encima de los muebles; la cámara se inclina un
+poco hacia donde gira. A la cocina, que es una cámara fija de survival horror,
+se entra y se sale **cortando**. El primer cuadro no se anima, para que la
+escena abra ya encuadrada. Con `prefers-reduced-motion`, todo es corte.
 
 *Por qué así y no un recorrido libre:* controlamos exactamente qué se ve en cada
 plano.
@@ -242,11 +247,16 @@ sola fuente de verdad.
 
 ### El menú de arriba
 
-A la derecha, Inicio, Servicios y Equipo. A la izquierda vivía el logo, que
+A la derecha, Inicio, Servicios y Equipo, y desde el 2026-12-17, separados, los
+rincones: Gamer, Pool y Cocina. Es una ventana de menú de PS1, con un cursor ▶
+en el elegido y un cartel que escribe el nombre del lugar al elegirlo; se recorre
+también con las flechas. Ver [`camaras.md`](camaras.md#el-menú). A la
+izquierda vivía el logo, que
 apuntaba a `/ot-logo-reverse.svg` —borrado en `ab1b5b0`— y se veía como imagen
 rota con el `alt` al lado; después, el rótulo de dónde estás parado
-(`lugar.detalle`), que se sacó el 2026-12-03 porque sobraba a la vista. Sigue
-como texto sólo para el lector de pantalla, que lo anuncia al cambiar de lugar.
+(`lugar.detalle`), que se sacó el 2026-12-03 porque sobraba a la vista; volvió
+el 2026-12-17 como el cartel que aparece al elegir un lugar y se va solo. El lector de
+pantalla lo anuncia al cambiar de lugar.
 Inicio pasó a la lista porque sin el logo no quedaba forma de volver desde el
 teclado. Mientras carga, el menú es invisible **e `inert`**: antes se podía
 tabular a botones que no se veían.
@@ -268,7 +278,11 @@ siendo el mismo— pero alcanza para que la escena se sienta viva en lugar de un
 foto. Es lo que hace la referencia.
 
 El desvío se aplica **perpendicular a la mirada**, no en ejes del mundo: así
-funciona igual desde cualquier ángulo del espacio.
+funciona igual desde cualquier ángulo del espacio. Desde el 2026-12-17 son
+**7 cm y sólo de costado** (eran 18, y 60% de eso hacia arriba): de cerca lo
+que cuenta son los píxeles que corre a la persona, y subir y bajar una cámara
+baja hamaca el piso. Encima, quieta, la cámara se balancea como una de mano:
+1,2 cm y 0,25°. En la cámara fija de la cocina no hay ni una cosa ni la otra.
 
 ### Los encuadres se ajustan a ojo, no a mano
 
@@ -751,11 +765,12 @@ vacíos: el aire también es parte.
 malla con nervio, pliegue y caída. Se ven de los dos lados: su material lleva
 `ot_doble` y en el sitio son la malla `hojas`, dibujada sin descartar caras.
 
-**Las vistas** siguen siendo tres y están en `VISTAS`, en `armar-cuarto.py`,
-que imprime en `informe.txt` los números para `estudio.ts`. *Inicio* mira el
-loft entero desde el frente a la izquierda, con el río de fondo; *servicios*,
-el estar desde el sur; *equipo*, la oficina con la cocina atrás. Las cámaras de
-Blender usan los 75° de campo del sitio: un encuadre probado allá es el de acá.
+**Las vistas** de `VISTAS`, en `armar-cuarto.py`, dejan en el .glb los
+`vista_*` de los que cuelgan algunos lugares del sitio. Sus cámaras, con 75°,
+son las de `?camaras=antes`, y el informe imprime los números de
+`LUGARES_ANTES`: desde el 2026-12-17 los lugares del sitio se calibran en el
+navegador, relativos a los puestos y con su FOV (ver [`camaras.md`](camaras.md)).
+Un encuadre probado en Blender ya no es el del sitio.
 
 ##### El color y la luz van por separado
 

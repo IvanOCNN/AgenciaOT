@@ -3,7 +3,7 @@ import { useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { Vector3 } from 'three'
 import { useAncla } from './useAncla'
-import { FOV, juego } from './encuadres'
+import { FOV } from './encuadres'
 import type { Lugar } from './lugares'
 
 /** Un punto de Blender (Z arriba) pasado a three: (x, z, -y). */
@@ -54,7 +54,7 @@ export function AjustarCamara({ lugar, onValores }: { lugar: Lugar; onValores: (
 
     onValores(
       [
-        `lugar '${lugar.id}' — pegá esto en ${juego ? 'encuadres.ts' : 'lugares.ts'}:`,
+        `lugar '${lugar.id}' — pegá esto en estudio.ts:`,
         '',
         `    distancia: ${distancia.toFixed(2)},`,
         `    altura: ${altura.toFixed(2)},`,

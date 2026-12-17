@@ -17,7 +17,7 @@ import { chromium } from 'playwright'
 // Decisión de Fabri del 2026-12-14: 32 MB entre texturas y búferes (subido de 24).
 const TOPE_MB = 32
 
-const [url = 'http://localhost:4173/', segundosArg = '14'] = process.argv.slice(2)
+const [url = process.env.URL ?? 'http://localhost:4173/', segundosArg = '14'] = process.argv.slice(2)
 
 const nav = await chromium.launch({ args: ['--use-angle=default', '--enable-gpu', '--ignore-gpu-blocklist'] })
 const p = await (await nav.newContext({ viewport: { width: 1600, height: 900 } })).newPage()

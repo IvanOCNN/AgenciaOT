@@ -24,7 +24,7 @@
  */
 import { chromium } from 'playwright'
 
-const URL = process.argv[2] ?? 'http://localhost:4173/'
+const URL = process.argv[2] ?? process.env.URL ?? 'http://localhost:4173/'
 const SEGUNDOS = Number(process.argv[3] ?? 6)
 // Cuántas veces más lenta la CPU: 4 se parece a una notebook de gama media.
 const CPU = Number(process.argv[4] ?? 1)
