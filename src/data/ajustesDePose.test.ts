@@ -9,7 +9,7 @@ import prepararCuarto from '../../scripts/preparar-cuarto.mjs?raw'
 import { clipNameFromPath } from '../scene/clips'
 import { huesoDeMixamo, pistaDePose } from '../scene/poses'
 import ajustes from './ajustes-de-pose.json'
-import { team } from './team'
+import { team, todasLasVersiones } from './team'
 
 /**
  * La forma de `ajustes-de-pose.json`, que escribe `scripts/ajustar-poses.py`.
@@ -134,7 +134,7 @@ function problemas(tabla: unknown, equipo: Cuerpo[], poses: Poses): string[] {
 /* ── La tabla de verdad, contra los .glb ────────────────────────────────── */
 
 describe('ajustes-de-pose.json', () => {
-  const integrantes = team.filter((m) => m.modelPath && !m.modelPending)
+  const integrantes = todasLasVersiones(team).filter((m) => m.modelPath && !m.modelPending)
   const equipo: Cuerpo[] = []
   const poses: Poses = {}
 

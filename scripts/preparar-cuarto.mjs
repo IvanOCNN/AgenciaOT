@@ -4,6 +4,7 @@
  * Blender (`scripts/propios/`): de `public/` no sale ninguno.
  *
  *   node scripts/preparar-cuarto.mjs
+ *   node scripts/preparar-cuarto.mjs --ps1   con los cuerpos de `?gente=ps1`
  *
  * Es el paso previo de `armar-cuarto.py`. Los .glb de `public/` viajan
  * comprimidos para la web (Draco, meshopt, cuantización, KTX2) y Blender no
@@ -26,7 +27,7 @@ import { dequantize } from '@gltf-transform/functions'
 import draco3d from 'draco3d'
 import { MeshoptDecoder } from 'meshoptimizer'
 import sharp from 'sharp'
-import { team } from '../src/data/team.ts'
+import { conGente, team, todasLasVersiones } from '../src/data/team.ts'
 import { copiarPose } from '../src/scene/poseParaBlender.ts'
 
 const SALIDA = 'blender/salida/cuarto'
@@ -93,7 +94,8 @@ const pose = async (ruta) => {
   return poses.get(ruta)
 }
 
-for (const m of team.filter((m) => m.modelPath && !m.modelPending)) {
+const equipo = conGente(team, process.argv.includes('--ps1') ? 'ps1' : null)
+for (const m of equipo.filter((m) => m.modelPath && !m.modelPending)) {
   for (const { carpeta, ajustada, cruda } of SALIDAS) {
     const doc = await io.read(`public${m.modelPath}`)
     if (doc.getRoot().listBuffers().length === 0) doc.createBuffer()
@@ -114,5 +116,8 @@ for (const m of team.filter((m) => m.modelPath && !m.modelPending)) {
   console.log('  personaje', m.id)
 }
 // `ajustar-poses.py` guarda el ajuste por modelo: un cuerpo rehecho no hereda el del anterior.
-const modelos = Object.fromEntries(team.filter((m) => m.modelPath && !m.modelPending).map((m) => [m.id, m.modelPath]))
+const modelos = Object.fromEntries(equipo.filter((m) => m.modelPath && !m.modelPending).map((m) => [m.id, m.modelPath]))
 writeFileSync(join(SALIDA, 'personajes', 'modelos.json'), JSON.stringify(modelos, null, 2))
+// Y todos los cuerpos que el sitio puede mostrar, para que no borre el ajuste del que hoy no se prepara.
+const vigentes = todasLasVersiones(team).filter((m) => m.modelPath && !m.modelPending).map((m) => m.modelPath)
+writeFileSync(join(SALIDA, 'personajes', 'vigentes.json'), JSON.stringify(vigentes, null, 2))

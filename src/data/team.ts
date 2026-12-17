@@ -27,6 +27,11 @@ export interface TeamMember {
   normalPath?: string
   /** Mapa de rugosidad, el que entrega Rodin junto al albedo. */
   roughnessPath?: string
+  /**
+   * La versión PS1, rehecha a mano en Blender, que se ve con `?gente=ps1`.
+   * Ver specs/personajes.md, "El estilo PS1".
+   */
+  ps1?: { modelPath: string; texturePath: string }
   /** true mientras el modelo 3D propio siga en producción */
   modelPending?: boolean
   /** Foto real, para el panel de detalle */
@@ -56,7 +61,7 @@ const POSES = [
   '/models/poses/pose-telefono.glb',
 ]
 
-export const team: TeamMember[] = [
+const equipo: TeamMember[] = [
   {
     id: 'ivan',
     name: 'Ivan',
@@ -72,6 +77,7 @@ export const team: TeamMember[] = [
     modelPath: '/models/ivan-v3/ivan-idle.glb',
     clipPaths: POSES,
     texturePath: '/models/ivan-v3/ivan-textura.ktx2',
+    ps1: { modelPath: '/models/ivan-ps1/ivan-idle.glb', texturePath: '/models/ivan-ps1/ivan-textura.ktx2' },
     photo: '/team/ivan.webp',
     socials: {
       github: 'https://github.com/IvanOCNN',
@@ -115,6 +121,7 @@ export const team: TeamMember[] = [
     modelPath: '/models/joaquin-v3/joaquin-idle.glb',
     clipPaths: POSES,
     texturePath: '/models/joaquin-v3/joaquin-textura.ktx2',
+    ps1: { modelPath: '/models/joaquin-ps1/joaquin-idle.glb', texturePath: '/models/joaquin-ps1/joaquin-textura.ktx2' },
     photo: '/team/joaquin.webp',
     socials: {
       github: 'https://github.com/JoaBrocal',
@@ -137,6 +144,7 @@ export const team: TeamMember[] = [
     modelPath: '/models/nilo-v3/nilo-idle.glb',
     clipPaths: POSES,
     texturePath: '/models/nilo-v3/nilo-textura.ktx2',
+    ps1: { modelPath: '/models/nilo-ps1/nilo-idle.glb', texturePath: '/models/nilo-ps1/nilo-textura.ktx2' },
     photo: '/team/nilo.webp',
     socials: {
       github: 'https://github.com/DaniloAgustinBenitez',
@@ -145,3 +153,24 @@ export const team: TeamMember[] = [
     accentColor: '#A855F7',
   },
 ]
+
+/** Quien tiene versión PS1 pasa a usarla; los demás quedan como están. */
+function aPs1(m: TeamMember): TeamMember {
+  if (!m.ps1) return m
+  // Sin normal ni rugosidad: el PS1 lleva el volumen pintado.
+  return { ...m, ...m.ps1, normalPath: undefined, roughnessPath: undefined }
+}
+
+/** El equipo según `?gente=`: con `ps1`, los cuerpos PS1 donde los haya. */
+export function conGente(lista: TeamMember[], gente: string | null): TeamMember[] {
+  return gente === 'ps1' ? lista.map(aPs1) : lista
+}
+
+/** Cada cuerpo que el sitio puede mostrar, con las versiones PS1 aparte: para los tests. */
+export function todasLasVersiones(lista: TeamMember[]): TeamMember[] {
+  return [...lista, ...lista.filter((m) => m.ps1).map(aPs1)]
+}
+
+const gente = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('gente')
+
+export const team = conGente(equipo, gente)

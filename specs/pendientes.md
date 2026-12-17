@@ -160,6 +160,17 @@ queda, en orden:
 
 ## El recorrido nuevo de los personajes
 
+**PS1, desde el 2026-12-17.** Iván, Joaquín y Nilo están rehechos a mano en
+Blender, al estilo de basement, detrás de `?gente=ps1` —ver
+[`personajes.md`](personajes.md)—. Falta:
+
+- **Fabricio PS1**, cuando estén sus fotos: su v2 no tiene textura. Con él a
+  1024 × 512 la memoria de video quedaría en unos 31 de 32 MB.
+- **Que Fabri decida** si `?gente=ps1` pasa a ser la omisión y si `?ps1` se
+  prende en todo el sitio.
+
+Lo de abajo es el camino de antes, con Meshy y Rodin.
+
 *Abierto el 2026-09-21, en pausa del 25 al 2026-10-13.* Desde el 2026-11-28
 Iván, Joaquín y Nilo son v3 de Meshy, desde una sola foto —ver
 [`personajes.md`](personajes.md#estado-iván-joaquín-y-nilo-son-v3-de-meshy)—.
