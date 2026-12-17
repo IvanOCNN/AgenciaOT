@@ -739,11 +739,13 @@ por eje antes de empacar, y el área crece con el cuadrado.
 
 **Las pantallas son una sola imagen de 4 × 2 azulejos** —cuatro monitores, dos
 notebooks, el monitor gamer y la tele del living— y en el sitio la dibuja `pantallasVivas.ts`:
-código que se escribe solo, un reproductor de música, una terminal, un cubo
-girando como en un programa de 3D y el sitio en un navegador. **Responde al
-mouse**: moverlo acelera la escritura y hace saltar el ecualizador. Una
-textura y una llamada de dibujo para las ocho. El reproductor no lleva el logo
-de Spotify, sólo sus colores: el logo es de ellos.
+desde el 2026-12-17, apps propias de OT Web con la letra del sitio —un editor
+con código de verdad, OT Radio, un lienzo de diseño, las métricas, la
+terminal, una notebook bloqueada y RUTA 12 en la gamer—; ver
+[`vida.md`](vida.md#las-pantallas-pantallasvivasts-y-pantallas). **Responde
+al mouse**: moverlo acelera la escritura y hace saltar el ecualizador. Una
+textura y una llamada de dibujo para las ocho. Ninguna lleva logo ni nombre de
+terceros: la sensación de cada app, con la marca de OT.
 
 #### La tercera vuelta: un loft, y la ciudad afuera
 
