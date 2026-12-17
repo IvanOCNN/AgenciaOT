@@ -52,7 +52,7 @@ COLORES = {
 
 
 #: Los colores que piden textura, y cuál: las de `texturas.py`.
-CON_TEXTURA = {'acero': 'acero_cepillado', 'chapa': 'chapa_perforada'}
+CON_TEXTURA = {'acero': 'acero_cepillado', 'chapa': 'chapa_perforada', 'esmalte': 'metal'}
 
 
 def mat(clave):

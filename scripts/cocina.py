@@ -214,7 +214,7 @@ def _torre_y_heladera(X, mats, e):
                0.008, cromo, e, lados=6, curva=False, ot_sin_choque=True)
     T.brillar(T.caja('cocina_horno_reloj', (0.004, 0.09, 0.02), (f + 0.011, ym + 0.15, 1.47), laca, e), 'ambar')
 
-    crema = T.mat('heladera', (0.74, 0.68, 0.54), 0.35)
+    crema = T.sup('heladera', 'metal', (0.9, 0.83, 0.66), 0.35)
     yh = 1.43
     cuerpo = T.caja('heladera_cuerpo', (0.62, 0.6, 1.7), (xi + 0.33, yh, 0.07 + 0.85), crema, e, quitar='-x')
     T.alisar(T.bisel(cuerpo, 0.05, 4), 180)

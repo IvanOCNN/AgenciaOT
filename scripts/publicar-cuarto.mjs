@@ -70,10 +70,10 @@ const CIUDAD = [2048, 512]
 /**
  * Cómo se codifica cada textura.
  *
- * - `uastc`: casi sin pérdida, para el atlas de luz. Sus degradés suaves en lo
- *   oscuro son justo donde ETC1S hace bloques.
- * - `etc1s`: mucho más chico, para lo que tiene textura propia que tapa el
- *   error —madera, ladrillo— y para la ciudad, que se ve tras un vidrio mojado.
+ * - `uastc`: casi sin pérdida, para el atlas de luz —sus degradés en lo oscuro
+ *   son justo donde ETC1S hace bloques— y para las texturas PS1, que son de
+ *   paleta corta: ETC1S les cambia los colores y mancha los bordes del píxel.
+ * - `etc1s`: mucho más chico, para la ciudad, que se ve tras un vidrio mojado.
  */
 const MODOS = {
   uastc: { isUASTC: true, uastcLDRQualityLevel: 2, needSupercompression: true, enableRDO: true, rdoQualityLevel: 1.5 },
@@ -142,7 +142,7 @@ for (const mat of raiz.listMaterials()) {
     // Blender dejó la textura en el color y el atlas en la emisión, cada uno con su UV.
     const canalColor = mat.getBaseColorTextureInfo().getTexCoord()
     canales[nombre] = mat.getEmissiveTextureInfo().getTexCoord()
-    mat.setBaseColorTexture(await textura(nombre.slice(4), `${CARPETA}/texturas/${nombre.slice(4)}.png`, 'etc1s'))
+    mat.setBaseColorTexture(await textura(nombre.slice(4), `${CARPETA}/texturas/${nombre.slice(4)}.png`, 'uastc'))
     filtros(mat.getBaseColorTextureInfo().setTexCoord(canalColor), REPITE, REPITE)
     mat.setEmissiveTexture(null).setEmissiveFactor([0, 0, 0])
     // El exportador las marca de dos caras; la de atrás nunca se ve y se pagaba igual.

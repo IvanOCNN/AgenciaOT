@@ -1,5 +1,5 @@
 {
-  "archivo": "/models/escena/cuarto.0b753ab5e4.glb",
+  "archivo": "/models/escena/cuarto.141b9f276c.glb",
   "luz": {
     "zonas": [
       {
@@ -44,6 +44,7 @@
       "sup_hormigon": 1,
       "sup_ladrillo": 1,
       "sup_madera": 1,
+      "sup_metal": 1,
       "sup_pano": 1,
       "sup_piedra": 1,
       "sup_piso": 1,
