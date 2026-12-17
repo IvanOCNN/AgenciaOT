@@ -1497,7 +1497,8 @@ pasa por Mixamo. El chequeo de acá se hace sobre la malla sola.
 día: la cara pasó de pintada a foto (ver "La cara es la foto"). El 2026-12-17,
 con el sí de Fabri, Joaquín y Nilo (ver "Joaquín y Nilo"); ese mismo día,
 Fabricio desde sus fotos y la luz pintada para los cuatro (ver "Fabricio, desde
-sus fotos" y "La luz va pintada").*
+sus fotos" y "La luz va pintada"). Esa tarde, Iván, Joaquín y Nilo con el
+mismo método, desde su v3 (ver "Iván, Joaquín y Nilo, desde su v3").*
 
 Los v3 de Meshy se reconocen, pero se ven generados: 30.000 triángulos de
 superficie blanda, una textura de foto (2048 de origen, 512 en el sitio) y manos que nunca terminan de
@@ -1545,7 +1546,7 @@ lo hace `?ps1` para todo el sitio (`src/scene/ps1.ts`).
 | | por persona |
 |---|---|
 | triángulos | **1.500 a 2.000** (Iván, 1.596; Joaquín, 1.530; Nilo, 1.529); Fabricio, que sale de sus fotos, 7.942 |
-| textura | **una de 1024²** (Joaquín y Nilo, 1024 × 512), color solo, con la luz pintada: la cabeza se lleva un tercio |
+| textura | **una de 1024²**, color solo, con la luz pintada: la cabeza se lleva un tercio |
 | filtrado | lineal, como basement; con `?ps1`, el más cercano, como todo el sitio |
 | material | uno: una llamada de dibujo por persona, como hoy |
 | mapas | sin normal ni roughness |
@@ -1665,7 +1666,8 @@ unos 12 téxeles del búfer.
 
 ### Joaquín y Nilo
 
-*2026-12-17, con el mismo recorrido que Iván.*
+*2026-12-17, con el mismo recorrido que Iván. Retirado esa tarde, con los
+anillos de los tres: ver "Iván, Joaquín y Nilo, desde su v3".*
 
 **Lo que cambia de uno a otro vive en `scripts/ps1_ropa.py`**: la manga
 (corta o larga), el largo de la pierna (short o pantalón), los pies (las
@@ -1834,6 +1836,81 @@ afuera (`CODO_AFUERA`), y la mano se corre `MANO_ADENTRO` del eje del muslo haci
   lado. `igualar_ejes()` (`ejes='ivan'`) les pone a todos los huesos el eje de
   Iván, antes de armar la malla.
 
+### Iván, Joaquín y Nilo, desde su v3
+
+*2026-12-17, cuarta vuelta.* Los tres salían de anillos con la cara de la
+foto proyectada. Se rehicieron con el método de Fabricio, pero desde su v3 de
+Meshy (`base='v3'` en `ps1_ropa.py`): ya trae la cara, el pelo, la ropa y
+el color. En las fotos de cuerpo entero la cara mide 70 a 100 px, menos de lo
+que el v3 ya tiene. Las manos, el músculo y las zapatillas salen como en Fabricio.
+
+```
+blender --background --factory-startup --python scripts/modelar-de-fotos.py -- ivan
+blender --background origen/personajes/ivan.blend --python scripts/textura-de-fotos.py
+blender --background origen/personajes/ivan.blend --python scripts/publicar-ps1.py
+```
+
+**Van los tres en orden.** `textura-de-fotos.py` borra al terminar el color
+del v3 y su copia (pesaban 9 MB en el `.blend`): para volver a pintar, primero
+se modela. `modelar-ps1.py` y `textura-ps1.py` ya no tienen a quién armar:
+se niegan a correr con los cuatro (`metodo='fotos'`). `modelar-de-fotos.py` usa
+sus funciones.
+
+**La forma.**
+
+- **El FBX del v3 viene partido** en las costuras de UV, en 4.677 piezas. Se
+  suelda antes de buscar piezas sueltas, o se borraba casi todo.
+- **Lo de adentro, fuera** (`sin_capas`). El v3 trae capas: el cuerpo bajo la
+  ropa, el cuero bajo el pelo, el jean dentro de la camisa. Al decimar
+  asomaban y tapaban la oclusión pintada: manchas en la remera y en la nuca.
+  Una cara queda sólo si desde alguna dirección de afuera es lo primero que
+  se ve: 120 repartidas en la esfera, sin las de abajo y empinadas. Se mira su
+  centro y cerca de cada esquina, de frente y no de refilón. Desde abajo no: por ahí se veía el jean
+  dentro de la camisa de Nilo, y al decimar el ruedo se acortaba y lo dejaba
+  afuera.
+- **Los bordes de la ropa se cuidan al decimar**: donde el color del v3 salta
+  entre dos vértices vecinos (la remera contra el short) y donde termina una
+  prenda suelta (el ruedo).
+- **La cara se mide en el v3**: la coronilla (`HeadTop_End`) corre las alturas
+  de Fabricio, y la punta de la nariz da el plano de la cara.
+
+**El color** (`main_v3`).
+
+- **Del v3, por cercanía y no por su UV.** Llevar la UV del v3 a través del
+  decimado no sirve: un triángulo colapsado junta dos islas y pinta pedazos de
+  otro lado. `modelar-de-fotos.py` guarda una copia del v3 soldado y sin
+  decimar. Cada téxel tira un rayo desde 1,2 cm afuera por su normal y toma el
+  color de lo que toca. Si no toca nada, como un triángulo grande que puentea
+  dos prendas, prueba desde 6 cm; si tampoco, toma el punto más cercano.
+- **La piel, lisa y de un tono**: el de los brazos de frente, mezclado con el
+  del cuello. Se elige por el color sólo en las piernas y bajo el short: en el
+  torso, la remera clara con sombra o el estampado amarillo pasaban por piel.
+  El brazo es piel desde `piel_desde`, donde termina la manga. De un tatuaje
+  (`tatuajes`) queda la tinta: lo bastante más oscuro que la piel.
+- **Las marcas de terceros, fuera** (`marcas`): cada caja toma la tela de
+  alrededor. Van después de la piel, para no tocar la que cae en la caja. Lo
+  que Meshy copió donde no iba sale igual: la carita de Joaquín estaba también
+  en la espalda, y a Iván le dejó una mancha azul ahí.
+- **La cara, los rasgos y la luz, como en Fabricio**, y el matiz de la cara al
+  del brazo. El cuello que cae en el torso va con la cara: si no, hay un corte
+  en el cuello de la camisa.
+
+**Cada uno.**
+
+- **Iván**: remera gris, short azul y las zapatillas blancas de Fabricio; en
+  las fotos está descalzo. La cara es la del v3, que ya se reconoce: su primer
+  plano no hizo falta.
+- **Joaquín**: la remera con la carita amarilla, sin el texto de abajo ni la
+  etiqueta. Short negro, sin el logo. Ojotas: el pie liso y la suela pintada,
+  porque las del v3 salían sucias. El tatuaje del antebrazo izquierdo queda.
+- **Nilo**: camisa azul arremangada, jean claro ancho y los zapatos del v3.
+  Los anteojos son los del v3: unos modelados encima flotaban delante de la
+  cara.
+
+**Lo que no se pudo.** La tira de las ojotas de Joaquín casi no se ve: los pies
+del v3 son chicos y torcidos. El tatuaje del antebrazo de Nilo no está en el
+v3, y no se inventó uno.
+
 ### La luz va pintada
 
 *2026-12-17, para los cuatro* (Fabricio, en `textura-de-fotos.py`). La vara son los juegos de la época: el volumen,
@@ -1942,6 +2019,22 @@ tercera vuelta, con manos y pelo modelados y músculo.*
 | sitio | fps | llamadas | triángulos por cuadro | VRAM |
 |---|---|---|---|---|
 | los cuatro PS1, Fabricio de fotos | 60,1 | 29 | 148.755 | 14,9 MB de la escena, 9,2 de proyectos |
+
+*Iván, Joaquín y Nilo desde su v3, 2026-12-17, mismo equipo, contra `vite preview`.*
+
+| | Iván | Joaquín | Nilo |
+|---|---|---|---|
+| triángulos | 7.134 (zapatillas 936) | 6.220 | 6.101 |
+| `.glb` | 76 KB | 79 KB | 73 KB |
+| textura | 1024², KTX2 de 967 KB | 1024², KTX2 de 900 KB | 1024², KTX2 de 964 KB |
+
+| sitio | fps | llamadas | triángulos por cuadro | VRAM |
+|---|---|---|---|---|
+| los cuatro PS1 de fotos | 60,1 | 29 | 163.555 | 16,3 MB de la escena, 9,2 de proyectos |
+
+Los cuatro en 1024² entran con aire: el tope de 1024 × 512 de abajo era de
+antes de que `medir-vram.mjs` contara por contexto. Las poses, a 0,00 mm, y
+nadie atraviesa nada en el cuarto.
 
 `medir-vram.mjs` cuenta desde `949d690` por contexto: los 31,0 MB de arriba
 no se comparan con éstos. En la escena, la textura de Fabricio en 1024² suma

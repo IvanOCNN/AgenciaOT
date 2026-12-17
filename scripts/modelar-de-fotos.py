@@ -1,7 +1,8 @@
 """
-Arma a un integrante PS1 retocando su modelo de Rodin (hoy, Fabricio): cara,
-brazos y piernas a la medida de la tabla, menos triángulos, manos y pelo
-modelados, zapatillas, anteojos y UV. Ver specs/personajes.md.
+Arma a un integrante PS1 retocando su modelo: el v2 de Rodin (Fabricio) o el v3
+de Meshy (Iván, Joaquín y Nilo, `base='v3'`). Cara, brazos y piernas a la medida
+de la tabla, menos triángulos, manos modeladas y, según quién, pelo, zapatillas,
+anteojos; y UV. Ver specs/personajes.md.
 
     blender --background --factory-startup --python scripts/modelar-de-fotos.py -- fabricio
 
@@ -35,6 +36,66 @@ QUIEN, PUESTO, H = ps1.QUIEN, ps1.PUESTO, ps1.H
 DENSIDAD = {'cara': 9.0, 'craneo': 1.6, 'cuello': 1.4, 'mano': 1.6, 'zap': 0.7, 'anteojos': 0.3, 'pelo': 2.0}
 
 
+#: Las alturas de la cabeza se midieron en Fabricio: en los demás se corren con
+#: la coronilla (`DZ`), y lo de adelante de la cara sale de su nariz (`NARIZ_Y`).
+DZ, NARIZ_Y = 0.0, -0.11
+
+
+def medir_cabeza(cuerpo, arm):
+    """Cuánto más alta o baja que la de Fabricio es su coronilla, y dónde está la nariz."""
+    global DZ, NARIZ_Y
+    tope = hueso(arm, 'HeadTop_End').z
+    DZ = tope - 1.893
+    mw = cuerpo.matrix_world
+    P = np.array([tuple(mw @ v.co) for v in cuerpo.data.vertices])
+    cara_ = P[(np.abs(P[:, 0]) < 0.02) & (P[:, 2] > tope - 0.26) & (P[:, 2] < tope - 0.12)]
+    NARIZ_Y = float(cara_[:, 1].min()) if len(cara_) else -0.11
+    print(f'[fotos] la coronilla, {DZ:+.3f} m de la de Fabricio; la nariz en y {NARIZ_Y:.3f}')
+
+
+def guardar_v3(cuerpo):
+    """Del v3 quedan su UV (`v3`) y su color, empacado en el .blend: de ahí sale la
+    ropa en `textura-de-fotos.py`. La UV nueva se despliega aparte."""
+    me = cuerpo.data
+    img = None
+    for m in me.materials:
+        if m and m.use_nodes:
+            bsdf = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+            link = bsdf and next((l for l in m.node_tree.links if l.to_socket == bsdf.inputs['Base Color']), None)
+            if link and link.from_node.type == 'TEX_IMAGE':
+                img = link.from_node.image
+    if img is None:
+        raise SystemExit('[fotos] el v3 no trae color')
+    img.name = f'{QUIEN}-v3'
+    img.pack()
+    img.use_fake_user = True
+    me.uv_layers[0].name = 'v3'
+    nueva = me.uv_layers.new(name='UVMap')
+    me.uv_layers.active = nueva
+    nueva.active_render = True
+    print(f'[fotos] color del v3: {img.size[0]} × {img.size[1]}')
+
+
+def referencia(cuerpo):
+    """Una copia del v3 soldado y sin tocar, en triángulos: `textura-de-fotos.py` lee su
+    color por cercanía. Leerlo por la UV del decimado no sirve: al colapsar, un
+    triángulo junta dos islas y pinta pedazos de otro lado. No se publica."""
+    ref = cuerpo.copy()
+    ref.data = cuerpo.data.copy()
+    ref.name = ref.data.name = f'{QUIEN}_v3_referencia'
+    for m in list(ref.modifiers):
+        ref.modifiers.remove(m)
+    cuerpo.users_collection[0].objects.link(ref)
+    bm = bmesh.new()
+    bm.from_mesh(ref.data)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    bm.to_mesh(ref.data)
+    bm.free()
+    ref.hide_render = True
+    ref.hide_set(True)
+    return ref
+
+
 def hueso(arm, n):
     return arm.matrix_world @ arm.data.bones[H + n].head_local
 
@@ -46,10 +107,52 @@ def principal(v, nombres):
 
 # ── Lo que sobra ───────────────────────────────────────────────────────────
 
+def sin_capas(bm):
+    """Saca lo que el v3 tiene adentro: el cuerpo bajo la ropa, el cuero bajo el pelo,
+    capas dadas vuelta. Al decimar asomaban, y tapaban la oclusión pintada: manchas.
+    Queda una cara sólo si, desde alguna de `MIRADAS` direcciones de afuera, es lo
+    primero que se ve. Con pocas, lo que la remera tapa casi del todo (el short
+    bajo el ruedo, que se ve sólo de abajo) salía como agujero."""
+    bm.faces.ensure_lookup_table()
+    bm.faces.index_update()
+    bm.normal_update()
+    bvh = BVHTree.FromBMesh(bm)
+    oro = math.pi * (3 - math.sqrt(5))
+    dirs = []
+    for i in range(MIRADAS):
+        z = 1 - 2 * (i + 0.5) / MIRADAS
+        r = math.sqrt(1 - z * z)
+        # De abajo y empinado no mira nadie: por ahí se ve el jean dentro de la camisa,
+        # y al decimar, el ruedo se acorta y lo deja afuera.
+        if z > -0.5:
+            dirs.append(Vector((r * math.cos(oro * i), r * math.sin(oro * i), z)))
+    tapadas = []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        # El centro y cerca de cada esquina: una cara grande puede asomar sólo de un lado.
+        puntos = [c] + [c * 0.4 + v.co * 0.6 for v in f.verts]
+        # Sólo las miradas de frente: de refilón, el cuerpo bajo la remera se ve por el ruedo.
+        de_frente = [d for d in dirs if d.dot(f.normal) > 0.25]
+        if not any(bvh.ray_cast(p + d * LEJOS, -d, LEJOS + 0.01)[2] == f.index for p in puntos for d in de_frente):
+            tapadas.append(f)
+    bmesh.ops.delete(bm, geom=tapadas, context='FACES')
+    print(f'[fotos] {len(tapadas)} caras que no se ven desde afuera, fuera')
+
+
+#: Desde qué distancia se mira cada cara, en metros: más que el cuerpo.
+LEJOS = 2.5
+#: Desde cuántas direcciones, repartidas en la esfera.
+MIRADAS = 120
+
+
 def limpiar(cuerpo, arm):
     """Saca los pedazos sueltos (los anteojos de Rodin, hilos) y los pies."""
     bm = bmesh.new()
     bm.from_mesh(cuerpo.data)
+    if PUESTO.get('base') == 'v3':
+        # El de Meshy viene partido en cada costura de su UV: se suelda (la UV queda).
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        sin_capas(bm)
     bm.verts.ensure_lookup_table()
     # Partes sueltas: todo lo que no es la pieza más grande.
     sin_ver = set(bm.verts)
@@ -67,11 +170,13 @@ def limpiar(cuerpo, arm):
                     pieza.append(o)
         piezas.append(pieza)
     piezas.sort(key=len, reverse=True)
-    sueltos = [v for p in piezas[1:] for v in p]
+    # Lo que tiene más de `conservar` vértices es parte de él (las ojotas del v3 de Joaquín).
+    minimo = PUESTO.get('conservar', 10 ** 9)
+    sueltos = [v for p in piezas[1:] if len(p) < minimo for v in p]
     print(f'[fotos] {len(piezas) - 1} piezas sueltas, {len(sueltos)} vértices')
     # Los pies: eran botas. Las zapatillas van aparte y tapan el corte.
-    corte = PUESTO['corte_pies']
-    pies = [v for v in piezas[0] if (cuerpo.matrix_world @ v.co).z < corte]
+    corte = PUESTO.get('corte_pies')
+    pies = [] if corte is None else [v for v in piezas[0] if (cuerpo.matrix_world @ v.co).z < corte]
     bmesh.ops.delete(bm, geom=sueltos + pies, context='VERTS')
     bm.to_mesh(cuerpo.data)
     bm.free()
@@ -182,15 +287,55 @@ def cara(cuerpo):
 
 # ── Menos triángulos ───────────────────────────────────────────────────────
 
+def bordes_de_ropa(cuerpo):
+    """Los vértices del v3 donde su color cambia de golpe (el borde de la remera sobre
+    el short, el puño de la manga) y donde termina una prenda suelta (el ruedo de la
+    camisa). Si se colapsan, un triángulo de remera queda sobre el short, o el ruedo
+    se acorta y deja ver lo de adentro."""
+    me = cuerpo.data
+    img = bpy.data.images[f'{QUIEN}-v3']
+    w, h = img.size
+    px = np.empty(w * h * 4, dtype=np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(h, w, 4)[..., :3]
+    luv = np.empty(len(me.loops) * 2)
+    me.uv_layers['v3'].data.foreach_get('uv', luv)
+    luv = np.mod(luv.reshape(-1, 2), 1.0)
+    c = px[(luv[:, 1] * (h - 1)).astype(int), (luv[:, 0] * (w - 1)).astype(int)]
+    lv = np.empty(len(me.loops), dtype=int)
+    me.loops.foreach_get('vertex_index', lv)
+    suma = np.zeros((len(me.vertices), 3))
+    np.add.at(suma, lv, c)
+    cuenta = np.bincount(lv, minlength=len(me.vertices))[:, None]
+    col = suma / np.maximum(cuenta, 1)
+    ed = np.empty(len(me.edges) * 2, dtype=int)
+    me.edges.foreach_get('vertices', ed)
+    ed = ed.reshape(-1, 2)
+    salto = np.abs(col[ed[:, 0]] - col[ed[:, 1]]).sum(1) > SALTO_DE_COLOR
+    bordes = set(ed[salto].ravel().tolist())
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bordes |= {v.index for e in bm.edges if e.is_boundary for v in e.verts}
+    bm.free()
+    print(f'[fotos] {len(bordes)} vértices en bordes de ropa')
+    return bordes
+
+
+#: Cuánto cambia el color (la suma de los tres canales, de 0 a 3) entre dos vértices
+#: vecinos para que sea un borde de ropa.
+SALTO_DE_COLOR = 0.6
+
+
 def bajar(cuerpo, arm):
     """Colapsa hasta `triangulos`, con la cabeza como prioridad."""
     nombres = {g.index: g.name for g in cuerpo.vertex_groups}
     # Lo que tiene peso 1 se colapsa libre; con menos, cuesta más. Con 0 no se toca.
     prioridad = cuerpo.vertex_groups.new(name='prioridad')
+    bordes = bordes_de_ropa(cuerpo) if PUESTO.get('base') == 'v3' else set()
     for v in cuerpo.data.vertices:
         n = principal(v, nombres)
-        # Las manos no: se cambian por unas modeladas.
-        cuida = n.endswith(('Head', 'Neck'))
+        # Las manos no: se cambian por unas modeladas. Los bordes de la ropa del v3, sí.
+        cuida = n.endswith(('Head', 'Neck')) or v.index in bordes
         prioridad.add([v.index], PUESTO['cuidar'] if cuida else 1.0, 'REPLACE')
     objetivo = PUESTO['triangulos']
     tris = sum(len(p.vertices) - 2 for p in cuerpo.data.polygons)
@@ -760,9 +905,9 @@ def region(obj, cara, nombres, mw):
         return f'pelo{c.x > 0}{c.y < 0.02}'
     if p == 'cabeza':
         # La cara, entera y de frente: la isla que más importa.
-        if c.y < -0.035 and c.z < 1.845 and c.z > 1.585 and abs(c.x) < 0.075:
+        if c.y < NARIZ_Y + 0.075 and c.z < 1.845 + DZ and c.z > 1.585 + DZ and abs(c.x) < 0.075:
             return 'cara'
-        return f'craneo{c.x > 0}{c.z > 1.80}'
+        return f'craneo{c.x > 0}{c.z > 1.80 + DZ}'
     lado = c.x > 0
     if p == 'mano':
         return f'mano{lado}{n.z > 0}'
@@ -841,10 +986,18 @@ def main():
     arm, cuerpo = ps1.importar()
     cuerpo.name = f'{QUIEN}_cuerpo'
     cuerpo.data.name = f'{QUIEN}_cuerpo'
+    if PUESTO.get('base') == 'v3':
+        guardar_v3(cuerpo)
     limpiar(cuerpo, arm)
-    cara(cuerpo)
-    piernas(cuerpo)
-    brazos(cuerpo, arm)
+    if PUESTO.get('base') == 'v3':
+        referencia(cuerpo)
+        medir_cabeza(cuerpo, arm)
+    if 'frente' in PUESTO:
+        cara(cuerpo)
+    if 'piernas' in PUESTO:
+        piernas(cuerpo)
+    if 'brazo' in PUESTO:
+        brazos(cuerpo, arm)
     bajar(cuerpo, arm)
     bpy.ops.object.select_all(action='DESELECT')
     cuerpo.select_set(True)
@@ -863,7 +1016,13 @@ def main():
     bvh = BVHTree.FromPolygons([cuerpo.matrix_world @ v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
     cuerpo.evaluated_get(dg).to_mesh_clear()
 
-    piezas = [cuerpo, pelo(arm, bvh), zapatillas(arm), anteojos(arm, bvh)]
+    piezas = [cuerpo]
+    if 'pelo' in PUESTO:
+        piezas.append(pelo(arm, bvh))
+    if PUESTO.get('pies') == 'zapatillas':
+        piezas.append(zapatillas(arm))
+    if 'anteojos' in PUESTO:
+        piezas.append(anteojos(arm, bvh))
     for o in piezas:
         for p in o.data.polygons:
             p.use_smooth = not o.name.endswith('_anteojos')

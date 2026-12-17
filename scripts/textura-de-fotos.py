@@ -1,6 +1,8 @@
 """
-Pinta la textura de quien sale de fotos (hoy, Fabricio): la cara de sus fotos,
-la piel lisa, el pelo modelado, la ropa y las zapatillas pintadas, y la luz encima. Ver
+Pinta la textura de quien sale de fotos. Fabricio: la cara de sus fotos, la piel
+lisa, el pelo modelado, la ropa y las zapatillas pintadas, y la luz encima. Los
+de `base='v3'` (Iván, Joaquín y Nilo): la ropa y la cara de su v3, la cara de su
+primer plano si lo hay, sin marcas, con la piel lisa y la misma luz. Ver
 specs/personajes.md.
 
     blender --background origen/personajes/fabricio.blend --python scripts/textura-de-fotos.py
@@ -69,12 +71,15 @@ def texeles(objs):
     pos = np.zeros((ALTO, ANCHO, 3))
     nor = np.zeros((ALTO, ANCHO, 3))
     partes = np.zeros((ALTO, ANCHO), dtype=np.int8)
+    # La UV del v3, donde la hay: lo cosido después (las manos) la trae en (0, 0).
+    uv3 = np.full((ALTO, ANCHO, 2), np.nan)
     for obj in objs:
         nombres = {g.index: g.name for g in obj.vertex_groups}
         bm = bmesh.new()
         bm.from_mesh(obj.data)
         bmesh.ops.triangulate(bm, faces=bm.faces)
-        capa = bm.loops.layers.uv.active
+        capa = bm.loops.layers.uv[obj.data.uv_layers.active.name]
+        capa3 = bm.loops.layers.uv.get('v3')
         grupos = bm.verts.layers.deform.active
         mw = obj.matrix_world
         rot = mw.to_3x3()
@@ -88,6 +93,9 @@ def texeles(objs):
             suave_ = f.smooth
             N = np.array([tuple((rot @ (l.vert.normal if suave_ else f.normal)).normalized()) for l in f.loops])
             U = np.array([tuple(l[capa].uv) for l in f.loops]) * (ANCHO, ALTO)
+            U3 = np.array([tuple(l[capa3].uv) for l in f.loops]) if capa3 else None
+            if U3 is not None and not np.abs(U3).sum():
+                U3 = None
             (ax, ay), (bx, by), (cx, cy) = U
             den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
             if abs(den) < 1e-9:
@@ -113,8 +121,10 @@ def texeles(objs):
             n = L @ N
             nor[ys, xs] = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
             partes[ys, xs] = cual
+            if U3 is not None:
+                uv3[ys, xs] = L @ U3
         bm.free()
-    return pos, nor, partes
+    return pos, nor, partes, uv3
 
 
 def bvh_de(objs):
@@ -238,9 +248,10 @@ def color_de_fotos(fotos, pos, nor, partes, sel, bvh):
     P, N, Q = pos[ys, xs], nor[ys, xs], partes[ys, xs]
     suma = np.zeros((len(ys), 3))
     total = np.zeros(len(ys))
-    lente = PUESTO['anteojos']
+    lente = PUESTO.get('anteojos')
     for foto in fotos:
-        frente = foto.mira[1] < -0.5
+        # En la de frente de Fabricio, el vidrio izquierdo refleja el ojo: se lee el otro.
+        frente = foto.mira[1] < -0.5 and lente is not None and PUESTO.get('base') != 'v3'
         w = np.clip(N @ foto.mira, 0, 1) ** 3
         Pm = P.copy()
         if frente:
@@ -430,7 +441,7 @@ def main():
     arm.data.pose_position = 'REST'
     objs = [o for o in bpy.data.objects if o.type == 'MESH']
     cuerpo = [o for o in objs if o.name.endswith('_cuerpo')]
-    pos, nor, partes = texeles(objs)
+    pos, nor, partes, _ = texeles(objs)
     cubierto = partes > 0
     print(f'[textura] {cubierto.sum()} téxeles de {ANCHO * ALTO}, cabeza {(partes == CABEZA).sum()}')
     bvh = bvh_de(cuerpo)
@@ -573,5 +584,250 @@ def main():
     print(f'[textura] guardada en {img.filepath_raw}')
 
 
+# ── Desde el v3 ────────────────────────────────────────────────────────────
+
+#: Desde cuánto afuera de la malla nueva sale el rayo que busca el v3, en metros.
+#: Corto, para no agarrar el ruedo de la remera sobre el short; donde no llega (lo
+#: que engordó), el punto más cercano: es piel, y se pinta lisa.
+AFUERA = 0.012
+#: Si así no encuentra nada, desde cuánto más afuera.
+LEJOS_V3 = 0.06
+
+
+def color_v3(pos, nor_, uv3, cubierto):
+    """El color del v3 en cada téxel del cuerpo que viene de él (no lo cosido): el
+    de su copia sin tocar, por su UV, en la superficie de más afuera. El v3 trae
+    capas (el pelo sobre el cuero, una cara por dentro): el punto más cercano
+    caía a veces en la de adentro. Se tira un rayo desde afuera por la normal."""
+    img = bpy.data.images[f'{QUIEN}-v3']
+    w, h = img.size
+    px = np.empty(w * h * 4, dtype=np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(h, w, 4)[..., :3].astype(np.float64)  # fila 0 abajo, como la v
+    ok = cubierto & ~np.isnan(uv3[..., 0])
+    ref = bpy.data.objects[f'{QUIEN}_v3_referencia']
+    me = ref.data
+    mw = ref.matrix_world
+    V = np.array([tuple(mw @ v.co) for v in me.vertices])
+    tri = np.array([tuple(p.vertices) for p in me.polygons])
+    luv = np.empty(len(me.loops) * 2)
+    me.uv_layers['v3'].data.foreach_get('uv', luv)
+    luv = luv.reshape(-1, 2)
+    tuv = np.array([[luv[li] for li in p.loop_indices] for p in me.polygons])
+    bvh = BVHTree.FromPolygons([Vector(v) for v in V], [tuple(t) for t in tri])
+    P, N = pos[ok], nor_[ok]
+    cara_i = np.empty(len(P), dtype=int)
+    cerca = np.empty((len(P), 3))
+    for i, (p, n) in enumerate(zip(P, N)):
+        afuera = Vector(p) + Vector(n) * AFUERA
+        loc, _, idx, _ = bvh.ray_cast(afuera, -Vector(n), AFUERA * 2)
+        if idx is None:
+            # Un triángulo grande que puentea dos prendas queda lejos de las dos: lo
+            # primero que se ve desde más afuera es la de encima (la camisa, no el jean).
+            loc, _, idx, _ = bvh.ray_cast(Vector(p) + Vector(n) * LEJOS_V3, -Vector(n), LEJOS_V3 * 2)
+        if idx is None:
+            loc, _, idx, _ = bvh.find_nearest(Vector(p))
+        cara_i[i] = idx
+        cerca[i] = loc
+    A, B, C = V[tri[cara_i, 0]], V[tri[cara_i, 1]], V[tri[cara_i, 2]]
+    v0, v1, v2 = B - A, C - A, cerca - A
+    d00, d01, d11 = (v0 * v0).sum(1), (v0 * v1).sum(1), (v1 * v1).sum(1)
+    d20, d21 = (v2 * v0).sum(1), (v2 * v1).sum(1)
+    den = np.maximum(d00 * d11 - d01 * d01, 1e-18)
+    b1 = (d11 * d20 - d01 * d21) / den
+    b2 = (d00 * d21 - d01 * d20) / den
+    b0 = 1 - b1 - b2
+    UV = tuv[cara_i, 0] * b0[:, None] + tuv[cara_i, 1] * b1[:, None] + tuv[cara_i, 2] * b2[:, None]
+    u = np.clip(np.mod(UV[:, 0], 1.0) * w - 0.5, 0, w - 1.001)
+    v = np.clip(np.mod(UV[:, 1], 1.0) * h - 0.5, 0, h - 1.001)
+    x0, y0 = u.astype(int), v.astype(int)
+    ax, ay = (u - x0)[:, None], (v - y0)[:, None]
+    c = (px[y0, x0] * (1 - ax) * (1 - ay) + px[y0, x0 + 1] * ax * (1 - ay)
+         + px[y0 + 1, x0] * (1 - ax) * ay + px[y0 + 1, x0 + 1] * ax * ay)
+    color = np.zeros((ALTO, ANCHO, 3))
+    color[ok] = c
+    return color, ok
+
+
+def caja(pos, nor, d):
+    """Los téxeles de una caja en metros del modelo: x y z, y de qué lado mira."""
+    x, z = pos[..., 0], pos[..., 2]
+    sel = (x > d['x'][0]) & (x < d['x'][1]) & (z > d['z'][0]) & (z < d['z'][1])
+    if d.get('lado') == 'frente':
+        sel &= nor[..., 1] < -0.2
+    elif d.get('lado') == 'espalda':
+        sel &= nor[..., 1] > 0.2
+    return sel
+
+
+def main_v3():
+    arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+    arm.data.pose_position = 'REST'
+    objs = [o for o in bpy.data.objects if o.type == 'MESH' and not o.name.endswith('_v3_referencia')]
+    cuerpo = [o for o in objs if o.name.endswith('_cuerpo')]
+    pos, nor, partes, uv3 = texeles(objs)
+    cubierto = partes > 0
+    print(f'[textura] {cubierto.sum()} téxeles de {ANCHO * ALTO}, cabeza {(partes == CABEZA).sum()}')
+    bvh = bvh_de(cuerpo)
+    color, del_v3 = color_v3(pos, nor, uv3, cubierto)
+
+    # 1. La cara de su primer plano, si lo hay, al tono del v3 y fundida en el borde.
+    fotos = [Foto(d) for d in PUESTO.get('fotos', [])]
+    cara_ = (partes == CABEZA) & del_v3
+    if fotos:
+        ys, xs, c, peso = color_de_fotos(fotos, pos, nor, partes, cara_, bvh)
+        bien = peso > 0.3
+        if bien.sum() > 50:
+            c = c * (np.median(color[ys, xs][bien], axis=0) / np.median(c[bien], axis=0))
+        k = np.clip((peso - 0.1) / 0.4, 0, 1)[:, None] * PUESTO.get('cuanto_foto', 1.0)
+        color[ys, xs] = color[ys, xs] * (1 - k) + np.clip(c, 0, 1) * k
+
+    # 2. La piel lisa de un tono, salvo los tatuajes; manos y lo cosido, también.
+    cuerpo_ = np.isin(partes, (TORSO, BRAZO, MANO, PIERNA))
+    # Por el color, sólo en las piernas: en la remera, una tela clara con sombra o un
+    # estampado amarillo pasan por piel. Los pelos y las sombras del v3 tampoco
+    # parecen piel: lo de afuera de la manga y debajo del short es piel entero
+    # (`piel_desde`: |x| del brazo; `short`: z).
+    piel_ = (partes == PIERNA) & del_v3 & piel_de(color) & (pos[..., 2] < PUESTO.get('short', 0) + 0.02)
+    ax, z = np.abs(pos[..., 0]), pos[..., 2]
+    piel_ |= np.isin(partes, (BRAZO, MANO)) & (ax > PUESTO.get('piel_desde', 9))
+    if 'short' in PUESTO:
+        piel_ |= (partes == PIERNA) & (z < PUESTO['short'] - 0.01)
+    vistos = piel_ & (partes == BRAZO) & (nor[..., 1] < -0.6)
+    tono = np.median(color[vistos], axis=0) if vistos.sum() > 50 else hex_(PUESTO['piel'])
+    cuello = (partes == CUELLO) & del_v3 & piel_de(color) & (nor[..., 1] < -0.5)
+    if cuello.sum() > 50:
+        tono = 0.4 * tono + 0.6 * np.median(color[cuello], axis=0)
+    print(f'[textura] piel de los brazos: #{"".join(f"{round(c * 255):02x}" for c in tono)}')
+    # De un tatuaje queda sólo la tinta: lo bastante más oscuro que la piel.
+    tatuado = np.zeros(partes.shape, dtype=bool)
+    for d in PUESTO.get('tatuajes', []):
+        tatuado |= caja(pos, nor, d) & (color.mean(-1) < tono.mean() * d.get('tinta', 0.75))
+    lisa = (piel_ | (cuerpo_ & ~del_v3) | (partes == MANO)) & ~tatuado
+    color[lisa] = tono
+    # El cuello que cae en el torso va con la cara: si no, un corte en el cuello de la camisa.
+    cuello_z = (arm.matrix_world @ arm.data.bones[H + 'Neck'].head_local).z - 0.08
+    piel_cara = (np.isin(partes, (CABEZA, TORSO)) & del_v3 & piel_de(color)
+                 & ((partes == CABEZA) | (pos[..., 2] > cuello_z)))
+    if piel_cara.sum() > 50:
+        color[piel_cara] *= (tono / np.median(color[piel_cara], axis=0)) ** 0.5
+
+    # 3. Las marcas de terceros, fuera: cada caja toma la tela de alrededor. Después
+    # de la piel, para no tocar la que cae en la caja.
+    for d in PUESTO.get('marcas', []):
+        sel = caja(pos, nor, d) & del_v3 & ~lisa
+        borde = (caja(pos, nor, dict(d, x=(d['x'][0] - 0.02, d['x'][1] + 0.02), z=(d['z'][0] - 0.02, d['z'][1] + 0.02)))
+                 & del_v3 & ~sel & ~lisa)
+        if sel.any() and borde.any():
+            color[sel] = np.median(color[borde], axis=0)
+
+    # 4. La cara, más marcada: proyectada y filtrada se lava.
+    cara = (partes == CABEZA) & del_v3
+    base = desenfoque(color, cara, 3)
+    color[cara] = np.clip(base[cara] + (color[cara] - base[cara]) * PUESTO['detalle_cara'], 0, 1)
+    o = PUESTO['ojos']
+    ojos = (np.abs(pos[..., 0]) > o['x'][0]) & (np.abs(pos[..., 0]) < o['x'][1]) & (pos[..., 2] > o['z'][0]) & (pos[..., 2] < o['z'][1])
+    boca_ = (np.abs(pos[..., 0]) < 0.03) & (np.abs(pos[..., 2] - PUESTO['boca_z']) < 0.015)
+    rasgos = cara & (nor[..., 1] < -0.5) & (ojos | boca_)
+    fondo = desenfoque(color, cara, 6)
+    color[rasgos] = np.clip(fondo[rasgos] + (color[rasgos] - fondo[rasgos]) * PUESTO['contraste_rasgos'], 0, 1)
+
+    # 5. Lo modelado aparte.
+    pelo = partes == PELO
+    if pelo.any():
+        color[pelo] = hex_(PUESTO['pelo']['color'])
+    if PUESTO.get('pies') == 'zapatillas':
+        zapatillas(color, pos, nor, partes, arm)
+    if 'ojotas' in PUESTO:
+        ojotas(color, pos, nor, partes, arm)
+    if 'anteojos' in PUESTO:
+        color[partes == ANTEOJOS] = hex_(PUESTO['anteojos']['color'])
+    sueltos = cubierto & ~del_v3 & ~lisa & ~np.isin(partes, (PELO, ZAPATILLA, ANTEOJOS))
+    if sueltos.any():
+        piel_c = cara & piel_de(color)
+        color[sueltos] = np.median(color[piel_c], axis=0) if piel_c.any() else tono
+
+    # 6. La luz: oclusión en todo; la de arriba, en lo liso y lo pintado.
+    ocl = oclusion(pos, nor, cubierto, bvh_de(objs))
+    luz = np.array([0, -0.55, 0.83])
+    luz /= np.linalg.norm(luz)
+    directa = np.clip(nor @ luz, 0, 1)
+    pintado = np.isin(partes, (PELO, ZAPATILLA))
+    factor = 0.55 + 0.45 * ocl
+    factor[pintado] = ((0.62 + 0.38 * directa) * (0.5 + 0.5 * ocl))[pintado] / 0.85
+    factor[lisa] = ((0.72 + 0.28 * directa) * (0.55 + 0.45 * ocl))[lisa] / 0.88
+    factor *= np.clip(0.85 + 0.15 * pos[..., 2], 0.85, 1.0)
+    color[cubierto] = np.clip(color[cubierto] * np.minimum(factor[cubierto], 1.08)[:, None], 0, 1)
+    # La cara de frente, al matiz del brazo de frente y algo más oscura (ver main).
+    de_frente = nor[..., 1] < -0.6
+    brazo_f, cara_f = lisa & (partes == BRAZO) & de_frente, piel_cara & de_frente
+    if brazo_f.sum() > 50 and cara_f.sum() > 50:
+        meta = np.median(color[brazo_f], axis=0)
+        ahora = np.median(color[cara_f], axis=0)
+        matiz = (meta / meta.mean()) / (ahora / ahora.mean())
+        color[piel_cara] = np.clip(color[piel_cara] * np.clip(matiz, 0.85, 1.15) * PUESTO.get('oscurecer_cara', 0.9), 0, 1)
+    # El color del v3 y su copia ya están en la textura: fuera, que pesan megas en el
+    # .blend. Para volver a pintar, primero modelar-de-fotos.py.
+    bpy.data.objects.remove(bpy.data.objects[f'{QUIEN}_v3_referencia'], do_unlink=True)
+    bpy.data.images.remove(bpy.data.images[f'{QUIEN}-v3'])
+    bpy.data.orphans_purge(do_recursive=True)
+    guardar(color, cubierto)
+
+
+def ojotas(color, pos, nor, partes, arm):
+    """Sobre el pie liso: la suela y la tira en V que sale de entre los dedos."""
+    o = PUESTO['ojotas']
+    hueso = lambda n: arm.matrix_world @ arm.data.bones[H + n].head_local
+    pie = (partes == PIERNA) & (pos[..., 2] < 0.12)
+    for lado in ('Left', 'Right'):
+        tobillo, punta = hueso(f'{lado}Foot'), hueso(f'{lado}Toe_End')
+        adelante = np.array([punta.x - tobillo.x, punta.y - tobillo.y, 0])
+        adelante /= np.linalg.norm(adelante)
+        costado = np.array([-adelante[1], adelante[0], 0])
+        adentro = -np.sign(tobillo.x) * np.sign(costado[0] or 1)
+        base = np.array([tobillo.x, tobillo.y, 0])
+        a = (pos - base) @ adelante
+        s = (pos - base) @ costado
+        mio = pie & (np.abs(s) < 0.07) & (a > -0.12) & (a < np.linalg.norm(np.array([punta.x, punta.y, 0]) - base) + 0.03)
+        color[mio & (pos[..., 2] < o['suela'])] = hex_(o['color'])
+        # La tira: del palito entre los dedos a los dos costados, por arriba del pie.
+        poste = np.array([o['poste'], adentro * 0.012])
+        tira = np.zeros(pie.shape, dtype=bool)
+        for lado_s in (-1, 1):
+            fin = np.array([o['fin'], lado_s * 0.042])
+            d = fin - poste
+            t = np.clip(((a - poste[0]) * d[0] + (s - poste[1]) * d[1]) / (d @ d), 0, 1)
+            dist = np.hypot(a - poste[0] - t * d[0], s - poste[1] - t * d[1])
+            tira |= dist < 0.007
+        color[mio & tira & (nor[..., 2] > -0.2) & (pos[..., 2] >= o['suela']) & (pos[..., 2] < 0.075)] = hex_(o['color'])
+
+
+def guardar(color, cubierto):
+    """Rellena afuera de las islas, escribe el PNG y guarda el .blend."""
+    lleno = cubierto.copy()
+    for _ in range(16):
+        nuevo = lleno.copy()
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            vecino = np.roll(np.roll(lleno, dy, 0), dx, 1)
+            cv = np.roll(np.roll(color, dy, 0), dx, 1)
+            toma = vecino & ~nuevo
+            color[toma] = cv[toma]
+            nuevo |= toma
+        lleno = nuevo
+    img = bpy.data.images.get(f'{QUIEN}-textura') or bpy.data.images.new(f'{QUIEN}-textura', ANCHO, ALTO)
+    img.scale(ANCHO, ALTO)
+    rgba = np.concatenate([color, np.ones((ALTO, ANCHO, 1))], axis=2).astype(np.float32)
+    img.pixels.foreach_set(rgba.ravel())
+    img.filepath_raw = os.path.join(os.path.dirname(bpy.data.filepath), f'{QUIEN}-textura.png')
+    img.file_format = 'PNG'
+    img.save()
+    img.source = 'FILE'
+    img.filepath = f'//{QUIEN}-textura.png'
+    img.reload()
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_mainfile()
+    print(f'[textura] guardada en {img.filepath_raw}')
+
+
 if __name__ == '__main__':
-    main()
+    main_v3() if PUESTO.get('base') == 'v3' else main()

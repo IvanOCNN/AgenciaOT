@@ -1,77 +1,83 @@
-"""Lo que lleva puesto cada integrante PS1, y su peinado: lo leen modelar-ps1.py y textura-ps1.py.
+"""Lo que lleva puesto cada integrante PS1: lo leen modelar-de-fotos.py y textura-de-fotos.py.
 
-O los de fotos, para quien tiene `metodo='fotos'`.
+Desde el 2026-12-17 los cuatro salen del mismo método (ver specs/personajes.md):
+su malla retocada y su color con la ropa. Fabricio parte de su v2 de Rodin y lo
+pintan sus fotos; Iván, Joaquín y Nilo, de su v3 de Meshy (`base='v3'`), con el
+color que ya trae. Todos llevan `metodo='fotos'` y `ejes='ivan'` (los ejes de reposo
+de Iván). Las claves de Fabricio las explica su entrada; las del v3:
 
-- manga: 'corta' (el brazo es piel desde la manga) o 'larga' (tela hasta la muñeca).
-- pierna: 'short' (piel desde arriba de la rodilla) o 'largo' (tela hasta el tobillo).
-- pies: 'zapatillas' pintadas (el v3 está descalzo) o 'foto', lo que trae el v3.
-- tonos: cuántos tonos se queda la prenda de arriba y la de abajo. Una remera
-  lisa, uno; con un estampado, los que el estampado necesite; 0, la foto tal cual.
-- contraste: cuánto se marcan los rasgos (el detalle fino y el contraste con
-  la piel); una foto con barba o con sombra en la nariz pide menos.
-- textura: ancho y alto en téxeles. Iván y Fabricio van en 1024²; Joaquín y Nilo, en 1024 × 512,
-  porque con tres en 1024² la placa llega a 32,0 MB de 32 (ver specs/personajes.md).
-- manga 'ninguna': una musculosa.
-- metodo 'fotos': no sale de anillos sino de retocar su malla de Rodin, y el
-  color, de sus fotos. Lo leen modelar-de-fotos.py y textura-de-fotos.py, con
-  sus propias claves (las explica la entrada de Fabricio, que es la única).
-- ejes 'ivan': los ejes de reposo de cada hueso, los de Iván (un rig que no es de Mixamo en T).
-- piel: el tono de brazos y piernas, si no sirve el de la mejilla.
-- detalles: costuras pintadas en la ropa ('cuello', 'ruedo', 'tapeta').
-- pelo: los mechones, cada uno (ángulo, altura sobre el hueso Head, hacia dónde
-  cae, largo, ancho, rulo, grosor). El ángulo es 0 adelante y crece hacia la
-  izquierda del personaje; el rulo lo despega de la cabeza.
+- pies: 'zapatillas' modeladas y pintadas (el v3 de Iván está descalzo) o 'foto',
+  los del v3. corte_pies: hasta qué alto se cortan para poner las zapatillas.
+- conservar: cuántos vértices tiene que tener una pieza suelta para quedarse (las ojotas).
+- textura, triangulos, cuidar: el tamaño en téxeles, el tope del decimado y cuánto
+  se cuidan cara y cuello al decimar.
+- short, piernas, brazo: dónde termina el short y las tablas de grosor (ver _BRAZO).
+- piel: el tono si el brazo no da uno; piel_desde: |x| desde el que el brazo es
+  piel entero (dónde termina la manga).
+- boca_z, ojos: dónde están, para marcar los rasgos; detalle_cara y contraste_rasgos,
+  cuánto; oscurecer_cara, cuánto más oscura que el brazo queda la cara.
+- marcas: cajas (lado, x, z) que se tapan con la tela de alrededor: logos de
+  terceros y lo que Meshy copió donde no va.
+- tatuajes: cajas donde lo más oscuro que `tinta` veces la piel (0,75) no se alisa.
+- fotos, cuanto_foto: un primer plano de la cara, proyectado sobre la del v3
+  (como los de Fabricio), y cuánto pesa. Hoy no lo usa ninguno.
+- ojotas: la suela y la tira pintadas sobre el pie liso.
 """
 
-import math
 
-
-def _ivan():
-    m = []
-    # Flequillo: pocos mechones anchos que caen hacia un costado.
-    for th, dz, largo, lado, ancho in ((-40, 0.0, 0.062, -0.5, 0.046), (-14, 0.012, 0.078, -0.15, 0.056),
-                                       (14, 0.01, 0.07, 0.3, 0.05), (42, -0.002, 0.058, 0.55, 0.044)):
-        m.append((th, 0.17 + dz, (lado, -0.2, -1), largo, ancho, 0.008, 0.3))
-    # Los costados: tapan la oreja y se abren un poco en la punta.
-    for sig in (1, -1):
-        for th, dz, largo in ((82, 0.0, 0.064), (112, -0.01, 0.06)):
-            m.append((th * sig, 0.125 + dz, (sig * 0.1, 0.15, -1), largo, 0.044, 0.008, 0.3))
-    # La nuca.
-    for th, largo in ((155, 0.055), (180, 0.06), (205, 0.055)):
-        m.append((th, 0.105, (math.sin(math.radians(th)) * 0.2, 0.3, -1), largo, 0.045, 0.01, 0.3))
-    # El remolino de arriba, el que se ve en el v3.
-    m.append((-4, 0.222, (0.15, 0.4, 1.0), 0.035, 0.016, 0.004, 0.5))
-    return m
-
-
-def _joaquin():
-    # Lacio y corto: el flequillo cae derecho a las cejas; los costados ya están en la cabeza.
-    m = [(th, 0.175, (lado, -0.25, -1), 0.055, 0.045, 0.002, 0.25)
-         for th, lado in ((-36, -0.15), (-12, -0.05), (12, 0.05), (36, 0.15))]
-    m += [(th, 0.11, (0, 0.2, -1), 0.04, 0.05, 0.002, 0.25) for th in (160, 200)]
-    return m
-
-
-def _nilo():
-    # Un casco: el flequillo recto termina arriba de los anteojos y los costados tapan la oreja.
-    m = [(th, 0.205, (0, -0.25, -1), 0.05, 0.05, 0.002, 0.25) for th in (-36, -12, 12, 36)]
-    for sig in (1, -1):
-        for th in (78, 108):
-            m.append((th * sig, 0.165, (0, 0.05, -1), 0.045, 0.045, 0.0, 0.2))
-    m += [(th, 0.13, (0, 0.2, -1), 0.05, 0.055, 0.002, 0.25) for th in (150, 180, 210)]
-    return m
+#: Brazos y piernas de alguien armado, como Fabricio: (x, alto, fondo) de la axila
+#: a la muñeca; (z, ancho, fondo) del ruedo del short al tobillo. Ver modelar-de-fotos.py.
+_BRAZO = [(0.24, 0.150, 0.140), (0.31, 0.140, 0.132), (0.39, 0.130, 0.122), (0.47, 0.104, 0.098),
+          (0.53, 0.104, 0.092), (0.62, 0.086, 0.072), (0.70, 0.068, 0.056), (0.75, 0.058, 0.048)]
+_PIERNAS = [(0.47, 0.128, 0.118), (0.38, 0.136, 0.134), (0.30, 0.118, 0.116), (0.22, 0.090, 0.088),
+            (0.13, 0.068, 0.066)]
 
 
 ROPA = {
-    'ivan': dict(manga='corta', pierna='short', pies='zapatillas', tonos={'arriba': 1, 'abajo': 2},
-                 contraste=(2.2, 1.25), textura=(1024, 1024), pelo=_ivan(),
-                 detalles=('cuello', 'ruedo')),
-    'joaquin': dict(manga='corta', pierna='short', pies='foto', tonos={'arriba': 0, 'abajo': 1},
-                    contraste=(1.5, 1.1), textura=(1024, 512), pelo=_joaquin(),
-                    detalles=('cuello', 'ruedo')),
-    'nilo': dict(manga='larga', pierna='largo', pies='foto', tonos={'arriba': 2, 'abajo': 3},
-                 contraste=(2.0, 1.2), textura=(1024, 512), pelo=_nilo(),
-                 detalles=('cuello', 'ruedo', 'tapeta')),
+    # Iván, Joaquín y Nilo, desde el 2026-12-17, como Fabricio: su v3 de Meshy
+    # retocado (modelar-de-fotos.py) y su color con la ropa (textura-de-fotos.py).
+    # Las alturas de la cara salen de las de Fabricio, corridas con la coronilla.
+    'ivan': dict(
+        metodo='fotos', base='v3', ejes='ivan', pies='zapatillas', corte_pies=0.07,
+        textura=(1024, 1024), triangulos=5200, cuidar=0.3, piel='#d9a78c',
+        short=0.60, piernas=_PIERNAS, brazo=_BRAZO, piel_desde=0.40,
+        boca_z=1.614, ojos=dict(x=(0.012, 0.072), z=(1.668, 1.712)),
+        detalle_cara=1.3, contraste_rasgos=1.3, oscurecer_cara=0.9,
+        zapatillas=dict(suela='#e9e7e1', capellada='#e4e2dc', puntera='#cfccc4', cordones='#f2f1ec'),
+        # La marca del short y una mancha azul que Meshy dejó en la espalda.
+        marcas=[dict(lado='frente', x=(-0.2, -0.04), z=(0.6, 0.72)),
+                dict(lado='espalda', x=(-0.08, 0.06), z=(1.0, 1.45))],
+    ),
+    'joaquin': dict(
+        metodo='fotos', base='v3', ejes='ivan', pies='foto', conservar=200,
+        textura=(1024, 1024), triangulos=5200, cuidar=0.3, piel='#b98366',
+        short=0.56, piernas=_PIERNAS, brazo=_BRAZO, piel_desde=0.40,
+        # Las del v3 salen sucias: pie liso y la ojota pintada encima (en metros,
+        # desde el tobillo hacia adelante: dónde está el palito y dónde baja la tira).
+        ojotas=dict(suela=0.022, color='#232428', poste=0.12, fin=0.06),
+        # Los tatuajes chicos del antebrazo izquierdo, cerca del codo.
+        tatuajes=[dict(x=(0.44, 0.62), z=(1.40, 1.50))],
+        boca_z=1.599, ojos=dict(x=(0.012, 0.072), z=(1.653, 1.697)),
+        detalle_cara=1.3, contraste_rasgos=1.3, oscurecer_cara=0.9,
+        # El texto bajo la carita y el logo del short (Meshy lo copió del otro lado).
+        marcas=[dict(lado='frente', x=(-0.07, 0.05), z=(1.08, 1.125)),
+                dict(lado='frente', x=(0.10, 0.2), z=(0.545, 0.72)),
+                dict(lado='frente', x=(-0.2, -0.10), z=(0.545, 0.72)),
+                # La etiqueta de la nuca y la carita que Meshy copió en la espalda.
+                dict(lado='espalda', x=(-0.05, 0.05), z=(1.40, 1.48)),
+                dict(lado='espalda', x=(-0.16, 0.16), z=(1.0, 1.47))],
+    ),
+    'nilo': dict(
+        metodo='fotos', base='v3', ejes='ivan', pies='foto',
+        textura=(1024, 1024), triangulos=5200, cuidar=0.3, piel='#d7a58a',
+        # Camisa arremangada al codo: la tabla engorda la manga hasta ahí y el antebrazo.
+        brazo=[(0.24, 0.160, 0.150), (0.31, 0.150, 0.140), (0.39, 0.140, 0.130), (0.47, 0.125, 0.115),
+               (0.53, 0.104, 0.092), (0.62, 0.086, 0.072), (0.70, 0.068, 0.056), (0.75, 0.058, 0.048)],
+        boca_z=1.674, ojos=dict(x=(0.012, 0.072), z=(1.732, 1.772)),
+        detalle_cara=1.3, contraste_rasgos=1.3, oscurecer_cara=0.9,
+        # Los anteojos son los del v3: unos modelados encima flotaban delante de la cara.
+        piel_desde=0.52,
+    ),
     # Fabricio no sale de anillos: es su v2 de Rodin retocado (modelar-de-fotos.py),
     # pintado con sus fotos (textura-de-fotos.py). Ver specs/personajes.md.
     'fabricio': dict(
