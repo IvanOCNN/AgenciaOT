@@ -708,12 +708,14 @@ veces los píxeles del atlas: su `ot_resolucion` de 2,2 agranda sus islas de UV
 por eje antes de empacar, y el área crece con el cuadrado.
 
 **Las pantallas son una sola imagen de 4 × 2 azulejos** —cuatro iMac, dos
-MacBook, la notebook gamer y la tele del living— y en el sitio la dibuja `pantallasVivas.ts`:
-código que se escribe solo, un reproductor de música, una terminal, un cubo
-girando como en un programa de 3D y el sitio en un navegador. **Responde al
-mouse**: moverlo acelera la escritura y hace saltar el ecualizador. Una
-textura y una llamada de dibujo para las ocho. El reproductor no lleva el logo
-de Spotify, sólo sus colores: el logo es de ellos.
+MacBook, la PC gamer y la tele del living— y en el sitio la dibuja `pantallasVivas.ts`:
+desde el 2026-12-17, apps propias de OT Web con la letra del sitio —un editor
+con código de verdad, OT Radio, un lienzo de diseño, las métricas, la
+terminal, una MacBook bloqueada y RUTA 12 en la gamer—; ver
+[`vida.md`](vida.md#las-pantallas-pantallasvivasts-y-pantallas). **Responde
+al mouse**: moverlo acelera la escritura y hace saltar el ecualizador. Una
+textura y una llamada de dibujo para las ocho. Ninguna lleva logo ni nombre de
+terceros: la sensación de cada app, con la marca de OT.
 
 #### La tercera vuelta: un loft, y la ciudad afuera
 

@@ -170,7 +170,8 @@ src/
     MenuLugares.tsx    el menú de lugares, con estética PS1
     MedirCamara.tsx    lo que mide ?medir
     lluvia.ts          el vidrio de los ventanales: la ciudad y la lluvia
-    pantallasVivas.ts  las pantallas del estudio, dibujadas en vivo
+    pantallasVivas.ts  las pantallas del estudio, dibujadas en vivo en un lienzo
+    pantallas/         una app por pantalla: editor, radio, diseño, métricas, terminal, juego
     vida.ts            el reloj de lo que se mueve, con su tope de paso
     tele.ts            lo que pasa en la tele del living
     ventanasCiudad.ts  las ventanas de la ciudad que se prenden y apagan
@@ -380,6 +381,18 @@ anterior.** three devuelve a su lugar lo que el clip nuevo no anima; Blender no.
 Medir `telefono` después de `viendo` daba traspasos que el sitio no tiene. Las
 poses se ponen con `poner_accion`, en `chequear-traspaso.py`.
 
+**Un `?raw` en Windows trae los CRLF.** El editor de las pantallas lee
+archivos del sitio con `?raw`, y cada renglón terminaba en un `\r` que la
+fuente no tiene: salía un `?` al final de cada uno, sin un error. `resaltar`,
+en `pantallas/codigo.ts`, los saca. Lo mismo vale para un test que busca un
+renglón con `$`.
+
+**Un lienzo que escribe antes de que llegue la fuente escribe con otra.** El
+`fillText` no espera a Taragüí: con la fuente todavía bajando, el lienzo usa la
+de reserva, borrosa, y la textura queda así hasta el próximo redibujo.
+`esperarLetra`, en `pantallas/pincel.ts`, no escribe nada hasta que llega y
+después redibuja todo.
+
 **Ningún recorte de un clip de Mixamo cierra solo el bucle.** El tecleo saltaba
 de 2,4 a 5,7 cm al reiniciar, y ningún par de cuadros coincide. Un recorte con
 `empalme` funde su final con los cuadros de antes del principio (`empalmar`, en
@@ -409,7 +422,7 @@ Traer la ventana al frente no alcanza: la pestaña además tiene que ser **la
 activa** de esa ventana.
 
 **Con un navegador propio sí se puede.** Los scripts con Playwright
-(`ver-lugares.mjs`, `ver-camaras.mjs`, `medir-fps.mjs`, `medir-hitos.mjs`) abren una pestaña única y
+(`ver-lugares.mjs`, `ver-camaras.mjs`, `ver-pantallas.mjs`, `medir-fps.mjs`, `medir-hitos.mjs`) abren una pestaña única y
 al frente, dibujan con la placa de verdad y sacan capturas. Contra `pnpm run
 preview` para medir; contra `dev` sólo para mirar.
 
