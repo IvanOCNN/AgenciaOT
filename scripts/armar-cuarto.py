@@ -666,9 +666,9 @@ def rincon_gamer(mats, medidas):
 
     # Los pósters, sobre el ladrillo: en relieve, que se lean.
     col = cuarto()
-    utileria.poster('poster_bieber', (gx - 0.45, -Y0 + 0.026, 2.0), 0, None, col, 0.5, 0.7,
+    utileria.poster('poster_ot', (gx - 0.45, -Y0 + 0.026, 2.0), 0, None, col, 0.5, 0.7,
                     utileria.degrade(64, 48, (0.38, 0.1, 0.5), (0.04, 0.02, 0.09)),
-                    [('JUSTIN', 0.085, 0.16), ('BIEBER', 0.085, 0.06), ('WORLD TOUR', 0.03, -0.06)],
+                    [('OT', 0.16, 0.13), ('WEB', 0.085, 0.0), ('CHACO - CORRIENTES', 0.026, -0.1)],
                     color_texto=(0.95, 0.9, 0.95))
     utileria.poster('poster_hola', (gx + 0.5, -Y0 + 0.026, 1.9), 0, None, col, 0.42, 0.58,
                     utileria.degrade(64, 48, (0.05, 0.12, 0.1), (0.01, 0.03, 0.03)),
@@ -877,9 +877,9 @@ def materiales():
         'ladrillo': T.sup('ladrillo', 'ladrillo', (1, 1, 1), 0.9),
         'hormigon': T.sup('hormigon', 'hormigon', (0.5, 0.5, 0.5), 0.85),
         'techo': T.sup('techo', 'hormigon', (0.13, 0.13, 0.14), 0.9),
-        'acero': T.sup('acero', 'hormigon', (0.03, 0.03, 0.034), 0.5),
-        'chapa': T.sup('chapa', 'hormigon', (0.3, 0.31, 0.33), 0.45),
-        'chapa_pintada': T.sup('chapa_pintada', 'hormigon', (0.05, 0.055, 0.06), 0.5),
+        'acero': T.sup('acero', 'metal', (0.03, 0.03, 0.034), 0.5),
+        'chapa': T.sup('chapa', 'metal', (0.3, 0.31, 0.33), 0.45),
+        'chapa_pintada': T.sup('chapa_pintada', 'metal', (0.05, 0.055, 0.06), 0.5),
         'roble': T.sup('roble', 'madera', (0.62, 0.43, 0.26), 0.5),
         'nogal': T.sup('nogal', 'madera', (0.3, 0.17, 0.095), 0.5),
         'nogal_osc': T.sup('nogal_osc', 'madera', (0.16, 0.09, 0.055), 0.55),
@@ -893,7 +893,8 @@ def materiales():
         'cromo': T.mat('cromo', (0.55, 0.56, 0.58), 0.3),
         'inox': T.mat('inox', (0.42, 0.43, 0.45), 0.35),
         'laton': T.mat('laton', (0.55, 0.38, 0.14), 0.4),
-        'laca': T.mat('laca', (0.035, 0.1, 0.075), 0.45),
+        # La laca de la cocina es pintura sobre madera: la piel y los rayones del metal pintado.
+        'laca': T.sup('laca', 'metal', (0.043, 0.122, 0.091), 0.45),
         'esmalte': T.mat('esmalte', (0.03, 0.03, 0.034), 0.4),
         'esmalte_blanco': T.mat('esmalte_blanco', (0.8, 0.78, 0.72), 0.5),
         'esmalte_verde': T.mat('esmalte_verde', (0.02, 0.16, 0.08), 0.35),

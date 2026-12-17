@@ -18,9 +18,9 @@ Lo que la escena completa no debería superar:
 | Triángulos por personaje | **< 65.000** | son *skinned*: se recalculan por frame |
 | Triángulos del espacio | **< 80.000** | geometría estática, más barata. El estudio tiene **136.360**: se pasa, y no se nota —ver abajo— |
 | Peso total de assets | **< 20 MB** | referencia: basement resuelve todo en 21,5 MB |
-| Memoria de video, texturas y búferes | **< 32 MB** | es lo que tira el `Context Lost`. **Decisión de Fabri del 2026-12-14**: cuenta también los búferes y sube a 32 cuando se vio que la escena ya ocupaba 37,6. Hoy va en **29,0 MB**, con el horneado por zonas —ver abajo—. Lo que quede libre es para los objetos héroe |
+| Memoria de video, texturas y búferes | **< 32 MB** | es lo que tira el `Context Lost`. **Decisión de Fabri del 2026-12-14**: cuenta también los búferes y sube a 32 cuando se vio que la escena ya ocupaba 37,6. Hoy va en **25,2 MB**, con las texturas PS1 —ver abajo—. Lo que quede libre es para los objetos héroe |
 | FPS en escritorio | **60** | llegamos (GTX 1050 Ti): 60 con 0,8 ms de render |
-| Draw calls | **< 60** | hoy **28** con el estudio. Con la cabaña eran 193, y era lo que frenaba con CPU lenta |
+| Draw calls | **< 60** | hoy **29** con el estudio. Con la cabaña eran 193, y era lo que frenaba con CPU lenta |
 
 Estado actual, con el estudio: 18 llamadas y 136.360 triángulos del espacio, y
 unos 31.000 por persona. La cabaña, que se retiró el 2026-12-16, tenía 63.914
@@ -35,6 +35,29 @@ diálogo. Ver [`personajes.md`](personajes.md#trampas).
 ---
 
 ## Medido
+
+### Las texturas PS1 (2026-12-17)
+
+Las texturas que se repiten pasan de 512 y 1024 px en ETC1S a 64–256 px en
+UASTC, pintadas con paleta corta; se suma `metal`, que toman el hierro, la
+chapa, la laca de la cocina, la heladera y el esmalte de las cafeteras. Ver
+[`escena.md`](escena.md#las-texturas-son-ps1). Build de producción, GTX 1050 Ti,
+1600 × 900, con Blender cerrado:
+
+| | fps | ms de render | llamadas | triángulos | texturas | memoria total | `.glb` |
+|---|---|---|---|---|---|---|---|
+| antes | 60,1 | 0,7 | 28 | 173.541 | 17,0 MB | 30,7 MB | 5,57 MB |
+| después | **60,1** | 0,6 | **29** | 173.317 | **11,5 MB** | **25,2 MB** | **4,43 MB** |
+
+La llamada de más es `sup_metal`. Las trece texturas juntas pesan unos 220 KB
+en el `.glb`; la diferencia grande es la memoria: un UASTC de 256 px ocupa 64
+KB en la placa y uno ETC1S de 1024 ocupaba 1 MB. Los seis atlas de luz no
+cambian de lado ni de densidad (`medir-texeles.mjs`: inicio 41, servicios 67,
+equipo 71 téxeles por metro). El horneado pasa de 192 a 384 muestras: 5 min 40
+en vez de 4 y medio.
+
+Los triángulos por cuadro dependen de quién cae en cada puesto; el del espacio
+es el mismo, 136.136.
 
 ### El horneado por zonas (2026-12-15)
 

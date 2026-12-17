@@ -109,7 +109,7 @@ hacía el efecto antes del 2026-12-17:
   paralaje del mouse.
 - **Texturas sin suavizar**, con el téxel más cercano. **Con mipmaps, aunque la
   consola no los tenía**: allá las texturas casi siempre se agrandaban; acá, a
-  240 de alto y con texturas de 512, se achican, y sin mipmaps las telas
+  240 de alto, lo lejano las achica, y sin mipmaps las telas
   hervían de ruido.
 - **Sin normal maps.** La consola iluminaba por vértice. Leídos sin filtro,
   hacían un granulado blanco sobre las sillas y el sillón.
@@ -512,17 +512,16 @@ primero. `propia()` y `puesta()`, en `armar-cuarto.py`, les ponen `ot_propia`
 —el nombre del mueble al que pertenece cada malla— y lo que cada una pida de
 `ot_resolucion` o `ot_tolerancia`. No llevan `ot_mueble`, que es lo que mira
 `adelgazar()`: ya vienen con los triángulos justos, 46.600 entre todas. Las
-texturas que repiten van a `texturas.py` como las demás, a unos 4 px por cm: el
-paño del pool (`pano`) y el acero cepillado de la espresso (`acero_cepillado`),
-las dos de 256 px cada 0,6 m; el cuero de la silla gamer (`cuero`, 256 px cada
-0,64 m) y la chapa perforada del calientatazas de la espresso
-(`chapa_perforada`, 64 px cada 0,16 m). En la silla, las franjas rojas van con
+texturas que repiten van a `texturas.py` como las demás —el paño del pool
+(`pano`), el acero cepillado de la espresso (`acero_cepillado`), el cuero de la
+silla gamer (`cuero`) y la chapa perforada del calientatazas
+(`chapa_perforada`)—; sus tamaños están en
+[Las texturas son PS1](#las-texturas-son-ps1). En la silla, las franjas rojas van con
 el mismo cuero teñido: el horneado parte por material y las dos comparten
-azulejo, una sola malla y una sola textura. El cuero viene contrastado (grano
-de 0,62 a 0,86) porque tiñe casi negro y sin brillo horneado el grano es lo
-único que lo dice. Lo demás que queda liso de cerca —la laca de la cocina, el
-esmalte de la heladera y la espresso, el plástico— es liso de verdad: lo que
-lo distingue es el reflejo, que no se hornea, y una textura no lo arregla.
+azulejo, una sola malla y una sola textura. El cuero viene contrastado porque tiñe casi negro y sin brillo horneado el
+grano es lo único que lo dice. La laca de la cocina, el esmalte de la heladera
+y el de la espresso fueron lisos hasta el 2026-12-17; ahora llevan `metal`. El
+plástico sigue liso.
 La pantalla del set gamer es `setup_pantalla`: como las de
 las iMac, es un azulejo de las pantallas vivas y hornea su resplandor (6 W).
 **La torre va a la izquierda del monitor** (+X, `TORRE` en `setup_gamer.py`):
@@ -699,9 +698,9 @@ iMac de 24" con su pie y su pera de color, Magic Keyboard y Magic Mouse,
 MacBook Air, tocadiscos, vinilos con tapas inventadas, pato de goma, joystick,
 una consola portátil genérica, Suzanne en un pedestal, cubo Rubik, suculentas,
 un cartel `</>` que brilla y pósters con letras en relieve. Las letras van en
-relieve y no pintadas porque en el atlas un píxel es un centímetro. **El póster
-de Justin Bieber es sólo tipográfico**: no hay foto suya que podamos usar; si
-aparece una con derechos, va como textura del papel.
+relieve y no pintadas porque en el atlas un píxel es un centímetro. Los dos
+pósters son de OT Web (`poster_ot` y `poster_hola`): el de Justin Bieber se
+fue el 2026-12-17, con el resto de lo que nombraba a terceros.
 
 **El pool tiene juego de verdad**: 1,45 m contra cada pared (`JUEGO_POOL`), lo
 que pide un taco de 1,47 echado atrás. No se adelgaza y se lleva unas cinco
@@ -745,7 +744,7 @@ haría quien modela.
 | script | qué hace |
 |---|---|
 | `taller.py` | las herramientas y los dos tipos de material |
-| `texturas.py` | madera, ladrillo, hormigón, tela, azulejo, terrazo y las alfombras |
+| `texturas.py` | las texturas PS1 que se repiten: piso, ladrillo, hormigón, madera, metal, tela, cuero, paño, azulejo, terrazo, acero, chapa y las alfombras |
 | `obra.py` | piso, paredes, ventanales, techo, conducto, rieles de focos |
 | `cocina.py` | la cocina entera |
 | `mobiliario.py` | silla de oficina, banquetas, lámparas, biblioteca, tele, puerta, cuadros |
@@ -784,25 +783,11 @@ centímetro y medio: de cerca se veía lavado, y subir el atlas no alcanzaba.
 - **El atlas guarda la luz** de todo, más el tinte de esas superficies y el
   color de lo chico (`props`, `hojas`), que no tiene textura propia.
 
-| textura | px | se repite cada |
-|---|---|---|
-| `piso` (tablas de roble) | 1024 | 3,2 m |
-| `ladrillo` | 1024 | 2,4 m |
-| `alfombra` (las dos, no se repite) | 1024 | — |
-| `hormigon` | 512 | 3 m |
-| `madera` (chapa, se tiñe) | 512 | 1,2 m |
-| `tela` (se tiñe) | 512 | 0,45 m |
-| `azulejo` | 512 | 0,9 m |
-| `piedra` (terrazo) | 512 | 1,2 m |
-| `pano` (el del pool, se tiñe) | 256 | 0,6 m |
-| `acero_cepillado` (la espresso) | 256 | 0,6 m |
-
-Las genera `texturas.py` con numpy, y **cierran sin costura**: el ruido se arma
-en frecuencias, que es periódico, y las tablas y los ladrillos entran un número
-entero de veces. Un material con textura se hace con `T.sup(nombre, textura,
-tinte)`; uno liso, con `T.mat`. Roble, nogal y hierro negro son la misma
-`madera` u `hormigon` con otro tinte: el tinte va al atlas, así que no cuesta
-otra llamada de dibujo. Una malla puede mezclar los dos tipos —el termo, acero
+Las texturas son PS1 desde el 2026-12-17: ver
+[Las texturas son PS1](#las-texturas-son-ps1), abajo. Un material con textura
+se hace con `T.sup(nombre, textura, tinte)`; uno liso, con `T.mat`. Roble,
+nogal y hierro negro son la misma `madera` o `metal` con otro tinte: el tinte
+va al atlas, así que no cuesta otra llamada de dibujo. Una malla puede mezclar los dos tipos —el termo, acero
 con tapa lisa—: el UV de la textura se arma con el primer material que tenga
 una, no con el primero de la lista.
 
@@ -829,7 +814,7 @@ y [`rendimiento.md`](rendimiento.md).
 
 **Mil objetos sueltos eran veinte minutos por pasada.** Cycles arranca de cero
 con cada objeto que hornea. Juntándolos antes en una malla por textura, las dos
-pasadas —la luz a 192 muestras y el color— tardan cuatro minutos y medio.
+pasadas —la luz a 384 muestras (192 hasta el 2026-12-17) y el color— tardan cuatro minutos y medio.
 
 **Las islas de UV se comían el atlas.** Cada isla paga su margen, por chica que
 sea, y había 27.700: las paredes y el piso quedaban apretados en un tercio de
@@ -868,6 +853,81 @@ machón tenía su propio corrimiento y las juntas no coincidían.
 **Se limpia la luz sola**, antes de multiplicarla por el color: pasar el
 denoiser sobre las dos juntas borroneaba las texturas de los muebles.
 
+##### Las texturas son PS1
+
+*Pedido de Fabri el 2026-12-17:* temática PS1 en todo el sitio, con texturas
+de alta calidad y el mejor rendimiento. Las de antes eran ruido FFT de 512 y
+1024 px: limpias, pero se leían generadas —todos los ladrillos el mismo
+rectángulo— y a 3 o 4 px por centímetro no tenían nada de consola.
+
+**Se pintan píxel a píxel y se llevan a una paleta.** `texturas.py` dibuja
+cada tabla, ladrillo, azulejo o esquirla por separado, con su tono, su canto
+con luz arriba y su sombra abajo, y el desgaste en el dibujo: clavos, nudos,
+rayones, despuntes, salitre, pasadores con su chorreadura, óxido. Al final
+cada una va a su paleta de 5 a 14 colores elegidos a mano, con una trama
+Bayer suave, como el CLUT de la consola. El ruido FFT queda sólo para la nube
+de fondo, nunca para el dibujo.
+
+| textura | px | se repite cada | px por cm | lo usan |
+|---|---|---|---|---|
+| `piso` (tablas de roble de 16 cm) | 256 | 2,56 m | 1 | el piso |
+| `ladrillo` | 256 | 2,4 m | 1,07 | paredes, machones, antepechos |
+| `alfombra` (las dos, no se repite) | 256 × 512 | — | ~0,7 | kilim del living, grafito de la oficina |
+| `hormigon` (un paño de encofrado) | 128 | 1,5 m | 0,85 | pilares, dinteles, techo, vigas |
+| `madera` (chapa, se tiñe) | 128 | 1,2 m | 1,07 | roble, nogal, el pool |
+| `azulejo` (de subte, 16 × 8 cm) | 128 | 1,28 m | 1 | la cocina |
+| `piedra` (terrazo) | 128 | 0,8 m | 1,6 | las mesadas |
+| `metal` (hierro pintado, se tiñe) | 64 | 0,5 m | 1,28 | el hierro negro, la chapa, el conducto, la laca de la cocina, la heladera, el esmalte de las cafeteras |
+| `tela` (se tiñe) | 64 | 0,32 m | 2 | sillón, almohadones, puff, sillas, macetas de mimbre |
+| `cuero` (se tiñe) | 64 | 0,32 m | 2 | la silla gamer |
+| `pano` (se tiñe) | 64 | 0,5 m | 1,28 | el pool |
+| `acero_cepillado` | 64 | 0,4 m | 1,6 | la espresso y la de filtro |
+| `chapa_perforada` | 64 | 0,16 m | 4 | el calientatazas |
+
+**La fuente es el PNG, y se toca a mano.** Viven en `origen/texturas/`, se
+versionan y pesan 1 a 40 KB cada una. `armar-cuarto.py` las carga de ahí (si
+falta alguna, la pinta) y las copia a `blender/salida/cuarto/texturas/`, de
+donde publica el sitio. Para retocar una: abrir el PNG en Blender (Texture
+Paint) o en cualquier editor de píxeles, **sin suavizar y sin salirse de la
+paleta**, guardar y volver a armar y hornear. Para pintarlas de nuevo desde el
+código —lo que pisa los retoques—:
+
+```bash
+"C:/Program Files/Blender Foundation/Blender 5.3/5.3/python/bin/python.exe" scripts/texturas.py [nombre…]
+```
+
+Usa el Python de Blender sin abrir Blender: no ocupa la placa. Imprime la
+media de cada una: las que se tiñen tienen que quedar cerca de la media con
+que se calculó su tinte —0,84 en general, 0,74 el cuero, 0,82 el metal—; las demás, cerca de las de antes (piso
+0,48 / 0,35 / 0,23), o el horneado cambia de tono.
+
+**Cierran sin costura** porque todo lo que se dibuja da la vuelta por los
+bordes (`Lienzo`), los cortes de cada hilada suman el ancho justo y las hebras
+de la madera vuelven a su altura. La trama Bayer es de 4 × 4 y todos los lados
+son múltiplos de 4.
+
+**Sin filtrar en `?ps1`.** El `.glb` las trae con lineal y mipmaps; el téxel
+más cercano lo pone `sinLuz`, en `Cuarto.tsx`, con `texturaPs1` cuando PS1 está
+prendido. Ese cambio es de la rama del look PS1 (2026-12-17): hasta juntarlas,
+en el sitio se agrandan con lineal. En Blender el nodo va en `Closest`, así que
+la foto de la vista muestra lo mismo que `?ps1`.
+
+**Van en UASTC, no en ETC1S.** ETC1S trabaja por bloques de 4 × 4 con dos
+colores por bloque: a una textura de paleta corta le corría los colores y le
+manchaba el borde de cada píxel. Las trece juntas son unos 0,4 MB en el `.glb`.
+
+**Lo liso que pasó a tener textura.** La laca de la cocina, la heladera y el
+esmalte de las cafeteras eran color plano en el atlas: ahora son `metal`
+teñido —la piel de naranja de la pintura, rayones, algún golpe—, y el hierro
+negro, la chapa y el conducto dejan de usar el hormigón con sus pasadores.
+Siguen lisos lo chico (libros, macetas, hojas, lo de Apple), que en el atlas
+mide pocos téxeles y no se ve de cerca.
+
+**Los parantes de los ventanales, más gruesos.** Con PS1 a 360 de alto, los de
+3 cm se cortaban en guiones: la cuadrícula pasó a 5 cm y el marco a 7. El
+horneado, de 192 a 384 muestras: la luz en bandas de la pasada final
+agrandaba el ruido de los oscuros, sobre todo en el techo.
+
 ##### Las texturas en KTX2, sin instalar nada
 
 Un PNG o un WebP se descomprimen enteros en la placa, a 4 bytes por píxel; KTX2
@@ -875,8 +935,10 @@ llega comprimido a la GPU, a 1. `publicar-cuarto.mjs` codifica con
 `ktx2-encoder` —el codificador de Basis en wasm, una dependencia de
 desarrollo—, así que **no hace falta KTX-Software**, que era lo que tenía
 frenado el atlas en 1536. El atlas va en UASTC, casi sin pérdida: sus degradés
-en lo oscuro son justo donde ETC1S hace bloques. Lo demás, en ETC1S. Lo
-codificado se guarda en `blender/salida/cuarto/ktx/`.
+en lo oscuro son justo donde ETC1S hace bloques. La ciudad, en ETC1S. Lo
+codificado se guarda en `blender/salida/cuarto/ktx/`. Desde el 2026-12-17 las
+texturas que se repiten también van en UASTC: ver
+[Las texturas son PS1](#las-texturas-son-ps1).
 
 ##### La ciudad y la lluvia
 

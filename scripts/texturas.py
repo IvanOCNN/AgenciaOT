@@ -1,38 +1,56 @@
 """
-Las texturas del estudio que se repiten: madera, ladrillo, hormigón, tela,
-azulejos, piedra, paño, acero cepillado. Y las dos alfombras, que no se repiten.
+Las texturas del estudio que se repiten, pintadas al estilo PS1: chicas, con
+paleta corta y el desgaste en el dibujo. Ver specs/escena.md, "Las texturas
+son PS1".
 
-**Por qué existen.** Hasta acá el cuarto entero —color y luz— vivía en un solo
-atlas, y en un atlas un píxel es un centímetro y medio: de cerca todo se veía
-lavado. Ahora el color de las superficies grandes sale de una textura chica que
-se repite (cuatro píxeles por centímetro, a cualquier distancia) y el atlas
-guarda sólo la luz, que es suave y no necesita más. Es como lo hace basement.
+Cada una se pinta píxel a píxel —tabla por tabla, ladrillo por ladrillo— y al
+final se lleva a su paleta, de 5 a 14 colores elegidos a mano, con una trama
+Bayer suave, como un CLUT de la consola.
 
-**Todas cierran sin costura.** El ruido se arma en frecuencias (FFT), que es
-periódico por construcción, y las tablas, ladrillos y azulejos entran un número
-entero de veces.
+**La fuente es el PNG**, no esta función: `origen/texturas/<nombre>.png`, que
+se versiona y se puede retocar a mano (Blender en Texture Paint, o cualquier
+editor de píxeles). `armar-cuarto.py` usa ese PNG si existe. Para volver a
+pintar desde acá, lo que pisa los retoques:
 
-Cada función devuelve un arreglo alto × ancho × 4 en sRGB, con la fila 0 abajo,
-que es como Blender guarda las imágenes. `TODAS` dice cuántos metros cubre cada
-una antes de repetirse.
+    "C:/Program Files/Blender Foundation/Blender 5.3/5.3/python/bin/python.exe" scripts/texturas.py [nombre…]
+
+Cada función devuelve alto × ancho × 4 en sRGB con la fila 0 abajo, como
+Blender guarda las imágenes. `TODAS` dice el lado y cuántos metros cubre cada
+una antes de repetirse. Todas cierran sin costura: lo que se dibuja da la
+vuelta por los bordes.
 """
+
+import os
+import struct
+import sys
+import zlib
 
 import numpy as np
 
-#: nombre → (función, lado en píxeles, metros que cubre una repetición)
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FUENTE = os.path.join(RAIZ, 'origen', 'texturas')
+
+#: nombre → (función, (alto, ancho), metros que cubre una repetición)
 TODAS = {}
 
 
-def _textura(lado, metros):
+def _textura(alto, ancho, metros):
     def registrar(f):
-        TODAS[f.__name__] = (f, lado, metros)
+        TODAS[f.__name__] = (f, (alto, ancho), metros)
         return f
     return registrar
 
 
+# ---------------------------------------------------------------------------
+# El pincel
+
+
+def hexa(*cs):
+    return np.array([[int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)] for c in cs], np.float32)
+
+
 def ruido(n, m=None, beta=2.0, semilla=0, ax=1.0, ay=1.0):
-    """Ruido que se repite sin costura. `beta` alto da manchas grandes; `ax`
-    mayor que `ay` lo estira a lo largo de x (vetas)."""
+    """Manchas que cierran sin costura; sólo para la nube de fondo, nunca para el dibujo."""
     m = m or n
     rng = np.random.default_rng(semilla)
     fy = np.fft.fftfreq(n)[:, None] * n * ay
@@ -47,295 +65,550 @@ def ruido(n, m=None, beta=2.0, semilla=0, ax=1.0, ay=1.0):
     return campo.astype(np.float32)
 
 
-def _rgba(rgb):
-    px = np.ones((*rgb.shape[:2], 4), np.float32)
-    px[..., :3] = np.clip(rgb, 0, 1)
+class Lienzo:
+    """Un lienzo que da la vuelta: lo que sale por un borde entra por el otro."""
+
+    def __init__(self, alto, ancho, fondo):
+        self.h, self.w = alto, ancho
+        self.c = np.broadcast_to(np.asarray(fondo, np.float32), (alto, ancho, 3)).copy()
+
+    def punto(self, y, x, color, alfa=1.0):
+        y, x = int(y) % self.h, int(x) % self.w
+        self.c[y, x] = self.c[y, x] * (1 - alfa) + np.asarray(color, np.float32) * alfa
+
+    def tono(self, y, x, k):
+        """Aclara (k > 1) u oscurece (k < 1) un píxel."""
+        y, x = int(y) % self.h, int(x) % self.w
+        self.c[y, x] *= k
+
+    def rect(self, y, x, alto, ancho, color, alfa=1.0):
+        ys = np.arange(y, y + alto) % self.h
+        xs = np.arange(x, x + ancho) % self.w
+        zona = self.c[np.ix_(ys, xs)]
+        self.c[np.ix_(ys, xs)] = zona * (1 - alfa) + np.asarray(color, np.float32) * alfa
+
+    def rect_tono(self, y, x, alto, ancho, k):
+        ys = np.arange(y, y + alto) % self.h
+        xs = np.arange(x, x + ancho) % self.w
+        self.c[np.ix_(ys, xs)] *= k
+
+    def linea(self, y0, x0, y1, x1, color=None, alfa=1.0, k=None):
+        """Bresenham. Con `k` multiplica en vez de pintar."""
+        y0, x0, y1, x1 = int(round(y0)), int(round(x0)), int(round(y1)), int(round(x1))
+        dy, dx = abs(y1 - y0), abs(x1 - x0)
+        sy, sx = (1 if y1 > y0 else -1), (1 if x1 > x0 else -1)
+        err = dx - dy
+        while True:
+            if k is not None:
+                self.tono(y0, x0, k)
+            else:
+                self.punto(y0, x0, color, alfa)
+            if (y0, x0) == (y1, x1):
+                break
+            e2 = 2 * err
+            if e2 > -dy:
+                err -= dy
+                x0 += sx
+            if e2 < dx:
+                err += dx
+                y0 += sy
+
+    def distancia(self, cy, cx):
+        """La distancia de cada píxel a (cy, cx), dando la vuelta, por eje."""
+        y = np.arange(self.h)[:, None] - cy
+        x = np.arange(self.w)[None, :] - cx
+        y = (y + self.h / 2) % self.h - self.h / 2
+        x = (x + self.w / 2) % self.w - self.w / 2
+        return y.astype(np.float32), x.astype(np.float32)
+
+    def mancha(self, cy, cx, ry, rx, k, borde=None):
+        """Una mancha de bordes rotos que multiplica por `k` adentro."""
+        y, x = self.distancia(cy, cx)
+        d = np.hypot(y / ry, x / rx)
+        if borde is not None:
+            d = d + 0.25 * borde
+        dentro = d < 1.0
+        self.c[dentro] *= k
+
+    def mezclar(self, mascara, color, alfa):
+        a = (np.asarray(mascara, np.float32) * alfa)[..., None]
+        self.c = self.c * (1 - a) + np.asarray(color, np.float32) * a
+
+
+BAYER = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], np.float32) + 0.5) / 16 - 0.5
+
+
+def paletizar(rgb, paleta, trama=0.03):
+    """Lleva cada píxel al color más cercano de la paleta, con trama Bayer 4×4."""
+    h, w, _ = rgb.shape
+    b = np.tile(BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w]
+    x = rgb + trama * b[..., None]
+    peso = np.array([0.35, 0.5, 0.15], np.float32)
+    d = (((x[:, :, None, :] - paleta[None, None]) ** 2) * peso).sum(-1)
+    return paleta[np.argmin(d, axis=-1)]
+
+
+def _final(rgb, paleta, trama=0.03):
+    """Paletiza, da vuelta (la fila 0 abajo, como Blender) y agrega el alfa."""
+    q = paletizar(np.clip(rgb, 0, 1), paleta, trama)[::-1]
+    px = np.ones((*q.shape[:2], 4), np.float32)
+    px[..., :3] = q
     return px
 
 
-def _tomar(campo, y, x, dy, dx):
-    """El ruido corrido (dy, dx) para cada píxel: así dos tablas vecinas no comparten veta."""
-    n, m = campo.shape
-    return campo[(y + dy) % n, (x + dx) % m]
+def cortes(rng, total, minimo, maximo):
+    """Largos al azar entre `minimo` y `maximo` que suman `total` justo."""
+    largos = []
+    while sum(largos) < total:
+        largos.append(int(rng.integers(minimo, maximo + 1)))
+    sobra = sum(largos) - total
+    largos[-1] -= sobra
+    if largos[-1] < minimo:
+        ultimo = largos.pop()
+        largos[-1] += ultimo
+    return largos
 
 
-@_textura(1024, 3.2)
-def piso(n=1024, filas=16, semilla=1):
-    """Tablas de roble de 20 cm, con las juntas corridas. La veta corre a lo largo de x."""
+# ---------------------------------------------------------------------------
+# Las texturas
+
+
+@_textura(256, 256, 2.56)
+def piso(semilla=1):
+    """Tablas de roble de 16 cm a 1 px por cm: veta, catedrales, nudos, clavos y rayones."""
     rng = np.random.default_rng(semilla)
-    alto = n // filas
-    y, x = np.mgrid[0:n, 0:n]
-    fila = y // alto
-    tabla = np.zeros((n, n), np.int64)
-    junta = np.zeros((n, n), bool)
-    for f in range(filas):
-        cortes = np.sort((rng.integers(0, 4) * n // 4 + np.cumsum(rng.uniform(0.25, 0.42, 3)) * n).astype(int) % n)
-        ident = np.searchsorted(cortes, np.arange(n), side='right') % len(cortes)
-        tabla[fila == f] = (f * 8 + ident)[x[fila == f]]
-        for c in cortes:
-            junta[f * alto:(f + 1) * alto, c] = True
-    cuantas = filas * 8
-    tono = rng.normal(0, 0.075, cuantas)[tabla]
-    calidez = rng.normal(0, 0.035, cuantas)[tabla]
-    dy, dx = rng.integers(0, n, cuantas)[tabla], rng.integers(0, n, cuantas)[tabla]
-    hebra = _tomar(ruido(n, beta=1.1, semilla=semilla, ax=16), y, x, dy, dx)
-    mancha = _tomar(ruido(n, beta=2.4, semilla=semilla + 1, ax=9, ay=1.3), y, x, dy, dx)
-    # Las catedrales: anillos que la mancha deforma.
-    v = (y % alto) / alto
-    anillos = np.sin(2 * np.pi * (v * rng.uniform(1.2, 3.2, cuantas)[tabla] + 0.45 * mancha))
-    valor = 1 + tono + 0.045 * hebra + 0.07 * mancha + 0.03 * anillos
-    base = np.array([0.50, 0.36, 0.24], np.float32)
-    rgb = base * valor[..., None] * (1 + calidez[..., None] * np.array([1.0, 0.1, -1.2], np.float32))
-    # Las juntas: una línea oscura y, al lado, el canto que agarra la luz.
-    borde = (y % alto == 0) | junta
-    luz = (y % alto == 1) | np.roll(junta, 1, axis=1)
-    rgb[luz] *= 1.07
-    rgb[borde] *= 0.42
-    return _rgba(rgb)
+    tonos = hexa('#7a5236', '#835a3a', '#8c6342', '#74492f', '#916a46', '#6c4630')
+    L = Lienzo(256, 256, tonos[0])
+    alto = 16
+    for f in range(256 // alto):
+        y0 = f * alto
+        x = int(rng.integers(0, 256))
+        for largo in cortes(rng, 256, 64, 128):
+            base = tonos[rng.integers(0, len(tonos))] * rng.uniform(0.94, 1.06)
+            L.rect(y0, x, alto, largo, base)
+            # La veta: tres a cinco hebras onduladas, más oscuras.
+            for _ in range(int(rng.integers(3, 6))):
+                yv = rng.uniform(2, alto - 2)
+                amp, frec, fase = rng.uniform(0.3, 1.6), rng.uniform(0.6, 2.2), rng.uniform(0, 6.3)
+                k = rng.uniform(0.82, 0.92)
+                for i in range(largo):
+                    if rng.random() < 0.82:
+                        L.tono(y0 + yv + amp * np.sin(frec * 2 * np.pi * i / largo + fase), x + i, k)
+            # Una catedral: arcos anidados que se abren hacia una punta.
+            if rng.random() < 0.6:
+                cx = x + rng.uniform(0.25, 0.75) * largo
+                cy = y0 + rng.uniform(5, 11)
+                abre = rng.uniform(0.012, 0.03) * (1 if rng.random() < 0.5 else -1)
+                for anillo in range(int(rng.integers(2, 4))):
+                    for i in range(-largo // 3, largo // 3):
+                        yy = cy + abre * i * i + anillo * 2.2 * np.sign(abre) * -1
+                        if y0 + 2 <= yy <= y0 + alto - 2:
+                            L.tono(yy, cx + i, 0.8)
+            # Un nudo, a veces.
+            if rng.random() < 0.3:
+                ny, nx = y0 + rng.integers(4, 12), x + rng.integers(6, largo - 6)
+                L.rect(ny - 1, nx - 2, 3, 5, base * 0.7)
+                L.rect(ny, nx - 1, 1, 3, base * 0.5)
+                L.tono(ny - 2, nx - 1, 0.85)
+                L.tono(ny + 2, nx + 1, 0.85)
+            # La junta de punta: línea oscura y, al lado, el canto con luz.
+            L.rect_tono(y0, x, alto, 1, 0.45)
+            L.rect_tono(y0, x + 1, alto, 1, 1.12)
+            # Dos clavos.
+            for cy in (4, alto - 5):
+                L.punto(y0 + cy, x + 3, base * 0.38)
+            x += largo
+        # La junta larga.
+        L.rect_tono(y0, 0, 1, 256, 0.42)
+        L.rect_tono(y0 + 1, 0, 1, 256, 1.1)
+        L.rect_tono(y0 + alto - 1, 0, 1, 256, 0.9)
+    # Rayones de uso: cortos, casi horizontales, más claros (la madera de abajo).
+    for _ in range(70):
+        y, x, largo = rng.integers(0, 256), rng.integers(0, 256), rng.integers(4, 14)
+        L.linea(y, x, y + rng.integers(-2, 3), x + largo, k=1.13)
+    # Algún golpe oscuro.
+    for _ in range(14):
+        L.mancha(rng.integers(0, 256), rng.integers(0, 256), 1.2, rng.uniform(1.2, 2.6), 0.8)
+    L.c *= (1 + 0.05 * ruido(256, beta=2.6, semilla=semilla))[..., None] * 1.08
+    paleta = hexa('#2e1d14', '#46301f', '#5a3c27', '#66452d', '#714d33', '#7b553a', '#855d3e', '#8f6644',
+                  '#98704b', '#a37a52', '#ad865d', '#b9946a')
+    return _final(L.c, paleta)
 
 
-@_textura(512, 1.2)
-def madera(n=512, semilla=3):
-    """Chapa de madera clara y pareja: el color final se lo da el tinte de cada mueble."""
-    hebra = ruido(n, beta=0.9, semilla=semilla, ax=20)
-    mancha = ruido(n, beta=2.2, semilla=semilla + 1, ax=7)
-    poro = ruido(n, beta=0.2, semilla=semilla + 2, ax=30)
-    v = np.linspace(0, 1, n, endpoint=False, dtype=np.float32)[:, None]
-    anillos = np.sin(2 * np.pi * (v * 5 + 0.55 * mancha))
-    valor = 0.84 + 0.05 * hebra + 0.055 * mancha + 0.04 * anillos - 0.035 * np.clip(poro - 1.2, 0, 2)
-    return _rgba(valor[..., None] * np.array([1.0, 0.965, 0.92], np.float32))
-
-
-@_textura(1024, 2.4)
-def ladrillo(n=1024, hiladas=32, por_fila=10, semilla=7):
-    """Ladrillo visto, de 24 × 6,5 cm con junta de un centímetro, trabado a media pieza."""
+@_textura(256, 256, 2.4)
+def ladrillo(semilla=7):
+    """Ladrillo visto de 24 × 6,5 cm, trabado: 32 hiladas de 8 px, cantos con luz, despuntes y salitre."""
     rng = np.random.default_rng(semilla)
-    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
-    fv = y / n * hiladas
-    fila = np.floor(fv).astype(np.int64)
-    v = fv - fila
-    fu = x / n * por_fila + 0.5 * (fila % 2)
-    u = fu - np.floor(fu)
-    pieza = fila * por_fila + np.floor(fu).astype(np.int64) % por_fila
-    ju, jv = 0.042, 0.14
-    # Cuánto falta para el borde de la pieza, en píxeles: redondea la arista.
-    du = (np.minimum(u, 1 - u) - ju / 2) * (n / por_fila)
-    dv = (np.minimum(v, 1 - v) - jv / 2) * (n / hiladas)
-    adentro = np.clip(np.minimum(du, dv) / 1.6, 0, 1)
+    junta = hexa('#77726a')[0]
+    L = Lienzo(256, 256, junta)
+    tonos = hexa('#7a3b2c', '#6b3126', '#86452f', '#5c2a24', '#8a4c39', '#73372b', '#64302a', '#91553b')
+    for f in range(32):
+        y0 = f * 8
+        x = int(rng.integers(0, 256)) if f % 2 == 0 else x_par + 13  # noqa: F821
+        if f % 2 == 0:
+            x_par = x
+        for largo in cortes(rng, 256, 24, 27):
+            base = tonos[rng.integers(0, len(tonos))] * rng.uniform(0.92, 1.08)
+            if rng.random() < 0.06:
+                base = base * 0.62  # quemado
+            # El ladrillo: 7 de alto, menos la junta de la derecha.
+            L.rect(y0 + 1, x + 1, 7, largo - 1, base)
+            # Arriba agarra luz; abajo, sombra.
+            L.rect(y0 + 1, x + 1, 1, largo - 1, base * 1.16)
+            L.rect(y0 + 7, x + 1, 1, largo - 1, base * 0.78)
+            L.rect(y0 + 1, x + largo - 1, 7, 1, base * 0.88)
+            # Motas: unos píxeles más claros u oscuros.
+            for _ in range(int(rng.integers(3, 8))):
+                L.tono(y0 + rng.integers(2, 7), x + rng.integers(2, largo - 1), rng.choice([0.82, 0.88, 1.12]))
+            # Despuntes: falta una esquina y se ve la junta.
+            if rng.random() < 0.25:
+                ex = x + 1 if rng.random() < 0.5 else x + largo - 2
+                ey = y0 + 1 if rng.random() < 0.5 else y0 + 7
+                L.punto(ey, ex, junta * 0.8)
+                if rng.random() < 0.5:
+                    L.punto(ey, ex + (1 if ex == x + 1 else -1), junta * 0.85)
+            # Salitre: blanco en trama sobre la mitad de abajo.
+            if rng.random() < 0.07:
+                for _ in range(int(rng.integers(5, 12))):
+                    L.punto(y0 + rng.integers(4, 8), x + rng.integers(1, largo - 1), (0.78, 0.74, 0.68), 0.55)
+            # Una fisura, rara.
+            if rng.random() < 0.04:
+                cx = x + rng.integers(5, largo - 5)
+                L.linea(y0 + 1, cx, y0 + 7, cx + rng.integers(-2, 3), k=0.6)
+            x += largo
+        # La junta de abajo, a la sombra del ladrillo.
+        L.rect_tono(y0, 0, 1, 256, 1.0)
+    for f in range(32):
+        L.rect_tono(f * 8, 0, 1, 256, 0.92)
+    # Hollín que baja, en manchas grandes.
+    L.c *= (1 + 0.07 * ruido(256, beta=2.4, semilla=semilla + 1, ay=0.6))[..., None]
+    paleta = hexa('#2c1714', '#3f1f19', '#52261e', '#622e23', '#703628', '#7d3e2d', '#8a4834',
+                  '#97543c', '#a56346', '#5b5650', '#6f6a62', '#827d74', '#9a948a', '#b8b0a2')
+    return _final(L.c, paleta, trama=0.035)
 
-    cuantas = hiladas * por_fila
-    paleta = np.array([(0.46, 0.25, 0.19), (0.41, 0.21, 0.17), (0.52, 0.30, 0.22), (0.34, 0.18, 0.16),
-                       (0.49, 0.32, 0.26), (0.43, 0.24, 0.20), (0.38, 0.22, 0.20)], np.float32)
-    color = paleta[rng.integers(0, len(paleta), cuantas)][pieza]
-    tono = rng.normal(0, 0.06, cuantas)[pieza]
-    yi, xi = y.astype(np.int64), x.astype(np.int64)
-    dy, dx = rng.integers(0, n, cuantas)[pieza], rng.integers(0, n, cuantas)[pieza]
-    mota = _tomar(ruido(n, beta=1.7, semilla=semilla), yi, xi, dy, dx)
-    grano = ruido(n, beta=0.3, semilla=semilla + 1)
-    cara = color * (1 + tono + 0.09 * mota + 0.05 * grano)[..., None]
-    # La luz viene de arriba: el canto de arriba claro, el de abajo en sombra.
-    arriba = np.clip(1 - (1 - v - jv / 2) * (n / hiladas) / 2.2, 0, 1) * (v > 0.5)
-    abajo = np.clip(1 - (v - jv / 2) * (n / hiladas) / 2.2, 0, 1) * (v < 0.5)
-    cara *= (1 + 0.16 * arriba - 0.22 * abajo)[..., None]
 
-    mezcla = ruido(n, beta=1.2, semilla=semilla + 2)
-    junta = np.array([0.47, 0.45, 0.42], np.float32) * (1 + 0.07 * mezcla + 0.06 * grano)[..., None]
-    # La junta está hundida: bajo cada ladrillo queda su sombra.
-    sombra = np.clip((v - (1 - jv / 2)) / (jv / 2), 0, 1)
-    junta *= (0.72 + 0.28 * (1 - sombra))[..., None]
-    return _rgba(junta * (1 - adentro[..., None]) + cara * adentro[..., None])
-
-
-@_textura(512, 3.0)
-def hormigon(n=512, semilla=5):
-    """Hormigón a la vista, claro: las juntas del encofrado, los pasadores y algún poro."""
+@_textura(128, 128, 1.5)
+def hormigon(semilla=5):
+    """Un paño de hormigón de encofrado: las tablas marcadas, cuatro pasadores con su chorreadura y poros."""
     rng = np.random.default_rng(semilla)
-    valor = 0.80 + 0.055 * ruido(n, beta=2.7, semilla=semilla) + 0.02 * ruido(n, beta=0.5, semilla=semilla + 1)
-    valor += 0.03 * ruido(n, beta=1.6, semilla=semilla + 2, ax=1, ay=9)  # chorreaduras
-    y, x = np.mgrid[0:n, 0:n]
-    medio = n // 2
-    for eje in (y, x):
-        valor[eje % medio == 0] -= 0.07
-        valor[eje % medio == 1] += 0.02
-    # Los pasadores del encofrado: cuatro por panel.
-    for cy in (medio // 4, 3 * medio // 4):
-        for cx in (medio // 4, 3 * medio // 4):
-            d = np.hypot((y % medio) - cy, (x % medio) - cx)
-            valor -= 0.10 * np.clip(1 - d / 3.2, 0, 1)
-            valor += 0.03 * np.clip(1 - np.abs(d - 4.5) / 1.2, 0, 1)
-    for _ in range(260):
-        cy, cx, r = rng.integers(0, n), rng.integers(0, n), rng.uniform(0.6, 1.8)
-        ys, xs = np.arange(cy - 3, cy + 4) % n, np.arange(cx - 3, cx + 4) % n
-        d = np.hypot(*np.mgrid[-3:4, -3:4])
-        valor[np.ix_(ys, xs)] -= 0.12 * np.clip(1 - d / r, 0, 1)
-    return _rgba(valor[..., None] * np.array([1.0, 0.995, 0.98], np.float32))
+    L = Lienzo(128, 128, (0.79, 0.785, 0.77))
+    # Las tablas del encofrado, de 9,4 cm: cada una de otro tono, con alguna hebra.
+    for t in range(16):
+        L.rect_tono(t * 8, 0, 8, 128, rng.uniform(0.97, 1.03))
+        L.rect_tono(t * 8, 0, 1, 128, 0.95)
+        for _ in range(int(rng.integers(1, 3))):
+            y = t * 8 + rng.integers(2, 7)
+            x0 = rng.integers(0, 128)
+            L.linea(y, x0, y + rng.integers(-1, 2), x0 + rng.integers(16, 60), k=0.96)
+    # Las juntas del paño.
+    L.rect_tono(0, 0, 128, 1, 0.82)
+    L.rect_tono(0, 1, 128, 1, 1.04)
+    L.rect_tono(0, 0, 1, 128, 0.84)
+    # Pasadores: un agujero con su aro y, debajo, lo que chorreó.
+    for cy in (32, 96):
+        for cx in (32, 96):
+            for k in range(int(rng.integers(8, 26))):
+                ancho = 2 if k < 6 else 1
+                L.rect_tono(cy + 2 + k, cx - (ancho // 2), 1, ancho, 0.94 + 0.05 * k / 26)
+            L.rect(cy - 1, cx - 1, 3, 3, (0.42, 0.41, 0.4))
+            L.punto(cy, cx, (0.28, 0.27, 0.27))
+            for dy, dx in ((-2, 0), (2, 0), (0, -2), (0, 2)):
+                L.tono(cy + dy, cx + dx, 1.06)
+    # Poros y alguna burbuja.
+    for _ in range(150):
+        y, x = rng.integers(0, 128), rng.integers(0, 128)
+        L.tono(y, x, rng.uniform(0.72, 0.86))
+        if rng.random() < 0.2:
+            L.tono(y + 1, x, 1.05)
+    # Un remiendo y nubes de humedad.
+    L.mancha(rng.integers(0, 128), rng.integers(0, 128), 6, 10, 1.04, ruido(128, beta=1.2, semilla=semilla + 3))
+    L.c *= (1 + 0.045 * ruido(128, beta=2.6, semilla=semilla) + 0.03 * ruido(128, beta=1.6, semilla=semilla + 2, ay=6))[..., None]
+    paleta = hexa('#3f3d3b', '#5f5c58', '#76736e', '#88847e', '#948f88', '#9e9992', '#a8a39b', '#b2ada4',
+                  '#bcb7ae', '#c8c3b9', '#d4cfc5')
+    return _final(L.c, paleta)
 
 
-@_textura(512, 0.45)
-def tela(n=512, hilos=128, semilla=9):
-    """Un tejido liso: trama y urdimbre, clarito para que lo tiña cada mueble."""
-    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
-    k = 2 * np.pi * hilos / n
-    trama = np.sin(k * x) * np.sin(k * y)
-    sarga = np.sin(k * (x + y) / 2)
-    valor = 0.84 + 0.055 * trama + 0.03 * sarga + 0.04 * ruido(n, beta=1.4, semilla=semilla) + 0.025 * ruido(n, beta=0.2, semilla=semilla + 1)
-    return _rgba(np.repeat(valor[..., None], 3, axis=2))
-
-
-@_textura(512, 0.9)
-def azulejo(n=512, filas=12, por_fila=6, semilla=13):
-    """Azulejo de subte, 15 × 7,5 cm, blanco roto con la junta oscura."""
+@_textura(128, 128, 1.2)
+def madera(semilla=3):
+    """Chapa de madera clara, para teñir: anillos en bandas que se abren en dos catedrales, y poros en raya."""
     rng = np.random.default_rng(semilla)
-    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
-    fv = y / n * filas
-    fila = np.floor(fv).astype(np.int64)
-    v = fv - fila
-    fu = x / n * por_fila + 0.5 * (fila % 2)
-    u = fu - np.floor(fu)
-    pieza = fila * por_fila + np.floor(fu).astype(np.int64) % por_fila
-    du = (np.minimum(u, 1 - u) - 0.014) * (n / por_fila)
-    dv = (np.minimum(v, 1 - v) - 0.028) * (n / filas)
-    adentro = np.clip(np.minimum(du, dv) / 1.2, 0, 1)
-    tono = rng.normal(0, 0.018, filas * por_fila)[pieza]
-    # El esmalte: un brillo que cae de arriba y el canto biselado.
-    esmalte = 0.035 * (v - 0.5) + 0.05 * np.clip(1 - (1 - v - 0.028) * (n / filas) / 3, 0, 1) * (v > 0.5)
-    esmalte -= 0.06 * np.clip(1 - (v - 0.028) * (n / filas) / 3, 0, 1) * (v < 0.5)
-    cara = (0.88 + tono + esmalte + 0.012 * ruido(n, beta=1.5, semilla=semilla))[..., None] * np.array([1.0, 0.99, 0.965], np.float32)
-    junta = np.array([0.20, 0.20, 0.21], np.float32) * (1 + 0.08 * ruido(n, beta=0.8, semilla=semilla + 1))[..., None]
-    return _rgba(junta * (1 - adentro[..., None]) + cara * adentro[..., None])
+    L = Lienzo(128, 128, (0.87, 0.84, 0.80))
+    # Hebras que cruzan la pieza: derivan un píxel cada tanto y vuelven a su altura al dar la vuelta.
+    for _ in range(16):
+        y0, k = rng.uniform(0, 128), rng.uniform(0.84, 0.92)
+        pasos = rng.choice([-1, 0, 0, 0, 0, 0, 1], 128).astype(np.float32)
+        pasos -= pasos.mean()
+        deriva = np.cumsum(pasos)
+        for x in range(128):
+            if rng.random() < 0.88:
+                L.tono(y0 + deriva[x], x, k)
+    # Dos catedrales: U anidadas con la punta hacia la veta, y los brazos que siguen como hebras.
+    for _ in range(2):
+        cx, cy = rng.uniform(0, 128), rng.uniform(0, 128)
+        largo = rng.uniform(30, 44)
+        for k in range(int(rng.integers(3, 6))):
+            w, punta = 2 + 2.7 * k, cx + 3 * k
+            pts = [(cy + t, punta - largo * (t / w) ** 2) for t in np.linspace(-w, w, int(4 * w) + 2)]
+            pts = [(cy - w, punta - largo - 24)] + pts + [(cy + w, punta - largo - 24)]
+            for (y0, x0), (y1, x1) in zip(pts, pts[1:]):
+                L.linea(y0, x0, y1, x1, k=0.85)
+    for _ in range(160):
+        yy, xx = rng.integers(0, 128), rng.integers(0, 128)
+        L.linea(yy, xx, yy, xx + rng.integers(1, 4), k=0.9)
+    L.c *= (1 + 0.02 * ruido(128, beta=2.2, semilla=semilla + 1, ax=6))[..., None]
+    paleta = hexa('#8f877c', '#9d9488', '#a9a094', '#b5ac9f', '#c0b7aa', '#c9c1b4', '#d2cabd', '#dad3c7', '#e3ddd2')
+    return _final(L.c, paleta, trama=0.0)
 
 
-@_textura(512, 1.2)
-def piedra(n=512, semilla=11):
-    """Terrazo claro para las mesadas: fondo cremoso y esquirlas de varios tonos."""
+@_textura(64, 64, 0.32)
+def tela(semilla=9):
+    """Tejido de 2 px por cm: trama y urdimbre con hilos desparejos, motas de bolitas. Clarita, para teñir."""
     rng = np.random.default_rng(semilla)
-    rgb = np.array([0.80, 0.78, 0.74], np.float32) * (1 + 0.03 * ruido(n, beta=2.0, semilla=semilla))[..., None]
-    paleta = np.array([(0.95, 0.94, 0.90), (0.33, 0.33, 0.35), (0.62, 0.50, 0.38), (0.20, 0.20, 0.22),
-                       (0.74, 0.60, 0.48), (0.55, 0.60, 0.58), (0.90, 0.86, 0.78)], np.float32)
-    rgb = np.repeat(rgb, 1, axis=2) if rgb.ndim == 3 else rgb
-    borde_roto = ruido(n, beta=1.0, semilla=semilla + 1)
-    for _ in range(900):
-        cy, cx = rng.integers(0, n), rng.integers(0, n)
-        a, b, giro = rng.uniform(1.5, 8.0), rng.uniform(1.2, 4.5), rng.uniform(0, np.pi)
-        r = int(np.ceil(max(a, b))) + 1
-        gy, gx = np.mgrid[-r:r + 1, -r:r + 1].astype(np.float32)
-        ex = (gx * np.cos(giro) + gy * np.sin(giro)) / a
-        ey = (-gx * np.sin(giro) + gy * np.cos(giro)) / b
-        ys, xs = np.arange(cy - r, cy + r + 1) % n, np.arange(cx - r, cx + r + 1) % n
-        dentro = (ex * ex + ey * ey + 0.18 * borde_roto[np.ix_(ys, xs)]) < 1.0
-        zona = rgb[np.ix_(ys, xs)]
-        zona[dentro] = paleta[rng.integers(0, len(paleta))] * rng.uniform(0.9, 1.05)
-        rgb[np.ix_(ys, xs)] = zona
-    return _rgba(rgb)
+    y, x = np.mgrid[0:64, 0:64]
+    trama = np.where((x // 2 + y // 2) % 2 == 0, 1.03, 0.97)
+    hilo = 1 + rng.normal(0, 0.025, 64)[y] + rng.normal(0, 0.025, 64)[x]
+    L = Lienzo(64, 64, (0.84, 0.84, 0.84))
+    L.c *= (trama * hilo)[..., None]
+    for _ in range(10):  # hilos gruesos
+        yy, xx = rng.integers(0, 64), rng.integers(0, 64)
+        L.linea(yy, xx, yy, xx + rng.integers(4, 10), k=1.06)
+    for _ in range(18):  # bolitas
+        L.tono(rng.integers(0, 64), rng.integers(0, 64), rng.choice([0.86, 1.08]))
+    L.c *= (1 + 0.03 * ruido(64, beta=2.2, semilla=semilla))[..., None]
+    paleta = hexa('#a8a8a8', '#b4b4b4', '#bdbdbd', '#c6c6c6', '#cecece', '#d6d6d6', '#dfdfdf')
+    return _final(L.c, paleta, trama=0.02)
 
 
-@_textura(256, 0.6)
-def pano(n=256, semilla=21):
-    """Paño de billar: lana peinada, sin dibujo. El pelo corre a lo largo de x."""
-    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
-    pelo = ruido(n, beta=0.6, semilla=semilla, ax=6)
-    pelusa = ruido(n, beta=0.1, semilla=semilla + 1)
-    uso = ruido(n, beta=2.5, semilla=semilla + 2)
-    # 64 vueltas y no 128: a 256 px, 128 caen justo en el píxel y la sarga se borra.
-    sarga = np.sin(2 * np.pi * (x + y) * 64 / n)
-    valor = 0.86 + 0.03 * pelo + 0.018 * pelusa + 0.022 * uso + 0.008 * sarga
-    return _rgba(np.repeat(valor[..., None], 3, axis=2))
-
-
-@_textura(256, 0.6)
-def acero_cepillado(n=256, semilla=21):
-    """Acero cepillado a lo largo de x: rayas finas y alguna banda, clarito para que lo tiña cada pieza."""
-    raya = ruido(n, beta=0.35, semilla=semilla, ax=90)
-    banda = ruido(n, beta=1.6, semilla=semilla + 1, ax=14)
-    nube = ruido(n, beta=2.4, semilla=semilla + 2)
-    valor = 0.84 + 0.045 * raya + 0.03 * banda + 0.02 * nube
-    return _rgba(valor[..., None] * np.array([0.985, 0.995, 1.0], np.float32))
-
-
-@_textura(256, 0.64)
-def cuero(n=256, celdas=96, semilla=23):
-    """Cuero de grano grueso: celdas de 7 mm entre surcos y alguna arruga larga. Contrastado,
-    porque tiñe casi negro y sin brillo horneado el grano es lo único que lo dice."""
+@_textura(128, 128, 1.28)
+def azulejo(semilla=13):
+    """Azulejo de subte de 16 × 8 cm, blanco roto: canto con brillo, alguno cuarteado, la pastina sucia."""
     rng = np.random.default_rng(semilla)
-    lado = n / celdas
-    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
-    iy, ix = np.floor(y / lado).astype(np.int64), np.floor(x / lado).astype(np.int64)
-    semillas = rng.uniform(0.15, 0.85, (celdas, celdas, 2)).astype(np.float32)
-    # La distancia a la celda más cercana y a la segunda: donde se igualan hay un surco.
-    f1 = np.full((n, n), 1e9, np.float32)
-    f2 = f1.copy()
-    for dy in (-1, 0, 1):
-        for dx in (-1, 0, 1):
-            cy, cx = iy + dy, ix + dx
-            s = semillas[cy % celdas, cx % celdas]
-            d = np.hypot((cy + s[..., 0]) * lado - y, (cx + s[..., 1]) * lado - x)
-            f2 = np.minimum(f2, np.maximum(f1, d))
-            f1 = np.minimum(f1, d)
-    grano = np.clip((f2 - f1) / (0.5 * lado), 0, 1)
-    grano = grano * grano * (3 - 2 * grano)
-    arruga = ruido(n, beta=1.9, semilla=semilla + 1, ay=3)
-    mancha = ruido(n, beta=2.5, semilla=semilla + 2)
-    valor = 0.62 + 0.24 * grano + 0.06 * arruga + 0.05 * mancha
-    return _rgba(valor[..., None] * np.array([1.0, 0.985, 0.965], np.float32))
+    pastina = np.array([0.38, 0.37, 0.35], np.float32)
+    L = Lienzo(128, 128, pastina)
+    tonos = hexa('#e4ded2', '#dfd8cb', '#e8e3d8', '#d9d2c4')
+    for f in range(16):
+        y0 = f * 8
+        corre = 8 if f % 2 else 0
+        for c in range(8):
+            x0 = c * 16 + corre
+            base = tonos[rng.integers(0, len(tonos))]
+            L.rect(y0 + 1, x0 + 1, 7, 15, base)
+            L.rect(y0 + 1, x0 + 1, 1, 15, base * 1.05)
+            L.rect(y0 + 1, x0 + 1, 7, 1, base * 1.03)
+            L.rect(y0 + 7, x0 + 1, 1, 15, base * 0.88)
+            L.rect(y0 + 1, x0 + 15, 7, 1, base * 0.92)
+            L.punto(y0 + 2, x0 + 3, (1, 1, 1), 0.7)  # el brillo del esmalte
+            if rng.random() < 0.15:  # cuarteado
+                yy, xx = y0 + rng.integers(2, 6), x0 + rng.integers(3, 12)
+                L.linea(yy, xx, yy + rng.integers(1, 3), xx + rng.integers(2, 5), k=0.86)
+            if rng.random() < 0.08:  # despunte
+                L.punto(y0 + 7, x0 + 15, pastina * 0.9)
+    L.c *= (1 + 0.02 * ruido(128, beta=2.0, semilla=semilla))[..., None]
+    paleta = hexa('#2a2826', '#3f3d39', '#5a5751', '#8f8a80', '#b9b2a5', '#cbc4b7', '#d7d0c3', '#e0d9cd',
+                  '#e8e2d7', '#f2eee6')
+    return _final(L.c, paleta, trama=0.015)
 
 
-@_textura(64, 0.16)
-def chapa_perforada(n=64, filas=12, semilla=23):
-    """Chapa con agujeros al tresbolillo, uno cada 13 mm: el calientatazas de la espresso."""
-    y, x = np.mgrid[0:n, 0:n].astype(np.float32) + 0.5
-    paso = n / filas
-    corrida = (np.floor(y / paso) % 2) * paso / 2
-    d = np.hypot((x + corrida) % paso - paso / 2, y % paso - paso / 2)
-    # Agujeros de 8 mm: a 4 px por cm son tres píxeles, con el borde suavizado.
-    agujero = np.clip((paso * 0.3 - d) / 1.2 + 0.5, 0, 1)
-    chapa = 0.84 + 0.03 * ruido(n, beta=0.4, semilla=semilla, ax=8)
-    valor = chapa * (1 - 0.85 * agujero)
-    return _rgba(np.repeat(valor[..., None], 3, axis=2))
+@_textura(128, 128, 0.8)
+def piedra(semilla=11):
+    """Terrazo crema: esquirlas de 1 a 4 px de siete piedras, alguna mancha de agua."""
+    rng = np.random.default_rng(semilla)
+    L = Lienzo(128, 128, (0.80, 0.78, 0.74))
+    L.c *= (1 + 0.025 * ruido(128, beta=2.0, semilla=semilla))[..., None]
+    piedras = hexa('#f3f0e8', '#4f4f53', '#9c7c5e', '#2e2e33', '#b99878', '#87918d', '#e2d7c3')
+    borde = ruido(128, beta=1.0, semilla=semilla + 1)
+    for _ in range(420):
+        cy, cx = rng.uniform(0, 128), rng.uniform(0, 128)
+        r = rng.choice([0.7, 1.0, 1.4, 2.0, 2.8], p=[0.35, 0.3, 0.18, 0.12, 0.05])
+        color = piedras[rng.integers(0, len(piedras))] * rng.uniform(0.92, 1.04)
+        yy, xx = L.distancia(cy, cx)
+        a, b, g = r * rng.uniform(0.8, 1.5), r, rng.uniform(0, np.pi)
+        ex = (xx * np.cos(g) + yy * np.sin(g)) / a
+        ey = (-xx * np.sin(g) + yy * np.cos(g)) / b
+        dentro = ex * ex + ey * ey + 0.3 * borde < 1.0
+        L.c[dentro] = color
+    paleta = hexa('#2e2e33', '#4f4f53', '#7d7c78', '#87918d', '#9c7c5e', '#b99878', '#bdb7ac', '#c6c0b4',
+                  '#ccc6ba', '#d4cec2', '#e2d7c3', '#f3f0e8')
+    return _final(L.c, paleta, trama=0.01)
 
 
-def _tejido(alto, ancho, semilla):
-    y, x = np.mgrid[0:alto, 0:ancho].astype(np.float32)
-    nudo = np.sin(x * np.pi / 2) * np.sin(y * np.pi / 2)
-    return 1 + 0.05 * nudo + 0.04 * ruido(alto, ancho, beta=0.6, semilla=semilla)
+@_textura(64, 64, 0.5)
+def pano(semilla=21):
+    """Paño de billar, para teñir: el pelo peinado, tiza y el gastado donde pasan las bolas."""
+    rng = np.random.default_rng(semilla)
+    L = Lienzo(64, 64, (0.86, 0.86, 0.86))
+    for _ in range(90):
+        y, x = rng.integers(0, 64), rng.integers(0, 64)
+        L.linea(y, x, y, x + rng.integers(2, 6), k=rng.choice([0.96, 1.04]))
+    for _ in range(3):  # tiza
+        L.mancha(rng.integers(0, 64), rng.integers(0, 64), 1.3, 2.2, 1.1)
+    L.mancha(rng.integers(0, 64), rng.integers(0, 64), 6, 14, 1.04, ruido(64, beta=1.0, semilla=semilla + 1))
+    L.c *= (1 + 0.02 * ruido(64, beta=2.4, semilla=semilla + 2))[..., None]
+    paleta = hexa('#bdbdbd', '#c8c8c8', '#d1d1d1', '#dadada', '#e2e2e2', '#ececec')
+    return _final(L.c, paleta, trama=0.015)
 
 
-@_textura(1024, 0.0)
-def alfombra(n=1024, semilla=17):
-    """Las dos alfombras en una imagen: arriba la del living, abajo la de la oficina.
+@_textura(64, 64, 0.4)
+def acero_cepillado(semilla=21):
+    """Acero cepillado a lo largo: rayas de varios grises, alguna marca de dedo. Clarito, para teñir."""
+    rng = np.random.default_rng(semilla)
+    fila = 1 + rng.normal(0, 0.015, 64)
+    L = Lienzo(64, 64, (0.84, 0.845, 0.85))
+    L.c *= fila[:, None, None]
+    for _ in range(28):
+        y, x = rng.integers(0, 64), rng.integers(0, 64)
+        L.linea(y, x, y, x + rng.integers(8, 30), k=rng.choice([0.96, 1.035]))
+    for _ in range(3):  # rayones finos en diagonal
+        y, x = rng.integers(0, 64), rng.integers(0, 64)
+        L.linea(y, x, y + rng.integers(2, 5), x + rng.integers(4, 9), k=1.06)
+    L.mancha(rng.integers(0, 64), rng.integers(0, 64), 3, 2.4, 0.96)
+    paleta = hexa('#b3b6ba', '#bec1c5', '#c8cbcf', '#d2d5d9', '#dcdfe3')
+    return _final(L.c, paleta, trama=0.0)
+
+
+@_textura(64, 64, 0.32)
+def cuero(semilla=23):
+    """Cuero de grano grueso, para teñir casi negro: el poro en motas, pliegues y el gastado claro."""
+    rng = np.random.default_rng(semilla)
+    L = Lienzo(64, 64, (0.75, 0.74, 0.72))
+    for _ in range(700):  # el grano: motas de un píxel, claras con su sombra abajo
+        yy, xx = rng.integers(0, 64), rng.integers(0, 64)
+        L.tono(yy, xx, 1.07)
+        L.tono(yy + 1, xx, 0.9)
+    for _ in range(5):  # pliegues: una línea oscura con el lomo claro arriba
+        yy, xx = rng.integers(0, 64), rng.integers(0, 64)
+        y1, x1 = yy + rng.integers(-3, 4), xx + rng.integers(10, 22)
+        L.linea(yy, xx, y1, x1, k=0.78)
+        L.linea(yy - 1, xx + 1, y1 - 1, x1 - 1, k=1.1)
+    L.mancha(rng.integers(0, 64), rng.integers(0, 64), 7, 11, 1.12, ruido(64, beta=1.0, semilla=semilla + 1))
+    L.c *= (1 + 0.04 * ruido(64, beta=2.4, semilla=semilla + 2))[..., None]
+    paleta = hexa('#4e4c49', '#5d5b57', '#6c6964', '#7a7771', '#88847e', '#96928b', '#a6a199', '#b6b0a7', '#c4beb4')
+    return _final(L.c, paleta, trama=0.02)
+
+
+@_textura(64, 64, 0.16)
+def chapa_perforada(semilla=23):
+    """Chapa con agujeros al tresbolillo cada 2 cm: el calientatazas de la espresso."""
+    rng = np.random.default_rng(semilla)
+    L = Lienzo(64, 64, (0.84, 0.84, 0.85))
+    for f in range(8):
+        for c in range(8):
+            cy, cx = f * 8 + 4, c * 8 + 4 + (4 if f % 2 else 0)
+            L.rect(cy - 1, cx - 1, 3, 3, (0.12, 0.12, 0.13))
+            for dy, dx in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
+                L.punto(cy + dy, cx + dx, (0.55, 0.55, 0.56))
+            L.rect(cy + 2, cx - 1, 1, 3, (0.95, 0.95, 0.96), 0.6)
+    for _ in range(12):
+        y, x = rng.integers(0, 64), rng.integers(0, 64)
+        L.linea(y, x, y, x + rng.integers(3, 9), k=0.95)
+    paleta = hexa('#1e1e20', '#5a5a5c', '#8c8c8f', '#c4c4c7', '#d2d2d5', '#dcdce0', '#ededf0')
+    return _final(L.c, paleta, trama=0.0)
+
+
+@_textura(64, 64, 0.5)
+def metal(semilla=29):
+    """Chapa y perfil de hierro pintado, para teñir: piel de naranja, golpes, rayones y algún óxido."""
+    rng = np.random.default_rng(semilla)
+    L = Lienzo(64, 64, (0.82, 0.82, 0.83))
+    for _ in range(140):  # la piel de naranja de la pintura
+        L.tono(rng.integers(0, 64), rng.integers(0, 64), rng.choice([0.95, 1.04]))
+    for _ in range(8):  # rayones que dejan ver el metal
+        y, x = rng.integers(0, 64), rng.integers(0, 64)
+        L.linea(y, x, y + rng.integers(-3, 4), x + rng.integers(3, 10), k=1.18)
+    # Un poco de óxido, de bordes rotos.
+    yy, xx = L.distancia(rng.integers(0, 64), rng.integers(0, 64))
+    L.mezclar(np.hypot(yy * 1.6, xx) + 1.5 * ruido(64, beta=0.8, semilla=semilla + 1) < 3.0, (0.5, 0.38, 0.32), 0.6)
+    L.c *= (1 + 0.035 * ruido(64, beta=2.4, semilla=semilla))[..., None]
+    paleta = hexa('#5e4a40', '#7a6458', '#8a6f62', '#a3a3a6', '#b3b3b6', '#c1c1c4', '#cdcdd0', '#d9d9dc', '#e9e9eb')
+    return _final(L.c, paleta, trama=0.02)
+
+
+@_textura(512, 256, 0.0)
+def alfombra(semilla=17):
+    """Las dos alfombras, 256 px cada una: arriba el kilim del living, abajo la de la oficina.
     No se repite: cada alfombra usa su mitad."""
-    alto = n // 2
-    y, x = np.mgrid[0:alto, 0:n].astype(np.float32)
-    u, v = x / n, y / alto
-    # Las alfombras son casi cuadradas aunque su mitad de imagen no: todo se
-    # mide en fracción del lado, así las guardas salen parejas.
-    borde = np.minimum(np.minimum(u, 1 - u), np.minimum(v, 1 - v))
+    rng = np.random.default_rng(semilla)
+    n = 256
+    y, x = np.mgrid[0:n, 0:n]
+    borde = np.minimum(np.minimum(x, n - 1 - x), np.minimum(y, n - 1 - y))
 
-    # Living: terracota con un enrejado de rombos crema y azul, y dos guardas.
-    terracota, crema, azul = (np.array(c, np.float32) for c in ((0.50, 0.21, 0.13), (0.80, 0.71, 0.56), (0.10, 0.14, 0.24)))
-    a, b = (u + v) * 7, (u - v) * 7
-    rombo = np.minimum(np.abs(a - np.round(a)), np.abs(b - np.round(b)))
-    centro = np.hypot(a - np.floor(a) - 0.5, b - np.floor(b) - 0.5)
-    living = np.broadcast_to(terracota, (alto, n, 3)).copy()
-    living[rombo < 0.05] = crema
-    living[centro < 0.14] = azul
-    living[centro < 0.06] = crema
-    living[borde < 0.078] = azul
-    living[(borde > 0.022) & (borde < 0.032)] = crema
-    living[(borde > 0.052) & (borde < 0.060)] = crema
-    living[(borde > 0.078) & (borde < 0.086)] = crema
-    living *= _tejido(alto, n, semilla)[..., None]
+    # Living: un kilim. Rombos escalonados (la escalera es el telar, no el píxel), guardas en zigzag.
+    terracota, crema, azul, ocre, vino = hexa('#82372a', '#d6c19a', '#1f2a44', '#b27a32', '#5a2424')
+    K = Lienzo(n, n, terracota)
+    cy, cx = y - n / 2 + 0.5, x - n / 2 + 0.5
+    paso = 4
+    a = (np.abs(cy) // paso + np.abs(cx) // paso)  # distancia "de telar" al centro
+    K.c[(a % 8 == 0)] = crema
+    K.c[(a % 8 == 4)] = ocre
+    K.c[(a < 6)] = azul
+    K.c[(a < 3)] = crema
+    # Medallones chicos en la grilla.
+    for my in (64, 192):
+        for mx in (64, 192):
+            b = np.abs(y - my) // 3 + np.abs(x - mx) // 3
+            K.c[b < 5] = vino
+            K.c[b < 3] = crema
+            K.c[b < 1] = azul
+    # Guardas: azul con zigzag crema.
+    zona = borde < 24
+    K.c[zona] = azul
+    zig = (np.abs(((np.where(np.minimum(y, n - 1 - y) < np.minimum(x, n - 1 - x), x, y)) % 12) - 6) + 6)
+    K.c[zona & (np.abs(borde - zig) < 1.5)] = crema
+    K.c[(borde >= 24) & (borde < 27)] = crema
+    K.c[(borde >= 3) & (borde < 5)] = ocre
+    # El tejido: cada pasada un poco distinta, y el centro gastado por el uso.
+    K.c *= (1 + rng.normal(0, 0.03, n)[y] + 0.04 * ((x + y) % 2))[..., None] * 0.97
+    K.mancha(n / 2 + 10, n / 2 - 20, 60, 80, 1.07, ruido(n, beta=1.2, semilla=semilla))
+    living = paletizar(np.clip(K.c, 0, 1), hexa('#1a2238', '#253150', '#4a1e1e', '#622a28', '#76312a', '#863a2c',
+                                                  '#97462f', '#a26c2f', '#c08a40', '#c9b28c', '#dcc8a3', '#e8d9b8'), 0.02)
 
-    # Oficina: gris grafito jaspeado, con una guarda fina clara.
-    grafito, perla = np.array([0.20, 0.21, 0.23], np.float32), np.array([0.62, 0.61, 0.58], np.float32)
-    jaspe = 1 + 0.10 * ruido(alto, n, beta=0.9, semilla=semilla + 3) + 0.06 * ruido(alto, n, beta=2.2, semilla=semilla + 4)
-    oficina = grafito * jaspe[..., None]
-    oficina[(borde > 0.04) & (borde < 0.048)] = perla
-    oficina[(borde > 0.058) & (borde < 0.062)] = perla
-    oficina *= _tejido(alto, n, semilla + 5)[..., None]
+    # Oficina: grafito jaspeado, una guarda clara doble y el pelo marcado donde se arrastran las sillas.
+    grafito, perla = hexa('#34363b', '#9e9b93')
+    O = Lienzo(n, n, grafito)
+    O.c *= (1 + 0.08 * rng.normal(0, 1, (n, n)).clip(-1.5, 1.5) * (rng.random((n, n)) < 0.35))[..., None]
+    O.c *= (1 + 0.06 * ruido(n, beta=2.2, semilla=semilla + 4))[..., None]
+    O.c[(borde >= 10) & (borde < 12)] = perla
+    O.c[(borde >= 15) & (borde < 16)] = perla
+    for _ in range(4):  # las ruedas de las sillas
+        O.mancha(rng.integers(60, 196), rng.integers(60, 196), 18, 26, 0.9, ruido(n, beta=1.0, semilla=semilla + 5))
+    oficina = paletizar(np.clip(O.c, 0, 1), hexa('#1f2024', '#2a2c30', '#33353a', '#3c3e44', '#46484e',
+                                                    '#53555b', '#8a877f', '#a6a39b'), 0.015)
 
-    return _rgba(np.concatenate([oficina, living], axis=0))
+    q = np.concatenate([living, oficina], axis=0)[::-1]  # la fila 0 abajo: la oficina
+    px = np.ones((512, 256, 4), np.float32)
+    px[..., :3] = q
+    return px
 
 
-def generar():
-    """Todas, como {nombre: (píxeles, metros)}."""
-    return {nombre: (f(lado), metros) for nombre, (f, lado, metros) in TODAS.items()}
+# ---------------------------------------------------------------------------
+# Leer y escribir
+
+
+def escribir_png(ruta, px):
+    """Un PNG RGB de 8 bits, sin depender de nada. `px` con la fila 0 abajo."""
+    img = (np.clip(px[::-1, :, :3], 0, 1) * 255 + 0.5).astype(np.uint8)
+    h, w, _ = img.shape
+    crudo = b''.join(b'\x00' + img[i].tobytes() for i in range(h))
+
+    def trozo(tipo, datos):
+        return struct.pack('>I', len(datos)) + tipo + datos + struct.pack('>I', zlib.crc32(tipo + datos) & 0xffffffff)
+
+    with open(ruta, 'wb') as fh:
+        fh.write(b'\x89PNG\r\n\x1a\n')
+        fh.write(trozo(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)))
+        fh.write(trozo(b'IDAT', zlib.compress(crudo, 9)))
+        fh.write(trozo(b'IEND', b''))
+
+
+def pintar(nombres=None):
+    os.makedirs(FUENTE, exist_ok=True)
+    for nombre, (f, _, _) in TODAS.items():
+        if nombres and nombre not in nombres:
+            continue
+        px = f()
+        escribir_png(os.path.join(FUENTE, f'{nombre}.png'), px)
+        print(f'{nombre:16s} {px.shape[1]}×{px.shape[0]}  media {px[..., :3].mean(axis=(0, 1)).round(3)}')
+
+
+if __name__ == '__main__':
+    pintar(sys.argv[1:])

@@ -1,7 +1,7 @@
 """
 Hornea el estudio y lo exporta listo para la web.
 
-    blender blender/salida/cuarto/cuarto.blend --background --python scripts/hornear-cuarto.py -- --muestras 192
+    blender blender/salida/cuarto/cuarto.blend --background --python scripts/hornear-cuarto.py -- --muestras 384
 
 Es el truco grande de basement: en el navegador no se calcula ni una luz. Cada
 superficie lleva pintado cómo la ilumina el cuarto —sombras suaves, rebotes, el
@@ -112,7 +112,7 @@ def zona_de(p):
 
 def argumentos():
     p = argparse.ArgumentParser()
-    p.add_argument('--muestras', type=int, default=192)
+    p.add_argument('--muestras', type=int, default=384)
     p.add_argument('--escala', type=float, default=1.0, help='multiplica el lado de cada atlas; 0.5 para probar')
     p.add_argument('--dispositivo', default='')
     p.add_argument('--islas', action='store_true', help='cuenta las islas de UV de cada cosa y sale, sin hornear')

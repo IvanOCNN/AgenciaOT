@@ -61,7 +61,8 @@ def _frente(eje, desde, hasta, fijo, vanos, alto, grosor, saliente, mats, nombre
         caja(f'{nombre}_alfeizar_{k}', a0 - 0.02, a1 + 0.02, antepecho - 0.035, antepecho + 0.005, mats['hormigon'],
              afuera + '-z', prof0=-0.05, prof1=PROF_VIDRIO)
 
-        # El marco: un perfil de hierro de 5 cm y, adentro, la cuadrícula de paños.
+        # El marco: un perfil de hierro de 7 cm y, adentro, la cuadrícula de paños de 5.
+        # Más gruesos que los de verdad: con PS1, a 360 de alto, los de 3 cm se cortaban en guiones.
         columnas, filas = 4, (3 if DINTEL - antepecho > 2.5 else 2)
         z0, z1 = antepecho, DINTEL
         p0, p1 = PROF_VIDRIO - 0.035, PROF_VIDRIO + 0.025
@@ -70,15 +71,15 @@ def _frente(eje, desde, hasta, fijo, vanos, alto, grosor, saliente, mats, nombre
         def perfil(a, z, da, dz, hondo=(p0, p1)):
             piezas.append(_en_pared(eje, fijo, a, (hondo[0] + hondo[1]) / 2, z, da, hondo[1] - hondo[0], dz))
 
-        perfil(a0 + 0.025, (z0 + z1) / 2, 0.05, z1 - z0)
-        perfil(a1 - 0.025, (z0 + z1) / 2, 0.05, z1 - z0)
-        perfil((a0 + a1) / 2, z0 + 0.025, a1 - a0, 0.05)
-        perfil((a0 + a1) / 2, z1 - 0.025, a1 - a0, 0.05)
+        perfil(a0 + 0.035, (z0 + z1) / 2, 0.07, z1 - z0)
+        perfil(a1 - 0.035, (z0 + z1) / 2, 0.07, z1 - z0)
+        perfil((a0 + a1) / 2, z0 + 0.035, a1 - a0, 0.07)
+        perfil((a0 + a1) / 2, z1 - 0.035, a1 - a0, 0.07)
         fino = (PROF_VIDRIO - 0.025, PROF_VIDRIO + 0.012)
         for c in range(1, columnas):
-            perfil(a0 + (a1 - a0) * c / columnas, (z0 + z1) / 2, 0.03, z1 - z0 - 0.1, fino)
+            perfil(a0 + (a1 - a0) * c / columnas, (z0 + z1) / 2, 0.05, z1 - z0 - 0.14, fino)
         for f in range(1, filas):
-            perfil((a0 + a1) / 2, z0 + (z1 - z0) * f / filas, a1 - a0 - 0.1, 0.03, fino)
+            perfil((a0 + a1) / 2, z0 + (z1 - z0) * f / filas, a1 - a0 - 0.14, 0.05, fino)
         T.cajas(f'{nombre}_marco_{k}', piezas, mats['acero'], quitar=afuera, ot_resolucion=0.7)
 
         centro = _en_pared(eje, fijo, (a0 + a1) / 2, PROF_VIDRIO, (z0 + z1) / 2, 0, 0, 0)[1]

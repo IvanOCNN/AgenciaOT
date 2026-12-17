@@ -332,6 +332,11 @@ que inyecta su propio shader los encadena con un accessor, como
 empaqueta.** Usaba del 12 al 18% del espacio, o pasaba del 100% con las islas
 pisadas. Cuadrado y en potencia de dos.
 
+**ETC1S arruina una textura de paleta corta.** Codifica bloques de 4 × 4 con
+dos colores cada uno: corre los colores y mancha el borde del píxel. Las
+texturas PS1 del estudio van en UASTC; la fuente editable es el PNG de
+`origen/texturas/`.
+
 **Un material metálico se hornea negro.** No tiene color difuso. Antes de
 hornear, el metal va a cero.
 
