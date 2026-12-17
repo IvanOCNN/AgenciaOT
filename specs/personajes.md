@@ -200,12 +200,12 @@ deformación, y el archivo suma nodos auxiliares. No es un problema.
 
 ---
 
-## Estado: Iván, Joaquín y Nilo son v3, de Meshy
+## Iván, Joaquín y Nilo v3, de Meshy (hoy `?gente=v3`)
 
 **Pedido de Fabricio el 2026-11-28**: "podés rigear nuevamente con los archivos
 de los chicos". Los tres salen de **una sola foto** cada uno, la de cuerpo
-entero de frente, sin lámina ni vistas generadas. Fabricio sigue v2 hasta que
-estén sus fotos.
+entero de frente, sin lámina ni vistas generadas. Fabricio quedó v2 hasta que
+llegaron sus fotos, el 2026-12-17: de ahí salió directo su PS1.
 
 El recorrido, entero:
 

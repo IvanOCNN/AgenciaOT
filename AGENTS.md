@@ -14,13 +14,12 @@ Nilo.
 
 **No es un sitio común.** La portada es una escena 3D: nuestro estudio de
 noche, con los cuatro adentro trabajando, armado y horneado en Blender. Abajo,
-el contenido del sitio en HTML normal. Desde el 2026-12-17 Iván, Joaquín y Nilo
-son PS1, rehechos a mano en Blender al estilo de basement; sus v3 (de Meshy,
+el contenido del sitio en HTML normal. Desde el 2026-12-17 los cuatro
+son PS1, rehechos a mano en Blender al estilo de basement; los v3 de Iván, Joaquín y Nilo (de Meshy,
 riggeados en Mixamo) quedan detrás de `?gente=v3`. Desde ese mismo día el sitio
 entero tiene el look PS1 —búfer chico, 15 bits con trama, luz en bandas,
 interfaz de consola—, y `?sinps1` devuelve el de basement: ver
-[`specs/escena.md`](specs/escena.md#el-look-es-ps1). Fabricio sigue v2 hasta
-tener sus fotos. Ver [`specs/personajes.md`](specs/personajes.md). Hasta el 2026-11-28 la portada era una cabaña A-frame comprada;
+[`specs/escena.md`](specs/escena.md#el-look-es-ps1). Ver [`specs/personajes.md`](specs/personajes.md). Hasta el 2026-11-28 la portada era una cabaña A-frame comprada;
 se retiró del código el 2026-12-15.
 
 **El estudio se toca en Blender, no en código.** Los scripts, en orden, y cómo
@@ -200,7 +199,7 @@ public/models/
                        src/scene/cuarto-publicado.json
   objetos/             la espresso de la inspección (espresso-ot.glb)
   poses/               clips de Mixamo, compartidos por los integrantes
-  <nombre>-v3/         cuerpo y textura de cada uno (Fabricio, -v2/); un
+  <nombre>-v3/         el cuerpo de antes (`?gente=v3`; Fabricio, -v2/); un
                        modelo rehecho va a la ruta siguiente, por la caché
   <nombre>-ps1/        el cuerpo PS1, hecho a mano en Blender, el que se ve siempre;
                        se rehace en la misma ruta, por eso caché de un día
