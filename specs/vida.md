@@ -100,10 +100,14 @@ condensada. No hace falta más: desde Equipo, la pantalla más cercana ocupa uno
 160 × 90 píxeles del búfer PS1, y el azulejo ya tiene 1,6 por cada uno. La tele
 se dibuja a 256 × 160 como antes y se achata al pegarla.
 
-**La letra es Taragüí a 8 px**, la pixel del sitio: cada píxel suyo cae en uno
-del lienzo y no hay borroneo. El lienzo no escribe nada hasta que la fuente
-llega (`esperarLetra`, en `pincel.ts`); lo que ella no tiene —✓ ● ⏸ ⏭ ⎇— son
-íconos dibujados a mano, y lo que traen los archivos y ella no, un `?`.
+**La letra es Taragüí a 8 px**, una pixel propia: cada píxel suyo cae en uno
+del lienzo y no hay borroneo. Fue la letra de la landing hasta que ésta volvió
+a la suya (2026-12-17); desde entonces es sólo de las pantallas y vive aparte:
+la arma `scripts/pantallas/fuente-pixel.mjs` en `public/fonts/pantallas/`, y
+`esperarLetra`, en `pincel.ts`, la carga con `FontFace` sin pasar por el CSS.
+El lienzo no escribe nada hasta que llega —si no llega, escribe con la de
+reserva—; lo que ella no tiene —✓ ● ⏸ ⏭ ⎇— son íconos dibujados a mano, y lo
+que traen los archivos y ella no, un `?`.
 
 **Con el look PS1 se lee la forma, no la letra.** En el búfer chico ninguna
 pantalla deja leer palabras; lo que se entiende es la curva verde de las

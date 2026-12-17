@@ -37,25 +37,35 @@ export const PAL = {
 } as const
 
 /**
- * Taragüí, la pixel del sitio, a 8 px: cada píxel de la letra cae en un píxel
- * del lienzo (`scripts/fuente-pixel.mjs`). Mayúsculas de 7 de alto.
+ * Taragüí, la pixel de las pantallas, a 8 px: cada píxel de la letra cae en un
+ * píxel del lienzo. Mayúsculas de 7 de alto. La arma
+ * `scripts/pantallas/fuente-pixel.mjs` y se carga acá, con `FontFace`: el CSS
+ * del sitio no la usa, y las pantallas no dependen de él.
  */
-const FUENTE = (escala: number) => `${8 * escala}px Taragui, monospace`
+const FAMILIA = 'Taragui Pantallas'
+const ARCHIVO = `${import.meta.env.BASE_URL}fonts/pantallas/taragui.woff`
+const FUENTE = (escala: number) => `${8 * escala}px "${FAMILIA}", monospace`
 
 /** Si la letra ya llegó: antes, el lienzo dibujaría con otra, borrosa. */
 export const letra = { lista: false }
 
+/** Una sola carga aunque se creen dos lienzos (en desarrollo, StrictMode). */
+let cargando: Promise<unknown> | null = null
+
 /**
- * Avisa cuando llega Taragüí. Si no llega nunca —un 404, otro nombre de
- * familia—, se escribe igual con la de reserva: borrosa es mejor que vacía.
+ * Carga Taragüí y avisa cuando está. Si no llega nunca —un 404, la CSP—, se
+ * escribe igual con la de reserva: borrosa es mejor que vacía.
  */
 export function esperarLetra(alLlegar: () => void) {
   const listo = () => {
     letra.lista = true
     alLlegar()
   }
-  if (typeof document === 'undefined' || !document.fonts) return listo()
-  document.fonts.load(FUENTE(1)).then(listo, listo)
+  if (typeof document === 'undefined' || !document.fonts || typeof FontFace === 'undefined') return listo()
+  cargando ??= new FontFace(FAMILIA, `url(${ARCHIVO}) format('woff')`).load().then((cara) => {
+    document.fonts.add(cara)
+  })
+  cargando.then(listo, listo)
 }
 
 type Lienzo = CanvasRenderingContext2D

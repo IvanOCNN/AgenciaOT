@@ -171,7 +171,8 @@ src/
     MedirCamara.tsx    lo que mide ?medir
     lluvia.ts          el vidrio de los ventanales: la ciudad y la lluvia
     pantallasVivas.ts  las pantallas del estudio, dibujadas en vivo en un lienzo
-    pantallas/         una app por pantalla: editor, radio, diseño, métricas, terminal, juego
+    pantallas/         una app por pantalla: editor, radio, diseño, métricas, terminal, juego;
+                       su letra, Taragüí, en public/fonts/pantallas/ (scripts/pantallas/fuente-pixel.mjs)
     vida.ts            el reloj de lo que se mueve, con su tope de paso
     tele.ts            lo que pasa en la tele del living
     ventanasCiudad.ts  las ventanas de la ciudad que se prenden y apagan
