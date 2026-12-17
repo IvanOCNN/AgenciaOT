@@ -417,14 +417,21 @@ function mapaDeDatos(fuente: Texture, modelPath: string, anisotropia: number) {
  * hacía viajar dos veces a la placa. La V va sin dar vuelta porque la malla es
  * glTF; el `.ktx2` ya se codifica así, que una comprimida no admite `flipY`.
  */
-function prepararColor(x: Texture, pixelada: boolean) {
+function prepararColor(x: Texture) {
+  // Filtrada aun en un PS1: el téxel entero, sólo con `?ps1`.
   x.colorSpace = SRGBColorSpace
   x.flipY = false
   // three la recorta al máximo que dé la placa.
   x.anisotropy = 16
-  // Un cuerpo PS1 se ve con el téxel entero, con o sin `?ps1`.
-  if (PS1.activo || pixelada) texturaPs1(x)
+  if (PS1.activo) texturaPs1(x)
 }
+
+/** Cuánto de su color se ve un cuerpo PS1 sin luz; `?propia=` lo prueba. */
+const LUZ_PROPIA_PS1 = (() => {
+  const crudo = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('propia')
+  const n = crudo ? Number(crudo) : NaN
+  return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0.25
+})()
 
 /** PNG transparente de 1×1: useTexture no puede llamarse condicionalmente. */
 const NO_TEXTURE =
@@ -441,7 +448,7 @@ function useColor(ruta: string | undefined) {
   // `<Canvas>` que monte a alguien puede no haberlo llamado.
   prepararKTX2(gl)
   const textura = useLoader(TexturaLoader, ruta || NO_TEXTURE)
-  useLayoutEffect(() => prepararColor(textura, Boolean(ruta?.includes('-ps1/'))), [textura, ruta])
+  useLayoutEffect(() => prepararColor(textura), [textura])
   useEffect(() => gl.initTexture(textura), [gl, textura])
   return textura
 }
@@ -574,6 +581,7 @@ function Rig({
     if (!texturePath || silhouette || ghost !== undefined) return
 
     const applied: Array<{ mesh: Mesh; original: Material | Material[] }> = []
+    const ps1 = texturePath.includes('-ps1/')
     scene.traverse((child) => {
       if (child instanceof Mesh) {
         applied.push({ mesh: child, original: child.material })
@@ -594,12 +602,14 @@ function Rig({
           map: colorMap,
           normalMap: normalPath ? normalMap : null,
           roughnessMap: roughnessPath ? roughnessMap : null,
-          color: new Color('#ffffff'),
+          // Un PS1 se lee por lo pintado: parte de su color no depende de la luz.
+          color: new Color(1, 1, 1).multiplyScalar(ps1 ? 1 - LUZ_PROPIA_PS1 : 1),
           // Con mapa de rugosidad, este número es un multiplicador: va en 1
           // para que mande el mapa. Sin mapa sigue siendo el 0,82 de antes,
           // alto porque la textura de Rodin ya trae el sombreado pintado.
-          roughness: roughnessPath ? 1 : 0.82,
+          roughness: roughnessPath || ps1 ? 1 : 0.82,
           metalness: 0,
+          ...(ps1 && { emissiveMap: colorMap, emissive: new Color('#ffffff'), emissiveIntensity: LUZ_PROPIA_PS1 }),
         })
 
         // El bounding sphere de un SkinnedMesh se calcula sobre la pose de

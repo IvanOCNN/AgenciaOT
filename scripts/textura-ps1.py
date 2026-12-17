@@ -1,5 +1,5 @@
 """
-Pinta la textura de un integrante PS1: 256 × 256, paleta corta, cara a mano.
+Pinta la textura de un integrante PS1: 1024 × 1024, la piel de la foto y la ropa plana.
 
     blender --background origen/personajes/ivan.blend --python scripts/textura-ps1.py
 
@@ -7,16 +7,16 @@ Corre sobre el `.blend` que deja `modelar-ps1.py` y escribe
 `origen/personajes/<quien>-textura.png`, la imagen que usa su material. Ver
 specs/personajes.md, "El estilo PS1".
 
-Tres pasos:
+Es lo que hace basement: el cuerpo es simple y la cara es una foto.
 
 1. **El color, del v3.** Para cada téxel se busca su lugar en la malla nueva,
-   se tira un rayo por la normal hasta el v3 y se lee su textura ahí. Es un
-   horneado hecho a mano: sin Cycles y sin placa.
-2. **Una paleta corta.** El color se agrupa en `COLORES` tonos (k-medias). Así
-   la ropa queda en dos o tres planos y no en el ruido de una foto.
-3. **Lo que se pinta encima.** La cara (ojos, cejas, boca, la sombra de la
-   nariz), las zapatillas y las medias. Se dibujan en metros, mirando de frente,
-   y se proyectan sobre cada téxel: la deformación de las UV no las tuerce.
+   se tira un rayo hasta el v3 y se lee su textura ahí: un horneado hecho a
+   mano, sin Cycles y sin placa. La cara se proyecta de frente, para que los
+   ojos y la boca caigan donde se ven y no donde apunta la normal de una malla
+   más gruesa.
+2. **La ropa, plana.** La remera y el short se quedan con dos o tres tonos
+   (k-medias): así se leen por el color y no por el ruido de una foto.
+3. **Lo que el v3 no tiene.** Las zapatillas y las medias: está descalzo.
 
 Si se toca la textura a mano en Blender, no volver a correr esto: la pisa.
 """
@@ -29,7 +29,7 @@ import numpy as np
 from mathutils import Vector  # pyright: ignore[reportMissingImports]
 from mathutils.bvhtree import BVHTree  # pyright: ignore[reportMissingImports]
 
-LADO = 256
+LADO = 1024
 COLORES = 20
 QUIEN = os.path.splitext(os.path.basename(bpy.data.filepath))[0]
 H = 'mixamorig:'
@@ -63,7 +63,7 @@ def referencia():
 def color_v3(p, n, arbol, vs, tris, uvs, tex):
     # Por la normal, de afuera hacia adentro: el más cercano a secas cae a veces
     # en la otra cara de un pliegue (el short sobre el muslo, la remera en la panza).
-    loc, _, i, _ = arbol.ray_cast(p + n * 0.02, -n, 0.06)
+    loc, _, i, _ = arbol.ray_cast(p + n * 0.03, -n, 0.08)
     if loc is None:
         loc, _, i, _ = arbol.find_nearest(p)
     a, b, c = (vs[k] for k in tris[i])
@@ -78,8 +78,23 @@ def color_v3(p, n, arbol, vs, tris, uvs, tex):
     ua, ub, uc = uvs[i]
     s = u * ua[0] + v * ub[0] + w * uc[0]
     t = u * ua[1] + v * ub[1] + w * uc[1]
+    # Bilineal: el v3 tiene 2048 y la cara llega acá a escala parecida.
     h, wd = tex.shape[:2]
-    return tex[min(h - 1, max(0, int(t * h))), min(wd - 1, max(0, int(s * wd)))]
+    fx, fy = min(wd - 1.001, max(0, s * wd - 0.5)), min(h - 1.001, max(0, t * h - 0.5))
+    x0, y0 = int(fx), int(fy)
+    ax, ay = fx - x0, fy - y0
+    arriba = tex[y0, x0] * (1 - ax) + tex[y0, x0 + 1] * ax
+    abajo = tex[y0 + 1, x0] * (1 - ax) + tex[y0 + 1, x0 + 1] * ax
+    return arriba * (1 - ay) + abajo * ay
+
+
+FRENTE = Vector((0, -1, 0))
+
+
+def hacia_la_foto(n):
+    """En la cara el rayo va de frente; hacia los costados vuelve a la normal."""
+    a = min(1.0, max(0.0, (-n.y - 0.3) / 0.4))
+    return (n * (1 - a) + FRENTE * a).normalized()
 
 
 # ── La malla nueva, téxel por téxel ────────────────────────────────────────
@@ -162,46 +177,6 @@ def k_medias(colores, k, vueltas=20):
 
 # ── Lo pintado ─────────────────────────────────────────────────────────────
 
-def cara(p, n, piel):
-    """La cara de Iván, en metros: x desde el medio (sólo el lado +x, el espejo
-    pone el otro) y z de alto. Devuelve un color o None.
-
-    Medido sobre el v3 y su foto: ojos a 1,707 m, cejas a 1,728, la punta de la
-    nariz a 1,665 y la boca a 1,637. Cejas gruesas y rectas, ojos oscuros y una
-    sonrisa apenas torcida hacia arriba.
-    """
-    x, z = abs(p.x), p.z
-    if n.y > -0.25 or z < 1.60 or z > 1.745 or x > 0.065:
-        return None
-    OSCURO = hex_('#2a1c16')
-    # Cejas.
-    zc = 1.7285 + 0.0025 * np.sin(np.clip((x - 0.012) / 0.04, 0, 1) * np.pi) - 0.002 * (x > 0.045)
-    if 0.011 < x < 0.052 and abs(z - zc) < 0.0034:
-        return OSCURO
-    # Ojos: el párpado de arriba, el iris y el blanco.
-    ex, ez = 0.0325, 1.7075
-    dx, dz = (x - ex) / 0.0105, (z - ez) / 0.0046
-    if dx * dx + dz * dz < 1:
-        if dz > 0.35:
-            return OSCURO
-        if (x - (ex - 0.0015)) ** 2 + (z - ez) ** 2 < 0.0043 ** 2:
-            return hex_('#3b2a20')
-        return hex_('#d8cdc4')
-    # Ojera, apenas.
-    if dx * dx + ((z - (ez - 0.0055)) / 0.003) ** 2 < 1:
-        return piel * 0.9
-    # Nariz: sólo la sombra de abajo; el volumen lo da la malla.
-    if x < 0.011 and 1.6605 < z < 1.6645:
-        return piel * 0.75
-    # Boca: una línea recta que apenas sube en las comisuras, y el labio de abajo.
-    zb = 1.6375 + (0.0012 if x > 0.015 else 0)
-    if x < 0.019 and abs(z - zb) < 0.0016:
-        return hex_('#7a4038')
-    if x < 0.012 and zb - 0.0048 < z < zb - 0.0016:
-        return hex_('#b0766a')
-    return piel
-
-
 def zapatilla(p, n):
     """Zapatilla baja oscura de suela clara: el v3 está descalzo."""
     if p.z < 0.026:
@@ -247,8 +222,48 @@ def regiones(pos, partes, ys, xs):
     return reg
 
 
-# Cuántos tonos se queda cada prenda.
-TONOS = {'remera': 3, 'short': 2, 'pierna': 2, 'brazo': 3, 'mano': 3, 'pelo': 2}
+# Lo que se aplana: la ropa. La piel y el pelo quedan como en la foto.
+TONOS = {'remera': 1, 'short': 2}
+# Cuánto se marcan los rasgos de la cabeza: el detalle fino y el contraste con la piel.
+CONTRASTE_DETALLE = 2.2
+CONTRASTE_CARA = 1.25
+
+
+def desenfoque(color, dentro, r):
+    """Promedio de un cuadrado de 2r+1 de lado, sólo con los téxeles de `dentro`."""
+    suma, peso = color * dentro[..., None], dentro.astype(float)
+    for eje in (0, 1):
+        s2, p2 = suma.copy(), peso.copy()
+        for d in range(1, r + 1):
+            for sg in (d, -d):
+                s2 += np.roll(suma, sg, eje)
+                p2 += np.roll(peso, sg, eje)
+        suma, peso = s2, p2
+    return suma / np.maximum(peso, 1e-6)[..., None]
+
+
+def marcar(color, dentro, piel, detalle=CONTRASTE_DETALLE, global_=CONTRASTE_CARA):
+    """Los rasgos más marcados: la foto del v3 es pálida y de lejos se borra."""
+    base = desenfoque(color, dentro, 5)
+    nuevo = base + (color - base) * detalle
+    nuevo = piel + (nuevo - piel) * global_
+    color[dentro] = np.clip(nuevo[dentro], 0, 1)
+
+
+def mayoria(indice, grupo, k, vueltas=2):
+    """Cada téxel toma el tono que más se repite a su alrededor dentro de su grupo."""
+    for _ in range(vueltas):
+        cuenta = np.zeros((k,) + indice.shape, dtype=np.int16)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                vi = np.roll(np.roll(indice, dy, 0), dx, 1)
+                vg = np.roll(np.roll(grupo, dy, 0), dx, 1)
+                igual = (vg == grupo) & (vi >= 0)
+                for j in range(k):
+                    cuenta[j] += igual & (vi == j)
+        nuevo = cuenta.argmax(0)
+        indice = np.where(indice >= 0, nuevo, -1)
+    return indice
 
 
 def main():
@@ -256,32 +271,37 @@ def main():
     objs = [o for o in bpy.data.objects if o.type == 'MESH' and not o.name.endswith('_v3_referencia')]
     pos, nor, partes = texeles(objs)
     cubierto = partes != ''
-    print(f'[textura] {cubierto.sum()} téxeles de {LADO * LADO}')
+    print(f'[textura] {cubierto.sum()} téxeles de {LADO * LADO}, cabeza {(partes == "cabeza").sum()}')
 
     # 1. El color del v3, una muestra por téxel.
     color = np.zeros((LADO, LADO, 3))
     ys, xs = np.nonzero(cubierto)
     for y, x in zip(ys, xs):
-        p = Vector(pos[y, x])
-        color[y, x] = color_v3(p, Vector(nor[y, x]), arbol, vs, tris, uvs, tex)
-
-    # 2. La paleta.
-    centros, cual = k_medias(color[cubierto], COLORES)
-    indice = np.full((LADO, LADO), -1)
-    indice[cubierto] = cual
-    # Sin téxeles sueltos: cada uno toma el tono que más se repite a su alrededor
-    # dentro de su misma parte. El ruido de la foto del v3 no es dibujo.
-    for _ in range(2):
-        nuevo = indice.copy()
-        for y, x in zip(ys, xs):
-            vec = [indice[yy, xx] for yy in range(max(0, y - 1), min(LADO, y + 2))
-                   for xx in range(max(0, x - 1), min(LADO, x + 2))
-                   if indice[yy, xx] >= 0 and partes[yy, xx] == partes[y, x]]
-            nuevo[y, x] = max(set(vec), key=vec.count)
-        indice = nuevo
-    color[cubierto] = centros[indice[cubierto]]
+        p, n = Vector(pos[y, x]), Vector(nor[y, x])
+        if partes[y, x] == 'cabeza':
+            n = hacia_la_foto(n)
+        color[y, x] = color_v3(p, n, arbol, vs, tris, uvs, tex)
 
     reg = regiones(pos, partes, ys, xs)
+
+    # La piel: la mediana de la mejilla, entre el cuello y los ojos de cada uno.
+    arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+    z_cabeza = (arm.matrix_world @ arm.data.bones[H + 'Head'].head_local).z
+    cara = (partes == 'cabeza') & (nor[:, :, 1] < -0.5)
+    mejilla = cara & (pos[:, :, 2] > z_cabeza + 0.04) & (pos[:, :, 2] < z_cabeza + 0.10)
+    assert mejilla.any(), 'no encontré la mejilla: ¿la cabeza mira a -Y?'
+    piel = np.median(color[mejilla], axis=0)
+
+    # 2. La ropa, plana: paleta, mayoría y unos pocos tonos por prenda.
+    ropa = np.isin(reg, list(TONOS))
+    centros, cual = k_medias(color[ropa], COLORES)
+    indice = np.full((LADO, LADO), -1)
+    indice[ropa] = cual
+    grupo = np.zeros((LADO, LADO), dtype=np.int8)
+    for g, prenda in enumerate(TONOS, 1):
+        grupo[reg == prenda] = g
+    indice = mayoria(indice, grupo, COLORES)
+    color[ropa] = centros[indice[ropa]]
     for prenda, k in TONOS.items():
         sel = reg == prenda
         if not sel.any():
@@ -291,33 +311,40 @@ def main():
         d = ((color[sel][:, None, :] - mios[None]) ** 2).sum(-1)
         color[sel] = mios[d.argmin(1)]
 
-    # La piel de la cara: el tono más común en la mejilla.
-    mejilla = [(y, x) for y, x in zip(ys, xs) if partes[y, x] == 'cabeza'
-               and 1.62 < pos[y, x][2] < 1.70 and nor[y, x][1] < -0.5]
-    tonos, cuantos = np.unique(np.array([color[y, x] for y, x in mejilla]).round(4), axis=0, return_counts=True)
-    piel = tonos[cuantos.argmax()]
+    # Brazos y piernas, piel lisa: el v3 traía vello en manchas y, pasado del
+    # borde, el azul del short y la manga. En las manos, sólo eso último.
+    r, b = color[..., 0], color[..., 2]  # vistas: ven lo que se pinte después
+    color[(reg == 'pierna') | (reg == 'brazo')] = piel * 0.96
+    color[(reg == 'mano') & ((b > r) | (np.abs(color - piel).sum(-1) > 0.45))] = piel
+    # En la cabeza, fuera de la cara, el v3 tenía manchas azuladas junto a las orejas.
+    color[(partes == 'cabeza') & ~cara & (b > r + 0.02)] = piel * 0.85
 
-    # Lo de la cabeza que no es cara —nuca, orejas, el cuero bajo el pelo— es
-    # piel o pelo, nada más: el v3 tenía manchas azuladas junto a las orejas.
-    pelo = np.unique(color[reg == 'pelo'].round(5), axis=0)
-    cabeza = np.vstack([piel, piel * 0.85, pelo])
+    # Sólo la piel de la cara y lo que tiene adentro (cejas, ojos, boca): el pelo no.
+    piel_cara = cara & (color.mean(-1) > 0.12) & (pos[:, :, 2] < z_cabeza + 0.15)
+    for _ in range(3):
+        piel_cara |= cara & (np.roll(piel_cara, 1, 0) | np.roll(piel_cara, -1, 0)
+                             | np.roll(piel_cara, 1, 1) | np.roll(piel_cara, -1, 1))
+    marcar(color, piel_cara, piel)
+    lum = color.mean(-1)
+    # Los mechones, del tono del pelo de la cabeza: el rayo desde una punta trae
+    # piel o un castaño más claro, y el mechón se veía pegado encima.
+    pelo = partes == 'pelo'
+    oscuro = (partes == 'cabeza') & ~piel_cara & (lum < 0.25)
+    tono = np.median(color[oscuro], axis=0)
+    veta = np.clip(lum / max(np.median(lum[pelo]), 1e-3), 0.75, 1.25)
+    color[pelo] = tono * veta[pelo][:, None]
 
-    # 3. Lo pintado.
+    # 3. Lo que el v3 no tiene.
     for y, x in zip(ys, xs):
         p, n = Vector(pos[y, x]), Vector(nor[y, x])
-        if partes[y, x] == 'cabeza':
-            c = cara(p, n, piel)
-            if c is None:
-                c = cabeza[((cabeza - color[y, x]) ** 2).sum(1).argmin()]
-            color[y, x] = c
-        elif partes[y, x] == 'zapatilla':
+        if partes[y, x] == 'zapatilla':
             color[y, x] = zapatilla(p, n)
         elif partes[y, x] == 'cuerpo' and 0.11 < p.z < 0.19:
             color[y, x] = hex_('#e6e3dc')  # las medias
 
     # Lo de afuera de las islas copia al vecino, para que el mipmap no traiga negro.
     lleno = cubierto.copy()
-    for _ in range(4):
+    for _ in range(12):
         nuevo = lleno.copy()
         for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
             vecino = np.roll(np.roll(lleno, dy, 0), dx, 1)
@@ -340,7 +367,7 @@ def main():
     img.reload()
     bpy.context.preferences.filepaths.save_version = 0  # sin .blend1 al lado
     bpy.ops.wm.save_mainfile()
-    print(f'[textura] {len(np.unique(color[cubierto].round(4), axis=0))} colores, guardada en {img.filepath_raw}')
+    print(f'[textura] guardada en {img.filepath_raw}')
 
 
 main()

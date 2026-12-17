@@ -34,15 +34,15 @@ const leerImagen = async (bytes) => {
   return { width: info.width, height: info.height, data: new Uint8Array(data) }
 }
 
-async function aKTX2(imagen, paleta) {
+async function aKTX2(imagen, fiel) {
   // El codificador cuenta lo que hace por consola.
   const silencio = console.log
   console.log = () => {}
   try {
     return await encodeToKTX2(new Uint8Array(imagen), {
       ...UASTC,
-      // Una de paleta corta, sin filtrar, muestra cada téxel corrido: sin RDO y más fiel.
-      ...(paleta && { enableRDO: false, uastcLDRQualityLevel: 4 }),
+      // La de un PS1 junta la cara entera en poco lugar: sin RDO y más fiel.
+      ...(fiel && { enableRDO: false, uastcLDRQualityLevel: 4 }),
       isKTX2File: true,
       generateMipmap: true,
       isPerceptual: true,

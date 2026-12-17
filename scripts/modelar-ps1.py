@@ -22,8 +22,8 @@ Cómo se modela, en el orden de un box modeling:
   hueso pesa 1; en la articulación, mitad y mitad. Son los pesos rígidos de un
   personaje de consola, sin manchas.
 
-Después va `textura-ps1.py`, que hornea el color del v3, lo baja a 256 con
-una paleta corta y pinta la cara encima.
+Después va `textura-ps1.py`, que hornea el color del v3 a 1024: la piel y
+el pelo tal cual, de la foto, y la ropa en una paleta corta.
 """
 
 import math
@@ -686,17 +686,18 @@ def construir_pelo(B, bvh):
         m.costura(im[0], ip[0])
 
     h = cabeza.z
-    # Flequillo: cae sobre la frente hasta las cejas, con onda para los costados.
-    for th, dz, largo, lado in ((-50, -0.004, 0.05, -0.5), (-30, 0.006, 0.058, -0.35), (-10, 0.01, 0.064, 0.15),
-                                (10, 0.01, 0.06, -0.1), (30, 0.006, 0.06, 0.35), (50, -0.004, 0.05, 0.5)):
-        mechon(th, h + 0.17 + dz, (lado, -0.2, -1), largo, 0.03, rulo=0.006)
+    # Flequillo: pocos mechones anchos que caen hacia un costado. Seis finos
+    # iguales se leían como una fila de dientes.
+    for th, dz, largo, lado, ancho in ((-40, 0.0, 0.062, -0.5, 0.046), (-14, 0.012, 0.078, -0.15, 0.056),
+                                       (14, 0.01, 0.07, 0.3, 0.05), (42, -0.002, 0.058, 0.55, 0.044)):
+        mechon(th, h + 0.17 + dz, (lado, -0.2, -1), largo, ancho, rulo=0.008)
     # Los costados: tapan la oreja y se abren un poco en la punta.
     for sig in (1, -1):
-        for th, dz, largo in ((76, 0.005, 0.06), (98, -0.005, 0.066), (120, -0.01, 0.058)):
-            mechon(th * sig, h + 0.125 + dz, (sig * 0.25, 0.15, -1), largo, 0.032, rulo=0.016)
+        for th, dz, largo in ((82, 0.0, 0.064), (112, -0.01, 0.06)):
+            mechon(th * sig, h + 0.125 + dz, (sig * 0.1, 0.15, -1), largo, 0.044, rulo=0.008)
     # La nuca.
-    for th, largo in ((148, 0.05), (168, 0.056), (192, 0.056), (212, 0.05)):
-        mechon(th, h + 0.105, (math.sin(math.radians(th)) * 0.2, 0.3, -1), largo, 0.032, rulo=0.01)
+    for th, largo in ((155, 0.055), (180, 0.06), (205, 0.055)):
+        mechon(th, h + 0.105, (math.sin(math.radians(th)) * 0.2, 0.3, -1), largo, 0.045, rulo=0.01)
     # El remolino de arriba, el que se ve en el v3.
     mechon(-4, h + 0.222, (0.15, 0.4, 1.0), 0.035, 0.016, rulo=0.004, grosor=0.5)
     return m
@@ -763,8 +764,8 @@ def a_objeto(m, nombre, arm, ref):
 
 
 #: Cuánto más textura que el promedio se lleva cada parte. La cara es lo que
-#: se mira; las manos y las zapatillas, de lejos, son un color.
-DENSIDAD = {'cabeza': 2.4, 'mano': 0.55, 'zapatilla': 0.7, 'pelo': 0.8}
+#: se mira y sale de la foto: como en basement, se lleva casi un tercio del atlas.
+DENSIDAD = {'cabeza': 7.0, 'mano': 0.7, 'zapatilla': 0.5, 'pelo': 1.6}
 
 
 def parte_de(obj, cara):
@@ -852,7 +853,7 @@ def desplegar(objs):
 def material(objs):
     """Un material, una textura: la consola no tenía más, y es una llamada de dibujo."""
 
-    img = bpy.data.images.get(f'{QUIEN}-textura') or bpy.data.images.new(f'{QUIEN}-textura', 256, 256)
+    img = bpy.data.images.get(f'{QUIEN}-textura') or bpy.data.images.new(f'{QUIEN}-textura', 1024, 1024)
     mat = bpy.data.materials.new(f'{QUIEN}_ps1')
     mat.use_nodes = True
     nodos = mat.node_tree.nodes
@@ -860,8 +861,8 @@ def material(objs):
     bsdf.inputs['Roughness'].default_value = 1.0
     tex = nodos.new('ShaderNodeTexImage')
     tex.image = img
-    # Sin filtrar: el téxel más cercano, como en la consola.
-    tex.interpolation = 'Closest'
+    # Filtrada, como en basement: la cara es una foto. ?ps1 la pixela en el sitio.
+    tex.interpolation = 'Linear'
     tex.location = (-400, 200)
     mat.node_tree.links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
     for o in objs:

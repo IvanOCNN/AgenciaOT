@@ -75,7 +75,7 @@ def main():
     print(f'[ps1] {glb}: {tris} triángulos, {os.path.getsize(glb) / 1024:.0f} KB')
 
     # La textura: el PNG tal cual, a WebP sin pérdida. `save_render` le pasaría
-    # la vista de la escena (AgX) y la paleta llegaba oscurecida.
+    # la vista de la escena (AgX) y los colores llegaban oscurecidos.
     png = os.path.join(os.path.dirname(bpy.data.filepath), f'{QUIEN}-textura.png')
     webp = os.path.join(SALIDA, f'{QUIEN}-textura.webp')
     node = shutil.which('node')
