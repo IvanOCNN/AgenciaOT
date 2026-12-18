@@ -387,6 +387,45 @@ luma 34 / 56 / 65 contra 23 / 50 / 57 de `?sinps1`. Con Blender cerrado: **60
 fps**, 29 llamadas, 142.415 triángulos, 1 ms de render; **17,3 MB** de placa
 (11,8 de texturas y 5,5 de búferes) contra 25,6 de `?sinps1`.
 
+### Los píxeles muertos (2026-12-18)
+
+Fabri vio puntos negros sueltos en el estudio y en la gente. **No son NaN ni un
+cero del shader**: tienen el color de lo que queda detrás, madera oscura o el
+azul que la luz PS1 le pone a lo oscuro. Salen de dos lados, y los dos están
+igual con `?sinps1`, `?ps1=0` y `?bandas=0`:
+
+- **Grietas de un píxel entre piezas que se tocan.** La más visible es la cruz
+  donde se juntan las cuatro mesas de la isla, que desde *equipo* es una fila
+  de puntos en diagonal. Es geometría del cuarto: entre dos tapas que apoyan
+  borde con borde se ve lo de abajo.
+- **Rayas oscuras de textura leídas sin filtro** (las juntas de los tablones,
+  algunas gotas del vidrio): de lejos cada píxel agarra un téxel y la raya sale
+  salteada.
+
+Los quita `Post`: con PS1, un píxel del búfer más oscuro que `PUNTO_SUELTO`
+(0,4, en luz lineal) veces sus ocho vecinos, salvo a lo sumo uno, toma el color
+del segundo más oscuro. Una línea de un píxel tiene dos vecinos oscuros y queda,
+así que el texto de las pantallas, la veta de la madera y los parantes no
+cambian. Son ocho lecturas más por píxel del búfer chico. `?muertos` lo apaga,
+para comparar.
+
+Se miden con `scripts/medir-muertos.mjs`, que cuenta los puntos casi negros de
+no más de 6 píxeles, con el vecindario claro, y con `--marcar` los pinta de
+rojo. En los seis lugares, a 1600 × 900, la misma pestaña con y sin `?muertos`:
+
+| lugar | antes | después |
+|---|---|---|
+| inicio | 4 | 14 |
+| servicios | 6 | 0 |
+| equipo | 112 | 3 |
+| gamer | 14 | 0 |
+| pool | 182 | 0 |
+| cocina | 16 | 11 |
+
+Lo que queda en *inicio* y en *cocina* es la ciudad detrás del vidrio, que se
+mueve entre una captura y otra. Medido con Blender abierto: **60,1 fps**, 1,4 ms
+de render, 38 llamadas, y la placa igual que antes, en 19,0 MB de 32.
+
 ### Lo que no convence
 
 - **Los parantes de los ventanales se cortan en guiones**: son más finos que un

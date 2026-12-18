@@ -49,6 +49,9 @@ const TOMAS = {
   'mesa-lejos': [[3.2, -1.4, 1.5], [-0.6, 0.5, 0.8]],
   hornalla: [[-5.2, 1.2, 2.3], [-6.4, 2.6, 0.9]],
   anafe: [[-6.9, 3.1, 1.6], [-7.69, 3.4, 0.92]],
+  // La gente de cerca, como en las capturas de Fabri del 2026-12-18.
+  'sillon-gente': [[5.3, 1.7, 1.2], [6.8, 2.3, 0.55]],
+  'gamer-gente': [[-1.3, -3.6, 1.25], [0.2, -4.1, 0.9]],
 }
 
 mkdirSync(SALIDA, { recursive: true })
