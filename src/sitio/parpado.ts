@@ -5,32 +5,37 @@
  * cierra desde los dos lados y los bordes se encuentran en el medio de la
  * pantalla, como un ojo. Antes se cerraba sólo desde abajo.
  *
- * Escribe `--parpado`: cuánto bajó, en píxeles, con tope en medio alto. Lee
- * `scrollY` y no la posición del panel, así no fuerza un layout por cuadro.
- *
- * Donde hay animaciones por scroll, el CSS ya lo hace solo y en el compositor
- * —ver `.parpado` en `index.css`—, y esto no hace nada.
+ * El estudio no arranca arriba de la página: antes está el hero. Por eso
+ * publica `--inicio-acto`, dónde empieza el estudio, que el CSS usa para correr
+ * el rango de la animación. Donde no hay animaciones por scroll, escribe
+ * `--parpado`: cuánto bajó, en píxeles, con tope en medio alto.
  */
 export function parpado(cabecera: HTMLElement) {
-  if (CSS.supports('animation-timeline: scroll()')) return
+  const acto = cabecera.parentElement ?? cabecera
+  const conCss = CSS.supports('animation-timeline: scroll()')
 
+  let inicio = acto.offsetTop
   let medio = cabecera.offsetHeight / 2
   let pedido = 0
 
   const pintar = () => {
     pedido = 0
-    cabecera.style.setProperty('--parpado', `${Math.min(Math.max(window.scrollY, 0), medio)}px`)
+    cabecera.style.setProperty('--inicio-acto', `${inicio}px`)
+    if (!conCss) cabecera.style.setProperty('--parpado', `${Math.min(Math.max(window.scrollY - inicio, 0), medio)}px`)
   }
   const pedir = () => {
     if (!pedido) pedido = requestAnimationFrame(pintar)
   }
 
+  // El hero cambia de alto con la ventana: se vuelve a medir cuando algo cambia de tamaño.
   const cinta = new ResizeObserver(() => {
+    inicio = acto.offsetTop
     medio = cabecera.offsetHeight / 2
     pedir()
   })
   cinta.observe(cabecera)
-  window.addEventListener('scroll', pedir, { passive: true })
+  cinta.observe(document.body)
+  if (!conCss) window.addEventListener('scroll', pedir, { passive: true })
   pintar()
 
   return () => {

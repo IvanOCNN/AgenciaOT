@@ -219,10 +219,11 @@ una pared o mirando al techo. Con la cabaña nos pasó dos veces.
 38–55 en los planos cercanos; antes eran 75 fijos. Cerrar el ángulo acerca a la
 persona sin meter la cámara entre los muebles.
 
-**En un teléfono en vertical se abre** (2026-09-25): el FOV sube hasta abarcar
-de costado los grados del lugar, con tope en 100° verticales —más deforma los
-bordes como un ojo de pez—. Un lugar puede traer además otro encuadre parado
-(`Lugar.parado`).
+**En un teléfono en vertical el estudio va en una franja 16:9** (2026-12-18):
+el lienzo es apaisado, centrado en la pantalla, y se ve el mismo encuadre que en
+la PC. Antes el FOV se abría hasta 100° y aun así cortaba los costados; el
+pedido fue verlo igual que en la computadora. `Lugar.parado` quedó en los datos
+pero ya no se aplica; ver `specs/camaras.md`.
 
 **El viaje entre lugares** dura según los metros, de 0,85 a 1,35 s, arranca y
 llega quieto y va en arco por encima de los muebles, por debajo de las vigas;

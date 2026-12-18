@@ -209,7 +209,8 @@ body {
   .parpado {
     animation: parpado linear both;
     animation-timeline: scroll(root);
-    animation-range: 0 50dvh;
+    /* Desde que el estudio llega arriba: antes está el hero. */
+    animation-range: var(--inicio-acto, 100dvh) calc(var(--inicio-acto, 100dvh) + 50dvh);
   }
 }
 
