@@ -10,21 +10,34 @@ import {
   WebGLRenderTarget,
   WebGLRenderer,
 } from 'three'
-import { PROPORCION } from './portadas'
+import { PROPORCION, anchoTarjeta } from './portadas'
 
 /**
  * El carrusel de "Lo que hicimos": una tira plana de portadas que una lente de
- * vidrio dobla en los costados. Dos pasadas: la tira se dibuja en un búfer más
- * grande que la pantalla —la lente trae contenido de afuera del borde— y un
- * cuadro a pantalla completa lo muestrea deformado. El detalle, en
+ * vidrio dobla en los costados. La tira se dibuja dos veces: derecho en la
+ * pantalla, nítido, y en un búfer más grande que la vista —la lente trae
+ * contenido de afuera del borde— que un cuadro a pantalla completa muestrea
+ * deformado y pinta encima sólo donde la lente dobla. El detalle, en
  * specs/contenido.md.
  */
 
-/** Cuánto se agranda el búfer de la tira por cada lado, en fracción de la vista. */
-const MARGEN = 0.44
-/** Tope de píxeles del búfer: con el estudio en memoria, cada MB cuenta. */
-const AREA_MAXIMA = 2_400_000
-const DPR_MAXIMO = 1.5
+/**
+ * Cuánto se agranda el búfer de la tira por cada lado, en fracción del alto de
+ * la vista: la lente desplaza a lo sumo 0,37 del alto, en x y en y.
+ */
+const MARGEN = 0.4
+/**
+ * Tope de píxeles del búfer, 16 MB. Sólo se ve donde la lente dobla, y ahí
+ * 1,5x alcanza aun en una pantalla 2x. Lo paga el MSAA que el lienzo ya no
+ * tiene: a 1,5x eran ~27 MB.
+ */
+const AREA_MAXIMA = 4_000_000
+const DPR_MAXIMO = 2
+/** Tope de memoria: pasando 1280 (una tarjeta de 640 a 2x) se estira un poco, y es lo que se cede. */
+const PORTADA_MAXIMA = 1280
+/** Hasta dónde de la lente llega la esquina de la tarjeta del centro: de 0,6 para afuera se dibuja doblada. */
+const CENTRO_QUIETO = 0.62
+const GIRO = (65 * Math.PI) / 180
 
 const SUAVIZADO = 0.09
 const FRICCION = 0.865
@@ -47,6 +60,7 @@ uniform sampler2D tCampo;
 uniform vec2 uRes;
 uniform vec2 uPad;
 uniform float uLente;
+uniform vec2 uMedio;
 varying vec2 vUv;
 
 vec3 campo(vec2 uv) {
@@ -62,8 +76,7 @@ void main() {
   float c = cos(radians(65.0));
   float s = sin(radians(65.0));
   vec2 q = vec2(c * p.x + s * p.y, -s * p.x + c * p.y);
-  vec2 medio = vec2(0.565, 1.0) * max(1.0, aspecto / (1440.0 / 1028.0));
-  vec2 n = q / medio;
+  vec2 n = q / uMedio;
   float d = length(n);
 
   float influencia = (1.0 - smoothstep(0.93, 1.0, d)) * uLente;
@@ -91,7 +104,8 @@ void main() {
     suma += campo(uv) * w;
     pesos += w;
   }
-  gl_FragColor = vec4(suma / pesos, 1.0);
+  // Hasta 0,6 casi no dobla (menos de un píxel): ahí queda la tira dibujada derecho, que es más nítida.
+  gl_FragColor = vec4(suma / pesos, smoothstep(0.55, 0.6, d));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
@@ -106,10 +120,14 @@ export interface Motor {
 }
 
 interface Opciones {
+  /** Dibuja las portadas a ese tamaño, en píxeles de dispositivo. */
+  pintar: (ancho: number, alto: number) => Promise<HTMLCanvasElement[]>
   onActivo: (indice: number) => void
   /** Tocar una tarjeta, o Enter con el foco en el carrusel. */
   onElegir: (indice: number) => void
   reducido: boolean
+  /** No se pudo pintar la primera tanda de portadas: el carrusel quedaría vacío. */
+  onFallo: () => void
 }
 
 const suave = (k: number, dt: number) => 1 - Math.pow(1 - k, dt * 60)
@@ -120,25 +138,37 @@ const ida = (x: number) => {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
 }
 
+/** El tamaño de la lente, en altos de la vista: crece con la vista apaisada y lo justo para no doblar la tarjeta del centro. */
+function medioLente(W: number, H: number, ancho: number, alto: number): [number, number] {
+  let tam = Math.max(1, W / H / (1440 / 1028))
+  const c = Math.cos(GIRO)
+  const s = Math.sin(GIRO)
+  for (const lado of [1, -1]) {
+    const x = ancho / 2 / H
+    const y = (lado * alto) / 2 / H
+    tam = Math.max(tam, Math.hypot((c * x + s * y) / 0.565, -s * x + c * y) / CENTRO_QUIETO)
+  }
+  return [0.565 * tam, tam]
+}
+
 export function crearMotor(
   lienzo: HTMLCanvasElement,
-  portadas: HTMLCanvasElement[],
-  { onActivo, onElegir, reducido }: Opciones,
+  N: number,
+  { pintar, onActivo, onElegir, reducido, onFallo }: Opciones,
 ): Motor {
-  const renderer = new WebGLRenderer({ canvas: lienzo, antialias: true, alpha: false })
+  // Sin antialias: son rectángulos derechos y un cuadro a pantalla completa; el MSAA sería memoria tirada.
+  const renderer = new WebGLRenderer({ canvas: lienzo, antialias: false, alpha: false })
   renderer.outputColorSpace = SRGBColorSpace
   renderer.setClearColor(0x000000, 1)
+  renderer.autoClear = false
+  const anisotropia = Math.min(8, renderer.capabilities.getMaxAnisotropy())
 
-  const N = portadas.length
-  const texturas = portadas.map((p) => {
-    const t = new CanvasTexture(p)
-    t.colorSpace = SRGBColorSpace
-    t.anisotropy = 4
-    return t
-  })
+  let texturas: CanvasTexture[] = []
+  let muerto = false
 
   const escena = new Scene()
   const camara = new OrthographicCamera(-1, 1, 1, -1, -10, 10)
+  const vista = new OrthographicCamera(-1, 1, 1, -1, -10, 10)
   const tarjeta = new PlaneGeometry(1, 1)
   let mallas: Mesh<PlaneGeometry, MeshBasicMaterial>[] = []
 
@@ -151,7 +181,9 @@ export function crearMotor(
       uRes: { value: [1, 1] },
       uPad: { value: [0, 0] },
       uLente: { value: reducido ? 1 : 0 },
+      uMedio: { value: [0.565, 1] },
     },
+    transparent: true,
     depthTest: false,
     depthWrite: false,
   })
@@ -163,9 +195,15 @@ export function crearMotor(
   // Medidas, en píxeles CSS.
   let W = 1
   let H = 1
+  let anchoCampo = 1
   let ancho = 1
   let alto = 1
   let paso = 1
+  /** El tamaño, en píxeles de dispositivo, que deberían tener las portadas y el que tienen. */
+  let pedido = ''
+  let pintado = ''
+  let pintando = false
+  let listo = false
 
   // Movimiento: `objetivo` es a dónde va, `actual` por dónde va.
   let objetivo = 0
@@ -191,47 +229,106 @@ export function crearMotor(
     }
     // Tres copias como mínimo, y más si el búfer es más ancho que eso.
     const anchoLista = N * paso
-    const copias = Math.max(3, Math.ceil((W * (1 + 2 * MARGEN) + 2 * paso) / anchoLista))
+    const copias = Math.max(3, Math.ceil((anchoCampo + 2 * paso) / anchoLista))
     mallas = []
     for (let k = 0; k < N * copias; k++) {
-      const m = new Mesh(tarjeta, new MeshBasicMaterial({ map: texturas[k % N], transparent: true }))
+      const m = new Mesh(tarjeta, new MeshBasicMaterial({ map: texturas[k % N] ?? null, transparent: true }))
       m.userData.base = k
       escena.add(m)
       mallas.push(m)
     }
   }
 
+  /** Redibuja las portadas si la tarjeta cambió de tamaño en pantalla. Una por vez. */
+  function repintar() {
+    if (pintando || pedido === pintado) return
+    pintando = true
+    const tam = pedido
+    const [a, b] = tam.split('x').map(Number)
+    pintar(a, b).then(
+      (lienzos) => {
+        pintando = false
+        if (muerto) return
+        const viejas = texturas
+        texturas = lienzos.map((p) => {
+          const t = new CanvasTexture(p)
+          t.colorSpace = SRGBColorSpace
+          t.anisotropy = anisotropia
+          return t
+        })
+        for (const m of mallas) {
+          m.material.map = texturas[m.userData.base % N]
+          m.material.needsUpdate = true
+        }
+        for (const t of viejas) t.dispose()
+        pintado = tam
+        listo = true
+        if (visible && entrada === -1) entrada = reloj
+        if (!corriendo) cuadroDe(0)
+        repintar()
+      },
+      () => {
+        pintando = false
+        if (!listo) onFallo()
+      },
+    )
+  }
+
   function medir() {
     const caja = lienzo.getBoundingClientRect()
     W = Math.max(1, Math.round(caja.width))
     H = Math.max(1, Math.round(caja.height))
-    const celular = W < 640
-    ancho = celular ? W * 0.64 : Math.min(W * 0.205, 470)
-    alto = ancho / PROPORCION
-    const indice = Math.round(objetivo / paso)
-    paso = ancho + (celular ? 10 : 14)
-    objetivo = actual = indice * paso || 0
 
     const dpr = Math.min(window.devicePixelRatio || 1, DPR_MAXIMO)
     renderer.setPixelRatio(dpr)
     renderer.setSize(W, H, false)
+    // La vista en píxeles de dispositivo, y en CSS a partir de ellos: una unidad es justo `dpr` píxeles.
+    const anchoD = lienzo.width
+    const altoD = lienzo.height
+    const anchoVista = anchoD / dpr
+    const altoVista = altoD / dpr
 
-    const padX = W * MARGEN
-    const padY = H * MARGEN
-    const anchoCampo = W + 2 * padX
-    const altoCampo = H + 2 * padY
-    const escala = Math.min(dpr, Math.sqrt(AREA_MAXIMA / (anchoCampo * altoCampo)))
-    campo.setSize(Math.round(anchoCampo * escala), Math.round(altoCampo * escala))
+    // La tarjeta en píxeles enteros y con la paridad de la vista: quieta en el
+    // centro, cada píxel de la portada cae justo en uno de la pantalla.
+    let anchoT = Math.round(anchoTarjeta(W, H) * dpr)
+    let altoT = Math.round(anchoT / PROPORCION)
+    if ((anchoD - anchoT) % 2) anchoT -= 1
+    if ((altoD - altoT) % 2) altoT -= 1
+    ancho = anchoT / dpr
+    alto = altoT / dpr
+    const indice = Math.round(objetivo / paso)
+    paso = ancho + (W < 640 ? 10 : 14)
+    objetivo = actual = indice * paso || 0
+
+    const reduce = Math.min(1, PORTADA_MAXIMA / anchoT)
+    pedido = `${Math.round(anchoT * reduce)}x${Math.round(altoT * reduce)}`
+
+    // El búfer, también en píxeles enteros y con la misma paridad que la vista.
+    const pad = H * MARGEN
+    const escala = Math.min(dpr, Math.sqrt(AREA_MAXIMA / ((anchoVista + 2 * pad) * (altoVista + 2 * pad))))
+    const padC = Math.round(pad * escala)
+    const anchoC = Math.round(anchoVista * escala) + 2 * padC
+    const altoC = Math.round(altoVista * escala) + 2 * padC
+    campo.setSize(anchoC, altoC)
+    anchoCampo = anchoC / escala
+    const altoCampo = altoC / escala
 
     camara.left = -anchoCampo / 2
     camara.right = anchoCampo / 2
     camara.top = altoCampo / 2
     camara.bottom = -altoCampo / 2
     camara.updateProjectionMatrix()
+    vista.left = -anchoVista / 2
+    vista.right = anchoVista / 2
+    vista.top = altoVista / 2
+    vista.bottom = -altoVista / 2
+    vista.updateProjectionMatrix()
 
-    lente.uniforms.uRes.value = [W, H]
-    lente.uniforms.uPad.value = [padX, padY]
+    lente.uniforms.uRes.value = [anchoVista, altoVista]
+    lente.uniforms.uPad.value = [(anchoCampo - anchoVista) / 2, (altoCampo - altoVista) / 2]
+    lente.uniforms.uMedio.value = medioLente(anchoVista, altoVista, ancho, alto)
     armarMallas()
+    repintar()
   }
 
   function gesto() {
@@ -273,7 +370,7 @@ export function crearMotor(
       m.position.set(x, y, 0)
       m.scale.set(ancho * escala, alto * escala * alzada, 1)
       m.material.opacity = opacidad
-      m.visible = entrada >= 0 && Math.abs(x) < W * (0.5 + MARGEN) + ancho
+      m.visible = listo && entrada >= 0 && Math.abs(x) < anchoCampo / 2 + ancho
     }
     if (Number.isFinite(entrada)) {
       lente.uniforms.uLente.value = ida((t - 1.05) / 0.7)
@@ -312,9 +409,12 @@ export function crearMotor(
     }
 
     renderer.setRenderTarget(campo)
+    renderer.clear()
     renderer.render(escena, camara)
     renderer.setRenderTarget(null)
-    renderer.render(escenaLente, camara)
+    renderer.clear()
+    renderer.render(escena, vista)
+    renderer.render(escenaLente, vista)
   }
 
   // ── El ciclo: uno solo, y quieto si no se ve ─────────────────────────────
@@ -343,7 +443,7 @@ export function crearMotor(
 
   const observador = new IntersectionObserver(([e]) => {
     visible = e.isIntersecting
-    if (visible && entrada === -1) entrada = reloj
+    if (visible && listo && entrada === -1) entrada = reloj
     revisar()
   })
   observador.observe(lienzo)
@@ -452,6 +552,7 @@ export function crearMotor(
       if (!si) gesto()
     },
     destruir() {
+      muerto = true
       corriendo = false
       cancelAnimationFrame(raf)
       observador.disconnect()

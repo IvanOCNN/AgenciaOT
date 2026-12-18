@@ -19,6 +19,7 @@ import { MenuLugares } from './MenuLugares'
 import { Post } from './Post'
 import { PS1 } from './ps1'
 import { Cortina } from '../sitio/Cortina'
+import { saltarA } from '../sitio/saltos'
 import { publicarSeccion, escucharSeccion, escucharActo, actoVivo } from '../sitio/seccionActiva'
 import { lugares, lugarInicial, type Lugar } from './lugares'
 import { usePausarFueraDeVista } from './usePausarFueraDeVista'
@@ -207,7 +208,12 @@ export function CabinScene() {
 
   // El sitio lee esto para saber qué contenido mostrar al bajar.
   useEffect(() => publicarSeccion(lugar.seccion ?? lugar.id), [lugar])
-  // Y al revés: la barra del sitio también elige lugar, o la cámara y el
+  // El menú sigue a la vista en la landing: desde ahí, además, lleva a donde se ve lo elegido.
+  const elegirLugar = useCallback((elegido: Lugar) => {
+    setLugar(elegido)
+    if (!actoVivo()) saltarA((elegido.seccion ?? elegido.id) === elegido.id ? 'contenido' : 'estudio')
+  }, [])
+  // Y al revés: el sitio también publica secciones (el salto del hero), o la cámara y el
   // contenido quedaban mostrando secciones distintas.
   useEffect(
     () =>
@@ -400,15 +406,8 @@ export function CabinScene() {
           cortina se lee como si la página cargara dos veces. */}
       <Cortina abierta={cuartoListo || planoListo} />
 
-      {/* El menú entra cuando la escena ya se ve; antes, invisible y fuera del Tab. */}
-      <div
-        inert={!escenaLista}
-        className={`transition-opacity duration-700 ease-out ${
-          escenaLista ? 'opacity-100' : 'opacity-0'
-        }`}
-      >
-        <MenuLugares lugares={lugares} actual={lugar} onElegir={setLugar} />
-      </div>
+      {/* Va en la barra fija del sitio y entra cuando la escena ya se ve. */}
+      <MenuLugares lugares={lugares} actual={lugar} onElegir={elegirLugar} visible={escenaLista} />
 
       {inspeccionando && <FichaInspeccion />}
 

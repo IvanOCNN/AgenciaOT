@@ -26,8 +26,11 @@ Lo que hicimos + Hablemos      cierran siempre
 ```
 
 **El hero va después del estudio** (2026-12-18, `sitio/Hero.tsx`): al abrir se ve
-el estudio, y al bajar el hero sube como párpado de abajo, con el mismo borde
-verde que el de arriba. Después siguen la barra y el panel. Se probó abrir con el
+el estudio, y al bajar el hero sube como párpado de abajo, con el mismo filo
+verde que el de arriba. Después sigue el panel. La marca y Contacto ya no van
+en el hero ni en una barra del panel: están en la barra fija de arriba
+(`sitio/Barra.tsx`), con el menú de la escena al centro. Ver
+[camaras.md](camaras.md#el-menú). Se probó abrir con el
 hero arriba y, el mismo día, abrir parado en el hero con el estudio encima: a
 Fabri no le gustó ninguna.
 
@@ -43,6 +46,15 @@ verde: los dos se encuentran en el medio de la pantalla. Antes se cerraba sólo
 desde abajo. El párpado es un `div` dentro del `<header>` que entra con
 `transform`; donde hay `animation-timeline: scroll()` lo mueve el CSS en el
 compositor, al mismo cuadro que el panel, y si no lo mueve `sitio/parpado.ts`.
+
+**El filo de cada párpado es una curva** (2026-12-18, `sitio/Curva.tsx`): hasta
+ahí eran dos bordes rectos y se leía como una persiana, no como un ojo. Cada
+uno lleva un SVG de medio alto que el scroll aplasta en Y: crece hasta el
+primer cuarto y después vale 1 − avance, así las dos curvas se tocan siempre en
+los costados y al cerrar quedan planas. El trazo verde se apaga en el último
+15%: aplastado del todo quedaba en puntitos. Con la pantalla parada la curva
+va al 150% de ancho, con las puntas afuera, porque si no el ojo salía más alto
+que ancho.
 Con el ojo cerrado la escena deja de dibujar: el aviso de `publicarActo` ahora
 llega cuando el panel cruza la mitad, no cuando llega arriba. El contenido, a
 su vez, entra de a poco: cada bloque con `data-revela` aparece al entrar en
@@ -179,12 +191,27 @@ no deriva.
 
 Cómo está hecho, en `src/sitio/carrusel/`:
 
-- **Dos pasadas de three.** La tira plana se dibuja en un búfer 44% más grande
-  que la vista por cada lado, porque la lente trae contenido de afuera del
-  borde; un cuadro a pantalla completa lo muestrea deformado. Sin ese margen,
-  los costados salen estirados o vacíos.
+- **Las tarjetas** miden un tercio del ancho en la compu, hasta 760 px, y el
+  80% en el celular (2026-12-18; antes, 20,5% hasta 470 y 64%). El carrusel
+  mide de alto `min(100vw, 34rem)` en el celular y `min(36vw, 72vh, 52rem)`
+  desde `sm`; si la vista es baja, la tarjeta se achica para entrar.
+  `anchoTarjeta`, en `portadas.ts`, lo usan el motor y el respaldo.
+- **La tira se dibuja dos veces.** Derecho en la pantalla, a su resolución, y
+  en un búfer que se agranda por cada lado un 40% del alto de la vista, porque
+  la lente trae contenido de afuera del borde; un cuadro a pantalla completa
+  muestrea ese búfer deformado y lo pinta encima sólo donde la lente dobla. Sin
+  ese margen, los costados salen estirados o vacíos. Antes todo pasaba por el
+  búfer, topado en 2,4 millones de píxeles y a 1,5x como mucho: en una pantalla
+  de 1440 salía a menos de 1x y el texto del centro se veía lavado.
+- **Nítidas al píxel.** La tarjeta mide en pantalla un número entero de
+  píxeles, con la misma paridad que la vista, y su portada se dibuja de ese
+  tamaño: quieta en el centro, cada píxel de la portada cae en uno de la
+  pantalla. Si la tarjeta cambia de tamaño, el motor la redibuja.
 - **La lente** es una elipse girada 65° que sólo deforma del 58% de su radio
   para afuera, con doce muestras por píxel en el borde para la dispersión.
+  Crece con la vista apaisada, y lo justo para que las esquinas de la tarjeta
+  del centro no lleguen a donde dobla: en el celular, con la tarjeta al 80%, le
+  corría el texto.
 - **Se recorre** arrastrando, con la rueda horizontal, con las flechas del
   teclado (Inicio vuelve al primero) o con los botones de la ficha. Tocar una
   tarjeta la trae al centro y abre su proyecto. Al soltar sigue de largo y se imanta a la
@@ -195,9 +222,11 @@ Cómo está hecho, en `src/sitio/carrusel/`:
 - **Entra con la sección**: suben las tarjetas escalonadas, crecen y aparece la
   lente. Con `prefers-reduced-motion` no hay entrada, deriva ni inercia.
 - **Sin WebGL**, una tira de portadas quietas con scroll.
-- **Las portadas se dibujan** en un canvas 2D (`portadas.ts`) mientras no haya
-  capturas: nombre en Helvena, categoría y lo que hace. Si un proyecto tiene
-  `image` en `projects.ts`, va la captura.
+- **Las portadas se dibujan** en un canvas 2D (`portadas.ts`): número, nombre
+  en Helvena, categoría y lo que hace. Si un proyecto tiene `image` en
+  `projects.ts`, la captura va de fondo, pegada arriba y oscurecida —pareja, y
+  más donde va el texto— para que se lea encima. Sin `image`, queda sólo la
+  tipográfica.
 - **El motor entra con `import()`**: el bundle principal no se lleva three. Su
   ciclo se apaga cuando el carrusel no se ve —incluida la pestaña oculta o
   otra sección elegida— y al desmontar devuelve el contexto WebGL.
@@ -230,9 +259,11 @@ tiene métricas verificables, no muestra métricas.
 **El texto de cada sección.** Los datos están, falta la redacción de la landing
 en sí: el titular, la bajada, los llamados a la acción.
 
-**Las capturas de los proyectos.** El carrusel vive de la imagen y las
-portadas tipográficas son un puente. Con una captura por proyecto en
-`public/img/` y su ruta en `image`, el carrusel la usa sin tocar código.
+**Las capturas de los proyectos.** El carrusel vive de la imagen. Con una
+captura por proyecto en `public/img/proyectos/` —1440 × 950, en `.webp`— y su
+ruta en `image`, el carrusel la pone de fondo sin tocar código. Hoy la tiene
+Repuestos Requena, y es la pantalla de ingreso de crmrequena.com, lo único
+público; faltan mobot, CADAMA y OTPOS.
 
 **Qué se hace con el ambiente sonoro.** `scene/audio/sfx.ts` tiene efectos
 sintetizados con Web Audio, sin archivos. Falta decidir si la cabaña suena

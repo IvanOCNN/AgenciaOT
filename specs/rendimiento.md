@@ -203,11 +203,18 @@ del tono del techo.
 Va en **su propio contexto WebGL**, aparte del de la escena, y sólo dibuja
 mientras se ve; la escena para cuando el panel la tapa, así que no corren los
 dos a la vez. Lo que sí ocupa mientras está montado, estimado y **sin medir**:
-el búfer de la tira, topado en 2,4 millones de píxeles (~9,6 MB), y las cuatro
-portadas de 960 × 636 con mipmaps (~3,2 MB cada una: crece con cada proyecto). Bajar el tope del búfer
-ablanda las tarjetas del centro, que se muestrean de él: con 1,6 millones ya se
-nota. Falta medirlo en un teléfono junto a la escena, que es donde un
-`Context Lost` duele.
+el búfer de la tira, topado en 4 millones de píxeles (16 MB); el lienzo, a 2x
+como mucho y sin MSAA (~12 MB en una vista de 1440 × 518 a 2x); y las cuatro
+portadas, del tamaño de la tarjeta en pantalla y con mipmaps (~3,2 MB cada una
+en esa vista, 5,8 MB con el tope de 1280 de ancho: crece con cada proyecto).
+
+El 2026-12-18 las tarjetas se agrandaron y el texto tenía que quedar nítido.
+Antes el lienzo llevaba MSAA a 1,5x (~27 MB, para rectángulos derechos que no
+lo necesitan) y el búfer, de 2,4 millones, salía a menos de 1x en una pantalla
+de 1440: el centro se veía lavado. Ahora la tira se dibuja derecho en la
+pantalla y el búfer sólo se ve donde la lente dobla, así que puede quedar por
+debajo de la pantalla sin que se note. Falta medirlo en un teléfono junto a la
+escena, que es donde un `Context Lost` duele.
 
 ### La memoria de video, con los búferes (2026-12-14)
 
@@ -245,9 +252,9 @@ Los 22 MB de búferes de la escena, a 1600×900 y dpr 1:
 
 60 fps, 28 llamadas y 0,8 ms, como antes.
 
-El búfer del carrusel es la tira topada en 2,4 millones de píxeles, que el
-apartado de abajo estimaba en 9,6 MB decimales: son los mismos 9,2 en MiB, la
-unidad de todo lo medido acá. Sus portadas no entran: se suben cuando el panel
+El búfer del carrusel era entonces la tira topada en 2,4 millones de píxeles,
+9,2 MiB; desde el 2026-12-18 es el de la lente, topado en 4 millones (unos 15
+MiB, ver el apartado del carrusel), y esta medida no se volvió a correr. Sus portadas no entran: se suben cuando el panel
 se ve, y la medida no baja hasta ahí. El tope vale por contexto, porque cada
 uno tiene su memoria y su `Context Lost`: `medir-vram.mjs` sale con error si
 alguno se pasa.
