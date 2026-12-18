@@ -1246,9 +1246,18 @@ tiene que haber una entrada por archivo, con `initiatorType: "link"`.
 
 ### Si el estudio no llega
 
-A los 12 segundos (`ESPERA_MAXIMA` en `CabinScene.tsx`) el revelado arranca
-igual. Sin eso, una red cortada dejaría el contorno puesto para siempre sobre un
-sitio que por lo demás anda.
+A los 12 segundos (`ESPERA_MAXIMA` en `CabinScene.tsx`) se abre la cortina
+aunque no haya llegado nada: sin eso, una red cortada dejaría la pantalla en
+negro sobre un sitio que por lo demás anda. Si el `.glb` falla con un error, la
+portada pasa a `PortadaPlana`.
+
+**El barrido, en cambio, espera al estudio.** Hasta el 2026-12-18 la espera
+también daba el estudio por cargado y arrancaba el revelado: con 4 Mbps el
+barrido corría a los 12 s sobre nada y quedaban unos 8 s de azul liso, con los
+huecos negros de los ventanales, hasta que el `.glb` llegaba (a los 22 s). Ahora
+el plano en líneas sigue en pantalla hasta entonces y el barrido corre sobre el
+estudio de verdad. Se ve con `LENTO=1 node scripts/mouse-en-carga.mjs`, que saca
+una captura por segundo.
 
 **Y lo que espera a la cabaña tiene que esperarla de verdad.** Hasta el
 2026-09-25, `useAncla` se rendía a los 24 intentos (6 s) aunque la cabaña no
