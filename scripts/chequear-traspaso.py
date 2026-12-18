@@ -182,7 +182,7 @@ def cuadros(armadura, cada):
 #: Lo que el sitio le cuelga de la mano en cada pose: hueso, centro y medidas en
 #: metros, en los ejes del hueso. Son `TAZA` y `MATE` de `src/scene/enLaMano.ts`,
 #: la caja de cada `.glb`; `enLaMano.test.ts` avisa si dejan de decir lo mismo.
-EN_LA_MANO = {'cafe': ('taza', 'LeftHand', (-0.0161, 0.138, 0.0966), (0.0706, 0.064, 0.07)), 'viendo': ('mate', 'LeftHand', (0.0214, 0.0597, 0.068), (0.097, 0.096, 0.1314))}
+EN_LA_MANO = {'cafe': ('taza', 'LeftHand', (-0.0161, 0.138, 0.0966), (0.0706, 0.064, 0.07)), 'viendo': ('mate', 'LeftHand', (0.0226, 0.0672, 0.0651), (0.097, 0.096, 0.1314))}
 
 
 def en_la_mano(armadura, pose, paso=0.008):

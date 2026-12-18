@@ -797,6 +797,14 @@ class EnLaMano:
     def __init__(self, rig, cosa, lado):
         self.rig, self.cosa, self.lado, self.hueso = rig, cosa, lado, H(lado + 'Hand')
         self.centro = None
+        self.original = [v.co.copy() for v in cosa.data.vertices]
+
+    def colocar(self, mundo):
+        """Como `fijar`, desde la forma con que nació: se puede probar más de un lugar."""
+        for v, c in zip(self.cosa.data.vertices, self.original):
+            v.co = c
+        self.cosa.matrix_world = mundo
+        self.fijar(mundo)
 
     def mano(self):
         P = self.rig.arm.matrix_world @ self.rig.pb[self.hueso].matrix
@@ -932,16 +940,26 @@ class Pose:
         co = self.evaluar(0.0)
         return {k: (lo[k], float(np.min(contra(co[idx[k]])))) for k in dedos}
 
-    def dedos(self, lado, base, pulgar=None, extra=None):
-        """La curva base de cada dedo por la escala que dejó `curvar`, más lo que suma el instante."""
-        extra = extra or {}
+    def dedos(self, lado, base, pulgar=None, extra=None, levanta=None):
+        """
+        La curva base de cada dedo por la escala que dejó `curvar`, más lo que suma el instante.
+        `levanta` sube un dedo entero desde el nudillo, en grados: estirarlo con la mano
+        inclinada baja la yema en vez de subirla.
+        """
+        extra, levanta = extra or {}, levanta or {}
         for dedo, (angulos, abre) in base.items():
             s = self.ajuste.get(('curva', lado, dedo), 1.0) + extra.get(dedo, 0.0)
-            self.rig.dedo(lado, dedo, [g * s for g in angulos], abre)
+            fijas = self.ajuste.get(('falanges', lado, dedo))
+            g = [g * (1 + extra.get(dedo, 0.0)) for g in fijas] if fijas else [g * s for g in angulos]
+            g[0] -= levanta.get(dedo, 0.0)
+            self.rig.dedo(lado, dedo, g, abre)
         if pulgar:
             flex, cruce, giro = pulgar
             s = self.ajuste.get(('curva', lado, 'Thumb'), 1.0) + extra.get('Thumb', 0.0)
-            self.rig.pulgar(lado, [g * s for g in flex], cruce + self.ajuste.get(('cruce', lado), 0.0), giro)
+            fijas = self.ajuste.get(('falanges', lado, 'Thumb'))
+            self.rig.pulgar(lado, [g * (1 + extra.get('Thumb', 0.0)) for g in fijas] if fijas else [g * s for g in flex],
+                            cruce + self.ajuste.get(('cruce', lado), 0.0),
+                            giro + self.ajuste.get(('giro_pulgar', lado), 0.0))
 
     def apoyar_pulgar(self, lado, contra, cruces=(-20, -10, 0, 10, 20, 30, 40), preferido=10.0):
         """El pulgar doblado hasta apoyarse, con el cruce más cercano a `preferido` que lo deje tocar sin meterse."""
@@ -958,7 +976,8 @@ class Pose:
         idx = vertices_de(self.rig, [f'{lado}HandThumb{i}' for i in (1, 2, 3)])
         return mejor[0], float(np.min(contra(self.evaluar(0.0)[idx])))
 
-    def apoyar_dedos(self, lado, yemas, obs, otra=None, antebrazo=None, apoyo_palma=None, muneca_z=None, tope=30.0, evitar=None):
+    def apoyar_dedos(self, lado, yemas, obs, otra=None, antebrazo=None, apoyo_palma=None, muneca_z=None, tope=30.0, evitar=None,
+                     curva_max=1.5):
         """
         Lleva la mano para que cada yema quede sobre su punto de `yemas` (en el
         puesto), sin meterse en `obs`, con la muñeca derecha y lejos de `otra`
@@ -992,7 +1011,7 @@ class Pose:
             libre = con_signo(co[mano], obs).min()
             c += 100 * max(0.0, 0.3 - libre * 1000) ** 2
             c += 0.5 * max(0.0, doblez(rig, lado) - tope) ** 2
-            c += sum(20 * max(0.0, x[6 + i] - 1.5) ** 2 + 20 * max(0.0, 0.3 - x[6 + i]) ** 2 for i in range(len(todos)))
+            c += sum(20 * max(0.0, x[6 + i] - curva_max) ** 2 + 20 * max(0.0, 0.3 - x[6 + i]) ** 2 for i in range(len(todos)))
             if muneca_z is not None:
                 mz = self.L.local(rig.arm.matrix_world @ rig.pb[H(lado + 'Hand')].matrix.translation).z
                 c += ((mz - muneca_z) * 1000 / 6) ** 2
@@ -1035,9 +1054,9 @@ class Pose:
               + (f'; antebrazo {mm(con_signo(co[brazo], antebrazo).min())} mm de la mesa' if antebrazo else ''))
         # Cada dedo baja hasta tocar su tecla; el que no llega se queda como lo dejó la búsqueda.
         antes = {k: self.ajuste[('curva', lado, k)] for k in dedos}
-        r = self.curvar(lado, dedos, contra_muebles(obs), maximo=min(2.0, max(antes.values()) + 0.4))
+        r = self.curvar(lado, dedos, contra_muebles(obs), maximo=min(curva_max + 0.2, max(antes.values()) + 0.4))
         for k, (escala, holgura) in r.items():
-            if holgura > 0.002:
+            if holgura > 0.002 or holgura < 0:
                 self.ajuste[('curva', lado, k)] = antes[k]
         print(f'  dedos {lado}: ' + ', '.join(f'{k} {v[0]:.2f} ({mm(v[1])} mm)' for k, v in r.items()))
         return co
@@ -1122,6 +1141,143 @@ def a_un_camino(co, camino, radio):
 
 def contra_muebles(obs):
     return lambda co: con_signo(co, obs)
+
+
+def envolver(pose, lado, dedos, contra, hueco=APOYO, forma=(1.0, 1.0, 0.7)):
+    """
+    Cada dedo se cierra entero con `forma` hasta tocar; después, de la base a
+    la punta, cada falange sigue cerrando hasta que ella o las que vienen
+    tocan. Así la mano rodea lo que agarra en vez de tocarlo sólo con una
+    parte. Sólo cierra: si el dedo ya arranca metido, queda abierto y lo dice
+    la holgura. Deja los ángulos en `pose.ajuste[('falanges', lado, dedo)]`.
+    """
+    rig = pose.rig
+    tope = {k: (TOPE_PULGAR if k == 'Thumb' else TOPE_DEDO) for k in dedos}
+    desde = {k: [vertices_de(rig, [f'{lado}Hand{k}{j}' for j in range(i + 1, 4)]) for i in range(3)] for k in dedos}
+
+    def biseccion(poner, idx, lo, hi):
+        lo, hi = dict(lo), dict(hi)
+        for _ in range(10):
+            for k in dedos:
+                poner(k, (lo[k] + hi[k]) / 2)
+            co = pose.evaluar(0.0)
+            for k in dedos:
+                v = (lo[k] + hi[k]) / 2
+                if float(np.min(contra(co[idx[k]]))) >= hueco:
+                    lo[k] = v
+                else:
+                    hi[k] = v
+        for k in dedos:
+            poner(k, lo[k])
+
+    def entero(k, v):
+        pose.ajuste[('falanges', lado, k)] = [min(f * v, tope[k][i]) for i, f in enumerate(forma)]
+
+    biseccion(entero, {k: desde[k][0] for k in dedos}, {k: 0.0 for k in dedos}, {k: max(tope[k]) for k in dedos})
+    for vuelta_ in range(2):
+        for i in range(3):
+            def una(k, v, i=i):
+                pose.ajuste[('falanges', lado, k)][i] = v
+            biseccion(una, {k: desde[k][i] for k in dedos}, {k: pose.ajuste[('falanges', lado, k)][i] for k in dedos},
+                      {k: tope[k][i] for k in dedos})
+    co = pose.evaluar(0.0)
+    return {k: (list(pose.ajuste[('falanges', lado, k)]), float(np.min(contra(co[desde[k][0]])))) for k in dedos}
+
+
+def agarrar(pose, lado, hacia, alto_cosa=0.070):
+    """
+    Un objeto de torno en el puño, con su eje a lo ancho de la palma (del meñique
+    al índice): la palma apoyada a 1 mm y cada dedo envuelto falange por
+    falange. El pulgar cierra del otro lado, por debajo del borde. Prueba
+    lugares a lo largo de los dedos y del eje y se queda con el que más abraza.
+    `hacia` es para dónde mira su +x. Devuelve la matriz del objeto, en el mundo.
+    """
+    rig, cosa = pose.rig, pose.cosa
+    contra = contra_cosa(cosa)
+    palma = vertices_de(rig, [lado + 'Hand'])
+    yema = {k: vertices_de(rig, [f'{lado}Hand{k}3']) for k in DEDOS + ('Thumb',)}
+
+    def marco():
+        pose.evaluar(0.0)
+        P = {n: rig.arm.matrix_world @ rig.pb[H(lado + n)].matrix for n in ('Hand', 'HandIndex1', 'HandPinky1')}
+        m3 = P['Hand'].to_3x3().normalized()
+        d, n, t = (m3 @ (rig.R[H(lado + 'Hand')].to_3x3().transposed() @ v) for v in rig.marco_mano[lado])
+        return d, n, t, (P['HandIndex1'].translation + P['HandPinky1'].translation) / 2
+
+    def matriz(a_lo_largo, alto, separa):
+        d, n, t, nudillos = marco()
+        x = (hacia - hacia.dot(t) * t).normalized()
+        M = Matrix((x, t.cross(x), t)).transposed().to_4x4()
+        centro = nudillos + d * a_lo_largo + n * separa
+        M.translation = centro - t * alto
+        return M, centro, t, n
+
+    def vuelta(centro, eje, n, co, k):
+        """Cuántos grados da la yema de `k` alrededor del eje, desde la palma; y a qué altura queda."""
+        p = Vector(co[yema[k]].mean(axis=0)) - centro
+        h = p.dot(eje)
+        p = (p - h * eje).normalized()
+        return math.degrees(p.angle(-n)), h
+
+    def apoyar_palma(a_lo_largo, alto):
+        for k in DEDOS + ('Thumb',):
+            pose.ajuste[('falanges', lado, k)] = [0.0, 0.0, 0.0]
+        lo, hi = 0.0, 0.09
+        for _ in range(12):
+            sep = (lo + hi) / 2
+            cosa.colocar(matriz(a_lo_largo, alto, sep)[0])
+            g = float(contra(pose.evaluar(0.0)[palma]).min())
+            lo, hi = (lo, sep) if g > 0.001 else (sep, hi)
+        M, centro, eje, n = matriz(a_lo_largo, alto, hi)
+        cosa.colocar(M)
+        return hi, centro, eje, n
+
+    # Primero los cuatro dedos, en cada lugar.
+    lugares = []
+    for a_lo_largo in (-0.028, -0.018, -0.008):
+        for alto in (0.020, 0.027, 0.034):
+            pose.ajuste[('cruce', lado)], pose.ajuste[('giro_pulgar', lado)] = -30.0, 0.0
+            sep, centro, eje, n = apoyar_palma(a_lo_largo, alto)
+            r = envolver(pose, lado, list(DEDOS), contra)
+            co = pose.evaluar(0.0)
+            tocan = sum(1 for v in r.values() if 0.0 <= v[1] < 0.0015)
+            giran = [vuelta(centro, eje, n, co, k)[0] for k in DEDOS]
+            lugares.append((tocan * 100 + sum(min(g, 170) for g in giran[:3]) / 3, a_lo_largo, alto, sep, r))
+    lugares.sort(key=lambda v: -v[0])
+    # Después el pulgar, en los tres mejores: del otro lado y por debajo del borde.
+    mejor = None
+    for nota_d, a_lo_largo, alto, sep, r in lugares[:3]:
+        for cruce in (-10.0, 10.0, 30.0, 50.0):
+            for giro in (0.0, 30.0, 60.0):
+                pose.ajuste[('cruce', lado)], pose.ajuste[('giro_pulgar', lado)] = cruce, giro
+                cosa.colocar(matriz(a_lo_largo, alto, sep)[0])
+                for k, v in r.items():
+                    pose.ajuste[('falanges', lado, k)] = list(v[0])
+                p = envolver(pose, lado, ['Thumb'], contra)['Thumb']
+                co = pose.evaluar(0.0)
+                _, centro, eje, n = matriz(a_lo_largo, alto, sep)
+                giro_p, h = vuelta(centro, eje, n, co, 'Thumb')
+                debajo = (alto_cosa - alto) - h  # cuánto queda la yema por debajo del borde
+                # El pulgar que arranca adentro no vale, salvo que no haya otro.
+                nota = (-1000 if p[1] < 0.0 else 0) + nota_d + (100 if p[1] < 0.0015 else 0) + min(giro_p, 150) - 20 * max(0.0, 0.010 - debajo) * 100
+                if mejor is None or nota > mejor[0]:
+                    mejor = (nota, a_lo_largo, alto, sep, r, cruce, giro, p, giro_p, debajo)
+    _, a_lo_largo, alto, sep, r, cruce, giro, p, giro_p, debajo = mejor
+    if p[1] < 0.0:
+        print(f'  AVISO: el pulgar queda {mm(-p[1])} mm adentro en todos los lugares probados')
+    pose.ajuste[('cruce', lado)], pose.ajuste[('giro_pulgar', lado)] = cruce, giro
+    M = matriz(a_lo_largo, alto, sep)[0]
+    cosa.colocar(M)
+    for k, v in r.items():
+        pose.ajuste[('falanges', lado, k)] = list(v[0])
+    pose.ajuste[('falanges', lado, 'Thumb')] = list(p[0])
+    co = pose.evaluar(0.0)
+    _, centro, eje, n = matriz(a_lo_largo, alto, sep)
+    print(f'  agarre: {a_lo_largo * 100:+.1f} cm desde los nudillos, {alto * 100:.1f} cm de alto, palma a {sep * 100:.1f} cm del eje; '
+          f'pulgar cruzado {cruce:.0f}° y girado {giro:.0f}°, {giro_p:.0f}° alrededor y {debajo * 1000:.0f} mm debajo del borde')
+    print('  falanges: ' + '; '.join(f'{k} ' + '/'.join(f'{g:.0f}' for g in v[0]) + f' ({mm(v[1])} mm, {vuelta(centro, eje, n, co, k)[0]:.0f}°)'
+                                     for k, v in list(r.items()) + [('Thumb', p)]))
+    return M
 
 
 def contra_cosa(cosa):
@@ -1391,7 +1547,7 @@ class Sillon(Pose):
 
     def manos(self, t):
         self.dedos('Left', {'Index': ((35, 45, 25), -3), 'Middle': ((40, 50, 30), 0), 'Ring': ((45, 55, 30), 3),
-                            'Pinky': ((50, 60, 30), 6)}, pulgar=((10, 15, 15), 10, 0))
+                            'Pinky': ((50, 60, 30), 6)}, pulgar=((20, 25, 25), 0, 0))
         self.dedos('Right', {'Index': ((10, 16, 8), 0), 'Middle': ((12, 18, 10), 0), 'Ring': ((14, 22, 12), 2),
                              'Pinky': ((18, 26, 14), 4)}, pulgar=((5, 10, 10), 5, 0))
 
@@ -1523,23 +1679,11 @@ class Sillon(Pose):
         print('  esternón en ' + ' '.join(f'{v:.3f}' for v in esternon) + '; la mano, 22 cm adelante: ' + ' '.join(f'{v:.3f}' for v in meta))
         hombro = rig.pose_fk(H('LeftArm')).translation
         self.muneca_mate = meta + (hombro - meta).normalized() * 0.05
-        # El mate, armado en el puño con la mano ahí.
-        self.evaluar(0.0)
-        P = {n: rig.arm.matrix_world @ rig.pb[H(n)].matrix for n in ('LeftHand', 'LeftHandIndex1', 'LeftHandPinky1')}
-        mano3 = P['LeftHand'].to_3x3().normalized()
-        d_m, n_m, t_m = (mano3 @ (rig.R[H('LeftHand')].to_3x3().transposed() @ v) for v in rig.marco_mano['Left'])
-        nudillos = (P['LeftHandIndex1'].translation + P['LeftHandPinky1'].translation) / 2
-        centro = nudillos - d_m * 0.035 + n_m * 0.050
-        eje = t_m
-        # La bombilla, inclinada hacia quien toma: +x del mate apunta a la cara.
-        hacia_el = L.m.to_3x3() @ Y
-        lado_ = (hacia_el - hacia_el.dot(eje) * eje).normalized()
-        M = Matrix((lado_, eje.cross(lado_), eje)).transposed().to_4x4()
-        M.translation = centro - t_m * 0.030
+        # El mate en el puño: apoyado en la palma, los dedos alrededor y el pulgar cerrado del otro lado.
+        M = agarrar(self, 'Left', hacia=L.m.to_3x3() @ Y)
         punta_mundo = M @ Vector((0.049, 0.0, 0.145))
-        self.cosa.cosa.matrix_world = M
-        self.cosa.fijar(M)
         # La punta de la bombilla en los ejes de la mano, desde la muñeca.
+        self.evaluar(0.0)
         self.punta = self.giro_mate().transposed() @ (L.local(punta_mundo) - rig.pose_fk(H('LeftHand')).translation)
         # Lo que tiene que quedar lejos: el tronco y los muslos.
         idx = vertices_de(rig, ['Hips', 'Spine', 'Spine1', 'Spine2', 'LeftUpLeg', 'RightUpLeg'])
@@ -1579,9 +1723,8 @@ class Sillon(Pose):
         s = self.soluciones['LeftForeArm']
         print(f'  mate: la mano a {mm((centro_mano() - meta).length)} mm de donde iba; codo {s["dobla"]:.0f}°; muñeca {doblez(rig, "Left"):.0f}°; '
               f'mano a {lejos(co[mano]) * 100:.1f} cm del tronco y los muslos; el mate a {lejos(self.cosa.puntos()) * 100:.1f} cm')
-        r = self.curvar('Left', list(DEDOS), contra_cosa(self.cosa))
-        r['Thumb'] = self.apoyar_pulgar('Left', contra_cosa(self.cosa))
-        print('  dedos contra el mate: ' + ', '.join(f'{k} {v[0]:.2f} ({mm(v[1])} mm)' for k, v in r.items()))
+        r = envolver(self, 'Left', list(DEDOS) + ['Thumb'], contra_cosa(self.cosa))
+        print('  dedos contra el mate: ' + ', '.join(f'{k} ' + '/'.join(f'{g:.0f}' for g in v[0]) + f' ({mm(v[1])} mm)' for k, v in r.items()))
         # El sorbo: el giro del mate que deja la muñeca derecha y la bombilla en los labios.
         pico = 0.63
         izquierdo = {H(f'Left{n}') for n in ('Arm', 'ForeArm', 'Hand')} | {H(f'LeftHand{k}{i}') for k in DEDOS + ('Thumb',) for i in (1, 2, 3)}
@@ -1614,7 +1757,8 @@ class Sillon(Pose):
                 c += 5 * max(0.0, doblez(rig, 'Left') - 30) ** 2
                 c += 100 * max(0.0, 3.0 - lejos(self.cosa.puntos(), cuerpo) * 1000) ** 2
                 c += 0.5 * max(0.0, 112 - lejos(co[mano], t_) * 1000) ** 2
-                c += 100 * (hundido_en(cuerpo, co[brazo]) * 1000 + (5.0 - min(5.0, lejos(co[brazo], cuerpo) * 1000))) ** 2
+                # El antebrazo, a 2 cm del torso como poco: con otro cuerpo el ajuste lo arrima.
+                c += 100 * (hundido_en(cuerpo, co[brazo]) * 1000 + (20.0 - min(20.0, lejos(co[brazo], cuerpo) * 1000))) ** 2
                 c += 0 if s['alcanza'] else 1e4
             return c
 
@@ -1708,30 +1852,39 @@ class Isla(Pose):
         for lado, s in LADO.items():
             medio = self.yemas[lado]['Middle']
             giro = (rot(Z, a.get(('rumbo', lado), 0.0)) @ rot(X, a.get(('cabeceo', lado), 0.0)) @ rot(Y, a.get(('alabeo', lado), 0.0))
-                    @ rig.orientacion_mano(lado, nv(-s * 0.15, -1.0, -0.35), nv(-s * 0.15, -0.1, -1.0)))
-            muneca = rig.muneca_para(lado, 'Middle', medio + Vector((0, 0.025, 0.035)), giro) + a.get(('muneca', lado), Vector())
+                    @ rig.orientacion_mano(lado, nv(-s * 0.15, -1.0, -0.18), nv(-s * 0.15, -0.05, -1.0)))
+            muneca = rig.muneca_para(lado, 'Middle', medio + Vector((0, 0.020, 0.018)), giro) + a.get(('muneca', lado), Vector())
             sal[lado] = (muneca, muneca + Vector((s * 0.35, 0.35, -0.25)), giro)
         return sal
 
     def golpes(self, t, lado):
-        """Cuánto sube cada dedo en `t`: 0 apoyado en la tecla, 1 arriba."""
+        """Cuánto sube cada dedo en `t`: 0 apoyado en la tecla, 1 arriba (unos 6 mm). De a uno: el golpe es la vuelta a la tecla."""
         semilla = {'Left': 0.0, 'Right': 0.37}[lado]
         sal = {}
-        for i, dedo in enumerate(DEDOS + ('Thumb',)):
-            n = {'Index': 7, 'Middle': 6, 'Ring': 4, 'Pinky': 3, 'Thumb': 3}[dedo]
-            golpe = max(campana(t, (semilla + 0.13 * i + k / n + 0.04 * math.sin(7 * k + i)) % 1.0, 0.035) for k in range(n))
-            sal[dedo] = 1.0 - golpe
+        if getattr(self, 'quietos', False):
+            return {k: 0.0 for k in DEDOS + ('Thumb',)}
+        sal['Thumb'] = 0.0  # el pulgar descansa en la barra: estirarlo lo baja, no lo sube
+        for i, dedo in enumerate(DEDOS):
+            n = {'Index': 5, 'Middle': 4, 'Ring': 3, 'Pinky': 2}[dedo]
+            sal[dedo] = max(campana(t, (semilla + 0.11 * i + k / n + 0.03 * math.sin(7 * k + i)) % 1.0, 0.028) for k in range(n))
         return sal
 
     def manos(self, t):
         for lado in LADOS:
             g = self.golpes(t, lado)
-            self.dedos(lado, {'Index': ((16, 30, 16), -2), 'Middle': ((16, 32, 16), 0), 'Ring': ((18, 34, 16), 2),
-                              'Pinky': ((20, 36, 16), 6)}, pulgar=((8, 14, 12), 30, 0),
-                       extra={k: -0.15 * v for k, v in g.items()})
+            self.dedos(lado, {'Index': ((12, 18, 10), -2), 'Middle': ((12, 20, 10), 0), 'Ring': ((14, 22, 10), 2),
+                              'Pinky': ((16, 24, 10), 6)}, pulgar=((8, 14, 12), 30, 0),
+                       levanta={k: 7.0 * v for k, v in g.items()})
 
     def asentar_todo(self):
         print('[asentar] isla')
+        self.quietos = True  # los dedos se calibran apoyados, sin golpes
+        try:
+            self.asentar_isla()
+        finally:
+            self.quietos = False
+
+    def asentar_isla(self):
         silla = self.muebles.empiezan('silla_1_')
         mesa = self.muebles.de(['mesa_tapa_1'])
         teclado = self.muebles.empiezan('teclado_1_')
@@ -1741,10 +1894,30 @@ class Isla(Pose):
             d = self.asentar('cadera', ['Hips', 'LeftUpLeg', 'RightUpLeg'], silla, Z)
         print(f'  cola {mm(d)} mm del asiento')
         # Los dedos apoyados, para hornear: los golpes los levantan.
-        alto = self.m['teclas_hi'][2] + 0.035
-        self.apoyar_dedos('Left', self.yemas['Left'], teclado + mesa, antebrazo=mesa, muneca_z=alto, tope=20.0)
+        # La muñeca baja, casi a la altura de las teclas, y derecha.
+        alto = self.m['teclas_hi'][2] + 0.020
+        self.apoyar_dedos('Left', self.yemas['Left'], teclado + mesa, antebrazo=mesa, muneca_z=alto, tope=12.0, curva_max=1.3)
         self.apoyar_dedos('Right', self.yemas['Right'], teclado + mesa, otra=self.kd_de(['LeftHand'] + de_la_mano('Left', 'Index') + de_la_mano('Left', 'Middle')),
-                          antebrazo=mesa, muneca_z=alto, tope=20.0)
+                          antebrazo=mesa, muneca_z=alto, tope=12.0, curva_max=1.3)
+        # La palma, a 4 mm del teclado: en t = 0 roza y el resto del bucle la hunde unos milímetros.
+        # Se sube la muñeca y los dedos vuelven a bajar hasta las teclas.
+        for lado in LADOS:
+            palma = vertices_de(self.rig, [lado + 'Hand'])
+            g = float(con_signo(self.evaluar(0.0)[palma], teclado + mesa).min())
+            if g < 0.004:
+                self.ajuste[('muneca', lado)] = self.ajuste.get(('muneca', lado), Vector()) + Vector((0, 0, 0.004 - g))
+                r = self.curvar(lado, list(DEDOS), contra_muebles(teclado + mesa), maximo=1.8)
+                print(f'  palma {lado}: estaba a {mm(g)} mm, sube {mm(0.004 - g)} mm; dedos ' + ', '.join(f'{k} {v[0]:.2f} ({mm(v[1])} mm)' for k, v in r.items()))
+        # El pulgar descansa en la barra: si quedó metido en el teclado, se cruza hasta apoyarse.
+        idx = {l: vertices_de(self.rig, [f'{l}HandThumb{i}' for i in (1, 2, 3)]) for l in LADOS}
+        for lado in LADOS:
+            antes = (self.ajuste.get(('cruce', lado), 0.0), self.ajuste[('curva', lado, 'Thumb')])
+            g0 = float(con_signo(self.evaluar(0.0)[idx[lado]], teclado + mesa).min())
+            c, g = self.apoyar_pulgar(lado, contra_muebles(teclado + mesa))
+            if g < 0 or g0 < g < 0:
+                self.ajuste[('cruce', lado)], self.ajuste[('curva', lado, 'Thumb')] = antes
+                c, g = antes[0], g0
+            print(f'  pulgar {lado}: cruce {c:.0f}°, {mm(g)} mm de la barra')
 
 
 # ---- 4. La PC gamer: jugando, mouse y WASD
@@ -1752,6 +1925,11 @@ class Isla(Pose):
 
 class Gamer(Pose):
     """Inclinado hacia el monitor, la derecha en el mouse y la izquierda en WASD, los pies en el apoyapiés."""
+
+    #: A (anular), D (índice) y W (mayor), en orden a lo largo de la vuelta de 5 s. El pulgar no se levanta:
+    #: donde dice 'Thumb' queda una pausa.
+    TOQUES = ('Ring', 'Index', 'Ring', 'Index', 'Middle', 'Ring', 'Index', 'Ring', 'Middle', 'Index',
+              'Ring', 'Index', 'Thumb', 'Ring', 'Index', 'Middle')
 
     def preparar(self):
         m = self.m
@@ -1799,8 +1977,8 @@ class Gamer(Pose):
         # La izquierda sobre WASD, un poco girada hacia adentro.
         a = self.ajuste
         giro_i = (rot(Z, a.get(('rumbo', 'Left'), 0.0)) @ rot(X, a.get(('cabeceo', 'Left'), 0.0)) @ rot(Y, a.get(('alabeo', 'Left'), 0.0))
-                  @ rig.orientacion_mano('Left', nv(-0.25, -1.0, -0.35), nv(-0.2, -0.1, -1.0)))
-        muneca_i = (rig.muneca_para('Left', 'Middle', self.yemas['Middle'] + Vector((0, 0.025, 0.035)), giro_i)
+                  @ rig.orientacion_mano('Left', nv(-0.25, -1.0, -0.18), nv(-0.2, -0.05, -1.0)))
+        muneca_i = (rig.muneca_para('Left', 'Middle', self.yemas['Middle'] + Vector((0, 0.020, 0.018)), giro_i)
                     + a.get(('muneca', 'Left'), Vector()))
         return {'Right': (muneca_d, muneca_d + Vector((-0.3, 0.35, -0.3)), giro_d),
                 'Left': (muneca_i, muneca_i + Vector((0.35, 0.35, -0.3)), giro_i)}
@@ -1809,15 +1987,24 @@ class Gamer(Pose):
         clic = max(campana(t, 0.18, 0.04), campana(t, 0.62, 0.04), campana(t, 0.70, 0.04))
         self.dedos('Right', {'Index': ((18, 22, 10), 0), 'Middle': ((18, 22, 10), 0), 'Ring': ((40, 45, 20), 2),
                              'Pinky': ((45, 50, 20), 5)}, pulgar=((10, 10, 10), 10, 0), extra={'Index': -0.08 * clic})
-        teclas = {'Ring': max(campana(t, 0.1, 0.05), campana(t, 0.55, 0.06)), 'Index': max(campana(t, 0.33, 0.05), campana(t, 0.8, 0.06)),
-                  'Thumb': campana(t, 0.45, 0.03)}
-        self.dedos('Left', {'Index': ((16, 30, 16), -3), 'Middle': ((16, 32, 16), 0), 'Ring': ((18, 34, 16), 3),
-                            'Pinky': ((20, 36, 16), 8)}, pulgar=((8, 14, 12), 30, 0),
-                   extra={'Ring': -0.15 * (1 - teclas['Ring']), 'Index': -0.15 * (1 - teclas['Index']), 'Middle': -0.15,
-                          'Pinky': -0.15, 'Thumb': -0.15 * (1 - teclas['Thumb'])})
+        # Apoyados todo el tiempo; cada toque levanta un dedo y lo vuelve a la tecla. Como en el video
+        # de referencia: A y D alternadas casi siempre, W en toques cortos, un espacio por vuelta; unos 3 por segundo.
+        sube = {k: 0.0 for k in ('Ring', 'Index', 'Middle', 'Thumb')}
+        for i, k in enumerate(self.TOQUES if not getattr(self, 'quietos', False) else ()):
+            sube[k] = max(sube[k], campana(t, (i + 0.5) / len(self.TOQUES) + 0.012 * math.sin(5.0 * i), 0.022))
+        self.dedos('Left', {'Index': ((12, 18, 10), -3), 'Middle': ((12, 20, 10), 0), 'Ring': ((14, 22, 10), 3),
+                            'Pinky': ((16, 24, 10), 8)}, pulgar=((8, 14, 12), 30, 0),
+                   levanta={k: 7.0 * v for k, v in sube.items() if k != 'Thumb'})
 
     def asentar_todo(self):
         print('[asentar] gamer')
+        self.quietos = True
+        try:
+            self.asentar_gamer()
+        finally:
+            self.quietos = False
+
+    def asentar_gamer(self):
         silla = self.muebles.empiezan('silla_gamer_')
         mesa = self.muebles.de(['gamer_mesa'])
         mouse = self.muebles.de(['setup_mouse_cuerpo', 'setup_mouse_rueda', 'setup_pad', 'setup_pad_ribete'])
@@ -1834,7 +2021,7 @@ class Gamer(Pose):
         print(f'  mano derecha {mm(d)} mm del mouse')
         r = self.curvar('Right', list(DEDOS) + ['Thumb'], contra_muebles(mouse + mesa), maximo=1.3)
         print('  dedos derechos contra el mouse: ' + ', '.join(f'{k} {v[0]:.2f} ({mm(v[1])} mm)' for k, v in r.items()))
-        self.apoyar_dedos('Left', self.yemas, teclado + mesa, antebrazo=mesa, muneca_z=self.m['teclas_hi'][2] + 0.035, tope=20.0,
+        self.apoyar_dedos('Left', self.yemas, teclado + mesa, antebrazo=mesa, muneca_z=self.m['teclas_hi'][2] + 0.025, tope=12.0, curva_max=1.3,
                           evitar=self.muebles.empiezan('silla_gamer_brazos'),
                           otra=self.kd_de(['RightHand'] + de_la_mano('Right', 'Index') + de_la_mano('Right', 'Thumb')))
 
@@ -1953,6 +2140,8 @@ def chequear(pose, accion_nombre, cuadros):
                 if dc[0] > peor_caja[0]:
                     peor_caja = (dc[0], dc[2], f)
         d, parte, mueble, donde = hundido(co, quien, pose.muebles.todos)
+        if os.environ.get('OT_CUADROS'):
+            print(f'    cuadro {f}: {mm(d)} mm ({parte} en {mueble})')
         if d > peor[0]:
             peor = (d, parte, mueble, f, donde)
     print(f'[chequeo] contra los muebles, lo más hundido: {mm(peor[0])} mm' + (f' ({peor[1]} en {peor[2]}, cuadro {peor[3]}, en el puesto '

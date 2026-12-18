@@ -2223,11 +2223,37 @@ cuerpo y entre la mano y lo que lleva. Lo peor de cada pose:
 |---|---|---|---|
 | café | **8,5 mm** | 0 | 0 |
 | sillón | 0,4 mm | 0,5 mm | 0 |
-| isla | **4,3 mm** | 0 | 0 |
-| gamer | 0,6 mm | 0 | 0 |
+| isla | 0 | 0 | 0 |
+| gamer | 0,5 mm | 0 | 0 |
 
 Medido contra el `cuarto.blend` del cuarto publicado. Contra el de antes, el
 peor era 1,9 mm; en ese cuarto la espresso y la isla eran otras.
+
+**Los 4,3 mm de la isla eran un dedo calibrado arriba.** Los dedos se
+asientan en t = 0, y ahí el índice izquierdo estaba en medio de un golpe:
+quedaba calibrado levantado y, apoyado, se hundía 4 mm en el teclado en todo
+el bucle. Ahora los dedos se calibran quietos (`quietos`, en la isla y en la
+gamer) y los golpes empiezan después.
+
+**El agarre del mate** lo hacen `agarrar` y `envolver`:
+- El mate apoya en la palma a 1 mm, con el eje a lo ancho de la mano.
+- Cada dedo se cierra entero hasta tocar, y después falange por falange, de
+  la base a la punta, mientras haya aire.
+- El pulgar cierra del otro lado. Se prueban lugares a lo largo de los dedos
+  y del eje, y queda el que más abraza.
+
+Los cuatro dedos dan de 85 a 112° alrededor, y el pulgar, 157°, cruzado
+sobre el borde como en el video de referencia. Antes el mate quedaba a
+1,6 cm de la palma y el pulgar, al aire.
+
+**Los dedos en el teclado van apoyados.**
+- La muñeca va a 2 cm de las teclas (en la gamer, 2,5) y dobla hasta 25°.
+- La curva base de los dedos es del 60 al 75% de la de antes.
+- Cada golpe sube un dedo 7° desde el nudillo y lo devuelve a la tecla. Si
+  en vez de eso se estira el dedo, con la mano inclinada la yema baja en
+  lugar de subir.
+- En la gamer, A y D se alternan y W va en toques cortos: 15 toques en 5 s,
+  con una pausa. El pulgar queda quieto en la barra: estirarlo lo baja.
 
 **El sillón se rehizo.** En la primera versión el brazo izquierdo quedaba casi
 recto y el mate, en el regazo, y se leía como una mano sobre la panza. Ahora:
@@ -2315,5 +2341,8 @@ escena.
 - La mandíbula de perfil sale más llena y más blanda que en las fotos.
 - El borde de las medias sale dentado, y el atlas usa más o menos la mitad
   del espacio.
-- La taza mide 5 cm de alto. Las yemas quedan hasta 19 a 23 mm de su tecla, y
-  la mano del mouse lo agarra en garra.
+- La taza mide 5 cm de alto, y la mano del mouse lo agarra en garra y no lo
+  mueve.
+- El termo, el mate del living, el mouse gamer y los portafiltros están
+  horneados en el cuarto. Para moverlos con una mano hay que sacarlos del
+  horneado, o se ven dos.

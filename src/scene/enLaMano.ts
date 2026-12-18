@@ -36,7 +36,7 @@ export const TAZA: CosaDeMano<'cafe'> = {
 export const MATE: CosaDeMano<'viendo'> = {
   pose: 'viendo',
   mano: 'izquierda',
-  centro: [0.0214, 0.0597, 0.068],
+  centro: [0.0226, 0.0672, 0.0651],
   medidas: [0.097, 0.096, 0.1314],
   modelo: '/models/objetos/mate.glb',
 }
