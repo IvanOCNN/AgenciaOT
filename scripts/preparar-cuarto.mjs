@@ -27,7 +27,7 @@ import { dequantize } from '@gltf-transform/functions'
 import draco3d from 'draco3d'
 import { MeshoptDecoder } from 'meshoptimizer'
 import sharp from 'sharp'
-import { conGente, equipo as base, todasLasVersiones } from '../src/data/team.ts'
+import { ALTURA, conGente, equipo as base, todasLasVersiones } from '../src/data/team.ts'
 import { copiarPose } from '../src/scene/poseParaBlender.ts'
 
 const SALIDA = 'blender/salida/cuarto'
@@ -118,6 +118,9 @@ for (const m of equipo.filter((m) => m.modelPath && !m.modelPending)) {
 // `ajustar-poses.py` guarda el ajuste por modelo: un cuerpo rehecho no hereda el del anterior.
 const modelos = Object.fromEntries(equipo.filter((m) => m.modelPath && !m.modelPending).map((m) => [m.id, m.modelPath]))
 writeFileSync(join(SALIDA, 'personajes', 'modelos.json'), JSON.stringify(modelos, null, 2))
+// Y lo que mide cada uno: Blender los para a la misma altura que el sitio.
+const alturas = Object.fromEntries(equipo.filter((m) => m.modelPath && !m.modelPending).map((m) => [m.id, m.altura ?? ALTURA]))
+writeFileSync(join(SALIDA, 'personajes', 'alturas.json'), JSON.stringify(alturas, null, 2))
 // Y todos los cuerpos que el sitio puede mostrar, para que no borre el ajuste del que hoy no se prepara.
 const vigentes = todasLasVersiones().filter((m) => m.modelPath && !m.modelPending).map((m) => m.modelPath)
 writeFileSync(join(SALIDA, 'personajes', 'vigentes.json'), JSON.stringify(vigentes, null, 2))

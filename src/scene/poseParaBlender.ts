@@ -20,7 +20,7 @@ import {
   pistaDePose,
   tramoDelClip,
 } from './poses.ts'
-import type { AjusteDePose } from './poses.ts'
+import type { AjusteDePose, Recorte, Recortes } from './poses.ts'
 
 const TOPE: Record<string, number> = { Int8Array: 127, Uint8Array: 255, Int16Array: 32767, Uint16Array: 65535 }
 
@@ -36,8 +36,8 @@ function aFloat(acc: Accessor): Float32Array {
 
 /**
  * Copia las animaciones de `pose` a `doc` con el nombre `nombre`, por nombre de
- * hueso. `cruda` la deja con el esqueleto con que se bajó y sin ajuste: es la
- * referencia de `scripts/ajustar-poses.py`.
+ * hueso. `cruda` la deja con el esqueleto con que se hizo y sin ajuste: es la
+ * referencia de `scripts/ajustar-poses.py`. `recortes` es para los tests.
  */
 export function copiarPose(
   pose: Document,
@@ -45,10 +45,11 @@ export function copiarPose(
   nombre: string,
   ajuste?: AjusteDePose,
   cruda = false,
+  recortes: Recortes = RECORTES,
 ): void {
   const huesos = new Map(doc.getRoot().listNodes().map((n) => [n.getName(), n]))
   const buffer = doc.getRoot().listBuffers()[0]
-  const corte = RECORTES[nombre]
+  const corte: Recorte | undefined = recortes[nombre]
   const tramo = (acc: Accessor): [number, number] =>
     corte ? clavesDelRecorte(acc.getArray() ?? [], corte) : [0, acc.getCount()]
 

@@ -23,7 +23,7 @@ import { clipNameFromPath } from './clips'
 import { clipDePose } from './clipsDePose'
 import { copiarPose } from './poseParaBlender'
 import { CUADROS_POR_SEGUNDO, RECORTES } from './poses'
-import type { AjusteDePose, AjustesDePose } from './poses'
+import type { AjusteDePose, AjustesDePose, Recorte, Recortes } from './poses'
 
 /**
  * Que el sitio (`clipDePose`) y Blender (`copiarPose`) armen la misma pose.
@@ -90,10 +90,13 @@ function pistasDeClip(clip: AnimationClip): Pistas {
   return pistas
 }
 
-/** Como lo arma el sitio: `armarClips` y `sinHuesosDeMas`, en CharacterModel.tsx. */
-function enElSitio(clip: AnimationClip, cuerpo: Document, ajuste?: AjusteDePose): Pistas {
+/**
+ * Como lo arma el sitio: `armarClips` y `sinHuesosDeMas`, en CharacterModel.tsx.
+ * Sin `recortes`, con los del sitio, como él.
+ */
+function enElSitio(clip: AnimationClip, cuerpo: Document, ajuste?: AjusteDePose, recortes?: Recortes): Pistas {
   // El sitio le pasa una copia: `clipDePose` escribe sobre el clip que recibe.
-  const listo = clipDePose(clip.clone(), ajuste)
+  const listo = clipDePose(clip.clone(), ajuste, recortes)
   // El mixer da la vuelta donde el clip dice que termina: tiene que ser su última clave.
   const fin = Math.max(0, ...listo.tracks.map((p) => p.times[p.times.length - 1]))
   if (Math.abs(listo.duration - fin) > 1e-6) throw new Error(`${clip.name}: el clip dice durar ${listo.duration} s y su última clave está en ${fin}`)
@@ -103,9 +106,16 @@ function enElSitio(clip: AnimationClip, cuerpo: Document, ajuste?: AjusteDePose)
 }
 
 /** Como lo arma `preparar-cuarto.mjs`. La animación se saca del cuerpo después de leerla. */
-function enBlender(pose: Document, cuerpo: Document, nombre: string, ajuste?: AjusteDePose, cruda = false): Pistas {
+function enBlender(
+  pose: Document,
+  cuerpo: Document,
+  nombre: string,
+  ajuste?: AjusteDePose,
+  cruda = false,
+  recortes?: Recortes,
+): Pistas {
   const antes = new Set(cuerpo.getRoot().listAnimations())
-  copiarPose(pose, cuerpo, nombre, ajuste, cruda)
+  copiarPose(pose, cuerpo, nombre, ajuste, cruda, recortes)
   const nuevas = cuerpo.getRoot().listAnimations().filter((a) => !antes.has(a))
   const pistas: Pistas = new Map()
   for (const animacion of nuevas) {
@@ -215,10 +225,21 @@ describe('el comparador de los dos armados', () => {
 
 /* ── Una pose de juguete ────────────────────────────────────────────────── */
 
-// Un recorte cualquiera de los de verdad, y un nombre que no tiene.
-const [CON_RECORTE, CORTE] = Object.entries(RECORTES)[0]
+// La tabla de juguete. El sitio hoy no recorta nada (`RECORTES` está vacío): la
+// tijera y el empalme se prueban con ésta, que entra por el mismo parámetro.
+// El recorte es el que tenía el café de Mixamo; el otro, el mismo con empalme.
+const CON_RECORTE = 'recortada'
+const CON_EMPALME = 'empalmada'
 const SIN_RECORTE = 'entera'
+const CORTE: Recorte = { desde: 120, hasta: 239 }
+const EMPALME = 15
+const TABLA: Recortes = { [CON_RECORTE]: CORTE, [CON_EMPALME]: { ...CORTE, empalme: EMPALME } }
 const CUADROS = CORTE.hasta + 10
+
+/** Los dos armados, con la tabla de juguete. */
+const sitioDeJuguete = (clip: AnimationClip, cuerpo: Document, ajuste?: AjusteDePose) => enElSitio(clip, cuerpo, ajuste, TABLA)
+const blenderDeJuguete = (pose: Document, cuerpo: Document, nombre: string, ajuste?: AjusteDePose, cruda = false) =>
+  enBlender(pose, cuerpo, nombre, ajuste, cruda, TABLA)
 
 const normal = (q: number[]) => q.map((v) => v / Math.hypot(...q))
 const QUIETO = normal([0.1, 0.2, 0.3, 0.9])
@@ -307,8 +328,8 @@ describe('una pose de juguete, con recorte', () => {
 
   /** Los dos armados, después de comprobar que son el mismo. */
   const armar = (ajuste?: AjusteDePose) => {
-    const sitio = enElSitio(clip, cuerpo, ajuste)
-    expect(diferencias(sitio, enBlender(pose, cuerpo, CON_RECORTE, ajuste))).toEqual([])
+    const sitio = sitioDeJuguete(clip, cuerpo, ajuste)
+    expect(diferencias(sitio, blenderDeJuguete(pose, cuerpo, CON_RECORTE, ajuste))).toEqual([])
     return sitio
   }
 
@@ -317,6 +338,13 @@ describe('una pose de juguete, con recorte', () => {
     armar(AJUSTE)
     armar({ giros: AJUSTE.giros })
     armar({ cadera: AJUSTE.cadera })
+  })
+
+  it('sin pasarles tabla usan la del sitio: la de juguete no se cuela', () => {
+    expect(RECORTES[CON_RECORTE]).toBeUndefined()
+    const entero = enElSitio(clip, cuerpo)
+    expect(pista(entero, `${ARM}.quaternion`).tiempos.length).toBe(CUADROS)
+    expect(diferencias(entero, enBlender(pose, cuerpo, CON_RECORTE))).toEqual([])
   })
 
   it('quedan los giros y el lugar de la cadera: ni otro lugar ni escala', () => {
@@ -391,12 +419,12 @@ describe('una pose de juguete, con recorte', () => {
   })
 
   it('cruda, a Blender le llegan todas las pistas de sus huesos, y sin ajuste', () => {
-    const cruda = enBlender(pose, cuerpo, CON_RECORTE, AJUSTE, true)
+    const cruda = blenderDeJuguete(pose, cuerpo, CON_RECORTE, AJUSTE, true)
     // Las de la pose de juguete, menos las del dedo que este cuerpo no tiene.
     const todas = [`${HIPS}.scale`, `${SPINE}.position`, `${SPINE}.scale`, `${ARM}.position`, ...armar().keys()]
     expect([...cruda.keys()].sort()).toEqual(todas.sort())
     // El ajuste no entró: es igual a la que se arma sin pasarle ninguno.
-    expect(diferencias(cruda, enBlender(pose, cuerpo, CON_RECORTE, undefined, true))).toEqual([])
+    expect(diferencias(cruda, blenderDeJuguete(pose, cuerpo, CON_RECORTE, undefined, true))).toEqual([])
     // Lo que no es lugar ni escala es lo mismo que ve el sitio sin ajuste.
     const sitio = armar()
     for (const [nombre, p] of sitio) expect(diferencias(new Map([[nombre, p]]), new Map([[nombre, pista(cruda, nombre)]]))).toEqual([])
@@ -407,17 +435,97 @@ describe('una pose de juguete, con recorte', () => {
   })
 })
 
+describe('una pose de juguete, con recorte y empalme', () => {
+  const pose = poseDeJuguete()
+  const cuerpo = cuerpoDeJuguete()
+  const clip = clipDeThree(pose, CON_EMPALME)
+  const largo = CORTE.hasta - CORTE.desde
+
+  /** Los dos armados, después de comprobar que son el mismo. */
+  const armar = (ajuste?: AjusteDePose) => {
+    const sitio = sitioDeJuguete(clip, cuerpo, ajuste)
+    expect(diferencias(sitio, blenderDeJuguete(pose, cuerpo, CON_EMPALME, ajuste))).toEqual([])
+    return sitio
+  }
+  /** La misma pose con el mismo recorte, sin fundir el final. */
+  const sinEmpalme = (ajuste?: AjusteDePose) => sitioDeJuguete(clipDeThree(pose, CON_RECORTE), cuerpo, ajuste)
+
+  it('el sitio y Blender arman lo mismo, con ajuste y sin él', () => {
+    armar()
+    armar(AJUSTE)
+    armar({ giros: AJUSTE.giros })
+    armar({ cadera: AJUSTE.cadera })
+  })
+
+  it('el bucle cierra: la última clave es la primera, y no porque esté quieto', () => {
+    // El mixer salta de la última a la primera: si no son la misma pose, se ve un tirón.
+    for (const pistas of [armar(), armar(AJUSTE)]) {
+      let mueve = 0
+      let largas = 0
+      for (const [nombre, p] of pistas) {
+        if (p.tiempos.length < 2) continue
+        largas++
+        const n = p.valores.length / p.tiempos.length
+        const primera = clave(p, 0, n)
+        const ultima = clave(p, p.tiempos.length - 1, n)
+        const coseno = Math.abs(primera.reduce((s, v, i) => s + v * ultima[i], 0)) / Math.hypot(...primera) / Math.hypot(...ultima)
+        if (n === 4) expect(coseno, nombre).toBeGreaterThan(1 - 1e-6)
+        else cerca(ultima, primera, nombre)
+        mueve = Math.max(mueve, apartan(clave(p, Math.floor(p.tiempos.length / 2), n), primera))
+      }
+      // La cadera (lugar y giro) y el brazo.
+      expect(largas).toBe(3)
+      expect(mueve).toBeGreaterThan(1e-2)
+    }
+  })
+
+  it('sin el empalme no cerraba', () => {
+    const brazo = pista(sinEmpalme(), `${ARM}.quaternion`)
+    expect(apartan(clave(brazo, largo - 1, 4), clave(brazo, 0, 4))).toBeGreaterThan(1e-2)
+    const cadera = pista(sinEmpalme(), `${HIPS}.position`)
+    expect(apartan(clave(cadera, largo - 1, 3), clave(cadera, 0, 3))).toBeGreaterThan(0.5)
+  })
+
+  it('funde sólo los últimos cuadros: lo de antes, los tiempos y lo quieto quedan como sin empalme', () => {
+    for (const ajuste of [undefined, AJUSTE]) {
+      const con = armar(ajuste)
+      const sin = sinEmpalme(ajuste)
+      expect([...con.keys()].sort()).toEqual([...sin.keys()].sort())
+      for (const [nombre, p] of con) {
+        const q = pista(sin, nombre)
+        expect(p.tiempos, nombre).toEqual(q.tiempos)
+        expect(p.salto, nombre).toBe(q.salto)
+        const n = p.valores.length / p.tiempos.length
+        // Con una sola clave no hay nada que fundir.
+        const intactas = p.tiempos.length < 2 ? 1 : p.tiempos.length - EMPALME
+        expect(intactas, nombre).toBeGreaterThan(0)
+        cerca(p.valores.slice(0, intactas * n), q.valores.slice(0, intactas * n), nombre)
+      }
+      // Y adentro del empalme sí cambia, desde su primer cuadro.
+      const brazo = pista(con, `${ARM}.quaternion`)
+      const antes = pista(sin, `${ARM}.quaternion`)
+      for (const k of [largo - EMPALME, largo - 1]) expect(apartan(clave(brazo, k, 4), clave(antes, k, 4)), `clave ${k}`).toBeGreaterThan(1e-5)
+    }
+  })
+
+  it('dura lo mismo que sin empalme', () => {
+    const duracion = (nombre: string) => clipDePose(clipDeThree(pose, nombre), undefined, TABLA).duration
+    expect(duracion(CON_EMPALME)).toBe(duracion(CON_RECORTE))
+    expect(duracion(CON_EMPALME)).toBeCloseTo((largo - 1) / CUADROS_POR_SEGUNDO, 5)
+  })
+})
+
 describe('una pose de juguete, sin recorte', () => {
   const pose = poseDeJuguete()
   const cuerpo = cuerpoDeJuguete()
   const clip = clipDeThree(pose, SIN_RECORTE)
 
   it('sale con todas sus claves, y la primera en cero', () => {
-    expect(RECORTES[SIN_RECORTE]).toBeUndefined()
+    expect(TABLA[SIN_RECORTE]).toBeUndefined()
     // En el archivo la primera clave no está en cero, como en los de Mixamo.
     expect(arranque(pistasDeClip(clip))).toBeGreaterThan(0)
-    const sitio = enElSitio(clip, cuerpo)
-    const blender = enBlender(pose, cuerpo, SIN_RECORTE)
+    const sitio = sitioDeJuguete(clip, cuerpo)
+    const blender = blenderDeJuguete(pose, cuerpo, SIN_RECORTE)
     for (const pistas of [sitio, blender]) {
       const brazo = pista(pistas, `${ARM}.quaternion`)
       cerca(brazo.tiempos, Array.from({ length: CUADROS }, (_, i) => i / CUADROS_POR_SEGUNDO))
@@ -429,21 +537,21 @@ describe('una pose de juguete, sin recorte', () => {
   })
 
   it('el clip del sitio dura hasta su última clave, no lo que duraba el archivo', () => {
-    expect(clipDePose(clip.clone()).duration).toBeCloseTo((CUADROS - 1) / CUADROS_POR_SEGUNDO, 5)
+    expect(clipDePose(clip.clone(), undefined, TABLA).duration).toBeCloseTo((CUADROS - 1) / CUADROS_POR_SEGUNDO, 5)
     expect(clip.duration).toBeCloseTo((CUADROS - 0.5) / CUADROS_POR_SEGUNDO, 5)
   })
 
   it('el sitio y Blender arman lo mismo, con ajuste y sin él', () => {
-    expect(diferencias(enElSitio(clip, cuerpo), enBlender(pose, cuerpo, SIN_RECORTE))).toEqual([])
-    expect(diferencias(enElSitio(clip, cuerpo, AJUSTE), enBlender(pose, cuerpo, SIN_RECORTE, AJUSTE))).toEqual([])
+    expect(diferencias(sitioDeJuguete(clip, cuerpo), blenderDeJuguete(pose, cuerpo, SIN_RECORTE))).toEqual([])
+    expect(diferencias(sitioDeJuguete(clip, cuerpo, AJUSTE), blenderDeJuguete(pose, cuerpo, SIN_RECORTE, AJUSTE))).toEqual([])
   })
 
   it('la cadera tampoco se corre, y el ajuste se le suma', () => {
     const [x, y] = JUGUETE.cadera(0)
-    const cadera = pista(enElSitio(clip, cuerpo), `${HIPS}.position`)
+    const cadera = pista(sitioDeJuguete(clip, cuerpo), `${HIPS}.position`)
     for (const i of [0, 1, CUADROS - 1]) cerca(clave(cadera, i, 3), [x, y, JUGUETE.cadera(i)[2]], `clave ${i}`)
     const corrida = AJUSTE.cadera ?? []
-    const con = pista(enElSitio(clip, cuerpo, AJUSTE), `${HIPS}.position`)
+    const con = pista(sitioDeJuguete(clip, cuerpo, AJUSTE), `${HIPS}.position`)
     cerca(con.valores, cadera.valores.map((v, i) => v + corrida[i % 3]))
   })
 })
@@ -451,7 +559,7 @@ describe('una pose de juguete, sin recorte', () => {
 it('clipDePose escribe sobre el clip que recibe: por eso el sitio le pasa una copia', () => {
   const clip = clipDeThree(poseDeJuguete(), SIN_RECORTE)
   const antes = pistasDeClip(clip)
-  enElSitio(clip, cuerpoDeJuguete(), AJUSTE)
+  sitioDeJuguete(clip, cuerpoDeJuguete(), AJUSTE)
   expect(diferencias(pistasDeClip(clip), antes)).toEqual([])
 })
 
@@ -481,8 +589,8 @@ describe('una pose cuyas pistas no arrancan juntas', () => {
       animacion.addSampler(sampler).addChannel(pose.createAnimationChannel().setTargetNode(nodo).setTargetPath(ruta).setSampler(sampler))
     }
     const cuerpo = cuerpoDeJuguete()
-    const sitio = enElSitio(clipDeThree(pose, nombre), cuerpo)
-    expect(diferencias(sitio, enBlender(pose, cuerpo, nombre))).toEqual([])
+    const sitio = sitioDeJuguete(clipDeThree(pose, nombre), cuerpo)
+    expect(diferencias(sitio, blenderDeJuguete(pose, cuerpo, nombre))).toEqual([])
     // Cuándo arranca lo que quedó: los giros de la cadera, que es lo único que este cuerpo usa de las tres.
     return pista(sitio, `${HIPS}.quaternion`).tiempos[0]
   }
@@ -517,6 +625,20 @@ const CASOS = EQUIPO.flatMap((m) =>
 )
 type Caso = (typeof CASOS)[number]
 
+// Recortes de prueba sobre dos archivos de verdad, uno con empalme y uno sin él.
+// `RECORTES` está vacío, y sin esto la tijera sólo vería la pose de juguete: en
+// `tipeando` la cadera viene con una clave en cada punta, que es la trampa.
+const DE_PRUEBA: Recortes = {
+  tipeando: { desde: 30, hasta: 120, empalme: 15 },
+  cafe: { desde: 20, hasta: 140 },
+}
+
+/** Cada caso con cada recorte que le toca: los del sitio, si vuelve a haber, y los de prueba. */
+const RECORTADOS = [
+  { tabla: RECORTES, de: 'el recorte del sitio' },
+  { tabla: DE_PRUEBA, de: 'un recorte de prueba' },
+].flatMap(({ tabla, de }) => CASOS.filter((c) => tabla[c.pose]).map((c) => ({ ...c, tabla, de, corte: tabla[c.pose] })))
+
 describe('las poses de public/models, en cada cuerpo', () => {
   const cuerpos = new Map<string, Document>()
   const poses = new Map<string, Document>()
@@ -550,8 +672,9 @@ describe('las poses de public/models, en cada cuerpo', () => {
   }, 60_000)
 
   const cuerpoDe = (c: Caso) => cuerpos.get(c.modelo)!
-  const sitio = (c: Caso, ajuste?: AjusteDePose) => enElSitio(clips.get(c.ruta)!, cuerpoDe(c), ajuste)
-  const blender = (c: Caso, ajuste?: AjusteDePose, cruda = false) => enBlender(poses.get(c.ruta)!, cuerpoDe(c), c.pose, ajuste, cruda)
+  const sitio = (c: Caso, ajuste?: AjusteDePose, recortes?: Recortes) => enElSitio(clips.get(c.ruta)!, cuerpoDe(c), ajuste, recortes)
+  const blender = (c: Caso, ajuste?: AjusteDePose, cruda = false, recortes?: Recortes) =>
+    enBlender(poses.get(c.ruta)!, cuerpoDe(c), c.pose, ajuste, cruda, recortes)
   const original = (c: Caso) => enteras.get(c.ruta)!
   const huesosDe = (c: Caso) => esqueletos.get(c.modelo)!
 
@@ -560,8 +683,14 @@ describe('las poses de public/models, en cada cuerpo', () => {
     // Una animación por archivo: con dos, el sitio y Blender arman dos clips con el mismo nombre.
     for (const [ruta, doc] of poses) expect(doc.getRoot().listAnimations().length, ruta).toBe(1)
     for (const [modelo, doc] of cuerpos) expect(doc.getRoot().listBuffers().length, modelo).toBeGreaterThan(0)
-    // Hoy `tipeando` y `telefono` van recortadas: sin ninguna, los tests del recorte no prueban nada.
-    expect(CASOS.some((c) => RECORTES[c.pose])).toBe(true)
+    // Un recorte del sitio para una pose que nadie usa no recorta nada.
+    for (const pose of Object.keys(RECORTES)) expect(CASOS.map((c) => c.pose), pose).toContain(pose)
+    // Y los de prueba tienen que caer en poses que están: sin ninguna, los tests del recorte no prueban nada.
+    for (const [pose, corte] of Object.entries(DE_PRUEBA)) {
+      expect(RECORTADOS.some((c) => c.pose === pose && c.corte === corte), pose).toBe(true)
+    }
+    expect(RECORTADOS.some((c) => c.corte.empalme)).toBe(true)
+    expect(RECORTADOS.some((c) => !c.corte.empalme)).toBe(true)
   })
 
   it('el clip que arma este test es el que arma el GLTFLoader', async () => {
@@ -587,16 +716,28 @@ describe('las poses de public/models, en cada cuerpo', () => {
     expect(comparar(c, AJUSTES[c.modelo]?.[c.pose])).toEqual([])
   })
 
+  /** Uno en todos los huesos y en la cadera: el de verdad puede no traer piernas o cadera. */
+  const AJUSTE_ENTERO: AjusteDePose = {
+    giros: Object.fromEntries(
+      ['Left', 'Right'].flatMap((lado) =>
+        ['Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot'].map((h) => [lado + h, normal([0.05, -0.1, 0.15, 0.98])]),
+      ),
+    ),
+    cadera: [3.5, -1.25, 6.75],
+  }
+
   it.each(CASOS)('$id $pose: y con un ajuste en todos los huesos y en la cadera', (c) => {
-    // El de verdad puede no traer piernas o cadera: éste los ejercita igual.
-    const giro = normal([0.05, -0.1, 0.15, 0.98])
-    const lados = ['Left', 'Right']
-    const cadena = ['Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot']
-    const ajuste: AjusteDePose = {
-      giros: Object.fromEntries(lados.flatMap((lado) => cadena.map((h) => [lado + h, giro]))),
-      cadera: [3.5, -1.25, 6.75],
+    expect(comparar(c, AJUSTE_ENTERO)).toEqual([])
+  })
+
+  it.each(RECORTADOS)('$id $pose: con $de, el sitio y Blender arman lo mismo, con ajuste y sin él', (c) => {
+    for (const ajuste of [undefined, AJUSTES[c.modelo]?.[c.pose], AJUSTE_ENTERO]) {
+      const delSitio = sitio(c, ajuste, c.tabla)
+      expect(diferencias(delSitio, blender(c, ajuste, false, c.tabla))).toEqual([])
+      // Y recortó: le quedan menos claves que al archivo.
+      const giros = `${HIPS}.quaternion`
+      expect(pista(delSitio, giros).tiempos.length).toBeLessThan(pista(original(c), giros).tiempos.length)
     }
-    expect(comparar(c, ajuste)).toEqual([])
   })
 
   it.each(CASOS)('$id $pose: sólo la cadera trae lugar, y nadie escala', (c) => {
@@ -627,21 +768,25 @@ describe('las poses de public/models, en cada cuerpo', () => {
 
   it.each(CASOS)('$id $pose: la cadera no se corre en horizontal, y su ajuste se le suma tal cual', (c) => {
     const entera = pista(original(c), `${HIPS}.position`)
-    // La altura es la componente grande del primer cuadro: en estos .glb, la Z.
+    // La altura es la componente grande del primer cuadro: la Y en las poses de
+    // `poses-mpfb.py`, la Z en las de Mixamo que pasaron por Blender.
     const primero = clave(entera, 0, 3)
     const alto = primero.indexOf(primero.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a)))
+    // Y es la que se mueve, si alguna: una horizontal que se moviera más sería un clip que camina.
+    const recorre = [0, 1, 2].map((eje) => Math.max(...entera.valores.filter((_, i) => i % 3 === eje).map((v) => Math.abs(v - primero[eje]))))
+    expect(recorre[alto]).toBe(Math.max(...recorre))
     const corrida = AJUSTES[c.modelo]?.[c.pose]?.cadera ?? [2, -3, 5]
     for (const armar of [sitio, blender]) {
       const sin = pista(armar(c), `${HIPS}.position`)
-      let sube = 0
+      // Sin recorte están todas las claves: se comparan una por una con las del archivo.
+      expect(RECORTES[c.pose]).toBeUndefined()
+      expect(sin.valores.length).toBe(entera.valores.length)
       for (let i = 0; i < sin.valores.length; i += 3) {
         for (const eje of [0, 1, 2]) {
-          if (eje !== alto) expect(sin.valores[i + eje]).toBe(Math.fround(primero[eje]))
+          // La altura queda como viene, con su rebote si lo trae (sentados, la cadera no se mueve).
+          expect(sin.valores[i + eje]).toBe(Math.fround(eje === alto ? entera.valores[i + eje] : primero[eje]))
         }
-        sube = Math.max(sube, Math.abs(sin.valores[i + alto] - sin.valores[alto]))
       }
-      // La altura sí queda: el rebote no se aplasta.
-      expect(sube).toBeGreaterThan(0)
       const con = pista(armar(c, { cadera: corrida }), `${HIPS}.position`)
       cerca(con.valores, sin.valores.map((v, i) => v + corrida[i % 3]))
     }
@@ -707,9 +852,10 @@ describe('las poses de public/models, en cada cuerpo', () => {
 
   it.each(CASOS.filter((c) => !RECORTES[c.pose]))('$id $pose: sin recorte, sale con todas sus claves y la primera en cero', (c) => {
     const entera = original(c)
-    // Las de Mixamo arrancan en 1/60 s: eso es lo que se le saca a cada clave.
+    // Las de Mixamo arrancan en 1/60 s y las de poses-mpfb.py en cero: lo que
+    // haya, se le saca a cada clave. El corrimiento lo prueba la de juguete.
     const antes = arranque(entera)
-    expect(antes).toBeGreaterThan(0)
+    expect(antes).toBeGreaterThanOrEqual(0)
     for (const pistas of [sitio(c), blender(c)]) {
       expect(arranque(pistas)).toBe(0)
       for (const [nombre, p] of pistas) cerca(p.tiempos, pista(entera, nombre).tiempos.map((t) => t - antes), nombre)

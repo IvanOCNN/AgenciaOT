@@ -107,6 +107,16 @@ if (PS1.activo && !ShaderChunk.project_vertex.includes('grillaPs1')) {
   }
 }
 
+/** Si un cuerpo es de los PS1, por la carpeta de su textura (`<nombre>-ps1/`). */
+export const esCuerpoPs1 = (ruta?: string) => !!ruta?.includes('-ps1/')
+
+/**
+ * Cuánto de su color se ve un cuerpo PS1 sin luz; `?propia=` lo prueba. La luz y la
+ * sombra ya vienen pintadas en su textura: la del cuarto lo asienta, no le lava la cara.
+ * Lo que lleva en la mano va igual (`DeMano.tsx`).
+ */
+export const LUZ_PROPIA_PS1 = numero(q?.get('propia'), 0.6, 0, 1)
+
 /**
  * Una textura como la leía la consola: el téxel más cercano, sin suavizar.
  *

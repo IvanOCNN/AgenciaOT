@@ -15,17 +15,21 @@ import {
   pistaDePose,
   tramoDelClip,
 } from './poses'
-import type { AjusteDePose } from './poses'
+import type { AjusteDePose, Recorte, Recortes } from './poses'
 
-/** Una pose compartida lista para este cuerpo: sus pistas, su ajuste, el recorte y la cadera quieta. */
-export function clipDePose(clip: AnimationClip, ajuste?: AjusteDePose): AnimationClip {
+/**
+ * Una pose compartida lista para este cuerpo: sus pistas, su ajuste, el recorte
+ * y la cadera quieta. `recortes` es para los tests: el sitio usa `RECORTES`.
+ */
+export function clipDePose(clip: AnimationClip, ajuste?: AjusteDePose, recortes: Recortes = RECORTES): AnimationClip {
+  const corte: Recorte | undefined = recortes[clip.name]
   // Entre todas las pistas de la pose, también las que este cuerpo no usa: así
   // da lo mismo para todos, y lo mismo que en `copiarPose`.
   const tramo = tramoDelClip(
     clip.tracks.map((pista) => pista.times),
-    RECORTES[clip.name],
+    corte,
   )
-  const listo = stripRootMotion(recortar(paraEsteCuerpo(clip, ajuste?.giros), tramo))
+  const listo = stripRootMotion(recortar(paraEsteCuerpo(clip, ajuste?.giros), tramo, corte))
   if (ajuste?.cadera) {
     for (const pista of listo.tracks) if (/hips\.position$/i.test(pista.name)) correrCadera(pista.values, ajuste.cadera)
   }
@@ -68,14 +72,13 @@ export function stripRootMotion(clip: AnimationClip): AnimationClip {
 }
 
 /**
- * Deja de un clip los cuadros de `RECORTES`: lo que sobra de cada animación de
- * Mixamo. Como `AnimationUtils.subclip`, salvo que la pista sin claves adentro
- * no se tira: se queda con la de antes (`claveAntesDelRecorte`).
+ * Deja de un clip los cuadros de su recorte, si tiene. Como
+ * `AnimationUtils.subclip`, salvo que la pista sin claves adentro no se tira:
+ * se queda con la de antes (`claveAntesDelRecorte`).
  */
-function recortar(clip: AnimationClip, [inicio, fin]: [number, number]): AnimationClip {
-  const corte = RECORTES[clip.name]
+function recortar(clip: AnimationClip, [inicio, fin]: [number, number], corte?: Recorte): AnimationClip {
   if (!corte) {
-    // Sin recorte también arranca en su primera clave: las de Mixamo empiezan en 1/60 s.
+    // Entero también arranca en su primera clave: las de Mixamo empiezan en 1/60 s.
     for (const pista of clip.tracks) pista.shift(-inicio)
     return clip.resetDuration()
   }
@@ -101,7 +104,7 @@ function recortar(clip: AnimationClip, [inicio, fin]: [number, number]): Animati
   const recortado = new AnimationClip(clip.name, -1, pistas, clip.blendMode)
 
   // La cadera vuelve a donde arranca el clip entero, no a donde arranca el
-  // recorte: en `cafe` camina antes de sentarse y quedaba a 2,41 m del sillón.
+  // recorte: el café de Mixamo caminaba antes de sentarse y quedaba a 2,41 m.
   const original = clip.tracks.find((t) => /hips.position$/i.test(t.name))
   const cortada = recortado.tracks.find((t) => /hips.position$/i.test(t.name))
   if (original && cortada && original.values.length >= 3) {

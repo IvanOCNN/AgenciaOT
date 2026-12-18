@@ -18,17 +18,16 @@ export interface Recorte {
   empalme?: number
 }
 
-/** Qué cuadros de cada clip se usan: [desde, hasta). */
-export const RECORTES: Record<string, Recorte> = {
-  // Arranca parado y se sienta: desde el 120 ya está tomando.
-  cafe: { desde: 120, hasta: 239 },
-  // El tramo más largo en que la mano derecha no va al mouse. Ningún par de
-  // cuadros coincide: el final se funde con el medio segundo de antes del 59.
-  tipeando: { desde: 59, hasta: 115, empalme: 15 },
-  // Al principio saca el teléfono del bolsillo y al final lo guarda: la mano
-  // cruza la cadera. En el medio lo sostiene con las dos.
-  telefono: { desde: 35, hasta: 268 },
-}
+/** Por nombre de clip, qué cuadros se usan: [desde, hasta). */
+export type Recortes = Record<string, Recorte>
+
+/**
+ * Los recortes del sitio. **Hoy ninguno**: las poses de `scripts/poses-mpfb.py`
+ * ya son bucles cerrados y van enteras. Queda para un clip que traiga de más,
+ * como los de Mixamo, que entraban y salían de la pose. `clipDePose` y
+ * `copiarPose` leen esta tabla si no se les pasa otra; los tests pasan la suya.
+ */
+export const RECORTES: Recortes = {}
 
 /** El nombre del hueso sin el prefijo de Mixamo, que three y glTF escriben distinto. */
 export function huesoDeMixamo(nombre: string): string {
@@ -78,9 +77,9 @@ export function clavesDelRecorte(tiempos: ArrayLike<number>, corte: Recorte): [n
 
 /**
  * La clave con la que se queda una pista que no tiene ninguna adentro del
- * recorte: la última de antes. Mixamo guarda lo que no cambia —el lugar de cada
- * hueso— con una clave en cada punta, y un recorte por el medio las pierde a
- * las dos: la pista no puede desaparecer por eso.
+ * recorte: la última de antes. Lo que no cambia —el lugar de cada hueso— viene
+ * con una clave en cada punta, y un recorte por el medio las pierde a las dos:
+ * la pista no puede desaparecer por eso.
  */
 export function claveAntesDelRecorte(tiempos: ArrayLike<number>, corte: Recorte): number {
   let i = 0

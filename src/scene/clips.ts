@@ -21,6 +21,7 @@ export const CLIP_ALIASES: Record<CharacterAction, string[]> = {
   // Va antes que `sentado` en la búsqueda por su nombre propio: si se llamara
   // `pose-sentado-tv`, el alias 'sentado' se la llevaría puesta.
   viendo: ['viendo', 'watching'],
+  jugando: ['jugando', 'gaming'],
   // Las dos del living y el altillo nuevos. Van **antes** que `sentado` en
   // intención pero no en la lista: cada acción busca por su propio alias y el
   // nombre del clip que deja `pasar-personajes.py` es exacto.

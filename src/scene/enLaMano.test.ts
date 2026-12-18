@@ -1,16 +1,21 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { NodeIO, getBounds } from '@gltf-transform/core'
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
+import { MeshoptDecoder } from 'meshoptimizer'
 import chequeo from '../../scripts/chequear-traspaso.py?raw'
 import { team } from '../data/team'
-import type { CharacterAction } from './CharacterModel'
 import { CLIP_ALIASES, clipNameFromPath } from './clips'
 import deMano from './DeMano.tsx?raw'
-import { HUESO_DE_MANO, TABLETA } from './enLaMano'
+import * as enLaMano from './enLaMano'
+import { COSAS_DE_MANO, HUESO_DE_MANO } from './enLaMano'
+import type { CosaDeMano } from './enLaMano'
+import { puestosCuarto } from './estudio'
 import integrante from './Integrante.tsx?raw'
 
 /**
  * Que el sitio y `scripts/chequear-traspaso.py` digan lo mismo de lo que se
- * lleva en la mano. Si se separan nada falla: Blender prueba una tableta que
- * no es la que se ve.
+ * lleva en la mano, objeto por objeto. Si se separan nada falla: Blender prueba
+ * una taza que no es la que se ve.
  */
 
 /** Algo colgado de una mano en una pose: de qué hueso, y el centro y las medidas de su caja. */
@@ -21,6 +26,68 @@ interface Colgado {
   centro: number[]
   medidas: number[]
 }
+
+/* ── Lo que cuelga el sitio ─────────────────────────────────────────────── */
+
+/** Un objeto de `enLaMano.ts`, con los nombres que le tocan en cada lado. */
+interface Cosa {
+  /** Como se exporta: `TAZA`. */
+  constante: string
+  /** Como lo llama el .py: `taza`. */
+  nombre: string
+  /** Su componente de `DeMano.tsx`: `Taza`. */
+  componente: string
+  cosa: CosaDeMano
+}
+
+const esTerna = (v: unknown) => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number')
+
+const esCosa = (v: unknown): v is CosaDeMano => {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return false
+  const c = v as Partial<CosaDeMano>
+  return typeof c.pose === 'string' && typeof c.mano === 'string' && typeof c.modelo === 'string' && esTerna(c.centro) && esTerna(c.medidas)
+}
+
+/** Todo lo que `enLaMano.ts` exporta con forma de objeto de mano: no hay que anotarlo acá. */
+const COSAS: Cosa[] = (Object.entries(enLaMano) as [string, unknown][])
+  .filter((par): par is [string, CosaDeMano] => esCosa(par[1]))
+  .map(([constante, cosa]) => ({
+    constante,
+    nombre: constante.toLowerCase(),
+    componente: constante[0] + constante.slice(1).toLowerCase(),
+    cosa,
+  }))
+
+/** El objeto como lo dice el sitio, para pasarlo a Python y cambiarle una cosa por vez. */
+const colgado = ({ nombre, cosa }: Cosa): Colgado => ({
+  nombre,
+  pose: cosa.pose,
+  hueso: HUESO_DE_MANO[cosa.mano],
+  centro: [...cosa.centro],
+  medidas: [...cosa.medidas],
+})
+
+/** Todos, en copias nuevas. */
+const todos = () => COSAS.map(colgado)
+
+describe('lo que enLaMano.ts cuelga', () => {
+  it('trae objetos, y `COSAS_DE_MANO` los lista a todos', () => {
+    expect(COSAS.length).toBeGreaterThan(0)
+    // Con uno afuera, `precarga.ts` no lo baja y aparece tarde.
+    expect([...COSAS_DE_MANO].sort((a, b) => a.modelo.localeCompare(b.modelo))).toEqual(
+      COSAS.map((c) => c.cosa).sort((a, b) => a.modelo.localeCompare(b.modelo)),
+    )
+  })
+
+  it('uno por pose, y cada uno con su modelo', () => {
+    // Las dos tablas —la del .py y la de Integrante.tsx— van por pose: dos objetos en una se pisan.
+    for (const campo of ['pose', 'modelo'] as const) {
+      const valores = COSAS.map((c) => c.cosa[campo])
+      expect(new Set(valores).size, campo).toBe(valores.length)
+    }
+    for (const { constante, cosa } of COSAS) expect(Object.keys(HUESO_DE_MANO), constante).toContain(cosa.mano)
+  })
+})
 
 /* ── Leer el .py ────────────────────────────────────────────────────────── */
 
@@ -83,7 +150,6 @@ function literalDePython(texto: string, desde: number): unknown {
   return valor()
 }
 
-const esTerna = (v: unknown) => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number')
 
 /** `EN_LA_MANO` del .py, entrada por entrada. Si no está o cambió de forma, tira. */
 function leerEnLaMano(fuente: string): Colgado[] {
@@ -107,14 +173,7 @@ function leerEnLaMano(fuente: string): Colgado[] {
 /* ── Comparar con el sitio ──────────────────────────────────────────────── */
 
 /** Lo que cuelga el sitio, por el nombre que le da el .py. */
-const DEL_SITIO: Record<string, Omit<Colgado, 'nombre'>> = {
-  tableta: {
-    pose: TABLETA.pose,
-    hueso: HUESO_DE_MANO[TABLETA.mano],
-    centro: TABLETA.centro,
-    medidas: TABLETA.medidas,
-  },
-}
+const DEL_SITIO: Record<string, Omit<Colgado, 'nombre'>> = Object.fromEntries(COSAS.map((c) => [c.nombre, colgado(c)]))
 
 /** En qué no coinciden lo que cuelga el .py y lo que cuelga el sitio. Vacío si dicen lo mismo. */
 function diferencias(delPy: Colgado[], delSitio = DEL_SITIO): string[] {
@@ -140,52 +199,56 @@ function diferencias(delPy: Colgado[], delSitio = DEL_SITIO): string[] {
   return mal
 }
 
-/** La tableta como la dice el sitio, para pasarla a Python y cambiarle una cosa por vez. */
-const tableta = (): Colgado => ({
-  nombre: 'tableta',
-  pose: TABLETA.pose,
-  hueso: HUESO_DE_MANO[TABLETA.mano],
-  centro: [...TABLETA.centro],
-  medidas: [...TABLETA.medidas],
-})
-
 const enPython = (entradas: Colgado[]) =>
   `EN_LA_MANO = {${entradas
     .map((e) => `'${e.pose}': ('${e.nombre}', '${e.hueso}', (${e.centro.join(', ')}), (${e.medidas.join(', ')}))`)
     .join(', ')}}\n`
 
 /** Las diferencias con el sitio de un .py que cuelga eso. */
-const comparar = (...entradas: Colgado[]) => diferencias(leerEnLaMano(enPython(entradas)))
+const comparar = (entradas: Colgado[]) => diferencias(leerEnLaMano(enPython(entradas)))
+
+/** Todos como los dice el sitio, con `cambiar` aplicado sólo al de `nombre`. */
+const conUnoCambiado = (nombre: string, cambiar: (c: Colgado) => Colgado | null) =>
+  todos().flatMap((c) => (c.nombre === nombre ? (cambiar(c) ?? []) : c))
 
 describe('lo que se lleva en la mano, en el sitio y en chequear-traspaso.py', () => {
   it('el .py dice lo mismo que enLaMano.ts', () => {
     expect(diferencias(leerEnLaMano(chequeo))).toEqual([])
   })
 
-  it('un número cambiado se nota, sea el que sea', () => {
-    expect(comparar(tableta())).toEqual([])
+  it('pasados a Python tal cual, no hay diferencias', () => {
+    expect(comparar(todos())).toEqual([])
+  })
+
+  it.each(COSAS)('$nombre: un número cambiado se nota, sea el que sea', ({ nombre }) => {
     for (const campo of ['centro', 'medidas'] as const) {
       for (const i of [0, 1, 2]) {
-        const otra = tableta()
-        otra[campo][i] += 0.001
-        expect(comparar(otra)).toEqual([expect.stringContaining(`${campo}[${i}]`)])
+        const cambiado = conUnoCambiado(nombre, (c) => {
+          c[campo][i] += 0.0001
+          return c
+        })
+        expect(comparar(cambiado)).toEqual([expect.stringContaining(`${nombre}: ${campo}[${i}]`)])
       }
     }
   })
 
-  it('otro hueso u otra pose se notan', () => {
-    const laOtraMano = HUESO_DE_MANO[TABLETA.mano === 'izquierda' ? 'derecha' : 'izquierda']
-    expect(comparar({ ...tableta(), hueso: laOtraMano })).toEqual([expect.stringContaining('el hueso es')])
-    expect(comparar({ ...tableta(), pose: 'otra' })).toEqual([expect.stringContaining('la pose es')])
+  it.each(COSAS)('$nombre: otro hueso u otra pose se notan', ({ nombre, cosa }) => {
+    const laOtraMano = HUESO_DE_MANO[cosa.mano === 'izquierda' ? 'derecha' : 'izquierda']
+    expect(comparar(conUnoCambiado(nombre, (c) => ({ ...c, hueso: laOtraMano })))).toEqual([
+      expect.stringContaining(`${nombre}: el hueso es`),
+    ])
+    expect(comparar(conUnoCambiado(nombre, (c) => ({ ...c, pose: 'otra' })))).toEqual([
+      expect.stringContaining(`${nombre}: la pose es`),
+    ])
+  })
+
+  it.each(COSAS)('$nombre: si falta en el .py se nota', ({ nombre }) => {
+    expect(comparar(conUnoCambiado(nombre, () => null))).toEqual([expect.stringContaining(`le falta "${nombre}"`)])
   })
 
   it('algo que el sitio no conoce se nota', () => {
-    const taza = { nombre: 'taza', pose: 'cafe', hueso: 'RightHand', centro: [0, 0.035, 0.01], medidas: [0.082, 0.095, 0.082] }
-    expect(comparar(tableta(), taza)).toEqual([expect.stringMatching(/"taza".*el sitio no lo conoce/)])
-  })
-
-  it('si falta la tableta se nota', () => {
-    expect(comparar()).toEqual([expect.stringMatching(/le falta "tableta"/)])
+    const termo = { nombre: 'termo', pose: 'durmiendo', hueso: 'RightHand', centro: [0, 0.035, 0.01], medidas: [0.082, 0.3, 0.082] }
+    expect(comparar([...todos(), termo])).toEqual([expect.stringMatching(/"termo".*el sitio no lo conoce/)])
   })
 })
 
@@ -197,38 +260,38 @@ describe('el lector de EN_LA_MANO', () => {
       ``,
       `#: Con comentarios (y paréntesis) en el medio.`,
       `EN_LA_MANO = {`,
-      `    'telefono': (`,
-      `        'tableta', "LeftHand",  # el hueso`,
+      `    'cafe': (`,
+      `        'taza', "LeftHand",  # el hueso`,
       `        (0.0, .04, 1.2e-2),`,
       `        (0.178,0.247 ,  0.007,),`,
       `    ),`,
-      `    'cafe': ('taza', 'RightHand', (0, -0.035, 0.01), [0.082, 0.095, 0.082]),`,
+      `    'viendo': ('mate', 'RightHand', (0, -0.035, 0.01), [0.082, 0.095, 0.082]),`,
       `}`,
       ``,
       `def despues(pose):`,
       `    return pose in EN_LA_MANO`,
     ].join('\n')
     expect(leerEnLaMano(fuente)).toEqual([
-      { pose: 'telefono', nombre: 'tableta', hueso: 'LeftHand', centro: [0, 0.04, 0.012], medidas: [0.178, 0.247, 0.007] },
-      { pose: 'cafe', nombre: 'taza', hueso: 'RightHand', centro: [0, -0.035, 0.01], medidas: [0.082, 0.095, 0.082] },
+      { pose: 'cafe', nombre: 'taza', hueso: 'LeftHand', centro: [0, 0.04, 0.012], medidas: [0.178, 0.247, 0.007] },
+      { pose: 'viendo', nombre: 'mate', hueso: 'RightHand', centro: [0, -0.035, 0.01], medidas: [0.082, 0.095, 0.082] },
     ])
   })
 
   it.each([
-    { caso: 'se arma con una llamada', fuente: `EN_LA_MANO = dict(telefono=TABLETA)`, aviso: /ya no es un literal/ },
+    { caso: 'se arma con una llamada', fuente: `EN_LA_MANO = dict(cafe=TAZA)`, aviso: /ya no es un literal/ },
     {
       caso: 'usa un nombre en vez de un número',
-      fuente: `EN_LA_MANO = {'telefono': ('tableta', 'LeftHand', (0.0, 0.04, 0.012), (ANCHO, 0.247, 0.007))}`,
+      fuente: `EN_LA_MANO = {'cafe': ('taza', 'LeftHand', (0.0, 0.04, 0.012), (ANCHO, 0.247, 0.007))}`,
       aviso: /ya no es un literal/,
     },
     {
       caso: 'hace una cuenta',
-      fuente: `EN_LA_MANO = {'telefono': ('tableta', 'LeftHand', (0.0, 0.04, 0.012), (0.356 / 2, 0.247, 0.007))}`,
+      fuente: `EN_LA_MANO = {'cafe': ('taza', 'LeftHand', (0.0, 0.04, 0.012), (0.356 / 2, 0.247, 0.007))}`,
       aviso: /ya no es un literal/,
     },
     {
       caso: 'cambia de forma',
-      fuente: `EN_LA_MANO = {'telefono': ('tableta', 'LeftHand', (0.178, 0.247, 0.007))}`,
+      fuente: `EN_LA_MANO = {'cafe': ('taza', 'LeftHand', (0.178, 0.247, 0.007))}`,
       aviso: /ya no es \(nombre, hueso, centro, medidas\)/,
     },
     { caso: 'no está', fuente: `OTRA_COSA = {}`, aviso: /se asigna 0 veces/ },
@@ -243,100 +306,192 @@ describe('el lector de EN_LA_MANO', () => {
 /** El código sin comentarios: lo que se busca tiene que estar en uso, no nombrado. */
 const sinComentarios = (fuente: string) => fuente.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1')
 
-/** Los números escritos en el código, por su valor: `.178` y `0.1780` son el mismo. */
+/** Los números escritos en el código, por su valor y sin signo: `.178` y `0.1780` son el mismo. */
 const numerosEn = (codigo: string) =>
   [...codigo.matchAll(/(?<![\w.])(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?(?![\w.])/gi)].map((m) => Number(m[0]))
 
-// El ancho y el largo: el espesor es un número que puede repetirse en otra cosa.
-const [ANCHO, LARGO] = TABLETA.medidas
+/** Los números de un objeto, sin signo. Los enteros no: un 0 o un 1 pueden ser de otra cosa. */
+const numerosDe = ({ cosa }: Cosa) => [...cosa.centro, ...cosa.medidas].map(Math.abs).filter((n) => !Number.isInteger(n))
 
-/** Lo que a DeMano.tsx le falta para sacar la tableta de `enLaMano.ts`. */
-function faltasDeMano(fuente: string): string[] {
+/** El cuerpo de un componente de nivel de módulo, hasta la llave que lo cierra. */
+const cuerpoDe = (codigo: string, componente: string) =>
+  new RegExp(`^export function ${componente}\\b[\\s\\S]*?^\\}`, 'm').exec(codigo.replace(/\r\n/g, '\n'))?.[0]
+
+/** Lo que a DeMano.tsx le falta para sacar un objeto de `enLaMano.ts`. */
+function faltasDeMano(fuente: string, esta: Cosa): string[] {
+  const { constante, componente, cosa } = esta
   const codigo = sinComentarios(fuente)
   const mal: string[] = []
-  if (!/\bposition=\{\s*TABLETA\.centro\s*\}/.test(codigo)) mal.push('el centro no sale de TABLETA.centro')
-  if (!/<boxGeometry\s+args=\{\s*TABLETA\.medidas\s*\}/.test(codigo)) mal.push('la caja no sale de TABLETA.medidas')
-  for (const n of numerosEn(codigo)) if (n === ANCHO || n === LARGO) mal.push(`${n} está escrito a mano`)
-  return mal
-}
-
-/** Lo que a Integrante.tsx le falta para sacar de `enLaMano.ts` la pose y la mano de la tableta. */
-function faltasDeIntegrante(fuente: string): string[] {
-  const codigo = sinComentarios(fuente)
-  const entrada = /\[TABLETA\.pose\]\s*:\s*\{([^{}]*)\}/.exec(codigo)?.[1]
-  const mal: string[] = []
-  if (entrada === undefined) mal.push('la pose no sale de TABLETA.pose')
+  const cuerpo = cuerpoDe(codigo, componente)
+  if (cuerpo === undefined) mal.push(`no está el componente <${componente} />`)
   else {
-    if (!/\bmano:\s*TABLETA\.mano\b/.test(entrada)) mal.push('la mano no sale de TABLETA.mano')
-    if (!/<Telefono\b/.test(entrada)) mal.push('lo que cuelga en esa pose no es <Telefono />')
+    if (!new RegExp(`\\bposition=\\{\\s*${constante}\\.centro\\s*\\}`).test(cuerpo)) mal.push(`el centro no sale de ${constante}.centro`)
+    if (!new RegExp(`\\b${constante}\\.modelo\\b`).test(cuerpo)) mal.push(`el modelo no sale de ${constante}.modelo`)
+    for (const otra of COSAS) {
+      if (otra !== esta && new RegExp(`\\b${otra.constante}\\b`).test(cuerpo)) mal.push(`<${componente} /> usa ${otra.constante}`)
+    }
   }
-  if (new RegExp(`\\b${TABLETA.pose}\\b`).test(codigo)) mal.push(`"${TABLETA.pose}" está escrito a mano`)
+  if (codigo.includes(cosa.modelo)) mal.push(`${cosa.modelo} está escrito a mano`)
+  const suyos = numerosDe(esta)
+  for (const n of numerosEn(codigo)) if (suyos.includes(n)) mal.push(`${n} está escrito a mano`)
   return mal
 }
 
-describe('los componentes sacan la tableta de enLaMano.ts', () => {
-  it('DeMano.tsx usa su centro y sus medidas, y no los repite a mano', () => {
-    expect(faltasDeMano(deMano)).toEqual([])
+/** Lo que a Integrante.tsx le falta para sacar de `enLaMano.ts` la pose y la mano de un objeto. */
+function faltasDeIntegrante(fuente: string, { constante, componente, cosa }: Cosa): string[] {
+  const codigo = sinComentarios(fuente)
+  const entrada = new RegExp(`\\[${constante}\\.pose\\]\\s*:\\s*\\{([^{}]*)\\}`).exec(codigo)?.[1]
+  const mal: string[] = []
+  if (entrada === undefined) mal.push(`la pose no sale de ${constante}.pose`)
+  else {
+    if (!new RegExp(`\\bmano:\\s*${constante}\\.mano\\b`).test(entrada)) mal.push(`la mano no sale de ${constante}.mano`)
+    if (!new RegExp(`\\bCosa:\\s*${componente}\\b`).test(entrada)) mal.push(`lo que cuelga en esa pose no es ${componente}`)
+  }
+  if (new RegExp(`\\b${cosa.pose}\\b`).test(codigo)) mal.push(`"${cosa.pose}" está escrito a mano`)
+  return mal
+}
+
+/** Un número como lo escribiría alguien a mano: sin el cero de adelante y con uno de más atrás. */
+const aMano = (n: number) => `${n < 0 ? '-' : ''}${String(Math.abs(n)).replace(/^0/, '')}0`
+
+describe.each(COSAS)('los componentes sacan $nombre de enLaMano.ts', (esta) => {
+  const { constante, componente, cosa } = esta
+  const otra = COSAS.find((c) => c !== esta)
+
+  it('DeMano.tsx usa su centro y su modelo, y no los repite a mano', () => {
+    expect(faltasDeMano(deMano, esta)).toEqual([])
   })
 
-  it('una tableta escrita a mano en DeMano.tsx se nota', () => {
-    const aMano = [
-      `// Antes: position={TABLETA.centro}`,
-      `<group ref={grupo} position={[${TABLETA.centro.join(', ')}]}>`,
-      `  {/* <boxGeometry args={TABLETA.medidas} /> */}`,
-      `  <boxGeometry args={[${String(ANCHO).replace(/^0/, '')}, ${LARGO}0, 0.007]} />`,
+  it('escrito a mano en DeMano.tsx se nota', () => {
+    const fuente = [
+      `export function ${componente}({ ps1 }: Props) {`,
+      `  // Antes: useModelo(${constante}.modelo, ps1) y position={${constante}.centro}`,
+      `  const modelo = useModelo('${cosa.modelo}', ps1)`,
+      `  return (`,
+      `    <group position={[${cosa.centro.map(aMano).join(', ')}]}>`,
+      `      {/* <group position={${constante}.centro}> */}`,
+      `      <primitive object={modelo} />`,
+      `    </group>`,
+      `  )`,
+      `}`,
     ].join('\n')
-    expect(faltasDeMano(aMano)).toEqual([
-      'el centro no sale de TABLETA.centro',
-      'la caja no sale de TABLETA.medidas',
-      `${ANCHO} está escrito a mano`,
-      `${LARGO} está escrito a mano`,
+    expect(faltasDeMano(fuente, esta)).toEqual([
+      `el centro no sale de ${constante}.centro`,
+      `el modelo no sale de ${constante}.modelo`,
+      `${cosa.modelo} está escrito a mano`,
+      ...cosa.centro.map((n) => `${Math.abs(n)} está escrito a mano`),
     ])
   })
 
   it('y un número parecido o en un comentario, no', () => {
+    const [ancho, largo] = cosa.medidas
     const limpio = [
-      `// La tableta mide ${ANCHO} x ${LARGO}.`,
-      `<group position={TABLETA.centro}>`,
-      `  <boxGeometry args={TABLETA.medidas} />`,
-      `  <planeGeometry args={[${ANCHO}5, 1${LARGO}]} />`,
-      `  <meshStandardMaterial color="#15181c" />`,
+      `// Mide ${ancho} x ${largo}, en ${cosa.modelo}.`,
+      `export function ${componente}({ ps1 }: Props) {`,
+      `  const modelo = useModelo(${constante}.modelo, ps1)`,
+      `  return (`,
+      `    <group position={${constante}.centro} scale={[${ancho}5, 1${largo}, 1]}>`,
+      `      <primitive object={modelo} />`,
+      `    </group>`,
+      `  )`,
+      `}`,
     ].join('\n')
-    expect(faltasDeMano(limpio)).toEqual([])
+    expect(faltasDeMano(limpio, esta)).toEqual([])
+  })
+
+  it('sin su componente, o con el de otro objeto adentro, se nota', () => {
+    expect(faltasDeMano(`export function Otro() {\n  return null\n}`, esta)).toEqual([`no está el componente <${componente} />`])
+    if (!otra) return
+    const cruzado = [
+      `export function ${componente}({ ps1 }: Props) {`,
+      `  const modelo = useModelo(${constante}.modelo, ps1)`,
+      `  return <group position={${otra.constante}.centro} />`,
+      `}`,
+    ].join('\n')
+    expect(faltasDeMano(cruzado, esta)).toEqual([
+      `el centro no sale de ${constante}.centro`,
+      `<${componente} /> usa ${otra.constante}`,
+    ])
   })
 
   it('Integrante.tsx usa su pose y su mano', () => {
-    expect(faltasDeIntegrante(integrante)).toEqual([])
+    expect(faltasDeIntegrante(integrante, esta)).toEqual([])
   })
 
-  it('una pose o una mano escritas a mano en Integrante.tsx se notan', () => {
-    const poseAMano = `const EN_LA_MANO = { ${TABLETA.pose}: { mano: TABLETA.mano, nodo: <Telefono /> } }`
-    expect(faltasDeIntegrante(poseAMano)).toEqual([
-      'la pose no sale de TABLETA.pose',
-      `"${TABLETA.pose}" está escrito a mano`,
+  it('una pose, una mano u otro componente escritos a mano en Integrante.tsx se notan', () => {
+    const poseAMano = `const EN_LA_MANO = { ${cosa.pose}: { mano: ${constante}.mano, Cosa: ${componente} } }`
+    expect(faltasDeIntegrante(poseAMano, esta)).toEqual([
+      `la pose no sale de ${constante}.pose`,
+      `"${cosa.pose}" está escrito a mano`,
     ])
-    const manoAMano = `const EN_LA_MANO = { [TABLETA.pose]: { mano: '${TABLETA.mano}', nodo: <Taza /> } }`
-    expect(faltasDeIntegrante(manoAMano)).toEqual([
-      'la mano no sale de TABLETA.mano',
-      'lo que cuelga en esa pose no es <Telefono />',
+    const manoAMano = `const EN_LA_MANO = { [${constante}.pose]: { mano: '${cosa.mano}', Cosa: Otra${componente} } }`
+    expect(faltasDeIntegrante(manoAMano, esta)).toEqual([
+      `la mano no sale de ${constante}.mano`,
+      `lo que cuelga en esa pose no es ${componente}`,
     ])
+  })
+})
+
+/* ── El modelo ──────────────────────────────────────────────────────────── */
+
+/** Los números de `enLaMano.ts` vienen con cuatro decimales, y el `.glb`, cuantizado. */
+const HOLGURA = 2e-4
+
+describe('el .glb de cada objeto', () => {
+  const cajas = new Map<string, { min: number[]; max: number[] }>()
+
+  beforeAll(async () => {
+    await MeshoptDecoder.ready
+    const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder })
+    for (const { nombre, cosa } of COSAS) {
+      const doc = await io.read(`public${cosa.modelo}`)
+      const escena = doc.getRoot().getDefaultScene() ?? doc.getRoot().listScenes()[0]
+      cajas.set(nombre, getBounds(escena))
+    }
+  }, 60_000)
+
+  // Antes la caja se dibujaba con `medidas`; ahora la forma es del archivo, y
+  // Blender sigue chequeando la caja: tienen que ser la misma.
+  it.each(COSAS)('$nombre: mide lo que dicen sus medidas', ({ nombre, cosa }) => {
+    const { min, max } = cajas.get(nombre)!
+    for (const i of [0, 1, 2]) {
+      expect(Math.abs(max[i] - min[i] - cosa.medidas[i]), `eje ${i}: mide ${max[i] - min[i]}`).toBeLessThanOrEqual(HOLGURA)
+    }
+  })
+
+  it.each(COSAS)('$nombre: nace con el origen en el centro de su caja', ({ nombre }) => {
+    // Es lo que deja ponerlo en `centro` sin más.
+    const { min, max } = cajas.get(nombre)!
+    for (const i of [0, 1, 2]) expect(Math.abs((max[i] + min[i]) / 2), `eje ${i}`).toBeLessThanOrEqual(HOLGURA)
   })
 })
 
 /* ── La pose ────────────────────────────────────────────────────────────── */
 
+const esAccion = (pose: string): pose is keyof typeof CLIP_ALIASES => Object.hasOwn(CLIP_ALIASES, pose)
+
 /** Los clips que responden a una acción del sitio y no se llaman como ella. */
-const conOtroNombre = (accion: CharacterAction, clips: (string | null)[]) =>
+const conOtroNombre = (accion: keyof typeof CLIP_ALIASES, clips: (string | null)[]) =>
   clips.filter((clip) => clip && clip !== accion && CLIP_ALIASES[accion].some((alias) => clip.includes(alias)))
 
-describe('la pose de la tableta', () => {
+describe.each(COSAS)('la pose de $nombre', ({ cosa }) => {
   it('se llama igual como acción del sitio y como pose de Blender', () => {
     // El sitio elige el clip por acción (`CLIP_ALIASES`); el .py, por el nombre del clip.
-    const clips = team.flatMap((m) => (m.clipPaths ?? []).map(clipNameFromPath))
-    expect(conOtroNombre(TABLETA.pose, clips)).toEqual([])
+    const { pose } = cosa
+    if (!esAccion(pose)) throw new Error(`"${pose}" no es una acción del sitio`)
+    for (const m of team.filter((m) => m.modelPath && !m.modelPending)) {
+      const clips = (m.clipPaths ?? []).map(clipNameFromPath)
+      expect(clips, m.id).toContain(pose)
+      expect(conOtroNombre(pose, clips), m.id).toEqual([])
+    }
   })
 
-  it('y con una acción cuyo clip se llama distinto, se nota', () => {
-    expect(conOtroNombre('trabajar', ['tipeando', 'viendo'])).toEqual(['tipeando'])
+  it('la hace algún puesto', () => {
+    // Si no, el objeto se baja y no lo lleva nadie.
+    expect(puestosCuarto.map((p) => p.accion)).toContain(cosa.pose)
   })
+})
+
+it('una acción cuyo clip se llama distinto se nota', () => {
+  expect(conOtroNombre('trabajar', ['tipeando', 'viendo'])).toEqual(['tipeando'])
 })

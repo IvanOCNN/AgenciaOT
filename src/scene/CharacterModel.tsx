@@ -9,7 +9,7 @@ import { HUESO_DE_MANO } from './enLaMano'
 import type { Mano } from './enLaMano'
 import type { AjustesDePose } from './poses'
 import ajustesDePose from '../data/ajustes-de-pose.json'
-import { PS1, texturaPs1 } from './ps1'
+import { esCuerpoPs1, LUZ_PROPIA_PS1, PS1, texturaPs1 } from './ps1'
 import { OptionalGLTFLoader, PersonajeGLTFLoader, prepararKTX2, TexturaLoader } from './cargadores'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import {
@@ -32,12 +32,13 @@ export type CharacterAction =
   | 'jump'
   | 'celebrate'
   | 'switch'
-  // Poses de puesto: cada uno haciendo lo suyo en la cabaÃ±a.
+  // Poses de puesto: cada uno haciendo lo suyo en el estudio.
   | 'trabajar'
   | 'cafe'
   | 'telefono'
   | 'sentado'
   | 'viendo'
+  | 'jugando'
   | 'durmiendo'
   | 'recostado'
 
@@ -98,9 +99,8 @@ export interface CharacterModelProps {
   /**
    * Qué lleva agarrado, y en qué mano.
    *
-   * Las animaciones de Mixamo mueven la mano como si sostuviera algo pero no
-   * traen el objeto: el de la baranda mira un celular que no existe. Lo que
-   * venga acá se cuelga del hueso de esa mano y la sigue.
+   * La pose mueve la mano como si sostuviera algo, pero no trae el objeto. Lo
+   * que venga acá se cuelga del hueso de esa mano y la sigue.
    *
    * Los objetos están en `DeMano.tsx` y quién lleva qué se decide por la pose,
    * en `Integrante.tsx`: las poses son compartidas por los cuatro, así que el
@@ -331,12 +331,12 @@ interface RigProps extends CharacterModelProps {
 
 
 /**
- * Cuánto más lento corren las poses de puesto que como vienen de Mixamo.
+ * Cuánto más lento corren las poses de puesto que como vienen en su archivo.
  *
- * 0,55 es poco menos de la mitad. A velocidad de fábrica el que teclea parece
- * escribir contra reloj y el que duerme respira como si corriera: son
- * animaciones hechas para un personaje que alguien maneja, no para gente que
- * está ahí desde hace rato.
+ * 0,55 es poco menos de la mitad, y se eligió con las de Mixamo: a velocidad de
+ * fábrica el que tecleaba parecía escribir contra reloj. Las de
+ * `scripts/poses-mpfb.py` son bucles de 5 o 6 s y corren igual, a esta
+ * velocidad: unos 10 s por vuelta.
  */
 const VELOCIDAD_POSE = 0.55
 
@@ -344,24 +344,18 @@ const VELOCIDAD_POSE = 0.55
  * Las poses que necesitan otra velocidad que la de todos, y por qué.
  *
  * **Un factor único no sirve porque los clips no duran lo mismo.** Medidos
- * sobre los `.glb` de `public/models/poses/`, van de 0,87 s a 11,80 s: catorce
- * veces de diferencia. Dividir a todos por lo mismo deja al más largo bien y al
- * más corto girando en el lugar.
+ * sobre los `.glb` de `public/models/poses/`:
  *
  * ```
- * telefono  11,80 s      recostado   5,15 s      viendo      2,17 s
- * tipeando   8,25 s      sentado     3,52 s      durmiendo   0,87 s
- * cafe       7,62 s
+ * viendo     6,00 s      tipeando    5,00 s      durmiendo   0,87 s
+ * cafe       5,00 s      jugando     5,00 s
  * ```
  *
- * `durmiendo` es el caso: 0,87 segundos, que a 0,55 se repiten cada **1,6
- * segundos**. Una persona dormida respira cada cuatro o cinco, así que lo que
- * se veía en el sillón no era alguien durmiendo sino alguien jadeando. A 0,20
- * el ciclo queda en 4,4 s, que es un sueño tranquilo.
- *
- * El resto se queda en 0,55: a esa velocidad el más corto que sigue —`viendo`,
- * de 2,17 s— da un ciclo de 3,9 s, que para alguien sentado y despierto está
- * bien.
+ * `durmiendo`, la única de Mixamo que queda, es el caso: 0,87 segundos, que a
+ * 0,55 se repiten cada **1,6 segundos**. Una persona dormida respira cada
+ * cuatro o cinco, así que lo que se veía en el sillón no era alguien durmiendo
+ * sino alguien jadeando. A 0,20 el ciclo queda en 4,4 s, que es un sueño
+ * tranquilo.
  */
 const VELOCIDAD_POR_POSE: Partial<Record<CharacterAction, number>> = {
   durmiendo: 0.2,
@@ -388,6 +382,7 @@ const POSES_DE_PUESTO: CharacterAction[] = [
   'telefono',
   'sentado',
   'viendo',
+  'jugando',
   'durmiendo',
   'recostado',
 ]
@@ -425,16 +420,6 @@ function prepararColor(x: Texture) {
   x.anisotropy = 16
   if (PS1.activo) texturaPs1(x)
 }
-
-/**
- * Cuánto de su color se ve un cuerpo PS1 sin luz; `?propia=` lo prueba. La luz y la
- * sombra ya vienen pintadas en su textura: la del cuarto lo asienta, no le lava la cara.
- */
-const LUZ_PROPIA_PS1 = (() => {
-  const crudo = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('propia')
-  const n = crudo ? Number(crudo) : NaN
-  return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0.6
-})()
 
 /** PNG transparente de 1×1: useTexture no puede llamarse condicionalmente. */
 const NO_TEXTURE =
@@ -584,7 +569,7 @@ function Rig({
     if (!texturePath || silhouette || ghost !== undefined) return
 
     const applied: Array<{ mesh: Mesh; original: Material | Material[] }> = []
-    const ps1 = texturePath.includes('-ps1/')
+    const ps1 = esCuerpoPs1(texturePath)
     scene.traverse((child) => {
       if (child instanceof Mesh) {
         applied.push({ mesh: child, original: child.material })
