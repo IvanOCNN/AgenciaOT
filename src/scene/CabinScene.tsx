@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Cuarto, CuartoLuces } from './Cuarto'
 import { Entrada } from './Entrada'
@@ -26,6 +26,13 @@ import { Inspeccion } from './inspeccion/Inspeccion'
 import { FichaInspeccion } from './inspeccion/Ficha'
 import { CONSULTA_ESCRITORIO, PEDIDA as INSPECCION } from './inspeccion/activa'
 import { useMedia } from './inspeccion/useMedia'
+import { ZonaPool } from '../juegos/pool/ZonaPool'
+import { CargandoPool, FallaPool, OfertaPool } from '../juegos/pool/OfertaPool'
+import { ModelBoundary } from './ModelBoundary'
+import { POOL_ACTIVO, cargarJuego, leerJugando, suscribir as suscribirPool } from '../juegos/pool/abierto'
+
+/** El pool se baja recién cuando alguien toca la mesa: ver specs/pool.md. */
+const JuegoPool = lazy(cargarJuego)
 
 // El diagnóstico corre siempre en desarrollo: es la única vía que tiene un
 // agente para medir la escena, y pedir que alguien recuerde un parámetro en la
@@ -231,7 +238,9 @@ export function CabinScene() {
   // avisa cuándo el panel y el párpado la taparon.
   const [enElActo, setEnElActo] = useState(actoVivo)
   useEffect(() => escucharActo(setEnElActo), [])
-  const dibujando = aLaVista && enElActo
+  // Jugando al pool la escena no dibuja: el juego la tapa entera y se lleva los 60 fps.
+  const jugando = useSyncExternalStore(suscribirPool, leerJugando)
+  const dibujando = aLaVista && enElActo && !jugando
 
   // `?inspeccion`, sólo en escritorio: ver specs/inspeccion.md.
   const escritorio = useMedia(CONSULTA_ESCRITORIO)
@@ -358,6 +367,8 @@ export function CabinScene() {
 
         {/* Los objetos que se miran de cerca. `Post` dibuja su escena aparte. */}
         {inspeccionando && <Inspeccion />}
+        {/* La mesa de pool: tocarla ofrece jugar. */}
+        {POOL_ACTIVO && escenaLista && !ajustando && <ZonaPool />}
 
         {/* Fuera del Suspense: la cámara tiene que mandar aunque algo no cargue. */}
         {ajustando ? (
@@ -401,6 +412,15 @@ export function CabinScene() {
       </div>
 
       {inspeccionando && <FichaInspeccion />}
+
+      {POOL_ACTIVO && escenaLista && !ajustando && <OfertaPool />}
+      {jugando && (
+        <ModelBoundary label="pool" fallback={<FallaPool />}>
+          <Suspense fallback={<CargandoPool />}>
+            <JuegoPool />
+          </Suspense>
+        </ModelBoundary>
+      )}
 
       {(verMedidas || ajustando) && (
         <pre className="pointer-events-none fixed left-2 top-16 z-50 max-h-[80vh] overflow-auto whitespace-pre rounded bg-black/80 px-3 py-2 font-mono text-[11px] leading-snug text-emerald-300">

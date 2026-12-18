@@ -51,6 +51,19 @@ orden:
 
 ---
 
+## El pool (2026-12-18)
+
+El pool en 2D se juega desde el 2026-12-18 ([`pool.md`](pool.md)): dos en el
+mismo dispositivo o contra la compu. Queda afuera:
+
+1. **Jugar en línea contra otra persona.** Pide un servidor que arme las
+   partidas, haga de árbitro (la física corre en los dos lados y tiene que dar
+   lo mismo, o la corre uno solo) y guarde lo mínimo. Lleva su propia revisión
+   de seguridad: RLS para que cada uno vea sólo sus partidas, CORS sin `*`,
+   límite de pedidos y nada de datos personales. Hoy el sitio no tiene backend.
+2. **Que Fabri lo juegue** y diga cuánto error le quiere a la compu
+   (`errorAngulo` en `ia.ts`).
+
 ## Del QA del 2026-09-25
 
 Salen de una revisión completa con el sitio andando: build de producción,
