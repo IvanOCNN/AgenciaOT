@@ -2065,3 +2065,255 @@ combina con `?gente=v3`.
 
 El `.ktx2` de un PS1 va sin RDO y con la calidad UASTC más alta: la cara entera
 cabe en unos pocos cientos de píxeles y el RDO le corre los rasgos.
+
+---
+
+## Los cuatro sobre MPFB
+
+*2026-12-18. Empieza por Fabricio; Iván, Joaquín y Nilo esperan su OK.* Fabri
+pidió que cada uno quede igual a sus fotos y medido: altura, contextura, cara,
+pelo, ropa, zapatillas y manos. Con un cuerpo retocado de Rodin no se llegaba:
+cada arreglo de la cara rompía otra cosa, y las manos nunca cerraban. Ahora el
+cuerpo sale de **MakeHuman**, que es anatomía de verdad con medidas que se
+pueden mover, y todo lo demás se mide en las fotos.
+
+### De dónde sale y con qué licencia
+
+- **MPFB 2.0.18**, la extensión de MakeHuman para Blender, bajada de
+  extensions.blender.org. Su código es GPL-3. Sólo corre en Blender: en el
+  sitio no hay una línea de MPFB, y lo que publicamos es nuestro modelo, no
+  su código.
+- **Los assets del sistema, CC0**: `makehuman_system_assets_cc0.zip`, de
+  files.makehumancommunity.org. Incluyen la malla base, los targets, la piel y
+  los ojos. Se usa sólo eso. Los assets de la comunidad tienen otras licencias y
+  no entran.
+- Lo demás es nuestro: el pelo, la ropa, los anteojos, las zapatillas, la taza
+  y el mate se arman por código en `vestir-gente.py` y `poses-mpfb.py`. Los
+  tatuajes y los estampados son PNG propios, en `origen/personajes/`.
+
+Las fotos de cada uno están en `blender/fotos/<quien>/` y **no se versionan**:
+son fotos de personas.
+
+### El recorrido
+
+```
+blender --background --python scripts/armar-gente.py -- fabricio fabricio-cara.blend
+blender --background --python scripts/vestir-gente.py -- fabricio
+blender --background --python scripts/hornear-gente.py -- fabricio
+blender --background origen/personajes/fabricio.blend --python scripts/publicar-ps1.py
+```
+
+Las medidas de cada uno están en `gente_mpfb.py`. Los cuatro scripts las leen
+de ahí y no tienen números propios de nadie.
+
+1. **`armar-gente.py`, el cuerpo.** Aplica los macros de MakeHuman (sexo,
+   edad, músculo, peso, proporciones) y los targets de la cara, y escala a la
+   altura sin pelo. Usa el esqueleto `mixamo` de MPFB, con sus pesos, para que
+   los nombres de hueso sean los que leen las poses del sitio.
+2. **`vestir-gente.py`, encima del cuerpo.** El pelo, los anteojos, la
+   musculosa, el short, las medias y las zapatillas, en alta.
+3. **`hornear-gente.py`, al cuerpo de pocos polígonos.** Pinta cada pieza, la
+   reduce, despliega todo en un atlas de 1024² y hornea en Cycles el color con
+   la luz pintada, como los PS1 de antes. Con `--alta` deja sólo el pintado en
+   alta, para revisar.
+4. **`publicar-ps1.py`, al sitio.** El mismo de siempre.
+
+### La cara: un calce contra las fotos
+
+Los targets de la cara salen de un calce por cuadrados mínimos. Se marcan los
+mismos puntos en la foto de frente y en las dos de perfil (pupilas, nariz,
+boca, mentón, orejas) y se busca la mezcla de targets que más los acerca, con
+un tope de ±0,45 por target (la boca, hasta 0,9).
+
+**La escala de la foto se fija y no se calza.** Si el calce también la ajusta,
+achica la cabeza para cerrar los residuos. La escala sale de la distancia entre
+pupilas: 47,1 px en la foto de frente para 63 mm. Con la escala fija, el
+error bajó de 0,00144 a 0,00066.
+
+**La foto de frente está sacada desde abajo**, unos 18°. Sin corregirlo, la
+nariz sale larga y la frente, corta.
+
+Con el modelo encima de cada foto, los residuos quedan en ≤5 px de perfil; el
+peor es el subnasal en el perfil derecho, con 6,4 px.
+
+El color de la cara es la foto de frente proyectada. Antes se borra de la foto
+el marco de los anteojos, que va modelado, y el hueco se rellena con la piel
+de al lado. El resto de la piel es la textura CC0 de MakeHuman, teñida al tono
+de la mejilla.
+
+### El pelo: la silueta de las fotos, en mechones
+
+- **Primero la forma de afuera.** La silueta se mide en el perfil (el promedio
+  de los dos) y en la foto de frente. El pelo se arma como un domo que llena
+  esa silueta y se pone en la cabeza con sus propias medidas: dónde nace en
+  cada ángulo (`borde`), cuánto volumen tiene y cuánto cuelgan las puntas.
+- **Después, lo que lo hace pelo.** Sobre una grilla gruesa de 48 × 10, los
+  mechones van de a uno o dos, cada uno de largo distinto y corrido un poco
+  hacia afuera. Sin eso parecía un casco.
+- **El rapado de los costados y la nuca está pintado en la piel.** Es una
+  franja oscura bajo el borde, con un degradé. Al principio no se veía con el
+  pelo puesto, y no era culpa de la textura: las puntas de los mechones bajan
+  hasta 2,2 cm más que el borde y tapaban la franja. Ahora la franja se mide
+  desde la punta más baja.
+
+Para que el degradé no salga escalonado, la cabeza se subdivide antes de
+pintar (`afinar`).
+
+### La ropa y las zapatillas, medidas
+
+Las alturas de la ropa se miden en las fotos, en metros desde el piso: dónde
+va la cintura y el ruedo del short, el escote y la sisa de la musculosa, y el
+largo de los cordones. La musculosa lleva el 23 adelante, OT y el 23 atrás, y
+**ninguna marca**. Las zapatillas tienen suela de 3 cm, puntera y cordones.
+
+`altura` en `team.ts` es la de calzado. Fabricio mide 1,75 y con la suela
+llega a 1,767. El sitio y Blender lo paran a esa altura: `preparar-cuarto.mjs`
+deja `alturas.json`, y lo leen `ajustar-poses.py` y `armar-cuarto.py`.
+Quien no dice la suya va a `ALTURA`, que es 1,75.
+
+### Las poses, a mano
+
+`poses-mpfb.py` arma las cuatro poses de los puestos sobre el esqueleto
+`mixamo` de MPFB, medidas contra los muebles del estudio. No hay clips de
+Mixamo. Brazos y piernas van con IK y polo hacia objetivos puestos sobre los
+muebles; el tronco, la cabeza y los dedos, con giros. Después se hornea cuadro
+por cuadro.
+
+```
+blender --background --factory-startup --python scripts/poses-mpfb.py [-- cafe sillon isla gamer]
+```
+
+| puesto | clip | qué hace |
+|---|---|---|
+| `puesto_cafe` | `cafe`, 5 s | de pie en la espresso: la derecha en el portafiltro, la izquierda con la taza bajo el pico |
+| `puesto_sillon` | `viendo`, 6 s | recostado 27°, mirando la tele: el mate en la izquierda delante del pecho, que una vez por vuelta sube hasta que la bombilla llega a los labios; la derecha, boca abajo a mitad del muslo |
+| `puesto_isla` | `tipeando`, 5 s | sentado, con las dos manos en el teclado |
+| `puesto_gamer` | `jugando`, 5 s | la derecha en el mouse, la izquierda en WASD |
+
+Cada clip es un bucle cerrado: el último cuadro es igual al primero, así que
+`RECORTES` queda vacío.
+
+**Las poses se miden contra el cuarto publicado, no contra cualquier
+`cuarto.blend`.** `poses-mpfb.py` lee `blender/salida/cuarto/cuarto.blend`, que
+no se versiona. El de este worktree era de otra corrida: el sillón estaba
+18 cm corrido y la mesa gamer, 1,6 cm, contra el `cuarto.7750a73014.glb` del
+sitio. Para saber si un `cuarto.blend` es el publicado, sus `puesto_*` tienen
+que caer donde los del `.glb`.
+
+Tampoco alcanza con volver a correr `armar-cuarto.py`: arma los muebles a la
+medida de la gente y sus poses. Con las nuevas, la mesa gamer sube 8,6 cm, las
+de la isla bajan 3,8 y los mouse se corren. Rearmar el cuarto es hornearlo y
+publicarlo de nuevo. Hasta entonces, la gente nueva se chequea metiéndola en
+el `cuarto.blend` publicado, en lugar de la de antes.
+
+En `ajustar-poses.py` cambiaron tres cosas:
+
+- `POSTURA` quedó vacía. La de Fabricio era para su cuerpo de Rodin.
+- `SOBRE_LA_PIERNA` también quedó vacío: ninguna mano baja sola al muslo. En
+  `viendo` la derecha ya apoya, y con los dedos caídos por el costado del muslo
+  ese paso la levantaba 5 cm.
+- Ya no hay nada que se sostenga con las dos manos, así que cada mano se corre
+  por su cuenta.
+
+El chequeo de `poses-mpfb.py` es más estricto que el del cuarto: cuenta
+cualquier traspaso por encima de cero, contra los muebles, contra el propio
+cuerpo y entre la mano y lo que lleva. Lo peor de cada pose:
+
+| | muebles | sí mismo | mano y objeto |
+|---|---|---|---|
+| café | **8,5 mm** | 0 | 0 |
+| sillón | 0,4 mm | 0,5 mm | 0 |
+| isla | **4,3 mm** | 0 | 0 |
+| gamer | 0,6 mm | 0 | 0 |
+
+Medido contra el `cuarto.blend` del cuarto publicado. Contra el de antes, el
+peor era 1,9 mm; en ese cuarto la espresso y la isla eran otras.
+
+**El sillón se rehizo.** En la primera versión el brazo izquierdo quedaba casi
+recto y el mate, en el regazo, y se leía como una mano sobre la panza. Ahora:
+
+- el codo va de 104 a 114° y la muñeca dobla hasta 28°;
+- la mano queda a 4,5 cm o más del tronco y los muslos;
+- el tronco está a 26 o 27° de la vertical y el cuello dobla hasta 16°;
+- la derecha va hacia la rodilla y por afuera, lejos de la ingle.
+
+### La raíz de Mixamo
+
+**Un esqueleto de MPFB está parado en z, y los de Mixamo, acostados.** En un
+FBX de Mixamo la armadura viene girada 90° en x y los huesos, -90°: en el
+`.glb` la raíz trae ese giro y la altura de la cadera va en -z. En MPFB la
+raíz no gira y la altura va en y. En el mundo es la misma cadera, pero el clip
+guarda la cadera en los ejes de la raíz de su propio esqueleto. Así, una pose
+hecha en MPFB dejaba a Iván, Joaquín y Nilo girados 90°, y `ajustar-poses.py`
+buscaba las manos 23 cm bajo el piso.
+
+Por eso todos usan la raíz de Mixamo:
+
+- `exportar_clip`, en `poses-mpfb.py`, gira la armadura 90° y los huesos -90°
+  antes de exportar. El chequeo del clip pide la altura de la cadera en -z.
+- `publicar-ps1.py` hace lo mismo con el modelo (`raiz_de_mixamo`), y la
+  malla se corrige para que en el mundo no se mueva nada. Un esqueleto que ya
+  viene girado no se toca.
+
+Con eso las poses nuevas, `durmiendo` y los cuerpos de antes hablan de la misma
+cadera, y el sitio no tiene que hacer nada.
+
+### Lo que llevan en la mano
+
+La taza y el mate son `.glb` propios, en `public/models/objetos/`; los deja
+`poses-mpfb.py`. Los dos van en la izquierda y cuelgan del hueso de esa mano
+(`DeMano.tsx`). Sus medidas en `enLaMano.ts` (`TAZA`, `MATE`) son la caja de
+cada `.glb` en los ejes del hueso. `chequear-traspaso.py` usa la misma caja en
+`EN_LA_MANO`, y `enLaMano.test.ts` avisa si dejan de coincidir.
+
+- **Se iluminan como quien los lleva.** En un PS1, parte de su color no
+  depende de la luz (`LUZ_PROPIA_PS1`), igual que en el cuerpo.
+- **Se precargan con la gente** (`COSAS_DE_MANO` en `precarga.ts`). Usan el
+  cargador tolerante: si un archivo falla, la mano queda vacía y la persona
+  igual se ve.
+
+La tableta de `telefono` se fue con esa pose.
+
+### Fabricio, medido
+
+| | antes (Rodin retocado) | MPFB |
+|---|---|---|
+| triángulos | — | **7.202** |
+| `.glb` | 79 KB | 107 KB |
+| textura | 1024², KTX2 de 818 KB | 1024², KTX2 de 1.072 KB (WebP sin pérdida de 678 KB) |
+
+Por partes: cuerpo 3.943, pelo 912, short 419, musculosa 700, zapatillas 652,
+anteojos 404 y ojos 172.
+
+*2026-12-18, GTX 1050 Ti, 1600 × 900, contra el sitio compilado y con Blender
+cerrado.* **60,2 fps**, 33 llamadas y 158.947 triángulos por cuadro. VRAM:
+13,5 MB de texturas y 5,5 de búferes, **19,0 de 32 MB** en el contexto de la
+escena.
+
+### Lo que queda
+
+- **El cuarto publicado no es para esta gente.** Se armó a la medida de los
+  cuerpos y las poses de antes. Con la gente nueva adentro, `chequear-traspaso.py`
+  da 15 casos:
+  - en la espresso, la taza entra hasta 2,7 cm en la Sanremo;
+  - en el sillón, el torso de Iván y Joaquín entra 7 cm en el respaldo;
+  - en la isla, el muslo de los cuatro entra unos 3 cm en el asiento;
+  - en la PC gamer, un pie entra hasta 5 cm en el apoyapiés.
+
+  Se arregla rearmando, horneando y publicando el cuarto con la gente nueva
+  (ver [escena.md](escena.md#el-estudio-es-la-portada)) y volviendo a correr
+  `poses-mpfb.py` contra ese cuarto.
+  `ajustar-poses.py` da cero traspasos y `--comprobar`, 0,00 mm.
+- **El OK de Fabri**, con las capturas al lado de sus fotos. Después, Iván,
+  Joaquín y Nilo por el mismo camino, cada uno con su ropa: Iván con remera
+  gris y short azul; Joaquín con remera blanca con la carita, short negro y
+  ojotas; Nilo con camisa azul marino arremangada, jean claro ancho y
+  anteojos.
+- Las poses se hicieron con el cuerpo de Fabricio. Con los otros tres las
+  sigue acomodando `ajustar-poses.py`, que tiene que volver a pasar cuando
+  cada uno tenga su cuerpo MPFB.
+- La mandíbula de perfil sale más llena y más blanda que en las fotos.
+- El borde de las medias sale dentado, y el atlas usa más o menos la mitad
+  del espacio.
+- La taza mide 5 cm de alto. Las yemas quedan hasta 19 a 23 mm de su tecla, y
+  la mano del mouse lo agarra en garra.

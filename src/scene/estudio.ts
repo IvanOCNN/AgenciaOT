@@ -17,8 +17,8 @@ import type { Puesto } from './puestos'
 export const puestosCuarto: Puesto[] = [
   { id: 'puesto_isla', ancla: { objeto: 'puesto_isla' }, girarConElAncla: true, accion: 'trabajar', haciendo: 'Trabajando en la isla' },
   { id: 'puesto_sillon', ancla: { objeto: 'puesto_sillon' }, girarConElAncla: true, accion: 'viendo', haciendo: 'En el sillón, mirando la tele' },
-  { id: 'puesto_gamer', ancla: { objeto: 'puesto_gamer' }, girarConElAncla: true, accion: 'trabajar', haciendo: 'En la PC gamer' },
-  { id: 'puesto_cafe', ancla: { objeto: 'puesto_cafe' }, girarConElAncla: true, accion: 'telefono', haciendo: 'Haciéndose un café' },
+  { id: 'puesto_gamer', ancla: { objeto: 'puesto_gamer' }, girarConElAncla: true, accion: 'jugando', haciendo: 'En la PC gamer' },
+  { id: 'puesto_cafe', ancla: { objeto: 'puesto_cafe' }, girarConElAncla: true, accion: 'cafe', haciendo: 'Haciéndose un café' },
 ]
 
 /*

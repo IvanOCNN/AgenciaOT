@@ -31,6 +31,7 @@ Con `-- --sin-render` no saca las fotos; con `-- --muestras 32`, las saca más r
 """
 
 import importlib.util
+import json
 import math
 import os
 import sys
@@ -59,7 +60,7 @@ SALIDA = os.path.join(RAIZ, 'blender', 'salida', 'cuarto')
 PERSONAJES = os.path.join(SALIDA, 'personajes')
 ORDEN = ['ivan', 'fabricio', 'joaquin', 'nilo']
 
-ALTURA = 1.75  # la misma de `Integrante.tsx`
+ALTURA = 1.75  # la de quien no dice la suya (`ALTURA` en team.ts)
 POSE = 'tipeando'
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 
@@ -263,6 +264,15 @@ def puesta(objs, nombre, centro, z=0.0, giro=0.0, padre=None, **props):
 # La gente
 
 
+def altura_de(id_):
+    """Lo que mide cada uno en el sitio (`altura` en team.ts); lo deja `preparar-cuarto.mjs`."""
+    ruta = os.path.join(PERSONAJES, 'alturas.json')
+    if not os.path.exists(ruta):
+        return ALTURA
+    with open(ruta, encoding='utf-8') as f:
+        return json.load(f).get(id_.split('_')[0], ALTURA)
+
+
 def importar(id_):
     antes_obj, antes_acc = set(bpy.data.objects), set(bpy.data.actions)
     bpy.ops.import_scene.gltf(filepath=os.path.join(PERSONAJES, f'{id_}.glb'))
@@ -299,7 +309,7 @@ def importar(id_):
     arm.data.pose_position = 'REST'
     bpy.context.view_layer.update()
     co = chequeo.vertices_mundo(malla, bpy.context.evaluated_depsgraph_get())
-    s = ALTURA / (co[:, 2].max() - co[:, 2].min())
+    s = altura_de(id_) / (co[:, 2].max() - co[:, 2].min())
     apoyo = -co[:, 2].min() * s
     arm.data.pose_position = 'POSE'
     arm.scale = arm.scale * s
@@ -650,7 +660,7 @@ def rincon_gamer(mats, medidas):
     for o in [o for o in silla if o.parent not in silla]:
         o.location.y += corre
     bpy.context.view_layer.update()
-    e = puesto_vacio('puesto_gamer', (gx, ry, rz), 0, POSE)
+    e = puesto_vacio('puesto_gamer', (gx, ry, rz), 0, 'jugando')
     tapa = min((o.matrix_world @ Vector(c)).z for o in setup if o.type == 'MESH' for c in o.bound_box)
     pared = fondo_de(setup) + Y0
 
@@ -691,7 +701,7 @@ def barra_cafe(medidas, sanremo):
     panza = max(m['panza'] for m in v)
     # Las manos terminan 3 cm antes de la máquina, y la panza no toca la mesada.
     ry = min(frente - alcance - 0.03, Y0 - cocina.PROF - 0.02 - panza - 0.04)
-    e = puesto_vacio('puesto_cafe', (cx, ry, 0), math.pi, 'telefono')
+    e = puesto_vacio('puesto_cafe', (cx, ry, 0), math.pi, 'cafe')
     return e, {'raiz': ry}
 
 
@@ -920,7 +930,7 @@ def main():
 
     medidas = {id_: medir(arm, malla) for id_, (arm, malla) in gente.items()}
     viendo = {id_: medir(arm, malla, 'viendo') for id_, (arm, malla) in gente.items()}
-    de_pie = {id_: medir(arm, malla, 'telefono') for id_, (arm, malla) in gente.items()}
+    de_pie = {id_: medir(arm, malla, 'cafe') for id_, (arm, malla) in gente.items()}
     p = medida_del_puesto(medidas)
 
     # Las piezas del café se arman en la colección activa.
@@ -953,7 +963,7 @@ def main():
 
     cm = chequeo.cm
     informe = ['El estudio: la pose manda sobre el mueble.', '',
-               f'Personajes a {ALTURA} m, como en el sitio.', '',
+               'Personajes a su altura, como en el sitio.', '',
                'Tecleando, medido en todos los cuadros (cm sobre el piso, o hacia adelante desde la cadera):']
     informe.append('  quién       manos  cola  rodilla  espalda  panza')
     for id_, m in medidas.items():

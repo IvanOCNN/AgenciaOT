@@ -180,9 +180,9 @@ def cuadros(armadura, cada):
 
 
 #: Lo que el sitio le cuelga de la mano en cada pose: hueso, centro y medidas en
-#: metros, en los ejes del hueso. Son `EN_LA_MANO` de `Integrante.tsx` y la caja
-#: de `DeMano.tsx`; `enLaMano.test.ts` avisa si dejan de decir lo mismo.
-EN_LA_MANO = {'telefono': ('tableta', 'LeftHand', (0.0, 0.04, 0.012), (0.178, 0.247, 0.007))}
+#: metros, en los ejes del hueso. Son `TAZA` y `MATE` de `src/scene/enLaMano.ts`,
+#: la caja de cada `.glb`; `enLaMano.test.ts` avisa si dejan de decir lo mismo.
+EN_LA_MANO = {'cafe': ('taza', 'LeftHand', (-0.0161, 0.138, 0.0966), (0.0706, 0.064, 0.07)), 'viendo': ('mate', 'LeftHand', (0.0214, 0.0597, 0.068), (0.097, 0.096, 0.1314))}
 
 
 def en_la_mano(armadura, pose, paso=0.008):
@@ -217,7 +217,7 @@ def probar(armadura, malla, obs, dg, cada, nombres_partes, pose=None):
         escena.frame_set(f)
         co = vertices_mundo(malla, dg)
         nombres = nombres_partes
-        # Lo que lleva en la mano también choca: la tableta llega más lejos que los dedos.
+        # Lo que lleva en la mano también choca: llega más lejos que los dedos.
         cosa = en_la_mano(armadura, pose)
         if cosa:
             co = np.vstack([co, cosa['puntos']])
@@ -253,7 +253,7 @@ def probar(armadura, malla, obs, dg, cada, nombres_partes, pose=None):
 
 #: Piel contra piel: lo que se hunde una mano apoyada sin que se note.
 TOLERANCIA_CUERPO = 0.012
-#: La tableta contra el cuerpo: más que esto y un dedo la cruza de lado a lado.
+#: Lo que lleva en la mano contra el cuerpo: más que esto y un dedo lo cruza de lado a lado.
 TOLERANCIA_EN_MANO = 0.006
 #: A esta distancia de la axila o de la ingle hay un pliegue, no un traspaso.
 PLIEGUE = 0.10

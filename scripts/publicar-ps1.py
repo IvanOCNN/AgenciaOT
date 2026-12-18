@@ -11,6 +11,7 @@ Es lo mismo que hace `pasar-personajes.py` con un v3: centímetros y Draco. El
 Ver specs/personajes.md, "El estilo PS1".
 """
 
+import math
 import os
 import shutil
 import subprocess
@@ -53,10 +54,31 @@ def a_centimetros(arm):
     arm.scale = (0.01, 0.01, 0.01)
 
 
+def raiz_de_mixamo(arm):
+    """
+    Un esqueleto de MPFB, parado en z, se acuesta como los de Mixamo: la armadura
+    girada 90° en x y los huesos -90°. En el mundo no cambia nada, pero la cadera
+    queda en los ejes que traen las poses (ver specs/personajes.md, «La raíz de
+    Mixamo»). Uno que ya viene girado, de un FBX de Mixamo, no se toca.
+    """
+    if abs(arm.rotation_euler.x) > 1e-3:
+        return
+    hijos = {o: o.matrix_world.copy() for o in bpy.data.objects if o.type == 'MESH' and o.parent == arm}
+    arm.data.transform(Matrix.Rotation(-math.pi / 2, 4, 'X'))
+    arm.rotation_mode = 'XYZ'
+    arm.rotation_euler = (math.pi / 2, 0, 0)
+    bpy.context.view_layer.update()
+    for o, antes in hijos.items():
+        o.data.transform(o.matrix_world.inverted() @ antes)
+    print('[ps1] la raíz, acostada como la de Mixamo')
+
+
 def main():
     arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
     arm.animation_data_clear()
     malla = una_malla()
+    arm.data.pose_position = 'REST'
+    raiz_de_mixamo(arm)
     a_centimetros(arm)
     os.makedirs(SALIDA, exist_ok=True)
     glb = os.path.join(SALIDA, f'{QUIEN}-idle.glb')

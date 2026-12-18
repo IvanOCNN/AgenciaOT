@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { ComponentType } from 'react'
 import { CanvasTexture } from 'three'
 import type { Group } from 'three'
 import { useCompilado } from './compilar'
@@ -7,38 +7,29 @@ import { CharacterModel } from './CharacterModel'
 import type { CharacterAction } from './CharacterModel'
 import { ModelBoundary } from './ModelBoundary'
 import { useAncla, useGiroDe } from './useAncla'
-import { Taza, Telefono } from './DeMano'
-import { TABLETA } from './enLaMano'
+import { Mate, Taza } from './DeMano'
+import { MATE, TAZA } from './enLaMano'
 import type { Mano } from './enLaMano'
+import { esCuerpoPs1 } from './ps1'
 import type { Puesto } from './puestos'
+import { ALTURA } from '../data/team'
 import type { TeamMember } from '../data/team'
 
 /**
  * Qué lleva en la mano cada pose.
  *
- * **Va por pose y no por puesto ni por persona**, y eso no es un detalle de
- * implementación: las cuatro poses son archivos compartidos por los cuatro
- * integrantes —mismo esqueleto de 65 huesos—, así que el objeto le corresponde
- * a la animación. Quien haga `telefono` lleva teléfono, sea quien sea y esté
- * donde esté.
+ * **Va por pose y no por puesto ni por persona**: las poses son archivos
+ * compartidos por los cuatro, así que el objeto le corresponde a la animación.
+ * Quien haga `cafe` lleva la taza, sea quien sea.
  *
- * La mano de cada uno sale de medir la pose con `scripts/medir-pose.mjs`:
- *
- * - `telefono` levanta las dos manos a la altura del pecho (izquierda en
- *   y 1,082, derecha en 1,093) y la izquierda es la que sostiene.
- * - `cafe` es ahora `Sitting Drinking` y toma **con la derecha**: en el último
- *   segundo del clip recortado esa mano sube a y 0,934 mientras la izquierda se
- *   queda en 0,521. Con la pose anterior —parada— era al revés, y por eso la
- *   taza estaba del otro lado.
- *
- * `trabajar` no lleva nada: las dos manos están sobre el teclado, y el mouse
- * está apoyado en la mesa porque la mano derecha va y viene (ver `Detalles`).
+ * La pose y la mano salen de `enLaMano.ts`, que es lo que dice
+ * `scripts/poses-mpfb.py` al hacer cada pose: la taza y el mate van en la
+ * izquierda. `trabajar` y `jugando` no llevan nada: las manos están sobre el
+ * teclado y el mouse, que son del mueble.
  */
-const EN_LA_MANO: Partial<
-  Record<CharacterAction, { mano: Mano; nodo: ReactNode }>
-> = {
-  [TABLETA.pose]: { mano: TABLETA.mano, nodo: <Telefono /> },
-  cafe: { mano: 'derecha', nodo: <Taza /> },
+const EN_LA_MANO: Partial<Record<CharacterAction, { mano: Mano; Cosa: ComponentType<{ ps1: boolean }> }>> = {
+  [TAZA.pose]: { mano: TAZA.mano, Cosa: Taza },
+  [MATE.pose]: { mano: MATE.mano, Cosa: Mate },
 }
 
 /**
@@ -121,6 +112,10 @@ export function Integrante({ puesto, datos }: { puesto: Puesto; datos: TeamMembe
   const giro =
     giroAncla ?? (objetivo ? Math.atan2(objetivo.x - punto.x, objetivo.z - punto.z) : (puesto.rotacionY ?? 0))
 
+  // Lo que lleva se ilumina como su cuerpo: por eso sabe si es un PS1.
+  const cosa = EN_LA_MANO[puesto.accion]
+  const enLaMano = cosa && { mano: cosa.mano, nodo: <cosa.Cosa ps1={esCuerpoPs1(datos.texturePath)} /> }
+
   return (
     <ModelBoundary label={datos.name} fallback={null}>
       <group ref={setGrupo} visible={compilado} position={punto.toArray()} rotation={[0, giro, 0]}>
@@ -132,8 +127,8 @@ export function Integrante({ puesto, datos }: { puesto: Puesto; datos: TeamMembe
           normalPath={datos.normalPath}
           roughnessPath={datos.roughnessPath}
           action={puesto.accion}
-          enLaMano={EN_LA_MANO[puesto.accion]}
-          targetHeight={1.75}
+          enLaMano={enLaMano}
+          targetHeight={datos.altura ?? ALTURA}
           accentColor={datos.accentColor}
         />
       </group>
