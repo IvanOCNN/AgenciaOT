@@ -1,7 +1,7 @@
 import { ALTO, ANCHO, LINEA_COCINA, RADIO, TRONERAS, esRayada } from './fisica'
 import type { Bola } from './fisica'
 import type { Motor } from './motor'
-import { BORDE, aBufer, rectABufer } from './vista'
+import { BORDE, aBufer, aMesa, rectABufer } from './vista'
 import type { Vista } from './vista'
 
 /**
@@ -114,6 +114,79 @@ function radioBola(v: Vista) {
   return Math.max(2, Math.round(RADIO * v.s))
 }
 
+/** El piso del estudio, de tablas: los tonos de la madera del rincón del pool. */
+const TABLAS = ['#6f3c1b', '#7a4520', '#673718', '#744020', '#6a3a1c']
+const JUNTA = '#2e170a'
+const VETA = 'rgba(40, 18, 6, 0.35)'
+/** Las tres lámparas sobre la mesa, en unidades de mesa, y cuánto alumbran alrededor. */
+const LAMPARAS = [250, 500, 750].map((x) => ({ x, y: ALTO / 2 }))
+const ALCANCE = 430
+/** Escalones de la luz, como la luz en bandas del estudio, y lo más oscuro del rincón. */
+const ESCALONES = 5
+const SOMBRA_MAXIMA = 0.78
+/** El tablero de Bayer de 2 × 2: el paso entre escalones se tramea en vez de cortarse. */
+const BAYER = [0, 0.5, 0.75, 0.25]
+const OSCURO = Array.from({ length: ESCALONES + 1 }, (_, i) => `rgba(4, 6, 10, ${((i / ESCALONES) * SOMBRA_MAXIMA).toFixed(3)})`)
+
+/** Un número de 0 a 1 que depende sólo de (a, b): las tablas salen siempre iguales. */
+function ruido(a: number, b: number) {
+  const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453
+  return n - Math.floor(n)
+}
+
+/**
+ * El piso del estudio alrededor de la mesa, visto desde arriba: tablas a lo
+ * largo de la mesa, con juntas y vetas, y la luz de las tres lámparas que se
+ * apaga hacia los bordes en escalones trameados. Así se juega adentro del
+ * rincón y no sobre negro.
+ */
+function dibujarPiso(g: G, v: Vista) {
+  // Lo que cubre la pantalla, en unidades de mesa.
+  const esquinas = [aMesa(v, 0, 0), aMesa(v, v.ancho, v.alto)]
+  const x0 = Math.min(esquinas[0][0], esquinas[1][0])
+  const x1 = Math.max(esquinas[0][0], esquinas[1][0])
+  const y0 = Math.min(esquinas[0][1], esquinas[1][1])
+  const y1 = Math.max(esquinas[0][1], esquinas[1][1])
+
+  // Tablas de 14 cm de ancho (70 unidades) y 1 m de largo, corridas fila por fila.
+  const ancho = 70
+  const largo = 520
+  for (let fila = Math.floor(y0 / ancho); fila * ancho < y1; fila++) {
+    const corrida = ruido(fila, 7) * largo
+    for (let k = Math.floor((x0 - corrida) / largo) - 1; k * largo + corrida < x1; k++) {
+      const desde = k * largo + corrida
+      const r = rectABufer(v, desde, fila * ancho, desde + largo, (fila + 1) * ancho)
+      g.fillStyle = TABLAS[Math.min(TABLAS.length - 1, Math.floor(ruido(fila, k) * TABLAS.length))]
+      g.fillRect(r.x, r.y, r.w, r.h)
+      // Las vetas, a lo largo de la tabla.
+      g.fillStyle = VETA
+      for (let i = 0; i < 3; i++) {
+        const t = 0.15 + ruido(fila * 3 + i, k) * 0.7
+        const desdeVeta = ruido(k, fila * 5 + i) * 0.6
+        if (v.girada) g.fillRect(r.x + Math.round(r.w * t), r.y + Math.round(r.h * desdeVeta), 1, Math.round(r.h * 0.35))
+        else g.fillRect(r.x + Math.round(r.w * desdeVeta), r.y + Math.round(r.h * t), Math.round(r.w * 0.35), 1)
+      }
+      // Las juntas.
+      g.fillStyle = JUNTA
+      g.fillRect(r.x, r.y, r.w, 1)
+      g.fillRect(r.x, r.y, 1, r.h)
+    }
+  }
+
+  // La luz: cerca de las lámparas, el piso tal cual; lejos, a oscuras.
+  for (let by = 0; by < v.alto; by += 2) {
+    for (let bx = 0; bx < v.ancho; bx += 2) {
+      const [x, y] = aMesa(v, bx + 1, by + 1)
+      let luz = 0
+      for (const l of LAMPARAS) luz = Math.max(luz, Math.exp(-((x - l.x) ** 2 + (y - l.y) ** 2) / (2 * ALCANCE * ALCANCE)))
+      const escalon = Math.min(ESCALONES, Math.floor((1 - luz) * ESCALONES + BAYER[((by / 2) % 2) * 2 + ((bx / 2) % 2)]))
+      if (escalon <= 0) continue
+      g.fillStyle = OSCURO[escalon]
+      g.fillRect(bx, by, 2, 2)
+    }
+  }
+}
+
 /**
  * La mesa no cambia en toda la partida: se dibuja una vez por tamaño de
  * pantalla en un lienzo aparte y después se copia entera. La trama del paño
@@ -128,7 +201,12 @@ function mesa(g: G, v: Vista) {
     lienzo.height = v.alto
     const otro = lienzo.getContext('2d')
     if (!otro) return dibujarMesa(g, v)
+    dibujarPiso(otro, v)
     dibujarMesa(otro, v)
+    // Arriba y abajo, una franja oscura para que el texto se lea sobre el piso.
+    otro.fillStyle = 'rgba(6, 10, 16, 0.72)'
+    otro.fillRect(0, 0, v.ancho, v.hudArriba)
+    otro.fillRect(0, v.alto - v.hudAbajo, v.ancho, v.hudAbajo)
     mesaGuardada = { vista: v, lienzo }
   }
   g.drawImage(mesaGuardada.lienzo, 0, 0)
@@ -138,6 +216,12 @@ function dibujarMesa(g: G, v: Vista) {
   const afuera = rectABufer(v, -BORDE, -BORDE, ANCHO + BORDE, ALTO + BORDE)
   const banda = rectABufer(v, -BORDE * 0.42, -BORDE * 0.42, ANCHO + BORDE * 0.42, ALTO + BORDE * 0.42)
   const pano = rectABufer(v, 0, 0, ANCHO, ALTO)
+
+  // La sombra de la mesa sobre el piso: las lámparas están arriba, así que casi debajo.
+  g.fillStyle = 'rgba(0, 0, 0, 0.22)'
+  g.fillRect(afuera.x - 6, afuera.y - 3, afuera.w + 12, afuera.h + 12)
+  g.fillStyle = 'rgba(0, 0, 0, 0.35)'
+  g.fillRect(afuera.x - 3, afuera.y - 1, afuera.w + 6, afuera.h + 7)
 
   // La baranda, con un canto claro arriba y uno oscuro abajo.
   g.fillStyle = PAL.maderaOscura

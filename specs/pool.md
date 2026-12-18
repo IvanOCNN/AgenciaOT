@@ -106,6 +106,14 @@ de la mesa del estudio un punto más oscuros. Parado, la mesa va girada 90°.
 La mesa se dibuja una vez por tamaño de pantalla en un lienzo aparte y después
 se copia: la trama del paño son miles de píxeles sueltos.
 
+Alrededor de la mesa no hay negro: está el piso del estudio visto desde
+arriba, tablas de madera a lo largo de la mesa con juntas y vetas, y la sombra
+de la mesa casi debajo. La luz sale de las tres lámparas que cuelgan sobre el
+paño y se apaga hacia los bordes en cinco escalones trameados con un Bayer de
+2 × 2, como la luz en bandas del estudio. Las tablas y la luz van en el mismo
+lienzo guardado que la mesa: no se pagan por cuadro. Arriba y abajo, una
+franja oscura deja leer el marcador y el aviso sobre la madera.
+
 El taco tiene punta de tiza, virola, madera clara y culata oscura; se va hacia
 atrás con la fuerza y en el golpe vuelve a la bola en 90 ms. Las manos no
 están: el taco solo se lee bien a este tamaño.
