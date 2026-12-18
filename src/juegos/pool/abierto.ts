@@ -52,7 +52,8 @@ export const leerJugando = () => pool.jugando
 export const leerOferta = () => pool.oferta
 
 /** Baja el juego antes de que lo pidan: con el primer hover o el primer toque. */
-export const cargarJuego = () => import('./JuegoPool')
+/** Un reintento: un corte de red o un chunk viejo tras un deploy no deja el juego roto hasta recargar. */
+export const cargarJuego = () => import('./JuegoPool').catch(() => import('./JuegoPool'))
 
 /** `?pool=no` apaga la entrada. */
 const valor = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('pool')

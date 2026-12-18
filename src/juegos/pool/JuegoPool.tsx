@@ -96,6 +96,8 @@ export default function JuegoPool() {
     return () => {
       html.style.overflow = antes
       if (sitio) sitio.inert = false
+      // El motor se guarda entre aperturas: un arrastre a medias no queda cargado.
+      guardado?.soltar()
       volverA?.focus({ preventScroll: true })
     }
   }, [])

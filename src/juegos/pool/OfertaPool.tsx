@@ -68,9 +68,13 @@ export function OfertaPool() {
 /** Mientras baja el juego: la escena ya está en pausa, así que algo tiene que verse, y Esc tiene que andar. */
 export function CargandoPool() {
   useEffect(() => {
-    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && cerrarPool()
-    window.addEventListener('keydown', tecla)
-    return () => window.removeEventListener('keydown', tecla)
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.stopImmediatePropagation()
+      cerrarPool()
+    }
+    window.addEventListener('keydown', tecla, true)
+    return () => window.removeEventListener('keydown', tecla, true)
   }, [])
   // Por un portal, como el juego: dentro de la portada quedaría debajo del panel del sitio.
   return createPortal(
