@@ -54,17 +54,11 @@ PERSONAJES = [
 #: persona; a 1024 serían 1,3: ver specs/personajes.md.
 LADO_TEXTURA = 512
 
-#: Las cuatro poses: esqueleto y animación, sin malla.
+#: Las poses de Mixamo que quedan: esqueleto y animación, sin malla. Las
+#: demás (tipeando, cafe, viendo, jugando) las hace `poses-mpfb.py`; teléfono,
+#: sentado y recostado se retiraron y quedan en el historial de git.
 POSES = [
-    'pose-tipeando',
-    'pose-cafe',
-    'pose-telefono',
-    'pose-sentado',
-    #: Las dos que pidió Fabricio con el living y el altillo nuevos: alguien
-    #: durmiendo en el sillón y alguien recostado en el puff mirando la tele.
     'pose-durmiendo',
-    'pose-recostado',
-    'pose-viendo',
 ]
 
 

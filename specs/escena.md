@@ -347,6 +347,15 @@ cuatro o cinco segundos, así que `durmiendo` pasó a 0,20 y su ciclo a 4,4 s.
 El resto se queda en 0,55. El más corto que sigue es `viendo`, de 2,17 s, que a
 0,55 da 3,9 s de ciclo — bien para alguien sentado y despierto.
 
+Esa tabla es de los clips de Mixamo. `telefono`, `sentado` y `recostado` se
+retiraron, y las que se ven hoy salen de `poses-mpfb.py` con su propia
+duración:
+
+```
+cafe      5,00 s      jugando     5,00 s      viendo      6,00 s
+tipeando  5,00 s      durmiendo   0,87 s  (Mixamo)
+```
+
 Va en `VELOCIDAD_POR_POSE`, en `CharacterModel.tsx`, que lista sólo las
 excepciones.
 

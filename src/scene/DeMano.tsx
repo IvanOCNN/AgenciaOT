@@ -38,7 +38,10 @@ function comoQuienLoLleva(m: MeshStandardMaterial, ps1: boolean): Material {
   return new MeshStandardMaterial({
     name: m.name,
     color: m.color.clone().multiplyScalar(1 - LUZ_PROPIA_PS1),
+    // La textura, si trae, en las dos mitades: la que alumbra y la propia.
+    map: m.map,
     emissive: m.color,
+    emissiveMap: m.map,
     emissiveIntensity: LUZ_PROPIA_PS1,
     roughness: 1,
     metalness: 0,

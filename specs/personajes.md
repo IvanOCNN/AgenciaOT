@@ -860,7 +860,10 @@ estado del otro lado, la atravesaría.
 atraviesen objetos, ni a ellos mismos", y después "mejorar las proporciones,
 bugs, manos".
 
-Las poses de `public/models/poses/` son clips de Mixamo que comparten los
+> **Historia.** Esto es de los clips de Mixamo, antes de MPFB. `telefono` ya no
+> está; hoy las poses las hace `poses-mpfb.py`, y de Mixamo queda `durmiendo`.
+
+Las poses de `public/models/poses/` eran clips de Mixamo que compartían los
 cuatro. **Cada clip trae el esqueleto con que se bajó**: además del giro guarda
 el lugar de cada hueso, o sea el largo de cada brazo, cada pierna y la columna
 de ese cuerpo. `tipeando` y `telefono` son de Fabricio; `viendo`, de otro.
@@ -958,7 +961,7 @@ en `ajustar-poses.py`). Hoy sólo le pasa a Nilo.
 contra lo que lleva en la mano, y el codo o la muñeca que entra en algo se
 aleja del eje de ese hueso, hasta 15 cm.
 
-Cuánto gira cada uno, como mucho:
+Cuánto giraba cada uno, como mucho, con aquellos clips (`telefono` se retiró):
 
 | | `tipeando` | `viendo` | `telefono` |
 |---|---|---|---|
@@ -1054,7 +1057,8 @@ se ponen con `poner_accion`, en `chequear-traspaso.py`.
 
 ### Los recortes
 
-`RECORTES`, en `poses.ts`, en cuadros a 30 por segundo.
+`RECORTES`, en `poses.ts`, en cuadros a 30 por segundo. Lo que sigue es de los
+clips de Mixamo y queda como historia: `telefono` se retiró.
 
 - **`tipeando`, 59 a 115.** El clip dura 8,25 s (el FBX original, 16,47: el
   `.glb` va al doble de velocidad). La mano derecha va al mouse de 0 a 1,3 s y
