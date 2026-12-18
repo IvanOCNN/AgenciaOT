@@ -101,18 +101,18 @@ export const lugaresCuarto: Lugar[] = [
     parado: { fov: 40 },
   },
   {
-    // Cámara fija de esquina, desde arriba, como en un survival horror: se
-    // entra y se sale cortando, y quieta. La persona en la espresso. 226 px/m.
+    // Desde arriba y por detrás de la barra, con lente largo: la cocina entera y
+    // quien se hace el café, entre los globos. De la esquina de antes no se
+    // llegaba viajando sin pasar junto a las lámparas del escritorio. 243 px/m.
     id: 'cocina',
     nombre: 'Cocina',
     detalle: 'La cocina, con el café en marcha',
     seccion: 'inicio',
-    ancla: { objeto: 'puesto_cafe', offset: [-0.28, 0.95, -0.147] },
-    distancia: 2.746,
-    altura: 2.15,
-    giro: 0.9929,
-    fov: 52,
-    parado: { fov: 40 },
-    fija: true,
+    ancla: { objeto: 'puesto_cafe', offset: [-0.28, 0.95, -0.221] },
+    distancia: 5.677,
+    altura: 2.25,
+    giro: 0.456,
+    fov: 33,
+    parado: { fov: 26 },
   },
 ]

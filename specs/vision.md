@@ -123,7 +123,7 @@ de `fabri` quedaron retirados del código.
 
 **Los encuadres ya no están abiertos.** Desde el 2026-12-17 son los planos
 cercanos que eligió Fabri el 2026-12-12 —el juego (a)—, más tres rincones:
-gamer, pool y una cámara fija en la cocina. Ver [`camaras.md`](camaras.md).
+gamer, pool y la cocina, a la que desde el 2026-12-18 también se viaja. Ver [`camaras.md`](camaras.md).
 Las tres vistas de antes se eligieron mirándolas,
 con `scripts/ver-vistas.py`: abre el mismo modelo en Blender, para la cámara en
 el mismo punto y saca una foto, con cubos de color donde caen las personas y los
