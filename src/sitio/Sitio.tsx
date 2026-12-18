@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Portada } from './Portada'
+import { Hero } from './Hero'
 import { Servicios } from './Servicios'
 import { Equipo } from './Equipo'
 import { Contacto } from './Contacto'
@@ -45,7 +46,9 @@ export function Sitio() {
   useEffect(() => {
     const marca = document.querySelector('[data-fin-acto]')
     if (!marca) return
-    const obs = new IntersectionObserver(([e]) => publicarActo(e.isIntersecting))
+    // Debajo de la ventana —con el hero a la vista— el acto sigue vivo: todavía
+    // no llegó. Sólo lo da por tapado cuando la marca salió por arriba.
+    const obs = new IntersectionObserver(([e]) => publicarActo(e.isIntersecting || e.boundingClientRect.top > 0))
     obs.observe(marca)
     return () => obs.disconnect()
   }, [])
@@ -77,7 +80,11 @@ export function Sitio() {
         Saltar a la información
       </a>
 
-      <div className="relative bg-black text-brand-cream">
+      <div className="bg-black text-brand-cream">
+        {/* Al abrir se ve esto; el estudio entra al bajar. */}
+        <Hero />
+
+        <div id="estudio" className="relative">
         <div data-fin-acto className="pointer-events-none absolute inset-x-0 top-[50dvh] h-px" aria-hidden="true" />
 
         <header ref={cabecera} className="sticky top-0 z-0 h-[100dvh]">
@@ -172,6 +179,7 @@ export function Sitio() {
             </footer>
           </div>
         </main>
+        </div>
       </div>
 
       {/* Grano sobre HTML y canvas por igual. No intercepta el mouse. */}

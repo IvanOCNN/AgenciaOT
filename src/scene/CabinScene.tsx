@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Cuarto, CuartoLuces } from './Cuarto'
 import { Entrada } from './Entrada'
@@ -110,11 +110,6 @@ function resolucionElegida() {
   return Number.isFinite(valor) && valor > 0 ? Math.min(valor, 2) : RESOLUCION
 }
 
-const estaParada = () => window.innerWidth < window.innerHeight
-function alGirar(avisar: () => void) {
-  window.addEventListener('resize', avisar)
-  return () => window.removeEventListener('resize', avisar)
-}
 
 /**
  * Cuánto se espera al estudio antes de abrir igual.
@@ -174,9 +169,9 @@ export function CabinScene() {
   const contenedor = useRef<HTMLDivElement>(null)
   const aLaVista = usePausarFueraDeVista(contenedor)
   const [lugar, setLugar] = useState<Lugar>(() => lugarDePlano(window.location.hash) ?? lugarInicial)
-  // Parada, un lugar puede traer otro encuadre: ver `parado` en `lugares.ts`.
-  const parada = useSyncExternalStore(alGirar, estaParada)
-  const encuadre = useMemo(() => (parada && lugar.parado ? { ...lugar, ...lugar.parado } : lugar), [lugar, parada])
+  // Con la pantalla parada el lienzo es una franja apaisada (ver abajo) y se ve
+  // el mismo encuadre que en la PC: `lugar.parado` ya no se aplica.
+  const encuadre = lugar
   const [medidas, setMedidas] = useState('midiendo…')
 
   /** El estudio cargó. */
@@ -240,7 +235,9 @@ export function CabinScene() {
   useEffect(() => escucharActo(setEnElActo), [])
   // Jugando al pool la escena no dibuja: el juego la tapa entera y se lleva los 60 fps.
   const jugando = useSyncExternalStore(suscribirPool, leerJugando)
-  const dibujando = aLaVista && enElActo && !jugando
+  // Con el hero arriba el estudio arranca fuera de vista: dibuja igual hasta
+  // compilar, así la carga pasa mientras se lee y el barrido se ve al llegar.
+  const dibujando = (aLaVista || !compilado) && enElActo && !jugando
 
   // `?inspeccion`, sólo en escritorio: ver specs/inspeccion.md.
   const escritorio = useMedia(CONSULTA_ESCRITORIO)
@@ -274,8 +271,11 @@ export function CabinScene() {
   return (
     <div
       ref={contenedor}
-      className={`escena-pixelada ${PS1.activo ? 'escena-ps1 ' : ''}relative h-[100dvh] w-full overflow-hidden bg-black`}
+      className={`escena-pixelada ${PS1.activo ? 'escena-ps1 ' : ''}relative flex h-[100dvh] w-full items-center overflow-hidden bg-black`}
     >
+      {/* Con la pantalla parada, el estudio va en una franja 16:9 al medio: el
+          mismo cuadro que en la PC, sin cortar los costados. */}
+      <div className="relative h-full w-full portrait:h-auto portrait:aspect-video">
       <Canvas
         // Ya en su sitio desde el primer cuadro: es `lugarInicial.miraHorneada`
         // más su distancia. CamaraLugares la reconfirma cuando el ancla
@@ -396,6 +396,7 @@ export function CabinScene() {
             escena, hay una imagen. */}
         {!sinPost && <Post />}
       </Canvas>
+      </div>
 
       {/* La cortina se queda hasta que haya algo que mirar: un hueco en negro sin
           cortina se lee como si la página cargara dos veces. */}

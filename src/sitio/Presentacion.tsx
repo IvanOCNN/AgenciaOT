@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
 import { projects } from '../data/projects'
-import { Marca } from './Marca'
 import { Carrusel, type ControlCarrusel } from './carrusel/Carrusel'
 import { VentanaProyecto } from './VentanaProyecto'
 
@@ -56,7 +55,7 @@ function Ficha({
   )
 }
 
-/** Lo que aparece parado en la entrada: quiénes somos y qué dejamos hecho. */
+/** Lo que aparece parado en la entrada: lo que dejamos hecho. El hero va antes del estudio, en `Hero.tsx`. */
 export function Presentacion() {
   const [activo, setActivo] = useState(0)
   const [abierto, setAbierto] = useState<number | null>(null)
@@ -73,51 +72,7 @@ export function Presentacion() {
       id="inicio"
       className="flex flex-col gap-2.5 bg-black px-[clamp(18px,4vw,48px)] pb-6 pt-[18px]"
     >
-      {/* El hero llena la primera pantalla del panel, descontando la barra: título, bajada y
-          el enlace a proyectos, con el logo en grande detrás. Sin grilla ni imagen de fondo. */}
-      <section
-        aria-labelledby="titular"
-        className="relative flex min-h-[calc(100dvh-5.5rem)] flex-col overflow-hidden pb-8 pt-6 sm:pt-7"
-      >
-        <div className="relative mt-6 sm:mt-10">
-          {/* Estirado a propósito, como en el diseño: por eso `preserveAspectRatio="none"`. */}
-          <Marca
-            aria-hidden="true"
-            preserveAspectRatio="none"
-            className="pointer-events-none absolute left-[2.6%] top-[-10vw] aspect-[1116/636] w-[95%] text-brand-cream/50 sm:left-[20%] sm:top-[-3.2vw] sm:w-[80%]"
-          />
-          <h1
-            id="titular"
-            className="relative z-10 font-display text-[10.4vw] font-extrabold uppercase leading-[0.86] tracking-[-0.025em] 2xl:text-[10rem]"
-          >
-            <span className="block">Agencia de</span>
-            <span className="block pl-[12vw] sm:pl-[16vw]">desarrollo</span>
-            <span className="block">
-              de software
-              <span aria-hidden="true" className="ml-[0.1em] inline-block size-[0.16em] bg-brand-green-soft" />
-            </span>
-          </h1>
-          {/* En celular el hero sobra de alto: la bajada baja y crece para llenarlo. */}
-          <p className="relative z-10 mt-[12vh] max-w-[26rem] tipo-texto text-brand-cream/70 max-sm:text-[16px] max-sm:leading-[1.75] sm:mt-7">
-            Cuatro programadores del NEA argentino. <br className="hidden sm:inline" />
-            CRMs, puntos de venta, integraciones con WhatsApp <br className="hidden sm:inline" />y
-            facturación para negocios que ya funcionan.
-          </p>
-        </div>
-
-        <div className="relative z-10 mt-auto pt-10">
-          <div className="flex flex-col gap-4">
-            <a
-              href="#proyectos"
-              className="w-fit tipo-texto text-brand-cream/70 underline underline-offset-4 transition-colors hover:text-brand-cream"
-            >
-              Ver lo que hicimos ↓
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <section id="proyectos" className="mt-7 border-t border-brand-hair pt-10">
+      <section id="proyectos" className="pt-10">
         <div data-revela className="revela flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
           <h2 className="tipo-titulo">Lo que hicimos</h2>
           <p className="max-w-[24rem] tipo-texto text-brand-cream/60">

@@ -120,12 +120,15 @@ es el que sabe cuánto dura cada viaje; en un corte llega de golpe.
 la cámara tiene que estar a 1,78 m de la persona, adentro de los muebles y con
 la cara deformada por el gran angular. Con 40° alcanza con 3,75 m.
 
-**Con la pantalla parada** el FOV se abre hasta que entren de costado los mismos
-grados que dice el lugar, con el tope de 100.
+**Con la pantalla parada** el lienzo es una franja 16:9 al medio de la pantalla
+(2026-12-18, en `CabinScene.tsx`), así que el aspecto siempre es apaisado y se
+ve el mismo cuadro que en la PC. `fovVertical` sigue abriendo el ángulo si un
+lienzo llegara a quedar parado, pero hoy no pasa.
 
-### Parado, un lugar puede traer otro encuadre
+### Parado, un lugar podía traer otro encuadre (sin uso desde el 2026-12-18)
 
-`Lugar.parado` pisa el ancla, la distancia, la altura, el giro o el FOV cuando
+Con la franja apaisada esto ya no se aplica; los datos quedan por si se vuelve
+a un lienzo parado. `Lugar.parado` pisaba el ancla, la distancia, la altura, el giro o el FOV cuando
 la ventana es más alta que ancha. Ahí `fov` son los grados que entran **de
 costado**. Si cambia el ancla del primero, trae su propio `miraHorneada`.
 

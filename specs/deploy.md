@@ -118,7 +118,7 @@ abre el archivo que nombra el JSON: si no se publicó, falla.
   imagen sigue diciendo el nombre viejo mientras el título dice el nuevo—, y en
   el sitio de abajo: la barra y el pie
   de `Sitio.tsx`, la firma de `Contacto.tsx`, el título de `EscenaBoundary.tsx` y
-  el `alt` del isotipo en `Presentacion.tsx`.
+  el logo y el `alt` del hero en `Hero.tsx`.
 
   **Ojo al buscarlo:** en JSX el apóstrofo se escribe `&apos;`, así que buscar
   `O'T` literal no encuentra esos seis. Pasó: el renombre los salteó y el pie
