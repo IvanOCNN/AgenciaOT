@@ -96,6 +96,18 @@
   --tipo-texto: 13px;
   --tipo-cta: 11px;
   --tipo-rotulo: 10px;
+
+  /* La barra fija de arriba (`Barra.tsx`): en celular el menú va en dos renglones. */
+  --alto-barra: 64px;
+  @media (width >= 40rem) {
+    --alto-barra: 72px;
+  }
+}
+
+/* Los saltos a un ancla no caen debajo de la barra fija. */
+#proyectos,
+#contacto {
+  scroll-margin-top: var(--alto-barra);
 }
 
 @utility tipo-titulo {
@@ -220,6 +232,56 @@ body {
   }
   to {
     transform: translateY(0);
+  }
+}
+
+/* El borde curvo de cada párpado: medio alto de pantalla, aplastado en Y. Con
+   la escala en 1 − avance, las dos curvas se tocan en los costados y lo que
+   queda abierto es un ojo; al cerrar, las dos quedan planas. Ver `parpado.ts`. */
+.curva {
+  transform: scaleY(var(--curva, 0));
+}
+
+@supports (animation-timeline: scroll()) {
+  .curva {
+    animation: curva linear both;
+    animation-timeline: scroll(root);
+    animation-range: var(--inicio-acto, 0px) calc(var(--inicio-acto, 0px) + 50dvh);
+  }
+}
+
+@keyframes curva {
+  0% {
+    transform: scaleY(0);
+  }
+  25% {
+    transform: scaleY(0.75);
+  }
+  100% {
+    transform: scaleY(0);
+  }
+}
+
+/* El filo verde se apaga antes de cerrar: aplastado, el trazo quedaba en
+   puntitos sueltos en vez de una línea. */
+.curva-filo {
+  opacity: var(--filo, 1);
+}
+
+@supports (animation-timeline: scroll()) {
+  .curva-filo {
+    animation: curva-filo linear both;
+    animation-timeline: scroll(root);
+    animation-range: var(--inicio-acto, 0px) calc(var(--inicio-acto, 0px) + 50dvh);
+  }
+}
+
+@keyframes curva-filo {
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }
 

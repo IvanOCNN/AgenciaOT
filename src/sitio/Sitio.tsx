@@ -5,24 +5,20 @@ import { Servicios } from './Servicios'
 import { Equipo } from './Equipo'
 import { Contacto } from './Contacto'
 import { Presentacion } from './Presentacion'
-import { escucharSeccion, seccionActual, publicarSeccion, publicarActo } from './seccionActiva'
+import { escucharSeccion, seccionActual, publicarActo } from './seccionActiva'
 import { revelar } from './revelar'
 import { altoDelPanel } from './altoDelPanel'
 import { parpado } from './parpado'
-
-const SECCIONES = [
-  { id: 'inicio', rotulo: 'Inicio' },
-  { id: 'servicios', rotulo: 'Servicios' },
-  { id: 'equipo', rotulo: 'Equipo' },
-]
+import { Barra } from './Barra'
+import { Curva } from './Curva'
 
 /**
  * La landing: el estudio clavado arriba y, encima, el panel con el contenido
- * **del lugar donde estés parado**. El lugar se elige en el estudio o en la
- * barra del panel, y las dos vías publican en `seccionActiva`.
+ * **del lugar donde estés parado**. El lugar se elige en el menú de la barra
+ * fija, que pone la escena, y se publica en `seccionActiva`.
  *
  * Una sola barra de scroll: el panel fluye en la página y sube tapando el
- * estudio. Lo único clavado es su barra de arriba. Anidar un scroll adentro de
+ * estudio. Lo único fijo es la barra de arriba. Anidar un scroll adentro de
  * otro dejaba la rueda peleando entre los dos y la pantalla a mitad de camino.
  *
  * Las tres secciones están siempre en el DOM y sólo se muestra la elegida, para
@@ -78,74 +74,32 @@ export function Sitio() {
         Saltar a la información
       </a>
 
+      <Barra seccion={seccion} />
+
       <div className="bg-black text-brand-cream">
         <div id="estudio" className="relative">
         <div data-fin-acto className="pointer-events-none absolute inset-x-0 top-[50dvh] h-px" aria-hidden="true" />
 
         <header ref={cabecera} className="sticky top-0 z-0 h-[100dvh]">
           <Portada />
-          {/* El borde verde es el mismo que corona el panel: los dos párpados
-              se ven iguales al encontrarse. */}
-          <div
-            aria-hidden="true"
-            className="parpado pointer-events-none absolute inset-x-0 top-0 z-30 h-1/2 border-b border-brand-green-soft bg-black"
-          />
+          {/* El párpado de arriba; el de abajo es el hero. El filo de cada uno
+              es una curva, y las dos se ven iguales al encontrarse. */}
+          <div aria-hidden="true" className="parpado pointer-events-none absolute inset-x-0 top-0 z-30 h-1/2 overflow-x-clip bg-black">
+            <Curva lado="arriba" />
+          </div>
         </header>
 
         <main id="contenido" ref={cuerpo} className="relative z-10">
-          {/* Al abrir se ve el estudio; bajando, el hero sube y lo tapa. */}
+          {/* Al abrir se ve el estudio; bajando, el hero sube y lo tapa. Su filo
+              curvo va afuera del hero, que recorta lo que se le sale. */}
+          <div className="relative h-0 overflow-x-clip">
+            <Curva lado="abajo" />
+          </div>
           <Hero />
 
-          {/* Sube sobre el estudio y sigue de largo: el scroll es el de la página. */}
-
-          {/* La barra va afuera del panel y no adentro: al panel lo movemos con
-              `transform`, y un `transform` en el padre le cambia el marco de
-              referencia al `sticky` — la barra terminaba flotando a media
-              pantalla. Acá se pega a la ventana y listo. */}
-          <div className="sticky top-0 z-20 border-t border-brand-green-soft bg-brand-ink">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3 border-b border-brand-hair px-4 py-2.5 sm:gap-x-6 sm:px-7 sm:py-3.5">
-              {/* El nombre sólo en pantallas anchas: con él, la barra se partía
-                  en tres renglones y se comía el 17% de un teléfono. */}
-              <div className="flex items-center gap-3">
-                <img loading="lazy" decoding="async"
-                  src="/img/marca.webp"
-                  alt="OT Web"
-                  className="block w-6 sm:w-[30px]"
-                />
-                <span className="hidden tipo-rotulo sm:inline">
-                  OT Web
-                </span>
-              </div>
-
-              <nav aria-label="Secciones del contenido" className="flex gap-1">
-                  {SECCIONES.map((s) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => publicarSeccion(s.id)}
-                      aria-current={s.id === seccion ? 'true' : undefined}
-                      className={`relative px-2 py-2 tipo-cta transition-colors hover:text-brand-cream sm:px-3.5 ${
-                        // /45 son 4,15:1: no llega al 4,5:1 de WCAG AA, y a 9 px
-                        // el umbral es el estricto. /60 lo lleva a 6,59:1.
-                        s.id === seccion ? 'text-brand-cream' : 'text-brand-cream/60'
-                      }`}
-                    >
-                      {s.rotulo}
-                      {s.id === seccion && (
-                        <span className="absolute inset-x-2 bottom-0.5 h-px bg-brand-green-soft sm:inset-x-3.5" />
-                      )}
-                    </button>
-                  ))}
-              </nav>
-
-              <a
-                href="#contacto"
-                className="border border-brand-cream/20 px-3 py-2 tipo-cta text-brand-cream/70 transition-colors hover:border-brand-green-soft hover:text-brand-green-soft sm:px-4.5 sm:py-2.5"
-              >
-                Contacto
-              </a>
-            </div>
-          </div>
+          {/* Donde termina el hero: lo que mide la barra fija, para que el
+              panel no arranque debajo de ella. Los botones del menú saltan acá. */}
+          <div id="secciones" aria-hidden="true" className="h-[var(--alto-barra)] bg-black" />
 
           {/* Clavado por el pie: scrollea normal hasta que su última pantalla
               toca el borde de abajo, y ahí se queda mientras contacto sube y lo

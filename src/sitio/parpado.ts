@@ -1,13 +1,14 @@
 /**
- * El párpado de arriba: baja al mismo ritmo que sube el panel.
+ * Los párpados: el de arriba baja al mismo ritmo que sube el hero, que es el
+ * de abajo, y los dos se encuentran en el medio de la pantalla.
  *
- * El panel que sube desde abajo es el párpado de abajo. Con éste, la escena se
- * cierra desde los dos lados y los bordes se encuentran en el medio de la
- * pantalla, como un ojo. Antes se cerraba sólo desde abajo.
+ * Cada uno lleva un borde curvo (`.curva`) que se abre y se vuelve a aplanar:
+ * mientras cierran, lo que queda de la escena tiene forma de ojo.
  *
- * Publica `--inicio-acto`, dónde empieza el estudio (hoy, arriba de todo: 0),
- * que el CSS usa para correr el rango de la animación. Donde no hay animaciones por scroll, escribe
- * `--parpado`: cuánto bajó, en píxeles, con tope en medio alto.
+ * Publica en el acto `--inicio-acto`, dónde empieza el estudio (hoy, arriba de
+ * todo: 0), que el CSS usa para correr el rango de las animaciones. Donde no
+ * hay animaciones por scroll, escribe `--parpado` —cuánto bajó, en píxeles,
+ * con tope en medio alto— y `--curva`, la escala del borde.
  */
 export function parpado(cabecera: HTMLElement) {
   const acto = cabecera.parentElement ?? cabecera
@@ -19,8 +20,16 @@ export function parpado(cabecera: HTMLElement) {
 
   const pintar = () => {
     pedido = 0
-    cabecera.style.setProperty('--inicio-acto', `${inicio}px`)
-    if (!conCss) cabecera.style.setProperty('--parpado', `${Math.min(Math.max(window.scrollY - inicio, 0), medio)}px`)
+    acto.style.setProperty('--inicio-acto', `${inicio}px`)
+    if (conCss) return
+    const bajo = Math.min(Math.max(window.scrollY - inicio, 0), medio)
+    const avance = bajo / medio
+    // Lo mismo que `@keyframes curva`: crece hasta un cuarto y después es 1 − avance.
+    const curva = avance < 0.25 ? avance * 3 : 1 - avance
+    acto.style.setProperty('--parpado', `${bajo}px`)
+    acto.style.setProperty('--curva', `${curva}`)
+    // Y lo de `@keyframes curva-filo`: el trazo se apaga en el último 15%.
+    acto.style.setProperty('--filo', `${Math.min(1, (1 - avance) / 0.15)}`)
   }
   const pedir = () => {
     if (!pedido) pedido = requestAnimationFrame(pintar)

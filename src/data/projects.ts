@@ -18,7 +18,7 @@ export interface Project {
   client?: string
   /** Protagonista de la sección: queda fijo mientras el resto scrollea al lado. */
   featured?: boolean
-  /** Captura real. Si falta, se usa el mockup generado. */
+  /** Captura real: va de fondo en la portada del carrusel. Si falta, la portada es sólo tipográfica. */
   image?: string
   /** URL que se muestra en la barra del mockup. */
   browserUrl: string
@@ -43,6 +43,7 @@ export const projects: Project[] = [
     url: 'https://crmrequena.com',
     client: 'Repuestos Requena',
     featured: true,
+    image: '/img/proyectos/repuestos-requena.webp',
     browserUrl: 'crmrequena.com',
   },
   {

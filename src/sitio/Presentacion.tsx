@@ -81,7 +81,7 @@ export function Presentacion() {
         </div>
 
         {/* A todo el ancho, sin el margen del panel: la lente dobla la tira contra los bordes. */}
-        <div className="-mx-[clamp(18px,4vw,48px)] mt-8 h-[min(92vw,32rem)] sm:h-[min(40vw,72vh)]">
+        <div className="-mx-[clamp(18px,4vw,48px)] mt-8 h-[min(100vw,34rem)] sm:h-[min(36vw,72vh,52rem)]">
           <Carrusel
             ref={carrusel}
             obras={projects}

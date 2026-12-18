@@ -3,10 +3,13 @@ import type { Project } from '../../data/projects'
 /**
  * La portada de cada proyecto, dibujada en un canvas 2D.
  *
- * Mientras no haya capturas reales, la portada es tipográfica: el nombre en
- * Helvena, la categoría y lo que hace. Cuando un proyecto tenga `image`, se
- * dibuja la captura y nada más. No importa three: lo usa también el respaldo
- * sin WebGL.
+ * El nombre en Helvena, la categoría y lo que hace. Si el proyecto tiene
+ * `image`, la captura va de fondo, oscurecida para que el texto se lea. No
+ * importa three: lo usa también el respaldo sin WebGL.
+ *
+ * Las medidas están en una portada lógica de 960 de ancho; el lienzo se crea
+ * del tamaño que la tarjeta ocupa en pantalla y se dibuja escalado, así el
+ * texto sale nítido a cualquier tamaño.
  */
 
 export const ANCHO_PORTADA = 960
@@ -14,31 +17,66 @@ export const ANCHO_PORTADA = 960
 export const PROPORCION = 1.509
 export const ALTO_PORTADA = Math.round(ANCHO_PORTADA / PROPORCION)
 
+/** El ancho de cada tarjeta, en píxeles CSS, para una vista de W × H. */
+export function anchoTarjeta(W: number, H = Infinity) {
+  const ancho = W < 640 ? W * 0.8 : Math.min(W / 3, 760)
+  // Que entre parada con aire aunque la vista sea baja.
+  return Math.min(ancho, H * 0.78 * PROPORCION)
+}
+
 const CREMA = '#f2f2f0'
 const VERDE = '#00e5a0'
 const DISPLAY = 'Helvena, "Helvetica Neue", Arial, sans-serif'
 const MONO = '"JetBrains Mono", ui-monospace, monospace'
 
+const imagenes = new Map<string, Promise<HTMLImageElement>>()
+
+/** La captura, cargada una sola vez aunque la portada se redibuje. */
 function cargarImagen(src: string) {
-  return new Promise<HTMLImageElement>((ok, mal) => {
-    const img = new Image()
-    img.decoding = 'async'
-    img.onload = () => ok(img)
-    img.onerror = mal
-    img.src = src
-  })
+  let img = imagenes.get(src)
+  if (!img) {
+    img = new Promise<HTMLImageElement>((ok, mal) => {
+      const i = new Image()
+      i.decoding = 'async'
+      i.onload = () => ok(i)
+      i.onerror = mal
+      i.src = src
+    })
+    imagenes.set(src, img)
+  }
+  return img
 }
 
-/** Como `object-fit: cover`. */
-function cubrir(g: CanvasRenderingContext2D, img: HTMLImageElement, y0: number) {
+/**
+ * La captura de fondo, como `object-fit: cover` pegada arriba —lo de arriba de
+ * una página es lo que la identifica—, y oscurecida: pareja, y más donde va el
+ * texto.
+ */
+function fondo(g: CanvasRenderingContext2D, img: HTMLImageElement, y0: number) {
   const alto = ALTO_PORTADA - y0
   const escala = Math.max(ANCHO_PORTADA / img.width, alto / img.height)
   const w = img.width * escala
   const h = img.height * escala
-  g.drawImage(img, (ANCHO_PORTADA - w) / 2, y0 + (alto - h) / 2, w, h)
+  g.save()
+  g.beginPath()
+  g.rect(0, y0, ANCHO_PORTADA, alto)
+  g.clip()
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(img, (ANCHO_PORTADA - w) / 2, y0, w, h)
+  g.restore()
+
+  g.fillStyle = 'rgba(14,14,14,0.66)'
+  g.fillRect(0, y0, ANCHO_PORTADA, alto)
+  const degrade = g.createLinearGradient(0, y0, 0, ALTO_PORTADA)
+  degrade.addColorStop(0, 'rgba(14,14,14,0.55)')
+  degrade.addColorStop(0.45, 'rgba(14,14,14,0.3)')
+  degrade.addColorStop(0.6, 'rgba(14,14,14,0.3)')
+  degrade.addColorStop(1, 'rgba(14,14,14,0.85)')
+  g.fillStyle = degrade
+  g.fillRect(0, y0, ANCHO_PORTADA, alto)
 }
 
-function tipografica(g: CanvasRenderingContext2D, p: Project, i: number, y0: number) {
+function texto(g: CanvasRenderingContext2D, p: Project, i: number, y0: number) {
   const x = 56
   g.textBaseline = 'alphabetic'
 
@@ -76,12 +114,18 @@ function tipografica(g: CanvasRenderingContext2D, p: Project, i: number, y0: num
   })
 }
 
-/** Dibuja la portada de un proyecto. Espera a las fuentes para no salir en la de reserva. */
-export async function dibujarPortada(p: Project, i: number): Promise<HTMLCanvasElement> {
+/**
+ * Dibuja la portada de un proyecto en un lienzo de `ancho` × `alto` píxeles
+ * de dispositivo: el tamaño con que la tarjeta se ve, para no remuestrearla.
+ */
+export async function dibujarPortada(p: Project, i: number, ancho: number, alto: number): Promise<HTMLCanvasElement> {
+  const img = p.image ? await cargarImagen(p.image).catch(() => null) : null
+
   const lienzo = document.createElement('canvas')
-  lienzo.width = ANCHO_PORTADA
-  lienzo.height = ALTO_PORTADA
+  lienzo.width = ancho
+  lienzo.height = alto
   const g = lienzo.getContext('2d')!
+  g.scale(ancho / ANCHO_PORTADA, alto / ALTO_PORTADA)
 
   g.fillStyle = '#171717'
   g.fillRect(0, 0, ANCHO_PORTADA, ALTO_PORTADA)
@@ -102,23 +146,18 @@ export async function dibujarPortada(p: Project, i: number): Promise<HTMLCanvasE
   g.fillText(p.browserUrl, ANCHO_PORTADA / 2, barra / 2 + 6)
   g.textAlign = 'left'
 
-  if (p.image) {
-    try {
-      cubrir(g, await cargarImagen(p.image), barra + 1)
-      return lienzo
-    } catch {
-      // Sin la captura, queda la tipográfica.
-    }
-  }
-  tipografica(g, p, i, barra + 1)
+  // Sin la captura, o si no carga, queda la tipográfica sola.
+  if (img) fondo(g, img, barra + 1)
+  texto(g, p, i, barra + 1)
   return lienzo
 }
 
-export async function dibujarPortadas(obras: Project[]) {
+/** Todas las portadas, a `ancho` × `alto`. Espera a las fuentes para no salir en la de reserva. */
+export async function dibujarPortadas(obras: Project[], ancho: number, alto: number) {
   await Promise.all([
     document.fonts.load(`800 104px ${DISPLAY}`),
     document.fonts.load(`400 28px ${MONO}`),
     document.fonts.load(`500 20px ${MONO}`),
   ]).catch(() => undefined)
-  return Promise.all(obras.map((p, i) => dibujarPortada(p, i)))
+  return Promise.all(obras.map((p, i) => dibujarPortada(p, i, ancho, alto)))
 }
