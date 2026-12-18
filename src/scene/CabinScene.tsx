@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Cuarto, CuartoLuces } from './Cuarto'
 import { Entrada } from './Entrada'
@@ -26,6 +26,13 @@ import { Inspeccion } from './inspeccion/Inspeccion'
 import { FichaInspeccion } from './inspeccion/Ficha'
 import { CONSULTA_ESCRITORIO, PEDIDA as INSPECCION } from './inspeccion/activa'
 import { useMedia } from './inspeccion/useMedia'
+import { ZonaPool } from '../juegos/pool/ZonaPool'
+import { CargandoPool, FallaPool, OfertaPool } from '../juegos/pool/OfertaPool'
+import { ModelBoundary } from './ModelBoundary'
+import { POOL_ACTIVO, cargarJuego, leerJugando, suscribir as suscribirPool } from '../juegos/pool/abierto'
+
+/** El pool se baja recién cuando alguien toca la mesa: ver specs/pool.md. */
+const JuegoPool = lazy(cargarJuego)
 
 // El diagnóstico corre siempre en desarrollo: es la única vía que tiene un
 // agente para medir la escena, y pedir que alguien recuerde un parámetro en la
@@ -103,11 +110,6 @@ function resolucionElegida() {
   return Number.isFinite(valor) && valor > 0 ? Math.min(valor, 2) : RESOLUCION
 }
 
-const estaParada = () => window.innerWidth < window.innerHeight
-function alGirar(avisar: () => void) {
-  window.addEventListener('resize', avisar)
-  return () => window.removeEventListener('resize', avisar)
-}
 
 /**
  * Cuánto se espera al estudio antes de abrir igual.
@@ -167,9 +169,9 @@ export function CabinScene() {
   const contenedor = useRef<HTMLDivElement>(null)
   const aLaVista = usePausarFueraDeVista(contenedor)
   const [lugar, setLugar] = useState<Lugar>(() => lugarDePlano(window.location.hash) ?? lugarInicial)
-  // Parada, un lugar puede traer otro encuadre: ver `parado` en `lugares.ts`.
-  const parada = useSyncExternalStore(alGirar, estaParada)
-  const encuadre = useMemo(() => (parada && lugar.parado ? { ...lugar, ...lugar.parado } : lugar), [lugar, parada])
+  // Con la pantalla parada el lienzo es una franja apaisada (ver abajo) y se ve
+  // el mismo encuadre que en la PC: `lugar.parado` ya no se aplica.
+  const encuadre = lugar
   const [medidas, setMedidas] = useState('midiendo…')
 
   /** El estudio cargó. */
@@ -231,7 +233,11 @@ export function CabinScene() {
   // avisa cuándo el panel y el párpado la taparon.
   const [enElActo, setEnElActo] = useState(actoVivo)
   useEffect(() => escucharActo(setEnElActo), [])
-  const dibujando = aLaVista && enElActo
+  // Jugando al pool la escena no dibuja: el juego la tapa entera y se lleva los 60 fps.
+  const jugando = useSyncExternalStore(suscribirPool, leerJugando)
+  // Con el hero arriba el estudio arranca fuera de vista: dibuja igual hasta
+  // compilar, así la carga pasa mientras se lee y el barrido se ve al llegar.
+  const dibujando = (aLaVista || !compilado) && enElActo && !jugando
 
   // `?inspeccion`, sólo en escritorio: ver specs/inspeccion.md.
   const escritorio = useMedia(CONSULTA_ESCRITORIO)
@@ -265,8 +271,11 @@ export function CabinScene() {
   return (
     <div
       ref={contenedor}
-      className={`escena-pixelada ${PS1.activo ? 'escena-ps1 ' : ''}relative h-[100dvh] w-full overflow-hidden bg-black`}
+      className={`escena-pixelada ${PS1.activo ? 'escena-ps1 ' : ''}relative flex h-[100dvh] w-full items-center overflow-hidden bg-black`}
     >
+      {/* Con la pantalla parada, el estudio va en una franja 16:9 al medio: el
+          mismo cuadro que en la PC, sin cortar los costados. */}
+      <div className="relative h-full w-full portrait:h-auto portrait:aspect-video">
       <Canvas
         // Ya en su sitio desde el primer cuadro: es `lugarInicial.miraHorneada`
         // más su distancia. CamaraLugares la reconfirma cuando el ancla
@@ -358,6 +367,8 @@ export function CabinScene() {
 
         {/* Los objetos que se miran de cerca. `Post` dibuja su escena aparte. */}
         {inspeccionando && <Inspeccion />}
+        {/* La mesa de pool: tocarla ofrece jugar. */}
+        {POOL_ACTIVO && escenaLista && !ajustando && <ZonaPool />}
 
         {/* Fuera del Suspense: la cámara tiene que mandar aunque algo no cargue. */}
         {ajustando ? (
@@ -385,6 +396,7 @@ export function CabinScene() {
             escena, hay una imagen. */}
         {!sinPost && <Post />}
       </Canvas>
+      </div>
 
       {/* La cortina se queda hasta que haya algo que mirar: un hueco en negro sin
           cortina se lee como si la página cargara dos veces. */}
@@ -401,6 +413,15 @@ export function CabinScene() {
       </div>
 
       {inspeccionando && <FichaInspeccion />}
+
+      {POOL_ACTIVO && escenaLista && !ajustando && <OfertaPool />}
+      {jugando && (
+        <ModelBoundary label="pool" fallback={<FallaPool />}>
+          <Suspense fallback={<CargandoPool />}>
+            <JuegoPool />
+          </Suspense>
+        </ModelBoundary>
+      )}
 
       {(verMedidas || ajustando) && (
         <pre className="pointer-events-none fixed left-2 top-16 z-50 max-h-[80vh] overflow-auto whitespace-pre rounded bg-black/80 px-3 py-2 font-mono text-[11px] leading-snug text-emerald-300">

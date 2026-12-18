@@ -14,7 +14,9 @@ La escena impresiona. El contenido convence.
 ### La estructura: el contenido depende de dónde estés parado
 
 ```
-[ la cabaña ]     elegís un lugar en el menú o tocando la zona
+[ el hero ]       "Agencia de desarrollo de software": lo primero que se ve
+     ↓ scroll
+[ el estudio ]    elegís un lugar en el menú o tocando la zona
      ↓ scroll
 inicio     → la presentación del estudio
 servicios  → qué hacemos
@@ -22,6 +24,10 @@ equipo     → quiénes somos
      ↓
 Lo que hicimos + Hablemos      cierran siempre
 ```
+
+**El hero va antes del estudio** (2026-12-18, `sitio/Hero.tsx`): al abrir se lee
+a qué nos dedicamos, en la PC y en el celular, y el estudio entra al bajar. Por
+eso el párpado arranca en `--inicio-acto`, donde empieza el estudio, y no en 0.
 
 La cabaña queda `sticky` y el panel sube encima y se queda ahí mientras se lee.
 **Lo que el scroll no hace es mover la cámara**: la vista la elegís vos, y lo

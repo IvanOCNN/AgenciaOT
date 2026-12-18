@@ -36,6 +36,10 @@ INICIO_IZQ = 2.42
 #: El centro de la isla.
 ISLA = (-5.45, 2.72)
 
+#: El vidrio del anafe, de los hornos y de la mesa gamer. Más claro que el negro
+#: de verdad: con la luz PS1, lo de menos de 0,03 se leía como un agujero.
+VIDRIO_NEGRO = (0.045, 0.046, 0.05)
+
 
 def _frentes(nombre, eje, fijo, desde, hasta, modulos, mats, e):
     """Puertas y cajones de un tramo, con la ranura para abrirlos en vez de tiradores.
@@ -144,9 +148,9 @@ def _tramo_izquierdo(X, Y, H, mats, e, puesta):
 
     # Anafe: un vidrio negro con cuatro hornallas, y la pava italiana encima.
     ya = (y0 + y1) / 2
-    T.caja('cocina_anafe', (0.5, 0.58, 0.006), (xi + 0.31, ya, ALTO + 0.003), T.mat('vidrio_negro', (0.012, 0.012, 0.014), 0.1), e, b=0.002)
+    T.caja('cocina_anafe', (0.5, 0.58, 0.006), (xi + 0.31, ya, ALTO + 0.003), T.mat('vidrio_negro', VIDRIO_NEGRO, 0.1), e, b=0.002)
     for k, (dx, dy, r) in enumerate(((-0.11, -0.15, 0.085), (-0.11, 0.15, 0.07), (0.12, -0.15, 0.07), (0.12, 0.15, 0.085))):
-        T.cilindro(f'cocina_hornalla_{k}', r, 0.002, (xi + 0.31 + dx, ya + dy, ALTO + 0.007), T.mat('hornalla', (0.07, 0.07, 0.08), 0.5), e, lados=20)
+        T.cilindro(f'cocina_hornalla_{k}', r, 0.002, (xi + 0.31 + dx, ya + dy, ALTO + 0.007), T.mat('hornalla', (0.2, 0.2, 0.21), 0.5), e, lados=20)
     aluminio = T.mat('aluminio', (0.5, 0.5, 0.52), 0.35)
     T.revolucion('cocina_moka', [(0, 0), (0.05, 0), (0.038, 0.075), (0.05, 0.085), (0.052, 0.16), (0.03, 0.175), (0, 0.18)], aluminio, e,
                  lados=8, lugar=(xi + 0.2, ya + 0.15, ALTO + 0.008))
@@ -198,7 +202,7 @@ def _torre_y_heladera(X, mats, e):
     """La torre del horno y la heladera, que es de las redondeadas de antes."""
     xi = -X
     laca, cromo = mats['laca'], mats['cromo']
-    negro = T.mat('vidrio_negro', (0.012, 0.012, 0.014), 0.1)
+    negro = T.mat('vidrio_negro', VIDRIO_NEGRO, 0.1)
     y0, y1 = 1.8, INICIO_IZQ
     ym, ancho = (y0 + y1) / 2, y1 - y0
     T.caja('cocina_torre', (PROF - 0.02, ancho, 2.2), (xi + (PROF - 0.02) / 2, ym, 1.1), laca, e, quitar='-x-z')

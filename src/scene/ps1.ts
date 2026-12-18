@@ -79,7 +79,13 @@ export const PS1 = {
  * perspectiva y dividida en el fragmento, queda lineal en la pantalla.
  */
 if (PS1.activo && !ShaderChunk.project_vertex.includes('grillaPs1')) {
-  const altoCanvas = typeof window !== 'undefined' ? window.innerHeight : 900
+  // Parada la pantalla, el lienzo es la franja 16:9 de `CabinScene`, no la ventana.
+  const altoCanvas =
+    typeof window === 'undefined'
+      ? 900
+      : window.innerWidth < window.innerHeight
+        ? Math.round((window.innerWidth * 9) / 16)
+        : window.innerHeight
   const alto = altoPs1(altoCanvas).toFixed(1)
   ShaderChunk.project_vertex += /* glsl */ `
   if (gl_Position.w > 0.0 && projectionMatrix[3][3] == 0.0) {

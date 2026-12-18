@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Vector3 } from 'three'
 import { useAncla } from './useAncla'
-import { ALTO_ARCO, aplicarFov, BALANCEO, duracionDelViaje, FOV, hayCorte, movimiento, suavizar } from './encuadres'
+import { aplicarFov, BALANCEO, controlDelViaje, duracionDelViaje, FOV, hayCorte, movimiento, suavizar } from './encuadres'
 import type { Lugar } from './lugares'
 
 /*
@@ -10,7 +10,8 @@ import type { Lugar } from './lugares'
   hacia el destino: sin principio —la cámara salía disparada en el primer
   cuadro— y en línea recta, que cruza los muebles por adentro. Ahora el viaje
   sabe que viaja: dura según los metros (`duracionDelViaje`), arranca y llega
-  quieto, y va por una Bézier que sube `ALTO_ARCO` por metro hacia la mitad.
+  quieto, y va por una Bézier que sube `ALTO_ARCO` por metro hacia la mitad,
+  nunca por encima de `TECHO_DEL_ARCO`: más arriba están las vigas.
 
   **El paralaje** corre la cámara de costado hacia donde está el mouse: 7 cm,
   lo justo para que se note si lo buscás. Por qué ese número, en `encuadres.ts`.
@@ -161,10 +162,9 @@ export function CamaraLugares({ lugar, activo = true }: { lugar: Lugar; activo?:
       viajando.current = Math.min(duracion.current, viajando.current + delta)
       const t = suavizar(viajando.current / duracion.current)
 
-      // Una Bézier de tres puntos: el de control va en el medio y levantado.
+      // Una Bézier de tres puntos: el de control va en el medio y levantado, hasta las vigas.
       // Se recalcula cada cuadro porque el destino respira con el paralaje.
-      control.current.addVectors(desdeDonde.current, destino.current).multiplyScalar(0.5)
-      control.current.y += desdeDonde.current.distanceTo(destino.current) * ALTO_ARCO
+      controlDelViaje(desdeDonde.current, destino.current, control.current)
 
       const u = 1 - t
       camera.position

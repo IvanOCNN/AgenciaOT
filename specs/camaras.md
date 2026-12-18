@@ -34,7 +34,7 @@ mantenerlas calibradas.
 | **Equipo** | la isla de frente, por sobre los monitores, con la cocina atrás | isla, 409 px/m |
 | **Gamer** | quien juega, de perfil, con el pool, el estar y la ciudad atrás | gamer, 451 px/m |
 | **Pool** | la mesa desde el lado del estar, con quien juega y la biblioteca al fondo | nadie: el pool está libre |
-| **Cocina** | cámara fija de esquina y desde arriba; quien se hace el café | café, 222 px/m |
+| **Cocina** | desde arriba y por detrás de la barra, con lente largo; quien se hace el café | café, 243 px/m |
 
 Las tres primeras abren su sección del sitio. Los **rincones** abren la de
 Inicio (`seccion: 'inicio'`): el sitio esconde todo si le publican una sección
@@ -50,13 +50,29 @@ ventanales se veía el estudio entero detrás de la mesa —el mejor plano de lo
 dos—, pero la cámara quedaba a 13 cm de la pared y el viaje desde Gamer le
 pasaba por encima a quien juega. Del lado del estar la recta no cruza el puesto.
 
-### La cámara fija de la cocina
+### La cocina se alcanza viajando
 
-`Lugar.fija`: una cámara de survival horror. Alta en la esquina, mirando hacia
-abajo, con la planta de primer plano tapando un borde. **Se entra y se sale
-cortando**, sin viaje, y ahí no hay paralaje ni balanceo: es el único plano
-quieto del sitio, y el corte es el lenguaje de esas cámaras. Un viaje hasta ahí
-además cruzaría la isla y las lámparas colgantes.
+Del 2026-12-17 al 18 fue una cámara fija de survival horror, alta en la esquina,
+a la que se entraba y de la que se salía cortando. A Fabri no le gustó el corte:
+desde el 2026-12-18 se llega viajando, con paralaje y balanceo, como a las
+demás. El plano también cambió: ahora es desde arriba, a 3,2 m y por detrás de
+la barra, con 33° —lente largo, a 5,7 m—. Entran la cocina entera, la barra,
+los ventanales y quien se hace el café, con la cabeza entre dos globos.
+
+*Por qué se dejó la esquina:* el viaje desde Equipo sube de 1,3 a 3,1 m y a
+mitad de camino cruza la altura de las dos lámparas negras del escritorio. No
+las tocaba —quedaba a 35 cm—, pero una pantalla negra a esa distancia tapaba
+medio cuadro. Ningún otro punto de la esquina las alejaba a más de 42 cm, y un
+viaje en grúa, que sube primero y después avanza, las dejaba igual en cuadro,
+vistas de arriba. Del lado de la barra el viaje pasa al norte de esa fila de
+lámparas, a más de 95 cm de cualquiera que entre en el cuadro.
+
+*Y por qué topar el arco:* el viaje de Pool a la cocina son 10,5 m, y el arco de
+0,18 m por metro lo subía a la altura de las vigas del techo, a 3,48. Ver
+`TECHO_DEL_ARCO`, más abajo.
+
+`Lugar.fija` sigue existiendo —se entra cortando y ahí no se mueve nada—, pero
+hoy ningún lugar lo usa.
 
 ### El movimiento
 
@@ -67,7 +83,7 @@ además cruzaría la isla y las lámparas colgantes.
 | viaje | 1,6 s | de 0,85 a 1,35 s, según los metros |
 | balanceo quieta | — | 1,2 cm y 0,25° |
 | inclinación en la curva | — | 1,2° en la mitad del viaje |
-| a una cámara fija | — | corte |
+| a una cámara fija (`fija`, hoy ninguna) | — | corte |
 
 Todo en `MOVIMIENTO` y `BALANCEO`, en `encuadres.ts`; lo aplica
 `CamaraLugares.tsx`.
@@ -80,7 +96,9 @@ baja y horizontal subirla y bajarla hamaca la línea del piso.
 **El viaje dura según lo que recorre** (`duracionDelViaje`): de la isla al
 sillón son 3 m y de la biblioteca al pool 14. Con una duración fija el corto se
 arrastra o el largo vuela. Va por la misma Bézier de siempre, que sube 0,18 m
-por metro hacia la mitad (`ALTO_ARCO`).
+por metro hacia la mitad (`ALTO_ARCO`), con el punto de control **topado a
+3,25 m** (`TECHO_DEL_ARCO`): las vigas del techo están a 3,48, y la curva no
+pasa nunca del control. Tampoco baja de la recta entre las dos cámaras.
 
 **La cámara de mano.** Quieta, deriva de costado y de alto y se ladea apenas, en
 tres senos de 7,3, 5,1 y 9,7 s que no coinciden: no se nota el ciclo. En un
@@ -102,12 +120,15 @@ es el que sabe cuánto dura cada viaje; en un corte llega de golpe.
 la cámara tiene que estar a 1,78 m de la persona, adentro de los muebles y con
 la cara deformada por el gran angular. Con 40° alcanza con 3,75 m.
 
-**Con la pantalla parada** el FOV se abre hasta que entren de costado los mismos
-grados que dice el lugar, con el tope de 100.
+**Con la pantalla parada** el lienzo es una franja 16:9 al medio de la pantalla
+(2026-12-18, en `CabinScene.tsx`), así que el aspecto siempre es apaisado y se
+ve el mismo cuadro que en la PC. `fovVertical` sigue abriendo el ángulo si un
+lienzo llegara a quedar parado, pero hoy no pasa.
 
-### Parado, un lugar puede traer otro encuadre
+### Parado, un lugar podía traer otro encuadre (sin uso desde el 2026-12-18)
 
-`Lugar.parado` pisa el ancla, la distancia, la altura, el giro o el FOV cuando
+Con la franja apaisada esto ya no se aplica; los datos quedan por si se vuelve
+a un lienzo parado. `Lugar.parado` pisaba el ancla, la distancia, la altura, el giro o el FOV cuando
 la ventana es más alta que ancha. Ahí `fov` son los grados que entran **de
 costado**. Si cambia el ancla del primero, trae su propio `miraHorneada`.
 
@@ -120,12 +141,12 @@ e **Inicio parado** se acerca a la isla: desde la biblioteca la gente quedaba a
 
 En **Servicios, Equipo y Gamer**, la persona principal a **330 px por metro o
 más** sobre la captura de 1600 × 900. Cámara baja —entre 1,1 y 1,3 m— y casi
-horizontal, salvo la fija.
+horizontal, salvo la cocina, que mira desde arriba.
 
 Ninguna cámara fuera del cuarto ni a menos de **0,3 m** de una malla o de una
 persona, con el paralaje en cada punta, y ningún viaje entre dos vistas a menos
 de 17 cm de nada (el plano cercano corta a 10, más los 7 del paralaje), mirado
-cada 10 cm, apaisado y parado. Los cortes no se miran: no hay viaje. Lo chequea
+cada 10 cm, apaisado y parado. Los cortes a una cámara fija no se miran: no hay viaje. Lo chequea
 `src/scene/encuadres.test.ts` contra el `cuarto.<hash>.glb` publicado.
 
 ### Los encuadres cuelgan de los puestos
@@ -159,7 +180,7 @@ pnpm exec vite build --outDir blender/salida/x/dist
 node scripts/con-preview.mjs blender/salida/x/dist -- node scripts/ver-lugares.mjs
 node scripts/con-preview.mjs blender/salida/x/dist -- node scripts/ver-camaras.mjs   # antes y ahora, con medidas
 node scripts/con-preview.mjs blender/salida/x/dist -- node scripts/ver-camaras.mjs plano \
-  prueba=puesto_cafe:-3.6,3.1,-2.6:-5.9,0.95,-4.1:52:40:fija --parado              # un encuadre suelto
+  prueba=puesto_cafe:-3.4,3.2,1.0:-5.9,0.95,-4.1:33:26 --parado                    # un encuadre suelto
 ```
 
 El modo `plano` recibe la cámara y el punto en coordenadas del mundo, saca la
@@ -186,11 +207,13 @@ del puesto.
 | equipo | isla | 143 · 24% | 409 · 64% (pies fuera) | 87 · 16% | 271 · 49% |
 | gamer | gamer | — | 451 · 75% | — | 211 · 35% |
 | pool | gamer, al fondo | — | 119 · 18% | — | 74 · 12% (cortada) |
-| cocina | café | — | 222 · 45% | — | 129 · 28% |
+| cocina | café | — | 243 · 48% | — | 135 · 28% |
 
 **fps y memoria** (2026-12-17, GTX 1050 Ti, 1600 × 900, Blender cerrado): 60 fps
 y 30,7 de 32 MB, igual que antes. Los encuadres no agregan nada que dibujar: 28
-llamadas y 173.541 triángulos en Inicio, antes y ahora.
+llamadas y 173.541 triángulos en Inicio, antes y ahora. Con la cocina viajando
+(2026-12-18, Blender cerrado): 60 fps en la portada, en el viaje a la cocina y
+quieta ahí, y yendo y volviendo de Equipo.
 
 ### Lo que se nota al acercarse
 
