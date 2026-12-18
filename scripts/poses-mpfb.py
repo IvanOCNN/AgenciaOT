@@ -39,11 +39,16 @@ CUERPO = os.path.join(RAIZ, 'blender', 'salida', 'gente', 'fabricio-cuerpo.blend
 REVISION = os.path.join(RAIZ, 'blender', 'salida', 'gente', 'poses')
 CLIPS = os.path.join(RAIZ, 'public', 'models', 'poses')
 OBJETOS = os.path.join(RAIZ, 'public', 'models', 'objetos')
+#: Lo suelto del cuarto con su luz en los vértices: lo deja `hornear-cuarto.py`.
+SUELTOS = os.path.join(RAIZ, 'blender', 'salida', 'cuarto', 'sueltos.glb')
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 
 FPS = 30
 #: El aire que queda entre la piel y lo que toca: apoyado, sin hundirse.
 APOYO = 0.0005
+#: La suela: quien posa está descalzo y en el sitio va calzado. Medida en la gamer, con
+#: el pie apoyado: la zapatilla baja 1,4 cm del pie desnudo. Sin esto se hundía eso.
+SUELA = 0.015
 #: Lo más que algo puede quedar adentro de un mueble o de sí mismo.
 MAXIMO = 0.002
 #: Cada cuántos cuadros se chequea.
@@ -159,6 +164,17 @@ def puntos(o):
     return co @ mw[:3, :3].T + mw[:3, 3]
 
 
+def de_nombre(*nombres):
+    """Las mallas que se llaman así o, si el nombre termina en _, que empiezan así:
+    los portafiltros sueltos son una pieza por grupo."""
+    return [o for o in bpy.data.objects if o.type == 'MESH'
+            and any(o.name == n or (n.endswith('_') and o.name.startswith(n)) for n in nombres)]
+
+
+def puntos_de(*nombres):
+    return np.vstack([puntos(o) for o in de_nombre(*nombres)])
+
+
 def arbol(objs):
     dg = bpy.context.evaluated_depsgraph_get()
     vs, fs = [], []
@@ -215,20 +231,25 @@ def informe(titulo, filas):
 # Las medidas de cada puesto, tomadas de los muebles
 
 
+#: La campana con el cuerpo del portafiltro, y los mangos: juntos o, con los portafiltros sueltos, por grupo.
+GRUPO = ('sanremo_grupos', 'sanremo_canasta_')
+MANGOS = ('sanremo_mangos', 'sanremo_mango_')
+
+
 def medir_cafe(L):
-    grupos = L.locales(puntos(obj('sanremo_grupos')))
+    grupos = L.locales(puntos_de(*GRUPO))
     # Los tres grupos se separan por x: el que queda frente a quien está parado.
     xs = np.sort(grupos[:, 0])
     cortes = [xs[0] - 1] + [(a + b) / 2 for a, b in zip(xs[:-1], xs[1:]) if b - a > 0.05] + [xs[-1] + 1]
     de, a = min(zip(cortes[:-1], cortes[1:]), key=lambda r: abs((r[0] + r[1]) / 2))
 
-    def del_grupo(nombre):
-        p = L.locales(puntos(obj(nombre)))
+    def del_grupo(*nombres):
+        p = L.locales(puntos_de(*nombres))
         return p[(p[:, 0] > de) & (p[:, 0] < a)]
 
-    grupo = del_grupo('sanremo_grupos')
-    picos = del_grupo('sanremo_picos')
-    mango = del_grupo('sanremo_mangos')
+    grupo = del_grupo(*GRUPO)
+    picos = del_grupo('sanremo_picos', 'sanremo_pico_')
+    mango = del_grupo(*MANGOS)
     # El mango es lo que sale del grupo hacia quien lo agarra.
     sale = mango[mango[:, 1] > grupo[:, 1].max() - 0.005]
     c = sale.mean(axis=0)
@@ -797,14 +818,16 @@ class EnLaMano:
     def __init__(self, rig, cosa, lado):
         self.rig, self.cosa, self.lado, self.hueso = rig, cosa, lado, H(lado + 'Hand')
         self.centro = None
+        #: Cómo están sus ejes en la mano, o None si son los de la mano (`fijar`).
+        self.giro = None
         self.original = [v.co.copy() for v in cosa.data.vertices]
 
-    def colocar(self, mundo):
+    def colocar(self, mundo, ejes=None):
         """Como `fijar`, desde la forma con que nació: se puede probar más de un lugar."""
         for v, c in zip(self.cosa.data.vertices, self.original):
             v.co = c
         self.cosa.matrix_world = mundo
-        self.fijar(mundo)
+        self.fijar(mundo, ejes)
 
     def mano(self):
         P = self.rig.arm.matrix_world @ self.rig.pb[self.hueso].matrix
@@ -812,20 +835,35 @@ class EnLaMano:
         M.translation = P.translation
         return M
 
-    def fijar(self, mundo):
-        """Pasa sus vértices a los ejes de la mano de este momento, centrados en su caja."""
-        M = self.mano().inverted() @ mundo
+    def fijar(self, mundo, ejes=None):
+        """
+        Pasa sus vértices a los ejes de la mano de este momento, centrados en su
+        caja. Con `ejes` (3 × 3, en el mundo), a esos: la caja queda derecha con
+        el objeto y no con la mano, y `giro` dice cómo van en ella. Es lo que
+        necesita el mouse, que se apoya en el pad con la mano inclinada.
+        """
+        mano = self.mano()
+        if ejes is None:
+            M, E = mano.inverted() @ mundo, None
+            self.giro = None
+        else:
+            E = ejes.normalized()
+            self.giro = (mano.to_3x3().transposed() @ E).to_quaternion()
+            M = E.transposed().to_4x4() @ mundo
         co = np.array([tuple(M @ v.co) for v in self.cosa.data.vertices])
         lo, hi = co.min(axis=0), co.max(axis=0)
-        self.centro, self.medidas = Vector((lo + hi) / 2), Vector(hi - lo)
-        for v, c in zip(self.cosa.data.vertices, co):
-            v.co = Vector(c) - self.centro
+        c = Vector((lo + hi) / 2)
+        self.centro = c if E is None else mano.inverted() @ (E @ c)
+        self.medidas = Vector(hi - lo)
+        for v, p in zip(self.cosa.data.vertices, co):
+            v.co = Vector(p) - c
         self.cosa.data.update()
         self.seguir()
 
     def seguir(self):
         if self.centro is not None:
-            self.cosa.matrix_world = self.mano() @ Matrix.Translation(self.centro)
+            m = self.mano() @ Matrix.Translation(self.centro)
+            self.cosa.matrix_world = m if self.giro is None else m @ self.giro.to_matrix().to_4x4()
 
     def puntos(self):
         mw = np.array(self.cosa.matrix_world)
@@ -834,6 +872,70 @@ class EnLaMano:
 
     def arbol(self):
         return BVHTree.FromPolygons([Vector(p) for p in self.puntos()], [list(p.vertices) for p in self.cosa.data.polygons])
+
+
+def hacer_raton():
+    """
+    El mouse del set gamer, en el mundo y donde está en el cuarto. Con la luz
+    que le dejó `hornear-cuarto.py` en los vértices (`sueltos.glb`), y su
+    material `suelto`, que el sitio dibuja como lo suelto del cuarto. Las
+    piezas del cuarto se esconden: desde acá lo lleva la mano.
+    """
+    piezas = [o for o in bpy.data.objects if o.type == 'MESH' and o.get('ot_suelto') == 'mouse']
+    if not piezas:
+        raise SystemExit('[gamer] el cuarto no tiene el mouse marcado (ot_suelto): ¿es de antes de armar-cuarto.py?')
+    aca = np.vstack([puntos(o) for o in piezas])
+    for o in piezas:
+        o.hide_render = True
+        o.hide_set(True)
+    if not os.path.exists(SUELTOS):
+        print('[gamer] AVISO: falta sueltos.glb; el mouse va gris y sin su luz (corré hornear-cuarto.py)')
+        dg = bpy.context.evaluated_depsgraph_get()
+        bm = bmesh.new()
+        for o in piezas:
+            me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+            me.transform(o.matrix_world)
+            bm.from_mesh(me)
+            bpy.data.meshes.remove(me)
+        for f in bm.faces:
+            f.material_index = 0
+        return a_objeto('raton', bm, [material('raton_gris', (0.05, 0.05, 0.06), 0.5)])
+    antes = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=SUELTOS)
+    nuevos = [o for o in bpy.data.objects if o not in antes]
+    raton = next(o for o in nuevos if o.type == 'MESH' and o.name.startswith('suelto_mouse'))
+    mw = raton.matrix_world.copy()
+    raton.parent = None
+    raton.matrix_world = Matrix.Identity(4)
+    raton.data.transform(mw)
+    for o in nuevos:
+        if o is not raton:
+            bpy.data.objects.remove(o)
+    # El horneado tiene que ser de este mismo armado del cuarto.
+    co = np.array([tuple(v.co) for v in raton.data.vertices])
+    corre = (aca.min(axis=0) + aca.max(axis=0)) / 2 - (co.min(axis=0) + co.max(axis=0)) / 2
+    if np.linalg.norm(corre) > 0.001:
+        print(f'[gamer] AVISO: el mouse de sueltos.glb está {mm(float(np.linalg.norm(corre)))} mm corrido: horneá el cuarto de nuevo')
+    raton.data.transform(Matrix.Translation(Vector(corre.tolist())))
+    capa = raton.data.color_attributes.active_color
+    if capa is None:
+        raise SystemExit('[gamer] el mouse de sueltos.glb vino sin color en los vértices')
+    for m in list(raton.data.materials):
+        if m is not None and m.users <= 1:
+            bpy.data.materials.remove(m)
+    raton.data.materials.clear()
+    viejo = bpy.data.materials.get('suelto')
+    if viejo:
+        bpy.data.materials.remove(viejo)
+    suelto = bpy.data.materials.new('suelto')
+    suelto.use_nodes = True
+    atributo = suelto.node_tree.nodes.new('ShaderNodeVertexColor')
+    atributo.layer_name = capa.name
+    suelto.node_tree.links.new(atributo.outputs['Color'], suelto.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
+    raton.data.materials.append(suelto)
+    raton.name = raton.data.name = 'raton'
+    raton['ot_sin_choque'] = True
+    return raton
 
 
 def exportar_objeto(cosa, nombre):
@@ -1374,10 +1476,10 @@ class Cafe(Pose):
     def asentar_todo(self):
         print('[asentar] café')
         for lado in LADOS:
-            d = self.asentar(('pie', lado), [lado + 'Foot', lado + 'ToeBase'], pisos(self.muebles), Z)
+            d = self.asentar(('pie', lado), [lado + 'Foot', lado + 'ToeBase'], pisos(self.muebles), Z, hueco=SUELA)
             print(f'  pie {lado}: {mm(d)} mm del piso')
         maquina = self.muebles.empiezan('sanremo_')
-        mango = self.muebles.de(['sanremo_mangos'])
+        mango = self.muebles.de([o.name for o in de_nombre(*MANGOS)])
         m, rig = self.m, self.rig
         # La derecha: la palma apoyada en el mango, la mano centrada en él y la muñeca derecha.
         palma = vertices_de(rig, ['RightHand'])
@@ -1596,7 +1698,7 @@ class Sillon(Pose):
                     self.poner(0.0)
                     flex = self.soluciones[lado + 'Leg']['dobla']
                     lo, hi = (lo, y) if flex > self.RODILLA[lado] else (y, hi)
-                self.asentar(('pie', lado), [lado + 'Foot', lado + 'ToeBase'], pisos(self.muebles), Z, vueltas=6)
+                self.asentar(('pie', lado), [lado + 'Foot', lado + 'ToeBase'], pisos(self.muebles), Z, vueltas=6, hueco=SUELA)
         self.evaluar(0.0)
         rod = {l: self.soluciones[l + 'Leg'] for l in LADOS}
         pies = {l: self.L.local(rig.arm.matrix_world @ rig.pb[H(l + 'Foot')].matrix.translation) for l in LADOS}
@@ -1890,7 +1992,7 @@ class Isla(Pose):
         teclado = self.muebles.empiezan('teclado_1_')
         for _ in range(2):
             for lado in LADOS:
-                self.asentar(('pie', lado), [lado + 'Foot', lado + 'ToeBase'], pisos(self.muebles), Z)
+                self.asentar(('pie', lado), [lado + 'Foot', lado + 'ToeBase'], pisos(self.muebles), Z, hueco=SUELA)
             d = self.asentar('cadera', ['Hips', 'LeftUpLeg', 'RightUpLeg'], silla, Z)
         print(f'  cola {mm(d)} mm del asiento')
         # Los dedos apoyados, para hornear: los golpes los levantan.
@@ -1926,6 +2028,18 @@ class Isla(Pose):
 class Gamer(Pose):
     """Inclinado hacia el monitor, la derecha en el mouse y la izquierda en WASD, los pies en el apoyapiés."""
 
+    #: La puntería de la vuelta: (t, x, y) del mouse sobre el pad, en metros desde su
+    #: lugar. Un tirón hacia cada punto, que llega en su t, y ahí espera con una
+    #: corrección fina: una cada 0,7 s, en 7 × 5 cm, como en el video de referencia.
+    PUNTERIA = ((0.00, 0.000, 0.000), (0.14, 0.030, -0.012), (0.29, -0.010, 0.022), (0.43, 0.035, 0.006),
+                (0.57, -0.025, -0.025), (0.71, 0.012, 0.018), (0.85, -0.035, -0.004))
+    #: Lo que dura cada tirón, en fracción de la vuelta: 0,2 s.
+    TIRON = 0.04
+    #: Los clics, justo después de llegar: apuntar y disparar. Uno cada 2 a 3 s.
+    CLICS = (0.30, 0.86)
+    #: El radio con que gira el mouse al correrse: el codo, que es el que barre.
+    CODO = 0.30
+
     #: A (anular), D (índice) y W (mayor), en orden a lo largo de la vuelta de 5 s. El pulgar no se levanta:
     #: donde dice 'Thumb' queda una pausa.
     TOQUES = ('Ring', 'Index', 'Ring', 'Index', 'Middle', 'Ring', 'Index', 'Ring', 'Middle', 'Index',
@@ -1943,6 +2057,27 @@ class Gamer(Pose):
         z = hi[2] + 0.008
         self.yemas = {k: Vector((x, y - (0.004 if k == 'Middle' else 0.0), z)) for k, (x, y) in self.wasd.items()}
         self.yemas['Thumb'] = Vector((izq - 5.6 * self.tecla, fila(0), z + 0.002))
+        # El mouse va con la mano: para asentarla, quieto donde está.
+        self.cosa = EnLaMano(self.rig, hacer_raton(), 'Right')
+        self.raton_quieto = obstaculo(self.cosa.cosa)
+
+    def punteria(self, t):
+        """Cuánto se corrió el mouse en t (en el puesto) y cuánto giró, en radianes."""
+        P = self.PUNTERIA
+        i = max(k for k in range(len(P)) if P[k][0] <= t)
+        j = (i + 1) % len(P)
+        llega = P[j][0] if j else 1.0
+        u = min(1.0, max(0.0, (t - (llega - self.TIRON)) / self.TIRON))
+        s = u * u * u * (10 - 15 * u + 6 * u * u)
+        x = P[i][1] + (P[j][1] - P[i][1]) * s + 0.0015 * math.sin(2 * math.pi * 6 * t)
+        y = P[i][2] + (P[j][2] - P[i][2]) * s + 0.0010 * math.sin(2 * math.pi * 4 * t)
+        return Vector((x, y, 0.0)), x / self.CODO
+
+    def marco(self, t):
+        """El mouse en t, en el puesto: corrido sobre el pad y girado sobre su centro."""
+        d, giro = self.punteria(t)
+        c = Vector((float(self.mouse[0]), float(self.mouse[1]), 0.0))
+        return Matrix.Translation(c + d) @ Matrix.Rotation(giro, 4, 'Z') @ Matrix.Translation(-c)
 
     def tronco(self, t):
         rig, m = self.rig, self.m
@@ -1967,12 +2102,12 @@ class Gamer(Pose):
 
     def brazos(self, t):
         rig, m = self.rig, self.m
-        mueve = math.sin(2 * math.pi * t * 2)
-        # La derecha: la palma sobre el lomo del mouse, la muñeca detrás, en el pad.
+        # La derecha: la palma sobre el lomo del mouse, la muñeca detrás, en el pad. Mano y
+        # mouse se corren juntos, como una sola pieza.
         mx, my = self.mouse[0], m['mouse_hi'][1]
-        giro_d = rot(Z, 0.5 * mueve) @ rig.orientacion_mano('Right', nv(0.04, -1.0, -0.08), nv(0.12, 0.0, -1.0))
+        giro_d = rot(Z, math.degrees(self.punteria(t)[1])) @ rig.orientacion_mano('Right', nv(0.04, -1.0, -0.08), nv(0.12, 0.0, -1.0))
         # Los nudillos sobre el medio del lomo: las yemas llegan a los botones, la palma a la cola.
-        nudillo = Vector((mx - 0.010 + 0.0006 * mueve, my - 0.036 + 0.0008 * mueve, m['mouse_hi'][2] + 0.012))
+        nudillo = self.marco(t) @ Vector((mx - 0.010, my - 0.036, m['mouse_hi'][2] + 0.012))
         muneca_d = rig.muneca_para('Right', 'Middle', nudillo, giro_d) + self.ajuste.get('derecha', Vector())
         # La izquierda sobre WASD, un poco girada hacia adentro.
         a = self.ajuste
@@ -1984,7 +2119,7 @@ class Gamer(Pose):
                 'Left': (muneca_i, muneca_i + Vector((0.35, 0.35, -0.3)), giro_i)}
 
     def manos(self, t):
-        clic = max(campana(t, 0.18, 0.04), campana(t, 0.62, 0.04), campana(t, 0.70, 0.04))
+        clic = max(campana(t, c, 0.03) for c in self.CLICS)
         self.dedos('Right', {'Index': ((18, 22, 10), 0), 'Middle': ((18, 22, 10), 0), 'Ring': ((40, 45, 20), 2),
                              'Pinky': ((45, 50, 20), 5)}, pulgar=((10, 10, 10), 10, 0), extra={'Index': -0.08 * clic})
         # Apoyados todo el tiempo; cada toque levanta un dedo y lo vuelve a la tecla. Como en el video
@@ -2007,11 +2142,11 @@ class Gamer(Pose):
     def asentar_gamer(self):
         silla = self.muebles.empiezan('silla_gamer_')
         mesa = self.muebles.de(['gamer_mesa'])
-        mouse = self.muebles.de(['setup_mouse_cuerpo', 'setup_mouse_rueda', 'setup_pad', 'setup_pad_ribete'])
+        mouse = [self.raton_quieto] + self.muebles.de(['setup_pad', 'setup_pad_ribete'])
         teclado = self.muebles.de(['setup_teclas', 'setup_teclado'])
         for _ in range(2):
             for lado in LADOS:
-                self.asentar(('pie', lado), [lado + 'Foot', lado + 'ToeBase'], pisos(self.muebles), Z)
+                self.asentar(('pie', lado), [lado + 'Foot', lado + 'ToeBase'], pisos(self.muebles), Z, hueco=SUELA)
             d = self.asentar('cadera', ['Hips', 'LeftUpLeg', 'RightUpLeg'], silla, Z)
         print(f'  cola {mm(d)} mm del asiento')
         # La palma se apoya con los dedos estirados; después cada dedo baja hasta su botón.
@@ -2024,6 +2159,23 @@ class Gamer(Pose):
         self.apoyar_dedos('Left', self.yemas, teclado + mesa, antebrazo=mesa, muneca_z=self.m['teclas_hi'][2] + 0.025, tope=12.0, curva_max=1.3,
                           evitar=self.muebles.empiezan('silla_gamer_brazos'),
                           otra=self.kd_de(['RightHand'] + de_la_mano('Right', 'Index') + de_la_mano('Right', 'Thumb')))
+        # Desde acá el mouse va colgado de la mano, con su caja derecha sobre el pad.
+        self.evaluar(0.0)
+        self.cosa.colocar(self.L.m @ self.marco(0.0) @ self.L.inv, ejes=self.L.m.to_3x3())
+
+    def informe(self, cuadros):
+        """Que el mouse no se hunda en el pad, no vuele y no se salga de él."""
+        escena = bpy.context.scene
+        lo, hi = self.L.caja([obj('setup_pad')])
+        bajo, alto, sobra = math.inf, -math.inf, math.inf
+        for f in range(len(cuadros) - 1):
+            escena.frame_set(f)
+            self.cosa.seguir()
+            co = self.L.locales(self.cosa.puntos())
+            z = float(co[:, 2].min() - hi[2])
+            bajo, alto = min(bajo, z), max(alto, z)
+            sobra = min(sobra, float(min((co[:, :2].min(axis=0) - lo[:2]).min(), (hi[:2] - co[:, :2].max(axis=0)).min())))
+        print(f'[gamer] el mouse sobre el pad: de {mm(bajo)} a {mm(alto)} mm (negativo, hundido); le sobran {mm(sobra)} mm de pad')
 
 
 CLASES = {'cafe': Cafe, 'sillon': Sillon, 'isla': Isla, 'gamer': Gamer}
@@ -2379,10 +2531,23 @@ def comprimir(rutas):
         raise SystemExit('[clip] no se pudo comprimir con meshopt')
 
 
+#: Cómo se llama lo que lleva cada pose: su .glb, y en mayúsculas su constante de `enLaMano.ts`.
+OBJETO_DE = {'cafe': 'taza', 'sillon': 'mate', 'gamer': 'raton'}
+
+
+def giro_ts(cosa):
+    """El giro de lo que lleva en la mano, como lo escriben `enLaMano.ts` y `EN_LA_MANO`: (x, y, z, w), o nada."""
+    if cosa.giro is None:
+        return ()
+    q = cosa.giro
+    return ((round(q.x, 4), round(q.y, 4), round(q.z, 4), round(q.w, 4)),)
+
+
 def constante_ts(nombre, pose_, lado, cosa):
     c, m = cosa.centro, cosa.medidas
+    giro = ''.join(f', giro: [{", ".join(str(v) for v in g)}]' for g in giro_ts(cosa))
     print(f'[en la mano] {nombre}: {{ pose: \'{pose_}\', mano: \'{"izquierda" if lado == "Left" else "derecha"}\', '
-          f'centro: [{c.x:.4f}, {c.y:.4f}, {c.z:.4f}], medidas: [{m.x:.4f}, {m.y:.4f}, {m.z:.4f}] }}')
+          f'centro: [{c.x:.4f}, {c.y:.4f}, {c.z:.4f}], medidas: [{m.x:.4f}, {m.y:.4f}, {m.z:.4f}]{giro} }}')
 
 
 def main():
@@ -2413,7 +2578,7 @@ def main():
         ob.silenciar(False)
         if pose.cosa:
             chequeo.EN_LA_MANO[cfg['accion']] = (pose.cosa.cosa.name, pose.cosa.lado + 'Hand',
-                                                 tuple(pose.cosa.centro), tuple(pose.cosa.medidas))
+                                                 tuple(pose.cosa.centro), tuple(pose.cosa.medidas)) + giro_ts(pose.cosa)
         cuadros = hornear(pose, cfg['segundos'] * FPS)
         ob.quitar()
         rig.reset()
@@ -2431,9 +2596,9 @@ def main():
         resumen[nombre] = r
         guardadas[nombre] = cuadros
         if pose.cosa:
-            constante_ts('TAZA' if nombre == 'cafe' else 'MATE', cfg['accion'], pose.cosa.lado, pose.cosa)
+            constante_ts(OBJETO_DE[nombre].upper(), cfg['accion'], pose.cosa.lado, pose.cosa)
             if '--sin-exportar' not in ARGS:
-                exportar_objeto(pose.cosa.cosa, 'taza' if nombre == 'cafe' else 'mate')
+                exportar_objeto(pose.cosa.cosa, OBJETO_DE[nombre])
             pose.cosa.cosa.hide_render = True
             pose.cosa.cosa.hide_viewport = True
         if '--sin-exportar' not in ARGS:

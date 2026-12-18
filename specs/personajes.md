@@ -860,7 +860,10 @@ estado del otro lado, la atravesaría.
 atraviesen objetos, ni a ellos mismos", y después "mejorar las proporciones,
 bugs, manos".
 
-Las poses de `public/models/poses/` son clips de Mixamo que comparten los
+> **Historia.** Esto es de los clips de Mixamo, antes de MPFB. `telefono` ya no
+> está; hoy las poses las hace `poses-mpfb.py`, y de Mixamo queda `durmiendo`.
+
+Las poses de `public/models/poses/` eran clips de Mixamo que compartían los
 cuatro. **Cada clip trae el esqueleto con que se bajó**: además del giro guarda
 el lugar de cada hueso, o sea el largo de cada brazo, cada pierna y la columna
 de ese cuerpo. `tipeando` y `telefono` son de Fabricio; `viendo`, de otro.
@@ -958,7 +961,7 @@ en `ajustar-poses.py`). Hoy sólo le pasa a Nilo.
 contra lo que lleva en la mano, y el codo o la muñeca que entra en algo se
 aleja del eje de ese hueso, hasta 15 cm.
 
-Cuánto gira cada uno, como mucho:
+Cuánto giraba cada uno, como mucho, con aquellos clips (`telefono` se retiró):
 
 | | `tipeando` | `viendo` | `telefono` |
 |---|---|---|---|
@@ -1054,7 +1057,8 @@ se ponen con `poner_accion`, en `chequear-traspaso.py`.
 
 ### Los recortes
 
-`RECORTES`, en `poses.ts`, en cuadros a 30 por segundo.
+`RECORTES`, en `poses.ts`, en cuadros a 30 por segundo. Lo que sigue es de los
+clips de Mixamo y queda como historia: `telefono` se retiró.
 
 - **`tipeando`, 59 a 115.** El clip dura 8,25 s (el FBX original, 16,47: el
   `.glb` va al doble de velocidad). La mano derecha va al mouse de 0 a 1,3 s y
@@ -2166,9 +2170,13 @@ va la cintura y el ruedo del short, el escote y la sisa de la musculosa, y el
 largo de los cordones. La musculosa lleva el 23 adelante, OT y el 23 atrás, y
 **ninguna marca**. Las zapatillas tienen suela de 3 cm, puntera y cordones.
 
-`altura` en `team.ts` es la de calzado. Fabricio mide 1,75 y con la suela
-llega a 1,767. El sitio y Blender lo paran a esa altura: `preparar-cuarto.mjs`
-deja `alturas.json`, y lo leen `ajustar-poses.py` y `armar-cuarto.py`.
+`altura` en `team.ts` es la del modelo entero, de la suela a la punta del
+pelo: el sitio escala el cuerpo para que su caja mida eso. Fabricio mide 1,75,
+con la suela llega a 1,767 y con el pelo a 1,799, que es lo que dice: a escala
+1, como posa en `poses-mpfb.py`. Con 1,767 el sitio lo achicaba un 1,8% y las
+poses no le quedaban a medida: la cadera caía 1 cm.
+
+El sitio y Blender paran a cada uno a su `altura`: `preparar-cuarto.mjs` deja `alturas.json`, y lo leen `ajustar-poses.py` y `armar-cuarto.py`.
 Quien no dice la suya va a `ALTURA`, que es 1,75.
 
 ### Las poses, a mano
@@ -2286,11 +2294,34 @@ cadera, y el sitio no tiene que hacer nada.
 
 ### Lo que llevan en la mano
 
-La taza y el mate son `.glb` propios, en `public/models/objetos/`; los deja
-`poses-mpfb.py`. Los dos van en la izquierda y cuelgan del hueso de esa mano
-(`DeMano.tsx`). Sus medidas en `enLaMano.ts` (`TAZA`, `MATE`) son la caja de
-cada `.glb` en los ejes del hueso. `chequear-traspaso.py` usa la misma caja en
-`EN_LA_MANO`, y `enLaMano.test.ts` avisa si dejan de coincidir.
+La taza, el mate y el mouse gamer son `.glb` propios, en
+`public/models/objetos/`; los deja `poses-mpfb.py`. La taza y el mate van en la
+izquierda, y el mouse en la derecha. Cuelgan del hueso de esa mano
+(`DeMano.tsx`). Sus medidas en `enLaMano.ts` (`TAZA`, `MATE`, `RATON`) son la
+caja de cada `.glb` en los ejes del hueso. `chequear-traspaso.py` usa la misma
+caja en `EN_LA_MANO`, y `enLaMano.test.ts` avisa si dejan de coincidir.
+
+**El mouse lo mueve la mano.** Antes era parte del mueble y la mano lo
+atravesaba al apuntar. Ahora es del cuarto (`ot_suelto_mano`) y no se hornea en
+el atlas: `hornear-cuarto.py` le deja la luz en los vértices en `sueltos.glb`,
+y `poses-mpfb.py` lo toma de ahí.
+
+- **Mano y mouse son una sola pieza.** En la pose de jugar el mouse se corre
+  sobre el pad (`PUNTERIA`), y los nudillos y el giro de la mano salen de
+  dónde está.
+- **Así apunta:** un tirón de 0,2 s hacia cada punto, cada 0,7 s, dentro de
+  7 × 5 cm, con una corrección fina mientras espera. Al correrse gira con
+  radio de codo (`CODO`, 30 cm). Dos clics por vuelta, justo después de
+  llegar.
+- **La caja va derecha con el mouse, no con la mano.** La mano va inclinada,
+  y una caja en sus ejes se metía 1,4 cm en el pad. `RATON` lleva `giro`
+  (x, y, z, w): el `.glb` está en los ejes del mouse, que van así girados en
+  la mano. `EN_LA_MANO` lo lleva como quinto elemento.
+- **Medido:** entre el pad y el mouse hay de 0,0 a 0,0 mm en toda la vuelta, y
+  le sobran 27 mm de pad. La mano dentro del mouse da 0,0 mm.
+- **Se dibuja como lo suelto del cuarto**, con su material `suelto` y la luz
+  horneada, lo lleve quien lo lleve. La taza y el mate se iluminan como quien
+  los lleva.
 
 - **Se iluminan como quien los lleva.** En un PS1, parte de su color no
   depende de la luz (`LUZ_PROPIA_PS1`), igual que en el cuerpo.
@@ -2299,6 +2330,43 @@ cada `.glb` en los ejes del hueso. `chequear-traspaso.py` usa la misma caja en
   igual se ve.
 
 La tableta de `telefono` se fue con esa pose.
+
+### El rincón gamer, a la medida de Fabricio
+
+**Quien posa está descalzo.** `fabricio_alto` (`fabricio-cuerpo.blend`) es el
+cuerpo de MPFB sin ropa, y el del sitio tiene zapatillas: la suela bajaba
+1,4 cm del pie desnudo y se metía en el apoyapiés. `SUELA` (1,5 cm) es el
+aire que deja `poses-mpfb.py` bajo cada pie. Por ahora sólo está en la pose
+de jugar. Rehacer las otras contra el cuarto nuevo no anduvo:
+
+- el café pierde el alcance de la taza;
+- el sillón no se puede medir, porque el respaldo nuevo está más bajo
+  (`medir_sillon`);
+- con la isla, la mesa baja 5 cm por vuelta y no converge.
+
+**El sitio no escala a Fabricio.** `altura` es 1,799, de la suela a la punta
+del pelo, como sale de Blender (ver arriba).
+
+**En la pose de jugar, los cuatro van a la medida del autor.** El set gamer y
+el apoyapiés se arman con la pose de Fabricio, así que `ajustar-poses.py`
+(`A_SU_MEDIDA`) pone a los demás a su altura:
+
+- las suelas, a donde pisa la suya;
+- cada mano, a la altura de la suya (`por_lado`).
+
+Con la media de las dos manos, la izquierda bajaba hasta la altura de la que
+está en el mouse y se metía 6 mm en las teclas.
+
+| | antes | ahora |
+|---|---|---|
+| chequeo del cuarto | 15 casos | **2 de 42** |
+
+Quedan dos, y los dos son de cuerpos viejos que se rehacen en MPFB:
+
+- **Joaquín** apoya el brazo izquierdo 0,7 cm en la almohadilla del
+  apoyabrazos.
+- **Nilo** hunde el muslo derecho en la espuma del asiento hasta 0,9 cm dentro
+  de la bandeja de abajo. No se ve: queda dentro del almohadón.
 
 ### Fabricio, medido
 
@@ -2318,18 +2386,13 @@ escena.
 
 ### Lo que queda
 
-- **El cuarto publicado no es para esta gente.** Se armó a la medida de los
-  cuerpos y las poses de antes. Con la gente nueva adentro, `chequear-traspaso.py`
-  da 15 casos:
-  - en la espresso, la taza entra hasta 2,7 cm en la Sanremo;
-  - en el sillón, el torso de Iván y Joaquín entra 7 cm en el respaldo;
-  - en la isla, el muslo de los cuatro entra unos 3 cm en el asiento;
-  - en la PC gamer, un pie entra hasta 5 cm en el apoyapiés.
-
-  Se arregla rearmando, horneando y publicando el cuarto con la gente nueva
-  (ver [escena.md](escena.md#el-estudio-es-la-portada)) y volviendo a correr
-  `poses-mpfb.py` contra ese cuarto.
-  `ajustar-poses.py` da cero traspasos y `--comprobar`, 0,00 mm.
+- **El cuarto se rearmó para esta gente**: de 15 casos quedan 2, de Joaquín y
+  Nilo (ver *El rincón gamer*). Las poses del café, el sillón y la isla
+  siguen siendo las de antes del rearmado.
+- **La suela en las otras poses.** En el café, la isla y el sillón el pie
+  desnudo pisa el piso, y la zapatilla queda 1,4 cm adentro. El chequeo no
+  mira el piso, así que no lo marca. Hay que arreglar `medir_sillon` y el
+  café contra el cuarto nuevo, y cortar la vuelta de la isla.
 - **El OK de Fabri**, con las capturas al lado de sus fotos. Después, Iván,
   Joaquín y Nilo por el mismo camino, cada uno con su ropa: Iván con remera
   gris y short azul; Joaquín con remera blanca con la carita, short negro y

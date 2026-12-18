@@ -18,13 +18,15 @@ import integrante from './Integrante.tsx?raw'
  * una taza que no es la que se ve.
  */
 
-/** Algo colgado de una mano en una pose: de qué hueso, y el centro y las medidas de su caja. */
+/** Algo colgado de una mano en una pose: de qué hueso, el centro y las medidas de su caja, y su giro. */
 interface Colgado {
   pose: string
   nombre: string
   hueso: string
   centro: number[]
   medidas: number[]
+  /** (x, y, z, w); sin giro, el de identidad. */
+  giro: number[]
 }
 
 /* ── Lo que cuelga el sitio ─────────────────────────────────────────────── */
@@ -41,6 +43,10 @@ interface Cosa {
 }
 
 const esTerna = (v: unknown) => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number')
+const esCuaterna = (v: unknown) => Array.isArray(v) && v.length === 4 && v.every((n) => typeof n === 'number')
+
+/** El giro de quien no lo dice. */
+const SIN_GIRO = [0, 0, 0, 1]
 
 const esCosa = (v: unknown): v is CosaDeMano => {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return false
@@ -65,6 +71,7 @@ const colgado = ({ nombre, cosa }: Cosa): Colgado => ({
   hueso: HUESO_DE_MANO[cosa.mano],
   centro: [...cosa.centro],
   medidas: [...cosa.medidas],
+  giro: [...(cosa.giro ?? SIN_GIRO)],
 })
 
 /** Todos, en copias nuevas. */
@@ -164,9 +171,14 @@ function leerEnLaMano(fuente: string): Colgado[] {
   }
   return Object.entries(tabla).map(([pose, v]) => {
     const bien =
-      Array.isArray(v) && v.length === 4 && typeof v[0] === 'string' && typeof v[1] === 'string' && esTerna(v[2]) && esTerna(v[3])
+      Array.isArray(v) &&
+      (v.length === 4 || (v.length === 5 && esCuaterna(v[4]))) &&
+      typeof v[0] === 'string' &&
+      typeof v[1] === 'string' &&
+      esTerna(v[2]) &&
+      esTerna(v[3])
     if (!bien) throw new Error(`EN_LA_MANO['${pose}'] ya no es (nombre, hueso, centro, medidas)`)
-    return { pose, nombre: v[0], hueso: v[1], centro: v[2], medidas: v[3] }
+    return { pose, nombre: v[0], hueso: v[1], centro: v[2], medidas: v[3], giro: v[4] ?? [...SIN_GIRO] }
   })
 }
 
@@ -186,8 +198,8 @@ function diferencias(delPy: Colgado[], delSitio = DEL_SITIO): string[] {
     const sitio = delSitio[py.nombre]
     if (py.pose !== sitio.pose) mal.push(`${py.nombre}: la pose es ${sitio.pose} en el sitio y ${py.pose} en el .py`)
     if (py.hueso !== sitio.hueso) mal.push(`${py.nombre}: el hueso es ${sitio.hueso} en el sitio y ${py.hueso} en el .py`)
-    for (const campo of ['centro', 'medidas'] as const) {
-      for (const i of [0, 1, 2]) {
+    for (const campo of ['centro', 'medidas', 'giro'] as const) {
+      for (const i of campo === 'giro' ? [0, 1, 2, 3] : [0, 1, 2]) {
         if (py[campo][i] === sitio[campo][i]) continue
         mal.push(`${py.nombre}: ${campo}[${i}] es ${sitio[campo][i]} en el sitio y ${py[campo][i]} en el .py`)
       }
@@ -201,7 +213,10 @@ function diferencias(delPy: Colgado[], delSitio = DEL_SITIO): string[] {
 
 const enPython = (entradas: Colgado[]) =>
   `EN_LA_MANO = {${entradas
-    .map((e) => `'${e.pose}': ('${e.nombre}', '${e.hueso}', (${e.centro.join(', ')}), (${e.medidas.join(', ')}))`)
+    .map((e) => {
+      const giro = e.giro.every((n, i) => n === SIN_GIRO[i]) ? '' : `, (${e.giro.join(', ')})`
+      return `'${e.pose}': ('${e.nombre}', '${e.hueso}', (${e.centro.join(', ')}), (${e.medidas.join(', ')})${giro})`
+    })
     .join(', ')}}\n`
 
 /** Las diferencias con el sitio de un .py que cuelga eso. */
@@ -221,8 +236,8 @@ describe('lo que se lleva en la mano, en el sitio y en chequear-traspaso.py', ()
   })
 
   it.each(COSAS)('$nombre: un número cambiado se nota, sea el que sea', ({ nombre }) => {
-    for (const campo of ['centro', 'medidas'] as const) {
-      for (const i of [0, 1, 2]) {
+    for (const campo of ['centro', 'medidas', 'giro'] as const) {
+      for (const i of campo === 'giro' ? [0, 1, 2, 3] : [0, 1, 2]) {
         const cambiado = conUnoCambiado(nombre, (c) => {
           c[campo][i] += 0.0001
           return c
@@ -247,7 +262,7 @@ describe('lo que se lleva en la mano, en el sitio y en chequear-traspaso.py', ()
   })
 
   it('algo que el sitio no conoce se nota', () => {
-    const termo = { nombre: 'termo', pose: 'durmiendo', hueso: 'RightHand', centro: [0, 0.035, 0.01], medidas: [0.082, 0.3, 0.082] }
+    const termo = { nombre: 'termo', pose: 'durmiendo', hueso: 'RightHand', centro: [0, 0.035, 0.01], medidas: [0.082, 0.3, 0.082], giro: [0, 0, 0, 1] }
     expect(comparar([...todos(), termo])).toEqual([expect.stringMatching(/"termo".*el sitio no lo conoce/)])
   })
 })
@@ -272,8 +287,8 @@ describe('el lector de EN_LA_MANO', () => {
       `    return pose in EN_LA_MANO`,
     ].join('\n')
     expect(leerEnLaMano(fuente)).toEqual([
-      { pose: 'cafe', nombre: 'taza', hueso: 'LeftHand', centro: [0, 0.04, 0.012], medidas: [0.178, 0.247, 0.007] },
-      { pose: 'viendo', nombre: 'mate', hueso: 'RightHand', centro: [0, -0.035, 0.01], medidas: [0.082, 0.095, 0.082] },
+      { pose: 'cafe', nombre: 'taza', hueso: 'LeftHand', centro: [0, 0.04, 0.012], medidas: [0.178, 0.247, 0.007], giro: [0, 0, 0, 1] },
+      { pose: 'viendo', nombre: 'mate', hueso: 'RightHand', centro: [0, -0.035, 0.01], medidas: [0.082, 0.095, 0.082], giro: [0, 0, 0, 1] },
     ])
   })
 
@@ -327,6 +342,9 @@ function faltasDeMano(fuente: string, esta: Cosa): string[] {
   else {
     if (!new RegExp(`\\bposition=\\{\\s*${constante}\\.centro\\s*\\}`).test(cuerpo)) mal.push(`el centro no sale de ${constante}.centro`)
     if (!new RegExp(`\\b${constante}\\.modelo\\b`).test(cuerpo)) mal.push(`el modelo no sale de ${constante}.modelo`)
+    if (cosa.giro && !new RegExp(`\\bquaternion=\\{\\s*${constante}\\.giro\\s*\\}`).test(cuerpo)) {
+      mal.push(`el giro no sale de ${constante}.giro`)
+    }
     for (const otra of COSAS) {
       if (otra !== esta && new RegExp(`\\b${otra.constante}\\b`).test(cuerpo)) mal.push(`<${componente} /> usa ${otra.constante}`)
     }
@@ -378,6 +396,7 @@ describe.each(COSAS)('los componentes sacan $nombre de enLaMano.ts', (esta) => {
     expect(faltasDeMano(fuente, esta)).toEqual([
       `el centro no sale de ${constante}.centro`,
       `el modelo no sale de ${constante}.modelo`,
+      ...(cosa.giro ? [`el giro no sale de ${constante}.giro`] : []),
       `${cosa.modelo} está escrito a mano`,
       ...cosa.centro.map((n) => `${Math.abs(n)} está escrito a mano`),
     ])
@@ -390,7 +409,7 @@ describe.each(COSAS)('los componentes sacan $nombre de enLaMano.ts', (esta) => {
       `export function ${componente}({ ps1 }: Props) {`,
       `  const modelo = useModelo(${constante}.modelo, ps1)`,
       `  return (`,
-      `    <group position={${constante}.centro} scale={[${ancho}5, 1${largo}, 1]}>`,
+      `    <group position={${constante}.centro}${cosa.giro ? ` quaternion={${constante}.giro}` : ''} scale={[${ancho}5, 1${largo}, 1]}>`,
       `      <primitive object={modelo} />`,
       `    </group>`,
       `  )`,
@@ -410,6 +429,7 @@ describe.each(COSAS)('los componentes sacan $nombre de enLaMano.ts', (esta) => {
     ].join('\n')
     expect(faltasDeMano(cruzado, esta)).toEqual([
       `el centro no sale de ${constante}.centro`,
+      ...(cosa.giro ? [`el giro no sale de ${constante}.giro`] : []),
       `<${componente} /> usa ${otra.constante}`,
     ])
   })

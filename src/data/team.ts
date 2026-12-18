@@ -113,8 +113,9 @@ export const equipo: TeamMember[] = [
     modelPath: '/models/fabricio-v2/fabricio-idle.glb',
     clipPaths: POSES,
     texturePath: '/models/fabricio-v2/fabricio-textura.ktx2',
-    // 1,75 descalzo más 1,7 cm de suela.
-    ps1: { modelPath: '/models/fabricio-ps1/fabricio-idle.glb', texturePath: '/models/fabricio-ps1/fabricio-textura.ktx2', altura: 1.767 },
+    // De la suela a la punta del pelo, como sale de Blender: 1,75 de cuerpo, 1,7 cm de
+    // suela y el pelo. Así el sitio no lo escala y las poses le quedan a medida.
+    ps1: { modelPath: '/models/fabricio-ps1/fabricio-idle.glb', texturePath: '/models/fabricio-ps1/fabricio-textura.ktx2', altura: 1.799 },
     photo: '/team/fabricio.webp',
     socials: {
       github: 'https://github.com/fabrithompson',

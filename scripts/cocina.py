@@ -120,7 +120,11 @@ def _mesada_fondo(X, Y, mats, e, puesta):
     T.caja('cocina_azulejos_fondo', (x1 - xi, 0.012, 0.165), ((xi + x1) / 2, Y - 0.006, ALTO + 0.0825), mats['azulejo'], e,
            quitar='+y+z-z+x-x', ot_sin_choque=True)
 
-    sanremo = puesta(espresso.construir('sanremo'), 'sanremo', (x0 + 1.76, Y - 0.33), ALTO, 0, ot_resolucion=2.0)
+    sanremo = puesta(espresso.construir('sanremo', portafiltros_sueltos=True), 'sanremo', (x0 + 1.76, Y - 0.33), ALTO, 0, ot_resolucion=2.0)
+    # Los portafiltros no se hornean con la máquina: van aparte, con su luz en los vértices.
+    for o in sanremo:
+        if o.name.startswith(('sanremo_canasta_', 'sanremo_pico_', 'sanremo_mango_')):
+            o['ot_suelto'] = f"portafiltro_{o.name.rsplit('_', 1)[1]}"
     # La taza, del otro lado de la bacha: entre la bacha y la máquina quedan 13 cm y un plato mide 20.
     puesta(taza.construir('taza_barra', esmalte='rojo'), 'taza_barra', (x0 + 0.37, Y - 0.39), ALTO, 0.6, ot_resolucion=2.0)
     # En el alféizar, contra el vidrio: la albahaca y un par de cactus.

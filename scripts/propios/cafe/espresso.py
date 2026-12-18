@@ -66,9 +66,14 @@ def _bandeja(nombre):
     return [bandeja, hueco, barras]
 
 
-def _grupos(nombre):
+def _grupos(nombre, sueltos=False):
     """Cada grupo con su portafiltro puesto: la campana, el cuerpo del portafiltro,
-    el pico doble y el mango de madera, que no quedan los tres en el mismo ángulo."""
+    el pico doble y el mango de madera, que no quedan los tres en el mismo ángulo.
+
+    Con `sueltos`, cada portafiltro va aparte —`<nombre>_canasta_<k>`,
+    `_pico_<k>` y `_mango_<k>`—, para que una pose lo pueda sacar y poner."""
+    if sueltos:
+        return _grupos_y_portafiltros(nombre)
     cromo, nogal = C.mat('cromo'), C.mat('nogal')
     campana = [(0.0, 0.206), (0.027, 0.206), (0.0385, 0.215), (0.040, 0.248), (0.049, 0.252), (0.049, 0.274), (0.042, 0.278),
                (0.042, 0.302)]
@@ -83,6 +88,25 @@ def _grupos(nombre):
         mangos.append(C.torno(f'{nombre}_mango_{k}', mango, [cromo, nogal], lados=10, vivos=(2, 3), lugar=(x, Y_GRUPO, 0.233),
                               rot=(math.radians(102), 0, math.radians(giro))))
     return [C.unir(f'{nombre}_grupos', grupos), C.cajas(f'{nombre}_picos', picos, cromo), C.unir(f'{nombre}_mangos', mangos)]
+
+
+def _grupos_y_portafiltros(nombre):
+    """Las campanas, juntas; y cada portafiltro en sus tres piezas. El torno de la
+    campana se parte donde termina el portafiltro, con 1,5 mm entre los dos."""
+    cromo, nogal = C.mat('cromo'), C.mat('nogal')
+    cabeza = [(0.0, 0.249), (0.040, 0.249), (0.049, 0.252), (0.049, 0.274), (0.042, 0.278), (0.042, 0.302)]
+    canasta = [(0.0, 0.206), (0.027, 0.206), (0.0385, 0.215), (0.040, 0.2475), (0.0, 0.2475)]
+    mango = [(0.009, 0.030, 0), (0.009, 0.062), (0.0140, 0.066), (0.0150, 0.076, 1), (0.0170, 0.115), (0.0190, 0.150), (0.0175, 0.166),
+             (0.0105, 0.174), (0.0, 0.175)]
+    cabezas, portafiltros = [], []
+    for k, (x, giro) in enumerate(zip(GRUPOS, (-7, 0, 5))):
+        cabezas.append(C.torno(f'{nombre}_grupo_{k}', cabeza, cromo, lados=16, vivos=(1, 2, 3, 4), lugar=(x, Y_GRUPO, 0)))
+        portafiltros += [C.torno(f'{nombre}_canasta_{k}', canasta, cromo, lados=16, vivos=(1, 3), lugar=(x, Y_GRUPO, 0)),
+                  C.cajas(f'{nombre}_pico_{k}', [((0.054, 0.018, 0.010), (x, Y_GRUPO, 0.202)), ((0.012, 0.014, 0.016), (x - 0.020, Y_GRUPO, 0.190)),
+                                                 ((0.012, 0.014, 0.016), (x + 0.020, Y_GRUPO, 0.190))], cromo),
+                  C.torno(f'{nombre}_mango_{k}', mango, [cromo, nogal], lados=10, vivos=(2, 3), lugar=(x, Y_GRUPO, 0.233),
+                          rot=(math.radians(102), 0, math.radians(giro)))]
+    return [C.unir(f'{nombre}_grupos', cabezas)] + portafiltros
 
 
 def _vapor(nombre, base):
@@ -152,10 +176,11 @@ def _arriba(nombre):
     return [chapa, baranda, postes, pocillos]
 
 
-def construir(nombre):
+def construir(nombre, portafiltros_sueltos=False):
     """La máquina en la colección activa, apoyada en z 0 y centrada, mirando a -Y."""
     base, alto = C.plano_inclinado(*TABLERO)
-    objs = _cuerpo(nombre) + _patas(nombre) + _bandeja(nombre) + _grupos(nombre) + _vapor(nombre, base) + _tablero(nombre, base, alto)
+    objs = (_cuerpo(nombre) + _patas(nombre) + _bandeja(nombre) + _grupos(nombre, portafiltros_sueltos) + _vapor(nombre, base)
+            + _tablero(nombre, base, alto))
     objs += _arriba(nombre)
     # La luz de trabajo: una tirita bajo la cabeza, sobre cada grupo. Alumbra el portafiltro y la bandeja.
     C.con_brillos()

@@ -32,6 +32,8 @@
  * - Las que llevan atlas, el atributo `_ZONA_LUZ`: en qué atlas lee cada cara.
  *   Blender lo manda en el UV del atlas, corrido dos unidades por zona.
  * - `vidrio`: la ciudad, que el sitio dibuja detrás de la lluvia.
+ * - `suelto`: lo que mueve una pose (`suelto_<nombre>`), con la luz en los
+ *   vértices (`COLOR_0`): es la única que los conserva.
  * - `luz_<zona>`: un material que no usa ninguna malla, para que el atlas viaje
  *   adentro del `.glb`. El sitio lo busca por nombre.
  *
@@ -166,6 +168,7 @@ for (const mat of raiz.listMaterials()) {
 for (const malla of raiz.listMeshes())
   for (const prim of malla.listPrimitives()) {
     if (prim.getMaterial()?.getName() === 'vidrio') prim.setAttribute('TEXCOORD_0', null)
+    if (prim.getMaterial()?.getName() === 'suelto') continue
     for (const s of prim.listSemantics()) if (s.startsWith('COLOR_')) prim.setAttribute(s, null)
   }
 
@@ -193,7 +196,8 @@ for (const malla of raiz.listMeshes())
 await doc.transform(dedup(), prune({ keepAttributes: true, keepLeaves: true }))
 // 14 bits en los UV: con los 12 de fábrica el atlas único de 2048 perdía medio píxel.
 // 16 en las posiciones: con 14 el paso es de 1 mm y cruzaba la pantalla con su vidrio.
-await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizeTexcoord: 14, quantizePosition: 16 }))
+// 16 en el color: es la luz de lo suelto, en lineal, y con 8 lo oscuro sale a escalones.
+await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizeTexcoord: 14, quantizePosition: 16, quantizeColor: 16 }))
 
 // Los atlas, después de comprimir: `meshopt` poda los materiales que no usa nadie.
 const luz = { zonas: [], mallas: canales }

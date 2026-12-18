@@ -35,12 +35,9 @@ export type CharacterAction =
   // Poses de puesto: cada uno haciendo lo suyo en el estudio.
   | 'trabajar'
   | 'cafe'
-  | 'telefono'
-  | 'sentado'
   | 'viendo'
   | 'jugando'
   | 'durmiendo'
-  | 'recostado'
 
 export interface CharacterModelProps {
   /**
@@ -379,12 +376,9 @@ function acomodarPose(accion: AnimationAction, pose: CharacterAction) {
 const POSES_DE_PUESTO: CharacterAction[] = [
   'trabajar',
   'cafe',
-  'telefono',
-  'sentado',
   'viendo',
   'jugando',
   'durmiendo',
-  'recostado',
 ]
 
 /**

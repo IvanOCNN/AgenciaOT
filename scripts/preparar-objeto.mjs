@@ -83,8 +83,9 @@ await doc.transform(
     problema de meshopt con un `SkinnedMesh` es justamente que deja la escala
     compensatoria en un nodo que three ignora al deformar por huesos.
   */
-  quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 12 }),
-  meshopt({ encoder: MeshoptEncoder, level: 'high' }),
+  // El color de los vértices es luz horneada en lineal: con 8 bits, lo oscuro sale a escalones.
+  quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 12, quantizeColor: 16 }),
+  meshopt({ encoder: MeshoptEncoder, level: 'high', quantizeColor: 16 }),
 )
 
 await io.write(salida, doc)

@@ -37,8 +37,15 @@ Qué hace, sin tocar `cuarto.blend`:
 5. Junta todo por malla del sitio y exporta con los `puesto_*` y `vista_*`.
 
 Deja en `blender/salida/cuarto/`: `cuarto.glb`, `cuarto-luz-<zona>.png`,
-`cuarto-luz.json` (las zonas, en orden), `cuarto-obra.glb` y
-`cuarto-horneado.blend`.
+`cuarto-luz.json` (las zonas, en orden), `cuarto-obra.glb`,
+`cuarto-horneado.blend` y `sueltos.glb`.
+
+**Lo suelto (`ot_suelto`) no entra al atlas**: el termo, el mouse gamer, los
+portafiltros. Lo mueve una pose, y horneado en el cuarto quedaría también
+donde estaba. Lleva la luz en los vértices, como la consola, horneada con el
+cuarto alrededor y sin lo suelto, que así no deja sombra. Lo quieto va en
+`cuarto.glb` como `suelto_<nombre>`; lo que lleva una mano
+(`ot_suelto_mano`), sólo en `sueltos.glb`, de donde lo toma `poses-mpfb.py`.
 
 Para probar rápido: `--muestras 32 --escala 0.5`. Con `--zonas` sólo dice
 cuántos téxeles por metro le tocan a cada zona, sin hornear.
@@ -805,6 +812,90 @@ def material_final(nombre, imagen, capa, luz=None):
 
 
 
+#: Muestras por vértice de lo suelto: son mallas chicas y no pasan por el denoiser.
+MUESTRAS_SUELTOS = 1024
+
+
+def copiar_sueltos(originales, dg):
+    """Una copia por cosa suelta, sus piezas juntas, en coordenadas del mundo."""
+    col = coleccion('Sueltos')
+    por_nombre = {}
+    for o in originales:
+        por_nombre.setdefault(o['ot_suelto'], []).append(o)
+    copias = []
+    for nombre, piezas in sorted(por_nombre.items()):
+        unido = juntar([copiar(o, col, dg) for o in piezas], f'suelto_{nombre}')
+        unido['ot_suelto_mano'] = any(bool(o.get('ot_suelto_mano')) for o in piezas)
+        for capa in list(unido.data.uv_layers):
+            unido.data.uv_layers.remove(capa)
+        copias.append(unido)
+    return copias
+
+
+def hornear_sueltos(sueltos):
+    """
+    Color × luz × AO en los vértices, dividido por `ESCALA_LUZ` como el atlas,
+    más lo que emite. Las mismas cuentas que `hornear`: así no queda ni más
+    claro ni más oscuro que lo de al lado.
+    """
+    escena = bpy.context.scene
+    materiales = {s.material for o in sueltos for s in o.material_slots if s.material}
+    sin_metal(materiales)
+    for mat in materiales:
+        llave = mat.node_tree.nodes.get('ot_textura')
+        if llave:
+            next(s for s in llave.inputs if s.identifier == 'Factor_Float').default_value = 0.0
+    capas = ('luz', 'ao', 'color', 'emite')
+    for o in sueltos:
+        for nombre in capas:
+            o.data.color_attributes.new(nombre, 'FLOAT_COLOR', 'CORNER')
+    escena.render.bake.target = 'VERTEX_COLORS'
+
+    def pasada(nombre, tipo, muestras, directa=False, color=False):
+        print(f'[hornear] sueltos, {nombre}: {len(sueltos)} mallas, {muestras} muestras…', flush=True)
+        for o in sueltos:
+            o.data.color_attributes.active_color = o.data.color_attributes[nombre]
+        escena.cycles.samples = muestras
+        escena.render.bake.use_pass_direct = escena.render.bake.use_pass_indirect = directa
+        escena.render.bake.use_pass_color = color
+        seleccionar(sueltos)
+        bpy.ops.object.bake(type=tipo)
+
+    pasada('luz', 'DIFFUSE', MUESTRAS_SUELTOS, directa=True)
+    pasada('ao', 'AO', MUESTRAS_SUELTOS // 4)
+    pasada('color', 'DIFFUSE', 4, color=True)
+    pasada('emite', 'EMIT', 1)
+    escena.render.bake.target = 'IMAGE_TEXTURES'
+
+    final = bpy.data.materials.new('suelto')
+    final.use_nodes = True
+    nodos = final.node_tree.nodes
+    atributo = nodos.new('ShaderNodeVertexColor')
+    atributo.layer_name = 'Col'
+    final.node_tree.links.new(atributo.outputs['Color'], nodos['Principled BSDF'].inputs['Base Color'])
+    for o in sueltos:
+        attrs = o.data.color_attributes
+
+        def leer_capa(nombre):
+            px = np.empty(len(attrs[nombre].data) * 4, np.float32)
+            attrs[nombre].data.foreach_get('color', px)
+            return px.reshape(-1, 4)[:, :3]
+
+        ao = 1 - AO_FUERZA * (1 - np.clip(leer_capa('ao'), 0, 1))
+        lineal = np.clip((leer_capa('luz') * leer_capa('color') * ao + leer_capa('emite')) / ESCALA_LUZ, 0, 1)
+        px = np.ones((len(lineal), 4), np.float32)
+        px[:, :3] = lineal
+        col = attrs.new('Col', 'FLOAT_COLOR', 'CORNER')
+        col.data.foreach_set('color', px.ravel())
+        for nombre in capas:
+            attrs.remove(attrs[nombre])
+        attrs.active_color_index = attrs.render_color_index = attrs.find('Col')
+        o.data.materials.clear()
+        o.data.materials.append(final)
+        print(f'[hornear]   {o.name:<24} {triangulos(o):>5} triángulos, luz media {lineal.mean() * ESCALA_LUZ:.3f}'
+              f'{" (en la mano)" if o["ot_suelto_mano"] else ""}', flush=True)
+
+
 def main():
     args = argumentos()
     atenuar(args.relleno, args.lamparas)
@@ -813,6 +904,8 @@ def main():
     dg = bpy.context.evaluated_depsgraph_get()
     cuarto = bpy.data.collections['Cuarto']
     quietos = [o for o in cuarto.all_objects if o.type == 'MESH' and o.visible_get()]
+    de_sueltos = [o for o in quietos if o.get('ot_suelto')]
+    quietos = [o for o in quietos if not o.get('ot_suelto')]
 
     # El plano de la carga: la obra sola, sin muebles. `hornear-contorno.mjs`
     # le saca las aristas.
@@ -833,8 +926,10 @@ def main():
             else:
                 bpy.data.objects.remove(parte)
 
+    sueltos = copiar_sueltos(de_sueltos, dg)
     # Lo que se hornea no puede estar dos veces: el original taparía a su copia.
-    for o in list(quietos) + list(bpy.data.collections['Gente'].all_objects):
+    # Y lo suelto, ni original ni copia: se mueve, y su sombra quedaría donde estaba.
+    for o in list(quietos) + de_sueltos + sueltos + list(bpy.data.collections['Gente'].all_objects):
         o.hide_render = True
         o.hide_set(True)
     sombras = coleccion('Sombras')
@@ -857,6 +952,11 @@ def main():
             elif clave in ('vidrio', 'cono'):
                 o.hide_render = True
     atlas, zonas = hornear(horneados, tamanos, args)
+    for o in sueltos:
+        o.hide_render = False
+        o.hide_set(False)
+    if sueltos:
+        hornear_sueltos(sueltos)
     orden = [z for z in tamanos if z in atlas]
     for o in zonas:
         correr_uv([o], o['ot_zona'], orden)
@@ -912,6 +1012,13 @@ def main():
         nuevo['ot_pose'] = o.get('ot_pose', '')
         col.objects.link(nuevo)
         unidos.append(nuevo)
+
+    # Lo suelto que queda quieto viaja con el cuarto; todo, además, en `sueltos.glb`.
+    if sueltos and not args.nombre:
+        seleccionar(sueltos)
+        bpy.ops.export_scene.gltf(filepath=os.path.join(SALIDA, 'sueltos.glb'), export_format='GLB', use_selection=True,
+                                  export_apply=True, export_lights=False, export_cameras=False, export_extras=True)
+    unidos += [o for o in sueltos if not o['ot_suelto_mano']]
 
     mallas = [o for o in unidos if o.type == 'MESH']
     print(f'[hornear] para la web: {len(mallas)} mallas, {sum(triangulos(o) for o in mallas)} triángulos')
