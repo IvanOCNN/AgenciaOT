@@ -2,6 +2,7 @@ import { useLoader } from '@react-three/fiber'
 import { useTexture } from '@react-three/drei'
 import { FileLoader } from 'three'
 import { OptionalGLTFLoader, PersonajeGLTFLoader, TexturaLoader } from './cargadores'
+import { COSAS_DE_MANO } from './enLaMano'
 import { team } from '../data/team'
 
 /**
@@ -119,6 +120,10 @@ export function precargarEquipo(): Promise<void> {
     if (m.roughnessPath) useTexture.preload(m.roughnessPath)
   }
   if (clips.length) useLoader.preload(OptionalGLTFLoader, clips)
+  // Lo que llevan en la mano, de a uno: así lo pide `DeMano.tsx`, y la caché
+  // de `useLoader` va por la lista entera de rutas.
+  const enLaMano = COSAS_DE_MANO.map((c) => c.modelo)
+  for (const ruta of enLaMano) useLoader.preload(OptionalGLTFLoader, ruta)
 
   // 2. Y que los bytes estén completos antes de decir que está listo.
   const archivos = [
@@ -128,6 +133,7 @@ export function precargarEquipo(): Promise<void> {
       ),
     ),
     ...clips,
+    ...enLaMano,
   ]
 
   // `allSettled` y no `all`: si a alguien le falta un archivo, la entrada tiene

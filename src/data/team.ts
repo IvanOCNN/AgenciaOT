@@ -31,7 +31,12 @@ export interface TeamMember {
    * La versión PS1, rehecha a mano en Blender, la que se ve siempre; `?gente=v3` muestra la de antes.
    * Ver specs/personajes.md, "El estilo PS1".
    */
-  ps1?: { modelPath: string; texturePath: string }
+  ps1?: { modelPath: string; texturePath: string; altura?: number }
+  /**
+   * Cuánto mide parado y calzado, en metros; sin dato, `ALTURA`. Los v3 van
+   * todos a 1,75; los de MPFB, a lo que mide cada uno más la suela.
+   */
+  altura?: number
   /** true mientras el modelo 3D propio siga en producción */
   modelPending?: boolean
   /** Foto real, para el panel de detalle */
@@ -45,20 +50,28 @@ export interface TeamMember {
   accentColor?: string
 }
 
+/** La altura de quien no dice la suya. */
+export const ALTURA = 1.75
+
 /**
- * Las poses, las mismas para los cuatro: comparten el esqueleto de Mixamo. El
- * sufijo del archivo nombra el clip (ver `CLIP_ALIASES` en `clips.ts`).
+ * Las poses, las mismas para los cuatro: comparten los nombres de hueso de
+ * Mixamo. El sufijo del archivo nombra el clip (ver `CLIP_ALIASES` en `clips.ts`).
  *
- * Sólo las que usa algún puesto: cada una se baja y se espera antes de revelar.
- * Café, teléfono, sentado y recostado están en el historial de git; si un
- * puesto nuevo las pide, `lugares.test.ts` avisa.
+ * Las cuatro de los puestos las hace `scripts/poses-mpfb.py`, a mano y en bucle
+ * cerrado; `durmiendo` es de Mixamo. Cada una se baja y se espera antes de
+ * revelar: si un puesto pide otra, `lugares.test.ts` avisa. Las de Mixamo que
+ * ya no están —teléfono, sentado, recostado— quedan en el historial de git.
  */
 const POSES = [
+  // En la isla, tecleando.
   '/models/poses/pose-tipeando.glb',
   '/models/poses/pose-durmiendo.glb',
+  // En el sillón, mirando la tele con el mate.
   '/models/poses/pose-viendo.glb',
-  // De pie en la barra del estudio, de espaldas, mientras sale el café.
-  '/models/poses/pose-telefono.glb',
+  // De pie en la espresso: la derecha en el portafiltro, la izquierda con la taza bajo el pico.
+  '/models/poses/pose-cafe.glb',
+  // En la PC gamer: la derecha en el mouse, la izquierda en WASD.
+  '/models/poses/pose-jugando.glb',
 ]
 
 /** Los cuatro con sus cuerpos de antes; el sitio usa `team`. */
@@ -100,7 +113,8 @@ export const equipo: TeamMember[] = [
     modelPath: '/models/fabricio-v2/fabricio-idle.glb',
     clipPaths: POSES,
     texturePath: '/models/fabricio-v2/fabricio-textura.ktx2',
-    ps1: { modelPath: '/models/fabricio-ps1/fabricio-idle.glb', texturePath: '/models/fabricio-ps1/fabricio-textura.ktx2' },
+    // 1,75 descalzo más 1,7 cm de suela.
+    ps1: { modelPath: '/models/fabricio-ps1/fabricio-idle.glb', texturePath: '/models/fabricio-ps1/fabricio-textura.ktx2', altura: 1.767 },
     photo: '/team/fabricio.webp',
     socials: {
       github: 'https://github.com/fabrithompson',

@@ -350,9 +350,14 @@ El resto se queda en 0,55. El más corto que sigue es `viendo`, de 2,17 s, que a
 Va en `VELOCIDAD_POR_POSE`, en `CharacterModel.tsx`, que lista sólo las
 excepciones.
 
-Desde el 2026-12-12 `tipeando` y `telefono` van recortados
+Del 2026-12-12 al 2026-12-18 `tipeando` y `telefono` iban recortados
 ([los recortes](personajes.md#los-recortes)): `tipeando` dura 1,87 s y su
-ciclo, a 0,55, son 3,4 s.
+ciclo, a 0,55, eran 3,4 s.
+
+Desde el 2026-12-18 las cuatro de los puestos son de `scripts/poses-mpfb.py`:
+bucles cerrados de 5 s (`cafe`, `tipeando`, `jugando`) y 6 s (`viendo`), sin
+recorte. A 0,55 dan unos 10 s por vuelta. Ver
+[las poses a mano](personajes.md#las-poses-a-mano).
 
 ### Lo que la variación de las poses ya hace, para que nadie lo rehaga
 
@@ -676,11 +681,15 @@ que decir lo mismo.
 |---|---|---|
 | `puesto_isla` | `tipeando` | la mesa, el teclado y la silla se hacen a la medida de la pose, como antes; las otras tres mesas quedan con la silla corrida |
 | `puesto_sillon` | `viendo` | el asiento, el respaldo y el frente del sillón **se miden tirando rayos** contra el modelo; gana el tope más exigente entre la espalda, las pantorrillas y los talones, y se hunde lo que haga falta para que los pies pisen la alfombra, hasta 5,8 cm, que es lo que cede un almohadón |
-| `puesto_gamer` | `tipeando` | la silla gamer va a su escala real, así que la persona sube a la silla (asiento a 52,3 cm) y la mesa (81,1 cm), el teclado del set y un apoyapiés (21,6 cm) se hacen a esa altura; detrás de las teclas el set sube hacia el monitor, así que se aleja de las manos lo que pida el chequeo, y si contra la pared no le queda lugar, el que se corre es el puesto y la mesa sale más honda. Con el set propio no hace falta ninguna de las dos cosas (0,0 cm y 0,0 cm) y su fondo queda 0,9 cm delante del ladrillo: el informe lo dice |
-| `puesto_cafe` | `telefono` | de pie frente a la espresso, a la mitad de la máquina y con las manos 3 cm antes |
+| `puesto_gamer` | `jugando` | la silla gamer va a su escala real, así que la persona sube a la silla (asiento a 52,3 cm) y la mesa (81,1 cm), el teclado del set y un apoyapiés (21,6 cm) se hacen a esa altura; detrás de las teclas el set sube hacia el monitor, así que se aleja de las manos lo que pida el chequeo, y si contra la pared no le queda lugar, el que se corre es el puesto y la mesa sale más honda. Con el set propio no hace falta ninguna de las dos cosas (0,0 cm y 0,0 cm) y su fondo queda 0,9 cm delante del ladrillo: el informe lo dice |
+| `puesto_cafe` | `cafe` | de pie frente a la espresso, a la mitad de la máquina y con las manos 3 cm antes |
 
-La pose de pie volvió de `b7e113c^`: `pose-telefono.glb`. En el sitio lleva el
-teléfono en la mano; de espaldas, se lee como alguien esperando el café.
+Desde el 2026-12-18 `cafe` y `jugando` son poses propias, hechas contra estos
+muebles: en la espresso la derecha agarra el portafiltro y la izquierda tiene la
+taza bajo el pico; en la PC gamer, la derecha en el mouse y la izquierda en
+WASD. Ver [las poses a mano](personajes.md#las-poses-a-mano). Hasta ese día
+`puesto_cafe` usaba `pose-telefono.glb` con una tableta en la mano, y la PC
+gamer, `tipeando`.
 
 **El chequeo daba traspasos que no existían.** Con los muebles de catálogo
 —el sillón, la silla gamer— marcaba pies veinte centímetros adentro del sillón

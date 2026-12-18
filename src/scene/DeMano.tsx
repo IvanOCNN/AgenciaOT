@@ -1,114 +1,87 @@
 /**
- * Lo que la gente tiene agarrado.
+ * Lo que la gente tiene agarrado: la taza del café y el mate del sillón.
  *
- * Las animaciones de Mixamo mueven las manos como si sostuvieran algo, pero no
- * traen nada: el de la baranda "mira el celular" con la mano vacía y el del
- * café toma de un vaso que no existe. La pose sola no alcanza — sin el objeto
- * se lee como alguien mirándose los dedos.
+ * **Van colgados del hueso de la mano, no apoyados en un mueble**: se mueven
+ * con la persona. El mecanismo está en `CharacterModel`, en la prop `enLaMano`.
  *
- * **Van colgados del hueso de la mano, no apoyados en un mueble.** Es la
- * diferencia con `Detalles` y con el mouse: eso son cosas que están en un
- * lugar, esto son cosas que se mueven con la persona. El mecanismo está en
- * `CharacterModel`, en la prop `enLaMano`.
- *
- * Con primitivas, como el resto: a la distancia a la que se ven, un celular es
- * un rectángulo oscuro con una cara que brilla y una taza es un cilindro con
- * un asa. Un `.glb` sería una descarga para no verse mejor.
+ * Los `.glb` los deja `scripts/poses-mpfb.py` junto con la pose, en los ejes
+ * del hueso y con el origen en su centro: alcanza con ponerlos en `centro`.
+ * Rutas y medidas, en `enLaMano.ts`.
  */
+import { useEffect, useMemo } from 'react'
+import { useLoader } from '@react-three/fiber'
+import { Mesh, MeshStandardMaterial } from 'three'
 import type { Group } from 'three'
-import { TABLETA } from './enLaMano'
+import { OptionalGLTFLoader } from './cargadores'
+import { MATE, TAZA } from './enLaMano'
+import { LUZ_PROPIA_PS1 } from './ps1'
 import { useRevelar } from './revelado'
 
-/**
- * La tableta.
- *
- * **Era un celular y no se veía, que es todo el problema.** La baranda se mira
- * desde siete metros en la vista de inicio y desde cinco en la de Equipo; un
- * teléfono de 7 x 15 cm mide ahí tres píxeles. En pantalla no había un teléfono:
- * había alguien con las manos juntas haciendo nada, que es exactamente lo que
- * Fabricio marcó dos veces —"el de arriba con el teléfono tampoco", "está
- * haciendo algo sin nada"—.
- *
- * La respuesta correcta sería una pose que no pida objeto, y para eso hace falta
- * bajar un clip nuevo de Mixamo. Mientras tanto, la segunda mejor es darle un
- * objeto **que sí se vea**: una tableta de 17 x 24 cm con la pantalla encendida
- * ocupa diez píxeles y tiene brillo propio, así que la pose vuelve a leerse como
- * alguien mirando algo. La mano de `pose-telefono` la sostiene igual — un
- * teléfono y una tableta se agarran del mismo canto.
- *
- * **La orientación sale de los ejes del hueso, medidos.** Con la pose
- * `pose-telefono` en el segundo 2, el `mixamorigLeftHand` tiene su +Y local
- * apuntando a (-0,67 · -0,23 · 0,71) —hacia adelante y hacia adentro, que es
- * la dirección de los dedos— y su +Z local a (-0,66 · -0,25 · -0,70), o sea
- * hacia la cara. Por eso el largo del teléfono va en Y y su espesor en Z: así
- * la pantalla mira a quien lo sostiene y no al techo.
- *
- * Las medidas están en `enLaMano.ts`: también las usa el chequeo de traspasos.
- */
-export function Telefono() {
-  // Con el barrido, como todo lo demás. Sin esto la pantalla del celular se
-  // encendía a color en el aire, durante el blanco y negro de la carga, antes
-  // de que existiera la mano que lo sostiene.
-  const grupo = useRevelar<Group>(true)
-  return (
-    <group ref={grupo} position={TABLETA.centro}>
-      {/* El cuerpo */}
-      <mesh>
-        <boxGeometry args={TABLETA.medidas} />
-        <meshStandardMaterial color="#15181c" roughness={0.35} metalness={0.5} />
-      </mesh>
-      {/*
-        La pantalla, apenas emisiva.
+interface Props {
+  /** Si quien lo lleva es un cuerpo PS1: el objeto se ilumina como él. */
+  ps1: boolean
+}
 
-        De noche es lo único que la hace leer como un teléfono encendido: sin
-        esto, en una escena que vive de la penumbra, el objeto es un rectángulo
-        negro contra una mano oscura y no se distingue. La emisión es baja a
-        propósito — no tiene que competir con la estufa ni con la luna.
-      */}
-      <mesh position={[0, 0, 0.0042]}>
-        <planeGeometry args={[0.163, 0.229]} />
-        <meshStandardMaterial
-          color="#0d1a24"
-          emissive="#7fb9dd"
-          emissiveIntensity={3.2}
-          roughness={1}
-          metalness={0}
-          toneMapped={false}
-        />
-      </mesh>
+/**
+ * El material de un objeto con el trato de quien lo lleva. En un PS1 parte del
+ * color no depende de la luz, como en su cuerpo (`CharacterModel`); si no, el
+ * del `.glb`. Siempre una copia: el barrido de la entrada escribe sobre él.
+ */
+function comoQuienLoLleva(m: MeshStandardMaterial, ps1: boolean) {
+  if (!ps1) return m.clone()
+  return new MeshStandardMaterial({
+    name: m.name,
+    color: m.color.clone().multiplyScalar(1 - LUZ_PROPIA_PS1),
+    emissive: m.color,
+    emissiveIntensity: LUZ_PROPIA_PS1,
+    roughness: 1,
+    metalness: 0,
+    side: m.side,
+  })
+}
+
+/**
+ * El `.glb` de un objeto, listo para colgar. Con el cargador tolerante: si el
+ * archivo falla la persona se queda con la mano vacía, no desaparece. Es la
+ * clase con que lo baja `precarga.ts`: con otra, la precarga se tira.
+ */
+function useModelo(ruta: string, ps1: boolean) {
+  const { scene } = useLoader(OptionalGLTFLoader, ruta)
+  const { modelo, materiales } = useMemo(() => {
+    // Una copia: la escena del caché es una sola, y la geometría se comparte.
+    const modelo = scene.clone(true)
+    const materiales: MeshStandardMaterial[] = []
+    modelo.traverse((o) => {
+      if (!(o instanceof Mesh)) return
+      const nuevo = comoQuienLoLleva(o.material as MeshStandardMaterial, ps1)
+      o.material = nuevo
+      materiales.push(nuevo)
+    })
+    return { modelo, materiales }
+  }, [scene, ps1])
+  useEffect(() => () => materiales.forEach((m) => m.dispose()), [materiales])
+  return modelo
+}
+
+/** La taza, en la mano que espera bajo el pico de la espresso. */
+export function Taza({ ps1 }: Props) {
+  // Con el barrido, como quien la lleva: si no, se enciende a color en el aire.
+  const grupo = useRevelar<Group>(true)
+  const modelo = useModelo(TAZA.modelo, ps1)
+  return (
+    <group ref={grupo} position={TAZA.centro}>
+      <primitive object={modelo} />
     </group>
   )
 }
 
-/**
- * La taza del café.
- *
- * Va en la **mano izquierda**, que es la que la pose levanta: medida sobre
- * `pose-cafe` en el segundo 2, la izquierda queda en y 1,071 y la derecha en
- * 0,799, o sea una a la altura de la boca y la otra colgando al costado.
- *
- * El asa mira hacia -X local, que con esta pose cae del lado de afuera de la
- * mano; girarla para adentro la metería dentro de los dedos.
- */
-export function Taza() {
+/** El mate, en la mano de quien mira la tele. */
+export function Mate({ ps1 }: Props) {
   const grupo = useRevelar<Group>(true)
+  const modelo = useModelo(MATE.modelo, ps1)
   return (
-    <group ref={grupo} position={[0, 0.035, 0.01]}>
-      <mesh>
-        <cylinderGeometry args={[0.041, 0.036, 0.095, 16]} />
-        <meshStandardMaterial color="#d9d4c8" roughness={0.75} metalness={0} />
-      </mesh>
-      {/* El café. Un disco apenas por debajo del borde: si va al ras se ve el
-          borde de la taza atravesándolo. */}
-      <mesh position={[0, 0.038, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[0.036, 16]} />
-        <meshStandardMaterial color="#2a1a10" roughness={0.4} metalness={0} />
-      </mesh>
-      {/* El asa */}
-      <mesh position={[-0.045, 0, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.024, 0.005, 6, 14, Math.PI * 1.2]} />
-        <meshStandardMaterial color="#d9d4c8" roughness={0.75} metalness={0} />
-      </mesh>
+    <group ref={grupo} position={MATE.centro}>
+      <primitive object={modelo} />
     </group>
   )
 }

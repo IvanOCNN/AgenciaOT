@@ -183,6 +183,10 @@ Blender, al estilo de basement, y desde el 2026-12-17 son la gente del sitio; lo
 - ~~Iván, Joaquín y Nilo con el método de Fabricio~~: hechos el 2026-12-17,
   desde su v3, con manos modeladas y músculo —ver
   [`personajes.md`](personajes.md#iván-joaquín-y-nilo-desde-su-v3)—.
+- **Los cuatro sobre MPFB** (2026-12-18). Fabricio ya está, con poses nuevas
+  y la taza y el mate en la mano; falta el OK de Fabri. Después, Iván, Joaquín
+  y Nilo por el mismo camino —ver
+  [`personajes.md`](personajes.md#los-cuatro-sobre-mpfb)—.
 - **El tatuaje del antebrazo de Nilo**: su v3 no lo trae. Hace falta un primer
   plano del tatuaje para pintarlo.
 - **Que Fabri decida** si `?ps1` se prende en todo el sitio.

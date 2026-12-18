@@ -409,10 +409,16 @@ function fuera(pose: string, corte: Recorte, tiempos: ArrayLike<number>): string
   return mal
 }
 
+// Recortes de prueba sobre dos archivos de verdad: uno con empalme y uno sin él.
+// `RECORTES` está vacío desde que las poses las hace `scripts/poses-mpfb.py`.
+const DE_PRUEBA: Record<string, Recorte> = {
+  tipeando: { desde: 30, hasta: 120, empalme: 15 },
+  cafe: { desde: 20, hasta: 140 },
+}
+
 describe('RECORTES', () => {
-  // Las poses que están hoy en public/: `cafe` tiene recorte y no tiene archivo.
   const archivos = Object.keys(import.meta.glob('/public/models/poses/pose-*.glb'))
-  /** De cada pose con recorte, los tiempos de su pista con más claves. */
+  /** De cada pose de public/, los tiempos de su pista con más claves. */
   const tiempos = new Map<string, Float32Array>()
 
   beforeAll(async () => {
@@ -420,7 +426,7 @@ describe('RECORTES', () => {
     const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder })
     for (const archivo of archivos) {
       const pose = clipNameFromPath(archivo)
-      if (!pose || !RECORTES[pose]) continue
+      if (!pose) continue
       const doc = await io.read(archivo.slice(1))
       let larga = new Float32Array()
       for (const canal of doc.getRoot().listAnimations().flatMap((a) => a.listChannels())) {
@@ -436,9 +442,22 @@ describe('RECORTES', () => {
     expect(archivos.map(clipNameFromPath)).not.toContain(null)
   })
 
-  it('cada recorte cae adentro de lo que dura su archivo', () => {
-    const mal = [...tiempos].flatMap(([pose, t]) => fuera(pose, RECORTES[pose], t))
+  it('cada recorte del sitio es de una pose que está, y cae adentro de lo que dura su archivo', () => {
+    // Sin archivo, el recorte no recorta nada y nadie se entera.
+    for (const pose of Object.keys(RECORTES)) expect([...tiempos.keys()], pose).toContain(pose)
+    const mal = Object.entries(RECORTES).flatMap(([pose, corte]) => fuera(pose, corte, tiempos.get(pose) ?? []))
     expect(mal).toEqual([])
+  })
+
+  it('contra los archivos de verdad: uno que entra pasa, y uno de los de Mixamo ya no', () => {
+    for (const [pose, corte] of Object.entries(DE_PRUEBA)) {
+      const t = tiempos.get(pose)
+      if (!t) throw new Error(`falta public/models/poses/pose-${pose}.glb`)
+      expect(t.length, pose).toBeGreaterThan(2)
+      expect(fuera(pose, corte, t), pose).toEqual([])
+      // El que tenía el teléfono de Mixamo, de 11,8 s: estos archivos duran menos.
+      expect(fuera(pose, { desde: 35, hasta: 268 }, t), pose).toEqual([expect.stringContaining('y el archivo llega al')])
+    }
   })
 
   it('y uno que se pasa del final, o que no deja nada, se nota', () => {

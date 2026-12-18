@@ -637,11 +637,10 @@ export function revelarMateriales(raiz: Object3D, como: boolean | 'aparece' = fa
 /**
  * El revelado, para lo que se arma con JSX en vez de venir de un archivo.
  *
- * `Detalles` y `DeMano` construyen sus cosas con primitivas y declaran el
- * material en el JSX, así que no hay un `Object3D` que pasarle a
- * `revelarMateriales`: hay que esperar al ref. Sin esto quedaban afuera del
- * barrido y se veían **a todo color sobre el blanco y negro de la carga** —el
- * mate, el termo y la pizza encendidos antes que el cuarto donde están.
+ * `DeMano` cuelga sus objetos de un grupo del JSX, y antes los armaba ahí con
+ * primitivas: no hay un `Object3D` que pasarle a `revelarMateriales` hasta que
+ * está el ref. Sin esto quedaban afuera del barrido y se veían **a todo color
+ * sobre el blanco y negro de la carga**, encendidos antes que el cuarto.
  *
  * Es `useLayoutEffect` por lo mismo que en `CharacterModel`: si corriera después
  * del pintado, habría un cuadro con el color puesto.

@@ -102,10 +102,11 @@ function conDecodificadores<T extends GLTFLoader>(cargador: T): T {
 }
 
 /**
- * El cargador de los clips de animación: **tolerante y uno solo**.
+ * El cargador de los clips de animación y de lo que se lleva en la mano
+ * (`DeMano.tsx`): **tolerante y uno solo**.
  *
- * Una pose ilegible se resuelve como un glTF sin animaciones: se pierde el gesto
- * y no la persona. Y es una clase propia por la caché: `useLoader` indexa por
+ * Un archivo ilegible se resuelve como un glTF vacío: se pierde el gesto o la
+ * taza, y no la persona. Y es una clase propia por la caché: `useLoader` indexa por
  * (clase del loader, ruta), así
  * que la precarga y el montaje tienen que usar **esta** clase, no `GLTFLoader` a
  * secas, o el trabajo de la precarga se tira y las poses se parsean recién
@@ -123,7 +124,7 @@ export class OptionalGLTFLoader extends GLTFLoader {
     onProgress?: (event: ProgressEvent) => void,
   ) {
     super.load(url, onLoad, onProgress, (err) => {
-      console.warn(`[OT Web] Animación omitida, el archivo no se pudo leer: ${url}`, err)
+      console.warn(`[OT Web] Se omite un archivo que no se pudo leer: ${url}`, err)
       onLoad({ scene: new Group(), animations: [] } as unknown as GLTF)
     })
   }

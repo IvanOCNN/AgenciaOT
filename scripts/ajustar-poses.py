@@ -33,11 +33,11 @@ PERSONAJES = os.path.join(RAIZ, 'blender', 'salida', 'cuarto', 'personajes')
 TABLA = os.path.join(RAIZ, 'src', 'data', 'ajustes-de-pose.json')
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 
-ALTURA = 1.75                       # la de `armar-cuarto.py`
-POSES = ('tipeando', 'viendo', 'telefono')
+ALTURA = 1.75                       # la de quien no dice la suya (`ALTURA` en team.ts)
+POSES = ('tipeando', 'viendo', 'cafe', 'jugando')
 #: Las poses de pie: la cadera sube lo que haga falta para pisar el piso. En las
 #: demás la cadera es del asiento, y son los pies los que vuelven a su lugar.
-DE_PIE = ('telefono',)
+DE_PIE = ('cafe',)
 LADOS = {'Left': 'izq', 'Right': 'der'}
 BRAZO = ('Arm', 'ForeArm', 'Hand')
 PIERNA = ('UpLeg', 'Leg', 'Foot')
@@ -49,16 +49,9 @@ HUESOS = {lado + h for lado in LADOS for h in CADENA}
 #: Recostarse es sentarse más atrás, echar atrás la espalda baja y encorvar la
 #: alta; teclear con los hombros bajos, bajar las clavículas. Con
 #: `codo_en_el_muslo`, el codo se pide atrás de la muñeca. Ver specs/personajes.md.
-POSTURA = {
-    '/models/fabricio-ps1/fabricio-idle.glb': {
-        # Recostado, el antebrazo descansa a lo largo del muslo: el codo, atrás de la muñeca.
-        'viendo': {'cadera': (0, 0.22, -0.02), 'codo_en_el_muslo': True,
-                   # Echado: la espalda baja contra el respaldo y la alta, encorvada hacia adelante.
-                   'giros': {'Spine': ((1, 0, 0), -12), 'Spine2': ((1, 0, 0), 6),
-                             'Neck': ((1, 0, 0), 3), 'Head': ((1, 0, 0), 3)}},
-        'tipeando': {'giros': {'LeftShoulder': ((0, 0, 1), -7), 'RightShoulder': ((0, 0, 1), 7)}},
-    },
-}
+#: Hoy ninguno: las poses de `poses-mpfb.py` se hicieron sobre el cuerpo MPFB de
+#: Fabricio, y la de antes era para su cuerpo de Rodin (está en el historial).
+POSTURA = {}
 HUESOS_POSTURA = {h for por_pose in POSTURA.values() for p in por_pose.values() for h in p.get('giros', {})}
 FRENO = 0.01                        # m por radián: entre dos giros que llegan igual, el más chico
 PESO_CODO = 0.1                     # el codo acompaña al de la pose, sin quitarle la muñeca de su lugar
@@ -77,8 +70,11 @@ VUELTAS_DE_APOYO = 3                # el tobillo y la muñeca se corrigen hasta 
 #: arriba teclea en el aire—, y el que no llega con sus brazos se arrima. En las
 #: demás las manos se quedan donde caen, y sólo se corre lo hundido.
 CON_TECLADO = ('tipeando',)
-#: Donde la mano descansa en la pierna: baja hasta apoyarse en la suya.
-SOBRE_LA_PIERNA = ('viendo',)
+#: Donde una mano descansa en la pierna, y cuál: baja hasta apoyarse en la suya.
+#: Hoy ninguna: en el `viendo` de `poses-mpfb.py` la derecha ya apoya, y con los
+#: dedos caídos por el costado del muslo esto la levantaba 5 cm. Era para los
+#: clips de Mixamo, con las dos manos en las rodillas: {'viendo': ('Left', 'Right')}.
+SOBRE_LA_PIERNA = {}
 ESTIRA = 0.12                       # cuánto más que en la pose puede estirar el brazo, de su largo
 ESTIRA_MAXIMO = 0.97
 AVANCE_MAXIMO = 0.15                # m: lo más que se arrima
@@ -107,8 +103,17 @@ chequeo = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(chequeo)
 
 
+def altura_de(id_):
+    """Lo que mide cada uno en el sitio (`altura` en team.ts); lo deja `preparar-cuarto.mjs`."""
+    ruta = os.path.join(PERSONAJES, 'alturas.json')
+    if not os.path.exists(ruta):
+        return ALTURA
+    with open(ruta, encoding='utf-8') as f:
+        return json.load(f).get(id_.split('_')[0], ALTURA)
+
+
 def traer(ruta, nombre):
-    """Un personaje con sus poses, a 1,75 m y apoyado en el piso como en el sitio."""
+    """Un personaje con sus poses, a su altura y apoyado en el piso como en el sitio."""
     antes_obj, antes_acc = set(bpy.data.objects), set(bpy.data.actions)
     bpy.ops.import_scene.gltf(filepath=ruta)
     nuevos = set(bpy.data.objects) - antes_obj
@@ -125,7 +130,7 @@ def traer(ruta, nombre):
     arm.data.pose_position = 'REST'
     bpy.context.view_layer.update()
     co = chequeo.vertices_mundo(malla, bpy.context.evaluated_depsgraph_get())
-    s = ALTURA / (co[:, 2].max() - co[:, 2].min())
+    s = altura_de(nombre) / (co[:, 2].max() - co[:, 2].min())
     arm.data.pose_position = 'POSE'
     arm.scale = arm.scale * s
     arm.location = (0, 0, -co[:, 2].min() * s)
@@ -323,12 +328,13 @@ class Giros:
         bpy.context.view_layer.update()
 
 
-#: Lo que el sitio cuelga de una mano, y de cuál: {'tableta': 'Left'}.
+#: Lo que el sitio cuelga de una mano, y de cuál: {'taza': 'Left', 'mate': 'Left'}.
 EN_QUE_MANO = {nombre: next(l for l in LADOS if h.startswith(l)) for nombre, h, _, _ in chequeo.EN_LA_MANO.values()}
-#: El hueso que hace de eje de cada tramo del cuerpo, de dónde a dónde.
+#: El hueso que hace de eje de cada tramo del cuerpo, de dónde a dónde. La
+#: cabeza va hasta la punta de `Head`: MPFB no tiene `HeadTop_End`.
 EJE_DE = {
     'muslo': ('{}UpLeg', '{}Leg'), 'pierna': ('{}Leg', '{}Foot'), 'pie': ('{}Foot', '{}ToeBase'),
-    'cadera': ('Hips', 'Neck'), 'torso': ('Hips', 'Neck'), 'hombro': ('Hips', 'Neck'), 'cabeza': ('Neck', 'HeadTop_End'),
+    'cadera': ('Hips', 'Neck'), 'torso': ('Hips', 'Neck'), 'hombro': ('Hips', 'Neck'), 'cabeza': ('Neck', 'Head.tail'),
 }
 
 
@@ -356,7 +362,8 @@ def hacia_afuera(arm, tramo, punto, afuera):
     if nombre not in EJE_DE:
         return afuera
     lado = next((k for k, c in LADOS.items() if c == corto), '')
-    a, b = (np.array(arm.matrix_world @ hueso(arm, h.format(lado)).head) for h in EJE_DE[nombre])
+    a, b = (np.array(arm.matrix_world @ (hueso(arm, h[:-5]).tail if h.endswith('.tail') else hueso(arm, h.format(lado)).head))
+            for h in EJE_DE[nombre])
     eje = b - a
     t = np.clip((punto - a) @ eje / (eje @ eje), 0.0, 1.0)
     radial = punto - (a + t * eje)
@@ -609,8 +616,9 @@ def ajustar(id_, manos, modelo=''):
 
         meta = quiere[pose] if pose in CON_TECLADO else tiene
         brazos = {lado: Brazo(tiene[lado]) for lado in LADOS}
-        # Lo que se sostiene con las dos manos se corre entero.
-        juntas = pose in chequeo.EN_LA_MANO
+        # Lo que se sostiene con las dos manos se corre entero. Hoy nada: la taza y el
+        # mate van en una (la tableta de antes iba en las dos).
+        juntas = False
         corrido = {lado: [np.zeros(3), np.zeros(3)] for lado in LADOS}       # codo, muñeca
         peor, donde, lejos = {}, {}, {}
         baja = {lado: np.zeros(3) for lado in LADOS}
@@ -643,6 +651,8 @@ def ajustar(id_, manos, modelo=''):
             for _ in range(VUELTAS_DE_APOYO + 2):
                 poner_brazos()
                 for lado, (costado, aire, a_la_ingle) in muslos.falta(arm, dg, dedos).items():
+                    if lado not in SOBRE_LA_PIERNA[pose]:
+                        continue
                     baja[lado][0] += costado
                     if aire is not None:
                         baja[lado][2] -= aire - APOYO
@@ -663,7 +673,8 @@ def ajustar(id_, manos, modelo=''):
                         quiere_codo = lugar(meta[lado]['Hand']) + baja[lado] + np.array((afuera, 0.95 * ante, 0.02))
                         corrido[lado][0] = (quiere_codo - lugar(meta[lado]['ForeArm'])).mean(axis=0)
             hasta = PANZA_ATRAS_RECOSTADO if postura(modelo, pose) else PANZA_ATRAS
-            if max(baja[lado][1] for lado in LADOS) > hasta:
+            # A la panza van las dos o ninguna: con una sola apoyada, la otra tiene algo.
+            if len(SOBRE_LA_PIERNA[pose]) == 2 and max(baja[lado][1] for lado in LADOS) > hasta:
                 en_la_panza = True
                 meta = panza.metas(arm, dg, tiene)
                 baja = {lado: np.zeros(3) for lado in LADOS}
