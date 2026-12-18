@@ -224,7 +224,7 @@ def texto(nombre, cuerpo, tam, lugar, material, padre, col, extruir=0.002, rot=(
 
 
 ALUMINIO = (0.78, 0.79, 0.8)
-GRAFITO = (0.16, 0.165, 0.175)
+GRAFITO = (0.22, 0.225, 0.235)
 
 
 def _uv(o, rect, canto):
@@ -312,7 +312,7 @@ def mouse(nombre, lugar, giro, padre, col):
     """Grafito como el teclado, bajo y liso, más alto y ancho atrás (+Y, bajo la palma),
     sobre una base gris."""
     e = vacio(nombre, lugar, giro, padre, col)
-    cuerpo = mat('mouse_grafito', (0.05, 0.052, 0.056), 0.4)
+    cuerpo = mat('mouse_grafito', (0.09, 0.092, 0.098), 0.4)
     gris = mat('mouse_base', (0.32, 0.33, 0.34), 0.5)
     bm = bmesh.new()
     bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=8, radius=1.0)

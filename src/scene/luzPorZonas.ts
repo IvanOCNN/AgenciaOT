@@ -70,7 +70,7 @@ export function inyectarLuzPs1(shader: { fragmentShader: string }, opciones = LU
   // con el corte seco cada grano que cruza un borde deja una mancha.
   const b = opciones.bandas.toFixed(1)
   const bandas = opciones.bandas > 0
-    ? `\tfloat x = v * ${b};\n\tv = (floor(x) + smoothstep(0.5 - ${ANCHO_BANDA}, 0.5 + ${ANCHO_BANDA}, fract(x))) / ${b};\n`
+    ? `\tfloat x = v * ${b};\n\tv = max((floor(x) + smoothstep(0.5 - ${ANCHO_BANDA}, 0.5 + ${ANCHO_BANDA}, fract(x))) / ${b}, v * ${PISO_BANDA});\n`
     : ''
   const sombra = opciones.sombra
     ? '\tcolor = mix(color, color * vec3(0.8, 0.88, 1.2) + vec3(0.002, 0.003, 0.009), 0.6 - 0.6 * smoothstep(0.0, 0.6, v));\n'
@@ -92,6 +92,13 @@ void main() {`,
     )
     .replace(lectura, `luzPs1( ${lectura} )`)
 }
+
+/**
+ * Lo que queda de la luz en el escalón de abajo: sin piso, todo lo de menos de
+ * medio escalón valía 0 y se veía negro muerto. Arriba no cambia nada: ahí el
+ * escalón ya da más que esto.
+ */
+const PISO_BANDA = '0.75'
 
 /** Media anchura del tramo suave de cada escalón, en fracción del escalón. */
 const ANCHO_BANDA = '0.18'
