@@ -28,7 +28,7 @@ modelar los muebles de todos modos.
 
 import bpy  # pyright: ignore[reportMissingImports]
 import numpy as np
-from mathutils import Vector  # pyright: ignore[reportMissingImports]
+from mathutils import Quaternion, Vector  # pyright: ignore[reportMissingImports]
 from mathutils.bvhtree import BVHTree  # pyright: ignore[reportMissingImports]
 
 #: Lo que se le perdona a cualquier mueble sin `ot_tolerancia`: el error de
@@ -133,8 +133,8 @@ def obstaculos(dg, excluir):
     for o in bpy.data.objects:
         if o.type != 'MESH' or o in excluir or not o.visible_get() or o.hide_render:
             continue
-        if o.get('ot_sin_choque'):
-            continue
+        if o.get('ot_sin_choque') or o.get('ot_suelto_mano'):
+            continue  # lo que lleva una mano se mide con la mano: `EN_LA_MANO`
         ev = o.evaluated_get(dg)
         m = ev.to_mesh()
         mw = ev.matrix_world
@@ -180,9 +180,10 @@ def cuadros(armadura, cada):
 
 
 #: Lo que el sitio le cuelga de la mano en cada pose: hueso, centro y medidas en
-#: metros, en los ejes del hueso. Son `TAZA` y `MATE` de `src/scene/enLaMano.ts`,
-#: la caja de cada `.glb`; `enLaMano.test.ts` avisa si dejan de decir lo mismo.
-EN_LA_MANO = {'cafe': ('taza', 'LeftHand', (-0.0161, 0.138, 0.0966), (0.0706, 0.064, 0.07)), 'viendo': ('mate', 'LeftHand', (0.0226, 0.0672, 0.0651), (0.097, 0.096, 0.1314))}
+#: metros, en los ejes del hueso, y si sus ejes no son los del hueso, el giro
+#: (x, y, z, w). Son las constantes de `src/scene/enLaMano.ts`, la caja de cada
+#: `.glb`; `enLaMano.test.ts` avisa si dejan de decir lo mismo.
+EN_LA_MANO = {'cafe': ('taza', 'LeftHand', (-0.0161, 0.138, 0.0966), (0.0706, 0.064, 0.07)), 'viendo': ('mate', 'LeftHand', (0.0226, 0.0672, 0.0651), (0.097, 0.096, 0.1314)), 'jugando': ('raton', 'RightHand', (-0.0256, 0.148, 0.0375), (0.0677, 0.124, 0.038), (0.838, -0.0774, 0.5364, 0.0641))}
 
 
 def en_la_mano(armadura, pose, paso=0.008):
@@ -193,13 +194,16 @@ def en_la_mano(armadura, pose, paso=0.008):
     """
     if pose not in EN_LA_MANO:
         return None
-    nombre, hueso, centro, medidas = EN_LA_MANO[pose]
+    nombre, hueso, centro, medidas, *giro = EN_LA_MANO[pose]
     h = next((b for b in armadura.pose.bones if b.name.split(':')[-1] == hueso), None)
     if h is None:
         return None
     m = armadura.matrix_world @ h.matrix
     # Sin la escala del hueso: el sitio la deshace (`Sostenido`) y el objeto mide metros.
     ejes = np.array(m.to_3x3().normalized())
+    if giro:
+        x, y, z, w = giro[0]
+        ejes = ejes @ np.array(Quaternion((w, x, y, z)).to_matrix())
     medio = np.array(medidas) / 2
     c = np.array(m.translation) + ejes @ np.array(centro)
     xs = np.linspace(-medio[0], medio[0], max(2, round(medidas[0] / paso) + 1))

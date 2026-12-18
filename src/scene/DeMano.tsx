@@ -1,5 +1,6 @@
 /**
- * Lo que la gente tiene agarrado: la taza del café y el mate del sillón.
+ * Lo que la gente tiene agarrado: la taza del café, el mate del sillón y el
+ * mouse de la PC gamer.
  *
  * **Van colgados del hueso de la mano, no apoyados en un mueble**: se mueven
  * con la persona. El mecanismo está en `CharacterModel`, en la prop `enLaMano`.
@@ -11,9 +12,10 @@
 import { useEffect, useMemo } from 'react'
 import { useLoader } from '@react-three/fiber'
 import { Mesh, MeshStandardMaterial } from 'three'
-import type { Group } from 'three'
+import type { Group, Material } from 'three'
 import { OptionalGLTFLoader } from './cargadores'
-import { MATE, TAZA } from './enLaMano'
+import { MATE, RATON, TAZA } from './enLaMano'
+import { materialSuelto } from './luzPorZonas'
 import { LUZ_PROPIA_PS1 } from './ps1'
 import { useRevelar } from './revelado'
 
@@ -26,8 +28,12 @@ interface Props {
  * El material de un objeto con el trato de quien lo lleva. En un PS1 parte del
  * color no depende de la luz, como en su cuerpo (`CharacterModel`); si no, el
  * del `.glb`. Siempre una copia: el barrido de la entrada escribe sobre él.
+ *
+ * Lo que es del cuarto (`suelto`, como el mouse) trae la luz del cuarto en
+ * los vértices y se dibuja como lo suelto del cuarto, lo lleve quien lo lleve.
  */
-function comoQuienLoLleva(m: MeshStandardMaterial, ps1: boolean) {
+function comoQuienLoLleva(m: MeshStandardMaterial, ps1: boolean): Material {
+  if (m.name === 'suelto') return materialSuelto()
   if (!ps1) return m.clone()
   return new MeshStandardMaterial({
     name: m.name,
@@ -50,7 +56,7 @@ function useModelo(ruta: string, ps1: boolean) {
   const { modelo, materiales } = useMemo(() => {
     // Una copia: la escena del caché es una sola, y la geometría se comparte.
     const modelo = scene.clone(true)
-    const materiales: MeshStandardMaterial[] = []
+    const materiales: Material[] = []
     modelo.traverse((o) => {
       if (!(o instanceof Mesh)) return
       const nuevo = comoQuienLoLleva(o.material as MeshStandardMaterial, ps1)
@@ -70,6 +76,17 @@ export function Taza({ ps1 }: Props) {
   const modelo = useModelo(TAZA.modelo, ps1)
   return (
     <group ref={grupo} position={TAZA.centro}>
+      <primitive object={modelo} />
+    </group>
+  )
+}
+
+/** El mouse, bajo la mano derecha de quien juega: va con ella sobre el pad. */
+export function Raton({ ps1 }: Props) {
+  const grupo = useRevelar<Group>(true)
+  const modelo = useModelo(RATON.modelo, ps1)
+  return (
+    <group ref={grupo} position={RATON.centro} quaternion={RATON.giro}>
       <primitive object={modelo} />
     </group>
   )

@@ -67,9 +67,16 @@ PESO_ATRAS = 1.0                    # y hacia atrás no cede: abajo del asiento 
 VUELTAS_DE_APOYO = 3                # el tobillo y la muñeca se corrigen hasta que la suela y la mano apoyan
 #: Donde hay un teclado abajo: las manos vuelven a donde la pose las pone, con
 #: lo más bajo de cada una a la misma altura en los cuatro —el que la tiene más
-#: arriba teclea en el aire—, y el que no llega con sus brazos se arrima. En las
+#: arriba teclea en el aire; en `A_SU_MEDIDA`, cada mano a la del autor—, y el que no llega con sus brazos se arrima. En las
 #: demás las manos se quedan donde caen, y sólo se corre lo hundido.
-CON_TECLADO = ('tipeando',)
+CON_TECLADO = ('tipeando', 'jugando')
+#: Quien posa en `poses-mpfb.py`.
+AUTOR = 'fabricio'
+#: Las poses cuyo mueble se arma después de la pose, a la medida del autor: el set
+#: gamer y su apoyapiés. Ahí las manos y las suelas de los cuatro van a la altura
+#: de las suyas, y no a la del medio, o el que pisa más abajo se mete en el
+#: apoyapiés y el mouse se hunde en el pad.
+A_SU_MEDIDA = ('jugando',)
 #: Donde una mano descansa en la pierna, y cuál: baja hasta apoyarse en la suya.
 #: Hoy ninguna: en el `viendo` de `poses-mpfb.py` la derecha ya apoya, y con los
 #: dedos caídos por el costado del muslo esto la levantaba 5 cm. Era para los
@@ -199,16 +206,33 @@ def vertices_de(malla, parte):
     return {lado: np.array([i for i, p in enumerate(partes) if p == f'{parte} {corto}']) for lado, corto in LADOS.items()}
 
 
-def altura_de_manos(modelos, pose):
-    """A qué altura queda lo más bajo de las manos en la pose sin tocar: la media de los cuatro."""
+def altura_de_pies(id_, pose):
+    """Por lado, a qué altura pisa `id_` en la pose sin tocar."""
     dg = bpy.context.evaluated_depsgraph_get()
-    alturas = []
+    arm, malla, acciones = traer(os.path.join(PERSONAJES, 'referencia', f'{id_}.glb'), f'{id_}_pies')
+    chequeo.usar_pose(arm, pose)
+    pisa = lo_mas_bajo(arm, malla, dg, vertices_de(malla, 'pie'))
+    sacar(arm, malla, acciones)
+    return pisa
+
+
+def altura_de_manos(modelos, pose, por_lado=False):
+    """
+    A qué altura queda lo más bajo de las manos en la pose sin tocar: la media
+    de los que vienen. Con `por_lado`, la de cada mano: en la gamer una está en
+    el teclado y la otra en el mouse, más abajo.
+    """
+    dg = bpy.context.evaluated_depsgraph_get()
+    alturas = {lado: [] for lado in LADOS}
     for id_ in sorted(modelos):
         arm, malla, acciones = traer(os.path.join(PERSONAJES, 'referencia', f'{id_}.glb'), f'{id_}_manos')
         chequeo.usar_pose(arm, pose)
-        alturas += lo_mas_bajo(arm, malla, dg, vertices_de(malla, 'mano'), min).values()
+        for lado, z in lo_mas_bajo(arm, malla, dg, vertices_de(malla, 'mano'), min).items():
+            alturas[lado].append(z)
         sacar(arm, malla, acciones)
-    return float(np.mean(alturas))
+    if por_lado:
+        return {lado: float(np.mean(z)) for lado, z in alturas.items()}
+    return float(np.mean(sum(alturas.values(), [])))
 
 
 class Brazo:
@@ -329,7 +353,7 @@ class Giros:
 
 
 #: Lo que el sitio cuelga de una mano, y de cuál: {'taza': 'Left', 'mate': 'Left'}.
-EN_QUE_MANO = {nombre: next(l for l in LADOS if h.startswith(l)) for nombre, h, _, _ in chequeo.EN_LA_MANO.values()}
+EN_QUE_MANO = {nombre: next(l for l in LADOS if h.startswith(l)) for nombre, h, *_ in chequeo.EN_LA_MANO.values()}
 #: El hueso que hace de eje de cada tramo del cuerpo, de dónde a dónde. La
 #: cabeza va hasta la punta de `Head`: MPFB no tiene `HeadTop_End`.
 EJE_DE = {
@@ -549,10 +573,11 @@ def postura(modelo, pose):
             for h, (eje, g) in POSTURA.get(modelo, {}).get(pose, {}).get('giros', {}).items()}
 
 
-def ajustar(id_, manos, modelo=''):
+def ajustar(id_, manos, modelo='', pies_comunes=None):
     """
     Devuelve {pose: {'giros': {hueso: [x, y, z, w]}, 'cadera': [x, y, z]}} y lo que
-    no pudo arreglar. `manos`: por pose con teclado, la altura común de las manos.
+    no pudo arreglar. `manos`: por pose con teclado, la altura común de las manos;
+    `pies_comunes`: por pose, dónde pisa cada lado si no es donde lo pone la pose.
     """
     escena = bpy.context.scene
     dg = bpy.context.evaluated_depsgraph_get()
@@ -563,6 +588,7 @@ def ajustar(id_, manos, modelo=''):
         quiere[pose] = muestras(referencia[0], pose)
         pisa[pose] = lo_mas_bajo(referencia[0], referencia[1], dg, pies)
     sacar(*referencia)
+    pisa.update(pies_comunes or {})
 
     arm, malla, acciones = traer(os.path.join(PERSONAJES, 'sin-ajuste', f'{id_}.glb'), id_)
     dg = bpy.context.evaluated_depsgraph_get()
@@ -645,7 +671,8 @@ def ajustar(id_, manos, modelo=''):
                 poner_brazos()
                 hay = lo_mas_bajo(arm, malla, dg, dedos, min)
                 for lado in LADOS:
-                    baja[lado][2] += manos[pose] - hay[lado]
+                    objetivo = manos[pose][lado] if isinstance(manos[pose], dict) else manos[pose]
+                    baja[lado][2] += objetivo - hay[lado]
         # Sobre la pierna, cada mano se pone encima de su muslo y baja hasta apoyarse.
         if pose in SOBRE_LA_PIERNA:
             for _ in range(VUELTAS_DE_APOYO + 2):
@@ -723,7 +750,7 @@ def ajustar(id_, manos, modelo=''):
             print(f'       la cadera sube {cadera[2] * 100:+.1f} cm y se arrima {-cadera[1] * 100:.1f}', flush=True)
         if pose in CON_TECLADO:
             hay = lo_mas_bajo(arm, malla, dg, dedos, min)
-            print('       ' + ', '.join(f'la mano {LADOS[lado]} baja hasta {hay[lado] * 100:.1f} cm' for lado in LADOS) + f' (los cuatro, a {manos[pose] * 100:.1f})', flush=True)
+            print('       ' + ', '.join(f'la mano {LADOS[lado]} baja hasta {hay[lado] * 100:.1f} cm' for lado in LADOS) + ' (los cuatro, a ' + (', '.join(f'{v * 100:.1f}' for v in manos[pose].values()) if isinstance(manos[pose], dict) else f'{manos[pose] * 100:.1f}') + ')', flush=True)
         for dist, f, _, a, b, _ in sorted(peor.values(), key=lambda c: -c[0]):
             print(f'       queda {a} {chequeo.cm(dist)} cm adentro de {b} (cuadro {f})', flush=True)
             quedan.append((id_, pose, a, b, dist))
@@ -784,10 +811,13 @@ def main():
         print(f'\nEl sitio arma lo que la tabla promete (se apartan {peor * 1000:.2f} mm como mucho).')
         return
 
-    manos = {pose: altura_de_manos(modelos, pose) for pose in CON_TECLADO}
+    autor = {AUTOR: modelos[AUTOR]} if AUTOR in modelos else modelos
+    manos = {pose: altura_de_manos(autor, pose, por_lado=True) if pose in A_SU_MEDIDA else altura_de_manos(modelos, pose)
+             for pose in CON_TECLADO}
+    pies = {pose: altura_de_pies(next(iter(autor)), pose) for pose in A_SU_MEDIDA}
     quedan, nuevas = [], {}
     for id_ in quienes:
-        nuevas[modelos[id_]], mal = ajustar(id_, manos, modelos[id_])
+        nuevas[modelos[id_]], mal = ajustar(id_, manos, modelos[id_], pies)
         quedan += mal
     if '--sin-empujar' in ARGS:
         print('\nCon --sin-empujar no se escribe la tabla: es para mirar.')

@@ -12,14 +12,16 @@ export const HUESO_DE_MANO: Record<Mano, string> = { izquierda: 'LeftHand', dere
 /**
  * Algo que se lleva en la mano: en qué pose, de qué mano cuelga, y el centro y
  * las medidas de su caja en metros, en los ejes del hueso. El `.glb` nace en
- * esos ejes y con el origen en `centro`. Pose, mano y números los imprime
- * `scripts/poses-mpfb.py` al hacer la pose (`[en la mano]`).
+ * esos ejes y con el origen en `centro`; con `giro` (x, y, z, w), en sus
+ * propios ejes, que van así girados en la mano. Pose, mano y números los
+ * imprime `scripts/poses-mpfb.py` al hacer la pose (`[en la mano]`).
  */
 export interface CosaDeMano<Pose extends string = string> {
   pose: Pose
   mano: Mano
   centro: [number, number, number]
   medidas: [number, number, number]
+  giro?: [number, number, number, number]
   modelo: string
 }
 
@@ -41,5 +43,15 @@ export const MATE: CosaDeMano<'viendo'> = {
   modelo: '/models/objetos/mate.glb',
 }
 
+/** El mouse de la PC gamer: la mano lo corre sobre el pad, derecho aunque ella vaya inclinada. */
+export const RATON: CosaDeMano<'jugando'> = {
+  pose: 'jugando',
+  mano: 'derecha',
+  centro: [-0.0256, 0.148, 0.0375],
+  medidas: [0.0677, 0.124, 0.038],
+  giro: [0.838, -0.0774, 0.5364, 0.0641],
+  modelo: '/models/objetos/raton.glb',
+}
+
 /** Todo lo que se cuelga de una mano: lo que baja `precarga.ts`. */
-export const COSAS_DE_MANO: CosaDeMano[] = [TAZA, MATE]
+export const COSAS_DE_MANO: CosaDeMano[] = [TAZA, MATE, RATON]

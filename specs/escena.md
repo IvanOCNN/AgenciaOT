@@ -911,6 +911,40 @@ machón tenía su propio corrimiento y las juntas no coincidían.
 **Se limpia la luz sola**, antes de multiplicarla por el color: pasar el
 denoiser sobre las dos juntas borroneaba las texturas de los muebles.
 
+##### Lo suelto lleva la luz en los vértices
+
+**Lo que mueve una pose no se hornea con el cuarto.** El termo del living,
+los portafiltros de la Sanremo y el mouse gamer llevan `ot_suelto`. Si
+entraran al atlas, la luz quedaría pintada donde estaban, y una pose que los
+levanta dejaría su sombra en la mesada. El mate del living ya no está: lo
+tiene en la mano quien mira la tele.
+
+`hornear-cuarto.py` los saca del atlas y los esconde mientras hornea el
+cuarto, así no dejan sombra. Después hornea cada uno en sus vértices, con el
+cuarto alrededor, y hace las mismas cuentas que el atlas:
+
+    luz × color × (1 − AO_FUERZA × (1 − ao)) + emite, dividido por ESCALA_LUZ
+
+Por eso no quedan ni más claros ni más oscuros que lo de al lado. Son mallas
+chicas y van sin denoiser, a 1024 muestras.
+
+- Lo quieto (el termo, los portafiltros) va en `cuarto.glb` como
+  `suelto_<nombre>`, con material `suelto`.
+- Lo que lleva una mano (`ot_suelto_mano`: el mouse) va sólo en
+  `sueltos.glb`. De ahí lo toma `poses-mpfb.py`.
+- El sitio dibuja el material `suelto` con `materialSuelto()` (`luzPorZonas.ts`):
+  la luz de los vértices, con la misma luz PS1 que el resto.
+- `publicar-cuarto.mjs` saca el color de los vértices de todo menos de lo
+  suelto, y lo guarda en 16 bits: es luz en lineal, y con 8 lo oscuro sale a
+  escalones.
+
+**`vColor` puede llegar como vec4.** Con el color en 16 bits three lo declara
+con alfa, y `vec4( vColor, 1.0 )` no compila. Lo suelto desaparecía sin un
+error en pantalla; sólo un aviso de WebGL en consola. Se lee `vColor.rgb`.
+
+**Lo que mueve la mano no es un mueble.** `chequear-traspaso.py` no prueba
+contra lo que lleva `ot_suelto_mano`: lo mide con la mano, por `EN_LA_MANO`.
+
 ##### Las texturas son PS1
 
 *Pedido de Fabri el 2026-12-17:* temática PS1 en todo el sitio, con texturas

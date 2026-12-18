@@ -24,7 +24,7 @@ import { crearVidrio, lluvia } from './lluvia'
 import { conos, crearCono } from './conos'
 import { BLOOM, CONOS, GENTE_NUEVA, HORNEADO, SIN_POST } from './luz'
 import publicado from './cuarto-publicado.json'
-import { cargarAtlas, ESCALA_LUZ, MaterialPorZonas } from './luzPorZonas'
+import { cargarAtlas, ESCALA_LUZ, MaterialPorZonas, materialSuelto } from './luzPorZonas'
 import { PS1, texturaPs1 } from './ps1'
 import type { ManifiestoLuz } from './luzPorZonas'
 
@@ -50,6 +50,7 @@ interface Luz {
 function sinLuz(m: MeshStandardMaterial, pantallas: Texture, luz: Luz): Material {
   if (m.name === 'vidrio' && m.map) return crearVidrio(m.map)
   if (m.name === 'cono' && m.map) return crearCono(m.map)
+  if (m.name === 'suelto') return materialSuelto()
   if (m.name === 'pantallas' || m.emissiveMap) {
     const fuerte = m.name === 'brilla' && BLOOM !== 'no' && !SIN_POST ? conFuerzas(m.emissiveMap, m.userData.ot_fuerzas) : null
     const b = new MeshBasicMaterial({ map: m.name === 'pantallas' ? pantallas : (fuerte ?? m.emissiveMap), toneMapped: false })
