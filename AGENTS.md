@@ -385,7 +385,7 @@ como (x, z, -y). Sin eso, lo que Nilo se arrimaba a la mesa salía hacia arriba.
 
 **En Blender, una acción que no mueve un hueso lo deja donde lo dejó la
 anterior.** three devuelve a su lugar lo que el clip nuevo no anima; Blender no.
-Medir `telefono` después de `viendo` daba traspasos que el sitio no tiene. Las
+Medir `tipeando` después de `viendo` daba traspasos que el sitio no tiene. Las
 poses se ponen con `poner_accion`, en `chequear-traspaso.py`.
 
 **Un `?raw` en Windows trae los CRLF.** El editor de las pantallas lee

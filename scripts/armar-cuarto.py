@@ -328,9 +328,10 @@ def medir(arm, malla, pose=POSE):
     piernas, pies = es('muslo', 'pierna'), es('pie')
 
     m = {k: [] for k in ('mano_z', 'mano_f0', 'mano_f1', 'mano_x', 'mano_puntos', 'cola', 'rodilla', 'espalda', 'panza', 'ojos',
-                         'pie_f', 'pie_f0', 'pie_z', 'pantorrilla_f0')}
+                         'pie_f', 'pie_f0', 'pie_z', 'pantorrilla_f0', 'pierna_puntos')}
     pantorrillas = es('pierna')
-    for f in chequeo.cuadros(arm, 3):
+    # Cuadro por cuadro: de a tres se perdía el golpe de un dedo, y la tecla quedaba arriba de la yema.
+    for f in chequeo.cuadros(arm, 1):
         bpy.context.scene.frame_set(f)
         co = chequeo.vertices_mundo(malla, dg)
         x, fw, z = co[:, 0], -co[:, 1], co[:, 2]
@@ -345,6 +346,7 @@ def medir(arm, malla, pose=POSE):
         m['mano_f1'].append(max(fw[mano].max(), -cosa['puntos'][:, 1].min()) if cosa else fw[mano].max())
         m['mano_x'].append(x[mano].mean())
         m['mano_puntos'].append(np.stack([x[mano], fw[mano], z[mano]], axis=1))
+        m['pierna_puntos'].append(np.stack([x[piernas], fw[piernas], z[piernas]], axis=1))
         sel = asiento & (fw > fc - 0.15) & (fw < fc + 0.25)
         m['cola'].append(z[sel].min() if sel.any() else z[asiento].min())
         rod = piernas & (fw > fc + 0.30)
@@ -370,6 +372,7 @@ def medir(arm, malla, pose=POSE):
         'mano_f1': max(m['mano_f1']),
         'mano_x': float(np.mean(m['mano_x'])),
         'mano_puntos': np.vstack(m['mano_puntos']),     # (x, adelante, alto) de cada vértice de las manos, en cada cuadro
+        'pierna_puntos': np.vstack(m['pierna_puntos']),  # y de los muslos y las pantorrillas
         'cola': min(m['cola']),
         'rodilla': max(m['rodilla']),
         'espalda': min(m['espalda']),
@@ -389,6 +392,12 @@ def medida_del_puesto(medidas):
     tapa = min(m['mano_z'] for m in v) - AIRE_TECLA - TECLADO[2]
     borde = min(m['mano_f0'] for m in v) - 0.10
     borde = max(borde, max(m['panza'] for m in v) + 0.03)
+    # Con la muñeca baja la mesa queda cerca de las rodillas: arranca pasando el
+    # último muslo que sube más que su cara de abajo, con 1 cm de aire.
+    debajo = tapa - MESA_GRUESO - 0.01
+    altos = np.vstack([m['pierna_puntos'][m['pierna_puntos'][:, 2] > debajo] for m in v])
+    if len(altos):
+        borde = max(borde, float(altos[:, 1].max()) + 0.01)
     return {
         'tapa': tapa,
         'borde': borde,
@@ -575,7 +584,12 @@ def living(mats, medidas):
     # La mesa ratona, en el medio.
     ratona = puesta(mesa_ratona.construir('mesa_ratona'), 'mesa_ratona', (x - 1.25, y), 0, math.pi / 2, ot_resolucion=1.6)
     bandeja = rayo(bvh_de(ratona), (x - 1.25, y - 0.35, 1.0), (0, 0, -1)).z
-    puesta(mate_termo.construir('mate_living'), 'mate_living', (x - 1.25, y - 0.35), bandeja, math.radians(-20), ot_resolucion=2.0)
+    # Sobre la mesa ratona queda el termo, suelto. El mate lo tiene en la mano quien mira la tele.
+    for o in puesta(mate_termo.construir('mate_living'), 'mate_living', (x - 1.25, y - 0.35), bandeja, math.radians(-20), ot_resolucion=2.0):
+        if o.name.startswith('mate_living_termo'):
+            o['ot_suelto'] = 'termo'
+        else:
+            bpy.data.objects.remove(o)
     puesta(puff.construir('puff'), 'puff', (x - 2.6, y + 1.3), ot_resolucion=1.4)
     alfombra = T.caja('alfombra_living', (3.4, 3.2, 0.012), (x - 1.3, y + 0.2, 0.006), mats['alfombra'], quitar='-z', ot_tolerancia=0.02)
     T.uv_recorte(alfombra, 0.0, 0.5, 1.0, 1.0)
@@ -621,6 +635,9 @@ def rincon_gamer(mats, medidas):
     La PC gamer contra el frente. La silla gamer tiene su altura, así que acá la
     persona se sube a la silla —la raíz queda sobre el piso— y la mesa, el
     teclado y un apoyapiés se hacen a esa altura.
+
+    Se mide con `tipeando`: la pose de jugar se arma después contra este set
+    (`poses-mpfb.py`), y medirla acá lo correría cada vez.
     """
     v = list(medidas.values())
     gx = GAMER_X
@@ -638,6 +655,10 @@ def rincon_gamer(mats, medidas):
                    'setup')
     # Su pantalla es el azulejo 6: el reproductor de música.
     azulejo(next(o for o in setup if o.name.endswith('_pantalla')), 6)
+    # El mouse lo mueve la mano: no es un obstáculo ni va en el horneado del cuarto.
+    for o in setup:
+        if o.type == 'MESH' and o.name.startswith('setup_mouse_'):
+            o['ot_suelto'], o['ot_suelto_mano'] = 'mouse', True
     teclas = [o for o in setup if o.name.endswith('_teclas')]
     puntos = [o.matrix_world @ Vector(c) for o in teclas for c in o.bound_box]
     kb = Vector((sum(p.x for p in puntos) / len(puntos), sum(p.y for p in puntos) / len(puntos), max(p.z for p in puntos)))
@@ -648,7 +669,9 @@ def rincon_gamer(mats, medidas):
     # La tapa no baja de las rodillas más altas, aunque las manos queden un poco en el aire.
     piso_tapa = rz + max(m['rodilla'] for m in v) + VIDRIO + 0.004
     tapa_teclas = min((o.matrix_world @ Vector(c)).z for o in setup if o.type == 'MESH' for c in o.bound_box) + delta.z
-    delta.z += max(0.0, piso_tapa - tapa_teclas)
+    sube = max(0.0, piso_tapa - tapa_teclas)
+    delta.z += sube
+    print(f'[gamer] las rodillas suben el set {sube * 100:.1f} cm', flush=True)
     # Detrás de las teclas el set sube hacia el monitor: se aleja hasta que no lo toque ningún dedo.
     aleja = estorba(setup, teclas, v, delta, ry, rz)
     delta.y -= aleja
@@ -976,7 +999,7 @@ def main():
                 'El sillón (pose viendo):',
                 f'  asiento medido {cm(m_sillon["asiento"])} cm; la raíz queda en {cm(m_sillon["raiz"])} y los pies en {cm(m_sillon["pies"])}', '',
                 'La PC gamer (silla y set propios):',
-                f'  asiento {cm(m_gamer["asiento"])} cm, mesa {cm(m_gamer["tapa"])} cm, apoyapiés a {cm(m_gamer["pies"])} cm',
+                f'  asiento {cm(m_gamer["asiento"])} cm, mesa {cm(m_gamer["tapa"])} cm, apoyapiés a {cm(m_gamer["pies"])} cm; la raíz en {cm(m_gamer["raiz"])}',
                 f'  el set se aleja {cm(m_gamer["aleja"])} cm de las manos y el puesto se corre {cm(m_gamer["corre"])} cm de la pared',
                 f'  el fondo del set queda {cm(m_gamer["pared"])} cm delante del ladrillo', '',
                 'Los puestos, en el mundo (x, y, z):']

@@ -1,4 +1,4 @@
-import { MeshBasicMaterial } from 'three'
+import { Color, MeshBasicMaterial } from 'three'
 import type { MeshBasicMaterialParameters, Texture, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three'
 import type { Object3D } from 'three'
 import { PS1 } from './ps1'
@@ -64,8 +64,13 @@ void main() {`,
  * cuadrada para que haya más abajo, donde vive la noche; y lo oscuro se corre
  * al azul. Ver `specs/imagen.md`, "La luz PS1".
  */
-export function inyectarLuzPs1(shader: { fragmentShader: string }, opciones = LUZ_PS1) {
-  const lectura = shader.fragmentShader.includes('luzDeZona( vLightMapUv )') ? 'luzDeZona( vLightMapUv )' : 'texture2D( lightMap, vLightMapUv )'
+export function inyectarLuzPs1(shader: { fragmentShader: string }, opciones = LUZ_PS1, enVertices = false) {
+  const lectura = enVertices
+    ? // `vColor` es vec4 si el atributo trae alfa: con .rgb compila igual con los dos.
+      'vec4( vColor.rgb, 1.0 )'
+    : shader.fragmentShader.includes('luzDeZona( vLightMapUv )') ? 'luzDeZona( vLightMapUv )' : 'texture2D( lightMap, vLightMapUv )'
+  // Lo suelto trae la luz en los vértices: se lee donde three aplica el color de vértice.
+  if (enVertices) shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `diffuseColor.rgb *= ${lectura}.rgb;`)
   // El escalón tiene un tramo suave en el medio: el horneado trae ruido, y
   // con el corte seco cada grano que cruza un borde deja una mancha.
   const b = opciones.bandas.toFixed(1)
@@ -128,6 +133,7 @@ export class MaterialPorZonas extends MeshBasicMaterial {
       get: (): AlCompilar => (shader, renderer) => {
         if (this.lightMap && this.atlas.length) inyectarZonas(shader, this.atlas)
         if (this.lightMap && CON_LUZ_PS1) inyectarLuzPs1(shader)
+        else if (this.vertexColors && CON_LUZ_PS1) inyectarLuzPs1(shader, LUZ_PS1, true)
         ajeno(shader, renderer)
       },
       set: (f: AlCompilar) => {
@@ -136,7 +142,7 @@ export class MaterialPorZonas extends MeshBasicMaterial {
     })
     Object.defineProperty(this, 'customProgramCacheKey', {
       configurable: true,
-      get: () => () => `zonas${this.atlas.length}${CON_LUZ_PS1 ? 'ps1' : ''}:${llaveAjena()}`,
+      get: () => () => `zonas${this.atlas.length}${CON_LUZ_PS1 ? 'ps1' : ''}${this.vertexColors ? 'v' : ''}:${llaveAjena()}`,
       set: (f: () => string) => {
         llaveAjena = f
       },
@@ -148,6 +154,17 @@ export class MaterialPorZonas extends MeshBasicMaterial {
     if (fuente instanceof MaterialPorZonas) this.atlas = fuente.atlas
     return this
   }
+}
+
+/**
+ * El material de lo suelto —el termo, el mouse gamer, los portafiltros—: la luz
+ * viene horneada en sus vértices, dividida por `ESCALA_LUZ` como el atlas, y
+ * pasa por la misma luz PS1. Ver `hornear_sueltos` en `hornear-cuarto.py`.
+ */
+export function materialSuelto() {
+  const m = new MaterialPorZonas({ vertexColors: true, color: new Color().setScalar(ESCALA_LUZ) })
+  m.name = 'suelto'
+  return m
 }
 
 /** Lo que se usa de lo que devuelve el GLTFLoader. */

@@ -16,17 +16,10 @@ export const CLIP_ALIASES: Record<CharacterAction, string[]> = {
   switch: ['cambio', 'cambiar', 'switch', 'change', 'death', 'muerte'],
   trabajar: ['tipeando', 'typing', 'trabajar', 'work'],
   cafe: ['cafe', 'drinking', 'drink', 'tomando'],
-  telefono: ['telefono', 'texting', 'phone', 'celular'],
-  sentado: ['sentado', 'sitting', 'sit'],
-  // Va antes que `sentado` en la búsqueda por su nombre propio: si se llamara
-  // `pose-sentado-tv`, el alias 'sentado' se la llevaría puesta.
   viendo: ['viendo', 'watching'],
   jugando: ['jugando', 'gaming'],
-  // Las dos del living y el altillo nuevos. Van **antes** que `sentado` en
-  // intención pero no en la lista: cada acción busca por su propio alias y el
-  // nombre del clip que deja `pasar-personajes.py` es exacto.
+  // La única de Mixamo que queda: el clip que deja `pasar-personajes.py` se llama así.
   durmiendo: ['durmiendo', 'laying sleeping', 'sleeping', 'laying'],
-  recostado: ['recostado', 'reclined', 'sitting idle'],
 }
 
 /** Deriva el nombre del clip del sufijo del archivo: `ivan-walk.glb` → `walk`. */

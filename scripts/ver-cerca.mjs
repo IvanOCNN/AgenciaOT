@@ -58,6 +58,9 @@ const p = await (await nav.newContext({ viewport: { width: 1600, height: 900 }, 
 for (const [nombre, [desde, hacia]] of Object.entries(TOMAS)) {
   if (SOLO.length && !SOLO.includes(nombre)) continue
   await p.goto(`${URL}?ajustar&desde=${desde.join(',')}&hacia=${hacia.join(',')}${EXTRA ? `&${EXTRA}` : ''}`, { waitUntil: 'domcontentloaded' })
+  // El sitio abre en la portada: el estudio está abajo.
+  await p.waitForSelector('#estudio')
+  await p.evaluate(() => document.getElementById('estudio')?.scrollIntoView())
   await p.waitForTimeout(CARGA)
   // El cartel con los números de `?ajustar` tapa un rincón de la toma.
   await p.addStyleTag({ content: 'pre.fixed{display:none!important}' })

@@ -5,9 +5,8 @@
  * cierra desde los dos lados y los bordes se encuentran en el medio de la
  * pantalla, como un ojo. Antes se cerraba sólo desde abajo.
  *
- * El estudio no arranca arriba de la página: antes está el hero. Por eso
- * publica `--inicio-acto`, dónde empieza el estudio, que el CSS usa para correr
- * el rango de la animación. Donde no hay animaciones por scroll, escribe
+ * Publica `--inicio-acto`, dónde empieza el estudio (hoy, arriba de todo: 0),
+ * que el CSS usa para correr el rango de la animación. Donde no hay animaciones por scroll, escribe
  * `--parpado`: cuánto bajó, en píxeles, con tope en medio alto.
  */
 export function parpado(cabecera: HTMLElement) {

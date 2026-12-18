@@ -46,9 +46,7 @@ export function Sitio() {
   useEffect(() => {
     const marca = document.querySelector('[data-fin-acto]')
     if (!marca) return
-    // Debajo de la ventana —con el hero a la vista— el acto sigue vivo: todavía
-    // no llegó. Sólo lo da por tapado cuando la marca salió por arriba.
-    const obs = new IntersectionObserver(([e]) => publicarActo(e.isIntersecting || e.boundingClientRect.top > 0))
+    const obs = new IntersectionObserver(([e]) => publicarActo(e.isIntersecting))
     obs.observe(marca)
     return () => obs.disconnect()
   }, [])
@@ -81,9 +79,6 @@ export function Sitio() {
       </a>
 
       <div className="bg-black text-brand-cream">
-        {/* Al abrir se ve esto; el estudio entra al bajar. */}
-        <Hero />
-
         <div id="estudio" className="relative">
         <div data-fin-acto className="pointer-events-none absolute inset-x-0 top-[50dvh] h-px" aria-hidden="true" />
 
@@ -98,6 +93,9 @@ export function Sitio() {
         </header>
 
         <main id="contenido" ref={cuerpo} className="relative z-10">
+          {/* Al abrir se ve el estudio; bajando, el hero sube y lo tapa. */}
+          <Hero />
+
           {/* Sube sobre el estudio y sigue de largo: el scroll es el de la página. */}
 
           {/* La barra va afuera del panel y no adentro: al panel lo movemos con

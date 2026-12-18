@@ -55,7 +55,7 @@ function Ficha({
   )
 }
 
-/** Lo que aparece parado en la entrada: lo que dejamos hecho. El hero va antes del estudio, en `Hero.tsx`. */
+/** Lo que aparece parado en la entrada: lo que dejamos hecho. El hero va entre el estudio y el panel, en `Hero.tsx`. */
 export function Presentacion() {
   const [activo, setActivo] = useState(0)
   const [abierto, setAbierto] = useState<number | null>(null)

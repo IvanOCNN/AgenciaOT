@@ -2,14 +2,15 @@ import { Marca } from './Marca'
 import { publicarSeccion } from './seccionActiva'
 
 /**
- * Lo primero que se ve al abrir: quiénes somos, en HTML. El estudio 3D viene
- * al bajar, y después el contenido de cada sección. Ver specs/contenido.md.
+ * Quiénes somos, en HTML: sube sobre el estudio 3D, que es lo primero que se
+ * ve, y después sigue el contenido de cada sección. Ver specs/contenido.md.
  */
 export function Hero() {
   return (
     <section
       aria-labelledby="titular"
-      className="relative flex min-h-[100dvh] flex-col overflow-hidden bg-black px-[clamp(18px,4vw,48px)] pb-8 pt-5 sm:pt-7"
+      // El borde verde es el del párpado de arriba: los dos se encuentran al cerrar.
+      className="relative flex border-t border-brand-green-soft min-h-[100dvh] flex-col overflow-hidden bg-black px-[clamp(18px,4vw,48px)] pb-8 pt-5 sm:pt-7"
     >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -55,7 +56,7 @@ export function Hero() {
           href="#estudio"
           className="w-fit tipo-texto text-brand-cream/70 underline underline-offset-4 transition-colors hover:text-brand-cream"
         >
-          Entrá al estudio ↓
+          Volvé al estudio ↑
         </a>
         <a
           href="#proyectos"

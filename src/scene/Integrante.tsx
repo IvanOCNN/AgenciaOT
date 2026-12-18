@@ -7,8 +7,8 @@ import { CharacterModel } from './CharacterModel'
 import type { CharacterAction } from './CharacterModel'
 import { ModelBoundary } from './ModelBoundary'
 import { useAncla, useGiroDe } from './useAncla'
-import { Mate, Taza } from './DeMano'
-import { MATE, TAZA } from './enLaMano'
+import { Mate, Raton, Taza } from './DeMano'
+import { MATE, RATON, TAZA } from './enLaMano'
 import type { Mano } from './enLaMano'
 import { esCuerpoPs1 } from './ps1'
 import type { Puesto } from './puestos'
@@ -24,12 +24,13 @@ import type { TeamMember } from '../data/team'
  *
  * La pose y la mano salen de `enLaMano.ts`, que es lo que dice
  * `scripts/poses-mpfb.py` al hacer cada pose: la taza y el mate van en la
- * izquierda. `trabajar` y `jugando` no llevan nada: las manos están sobre el
- * teclado y el mouse, que son del mueble.
+ * izquierda, y el mouse del gamer en la derecha, que lo mueve. Al tipear no
+ * se lleva nada: el teclado es del mueble.
  */
 const EN_LA_MANO: Partial<Record<CharacterAction, { mano: Mano; Cosa: ComponentType<{ ps1: boolean }> }>> = {
   [TAZA.pose]: { mano: TAZA.mano, Cosa: Taza },
   [MATE.pose]: { mano: MATE.mano, Cosa: Mate },
+  [RATON.pose]: { mano: RATON.mano, Cosa: Raton },
 }
 
 /**
