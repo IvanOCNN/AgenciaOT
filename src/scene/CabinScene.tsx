@@ -235,9 +235,7 @@ export function CabinScene() {
   useEffect(() => escucharActo(setEnElActo), [])
   // Jugando al pool la escena no dibuja: el juego la tapa entera y se lleva los 60 fps.
   const jugando = useSyncExternalStore(suscribirPool, leerJugando)
-  // Con el hero arriba el estudio arranca fuera de vista: dibuja igual hasta
-  // compilar, así la carga pasa mientras se lee y el barrido se ve al llegar.
-  const dibujando = (aLaVista || !compilado) && enElActo && !jugando
+  const dibujando = aLaVista && enElActo && !jugando
 
   // `?inspeccion`, sólo en escritorio: ver specs/inspeccion.md.
   const escritorio = useMedia(CONSULTA_ESCRITORIO)
