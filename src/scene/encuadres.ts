@@ -91,6 +91,26 @@ export function aplicarFov(camara: Camera, fov: number, aspecto: number) {
 /** Cuánto se levanta el viaje sobre la recta, por metro. Por qué, en `CamaraLugares.tsx`. */
 export const ALTO_ARCO = 0.18
 
+/** Hasta dónde sube el arco: bajo las vigas del techo, a 3,48 m, con el aire del viaje. */
+export const TECHO_DEL_ARCO = 3.25
+
+/** La altura del punto de control del arco entre dos alturas, a `largo` metros. Nunca baja de la recta. */
+export function altoDelControl(ya: number, yb: number, largo: number) {
+  const medio = (ya + yb) / 2
+  return Math.max(medio, Math.min(medio + largo * ALTO_ARCO, TECHO_DEL_ARCO))
+}
+
+type XYZ = { x: number; y: number; z: number }
+
+/** El punto de control del viaje de `a` a `b`. Lo usan `CamaraLugares` y `puntoDelViaje`. */
+export function controlDelViaje(a: XYZ, b: XYZ, out: XYZ) {
+  const largo = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)
+  out.x = (a.x + b.x) / 2
+  out.y = altoDelControl(a.y, b.y, largo)
+  out.z = (a.z + b.z) / 2
+  return out
+}
+
 /** Un ease in-out de toda la vida: arranca quieto y llega quieto. */
 export function suavizar(t: number) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
@@ -110,8 +130,8 @@ export function posicionDe(lugar: Pick<Lugar, 'distancia' | 'altura' | 'giro'>, 
 
 /** Por dónde pasa el viaje de `a` a `b` cuando lleva `t` (0 a 1, ya suavizado). */
 export function puntoDelViaje(a: Punto, b: Punto, t: number): Punto {
-  const largo = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
-  const control: Punto = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + largo * ALTO_ARCO, (a[2] + b[2]) / 2]
+  const c = controlDelViaje({ x: a[0], y: a[1], z: a[2] }, { x: b[0], y: b[1], z: b[2] }, { x: 0, y: 0, z: 0 })
+  const control: Punto = [c.x, c.y, c.z]
   const u = 1 - t
   return [0, 1, 2].map((i) => u * u * a[i] + 2 * u * t * control[i] + t * t * b[i]) as Punto
 }

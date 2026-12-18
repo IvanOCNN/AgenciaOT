@@ -655,7 +655,7 @@ def rincon_gamer(mats, medidas):
     pared = fondo_de(setup) + Y0
 
     # Tapa de vidrio templado, fina: entre las rodillas más altas y las manos más bajas hay 5 cm.
-    negro = T.mat('vidrio_negro', (0.012, 0.012, 0.014), 0.1)
+    negro = T.mat('vidrio_negro', cocina.VIDRIO_NEGRO, 0.1)
     T.caja('gamer_mesa', (1.6, fondo, VIDRIO), (gx, -Y0 + fondo / 2, tapa - VIDRIO / 2), negro)
     T.cajas('gamer_patas', [((0.04, fondo - 0.05, tapa - VIDRIO), (gx + lado * 0.76, -Y0 + fondo / 2, (tapa - VIDRIO) / 2)) for lado in (-1, 1)],
             mats['acero'], b=0.003)

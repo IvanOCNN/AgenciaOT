@@ -97,6 +97,9 @@ MARGEN = 2
 #: El AO: hasta dónde mira, en metros, y cuánto oscurece. Sólo agrega el contacto:
 #: la sombra grande ya la trae la luz rebotada.
 AO_DISTANCIA, AO_FUERZA = 0.35, 0.6
+#: Con menos AO que esto, la cara está tapada: el vidrio bajo una hornalla, el
+#: escritorio bajo un teclado. Se rellena como un vacío. Ver `tapado`.
+TAPADO = 0.02
 
 
 def zona_de(p):
@@ -579,6 +582,17 @@ def rellenar(img, mascara):
     return empujar(img, hecho)
 
 
+def tapado(ao):
+    """
+    **Lo que nadie ve, horneado negro.** La cara de abajo de algo apoyado —el
+    vidrio bajo una hornalla, el escritorio bajo un teclado— no recibe luz ni
+    AO. Con PS1 los vértices se corren a la grilla del búfer chico, y una pieza
+    a 2 mm de la otra pierde el z-buffer a ratos: asomaba el negro. Esos
+    téxeles se tratan como vacíos y `rellenar` les pone el borde vecino.
+    """
+    return ao.max(axis=-1) < TAPADO
+
+
 def limpiar(px, nombre):
     """
     Saca el granulado con el denoiser de Cycles (OIDN), vía el compositor.
@@ -728,10 +742,13 @@ def hornear(copias_de_zona, tamanos, args):
     for zona in zonas:
         ancho = alto = tamanos[zona]
         mascara = leer(pasadas[zona]['color'], 4)[..., 3] > 0.5
-        luz = limpiar(rellenar(leer(pasadas[zona]['luz']), mascara), f'luz-{zona}')
-        ao = limpiar(rellenar(leer(pasadas[zona]['ao']), mascara), f'ao-{zona}')
+        ao_crudo = leer(pasadas[zona]['ao'])
+        vista = mascara & ~tapado(ao_crudo)
+        luz = limpiar(rellenar(leer(pasadas[zona]['luz']), vista), f'luz-{zona}')
+        ao = limpiar(rellenar(ao_crudo, vista), f'ao-{zona}')
         ao = 1 - AO_FUERZA * (1 - np.clip(ao, 0, 1))
         lineal = np.clip(rellenar(luz * leer(pasadas[zona]['color']) * ao / ESCALA_LUZ, mascara), 0, 1)
+        print(f'[hornear] {zona}: {(mascara & ~vista).sum()} téxeles tapados, rellenados', flush=True)
         print(f'[hornear] {zona}: {mascara.mean() * 100:.0f}% de islas, luz media {lineal[mascara].mean() * ESCALA_LUZ:.3f}, '
               f'{(lineal[mascara] >= 1).mean() * 100:.2f}% toca el tope', flush=True)
         srgb = np.where(lineal <= 0.0031308, lineal * 12.92, 1.055 * np.power(lineal, 1 / 2.4) - 0.055)

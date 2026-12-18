@@ -225,10 +225,10 @@ bordes como un ojo de pez—. Un lugar puede traer además otro encuadre parado
 (`Lugar.parado`).
 
 **El viaje entre lugares** dura según los metros, de 0,85 a 1,35 s, arranca y
-llega quieto y va en arco por encima de los muebles; la cámara se inclina un
-poco hacia donde gira. A la cocina, que es una cámara fija de survival horror,
-se entra y se sale **cortando**. El primer cuadro no se anima, para que la
-escena abra ya encuadrada. Con `prefers-reduced-motion`, todo es corte.
+llega quieto y va en arco por encima de los muebles, por debajo de las vigas;
+la cámara se inclina un poco hacia donde gira. A la cocina también se viaja:
+del 2026-12-17 al 18 fue una cámara fija y se entraba cortando. El primer
+cuadro no se anima, para que la escena abra ya encuadrada. Con `prefers-reduced-motion`, todo es corte.
 
 *Por qué así y no un recorrido libre:* controlamos exactamente qué se ve en cada
 plano.
@@ -287,7 +287,7 @@ funciona igual desde cualquier ángulo del espacio. Desde el 2026-12-17 son
 **7 cm y sólo de costado** (eran 18, y 60% de eso hacia arriba): de cerca lo
 que cuenta son los píxeles que corre a la persona, y subir y bajar una cámara
 baja hamaca el piso. Encima, quieta, la cámara se balancea como una de mano:
-1,2 cm y 0,25°. En la cámara fija de la cocina no hay ni una cosa ni la otra.
+1,2 cm y 0,25°. En todos los lugares, la cocina incluida.
 
 ### Los encuadres se ajustan a ojo, no a mano
 
@@ -731,6 +731,22 @@ sacados de sus fotos: termo de acero negro mate, recto, de 8,6 cm de diámetro,
 con asa lateral, cuello roscado y cebadora con el pico rojo; mate negro de copa
 con pie y virola alta de alpaca, cincelada con una greca. Sin los stickers que
 tiene el de verdad.
+
+**Nada es negro de verdad** (2026-12-18): con la luz PS1, una superficie de
+menos de 0,03 en un rincón con poca luz se lee como un agujero. El vidrio del
+anafe, de los hornos y de la mesa gamer va a 0,045 (`VIDRIO_NEGRO`, en
+`cocina.py`), las hornallas a 0,2 —fundición, se ven contra el vidrio—, el
+grafito de los monitores a 0,22 y el mouse a 0,09. Lo oscuro se lee como
+penumbra; el resto lo hace la luz PS1, que ya no corta a 0 lo que tiene algo de
+luz (ver `specs/imagen.md`).
+
+**Lo tapado no se hornea negro.** El vidrio bajo una hornalla, el escritorio
+bajo un teclado, el gabinete bajo el vidrio de un monitor no reciben luz: el
+horneado los dejaba negros. Nadie los ve, salvo con PS1: los vértices se corren
+a la grilla del búfer chico, y una pieza a 2 mm de otra pierde el z-buffer a
+ratos. Las hornallas vistas de lejos eran discos negros. `hornear-cuarto.py`
+toma por vacío todo téxel con menos de 0,02 de AO (`TAPADO`) y `rellenar` le
+pone el borde vecino.
 
 **El pool tiene juego de verdad**: 1,45 m contra cada pared (`JUEGO_POOL`), lo
 que pide un taco de 1,47 echado atrás. No se adelgaza y se lleva unas cinco

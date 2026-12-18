@@ -50,6 +50,7 @@ son la fuente de verdad; el código se deriva de ellas, no al revés.
 | [`specs/imagen.md`](specs/imagen.md) | el look de la pasada final y cómo se mide una captura |
 | [`specs/vida.md`](specs/vida.md) | lo que se mueve en el estudio y cuánto |
 | [`specs/inspeccion.md`](specs/inspeccion.md) | mirar un objeto de cerca: el vuelo y la ficha |
+| [`specs/pool.md`](specs/pool.md) | el pool que se juega tocando la mesa: física, reglas, la compu |
 | [`specs/camaras.md`](specs/camaras.md) | los lugares del estudio, cómo se mueve la cámara y el menú |
 | [`specs/deploy.md`](specs/deploy.md) | **dónde se publica y por qué cada header** |
 | [`specs/pendientes.md`](specs/pendientes.md) | **la cola de trabajo, en orden** |
@@ -137,6 +138,7 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?horneado=b  otro horneado del estudio, cuarto-b.glb, para comparar luces
 ?vida=no    como antes del 2026-12-14: sin autos ni ventanas, la tele con el Pong y sin tope de tiempo
 ?inspeccion mirar de cerca los objetos del estudio (por ahora la espresso); sólo escritorio
+?pool=no    sin la entrada al pool, que viene prendida: tocar la mesa ofrece jugar
 ```
 
 **`?entrada=` es para calibrar el plano de la carga.** Los cuadraditos se juzgan
@@ -186,6 +188,8 @@ src/
     enLaMano.ts        las medidas de lo que llevan en la mano
     ModelBoundary.tsx  aísla la falla de carga de un modelo
     audio/sfx.ts       efectos sintetizados con Web Audio
+
+  juegos/pool/         el pool en 2D que se abre al tocar la mesa; se carga perezoso
 
   data/                contenido, sin lógica
     team.ts            los cuatro: datos, rutas de modelo, acentos

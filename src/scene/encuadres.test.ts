@@ -4,7 +4,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import { dequantize } from '@gltf-transform/functions'
 import { PropertyBinding } from 'three'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
-import { duracionDelViaje, fovVertical, hayCorte, MOVIMIENTO, posicionDe, puntoDelViaje } from './encuadres'
+import { altoDelControl, duracionDelViaje, fovVertical, hayCorte, MOVIMIENTO, posicionDe, puntoDelViaje, TECHO_DEL_ARCO } from './encuadres'
 import { lugaresCuarto } from './estudio'
 import type { Lugar } from './lugares'
 import publicado from './cuarto-publicado.json'
@@ -182,6 +182,14 @@ describe('el viaje', () => {
     expect(duracionDelViaje(0, MOVIMIENTO)).toBe(MOVIMIENTO.viajeCorto)
     expect(duracionDelViaje(30, MOVIMIENTO)).toBe(MOVIMIENTO.viajeLargo)
     expect(duracionDelViaje(3, MOVIMIENTO)).toBeLessThan(duracionDelViaje(8, MOVIMIENTO))
+  })
+
+  it('el arco no sube más que las vigas ni baja de la recta', () => {
+    // De Pool a la cocina son 11 m: sin tope, el arco pasaba por la viga de 3,48.
+    expect(altoDelControl(1.9, 3.1, 11)).toBe(TECHO_DEL_ARCO)
+    expect(altoDelControl(1, 1, 3)).toBeCloseTo(1 + 3 * 0.18)
+    expect(altoDelControl(3.4, 3.6, 2)).toBe(3.5)
+    for (let t = 0; t <= 1; t += 0.05) expect(puntoDelViaje([7, 1.9, 0.8], [-3.6, 3.1, -2.5], t)[1]).toBeLessThanOrEqual(TECHO_DEL_ARCO)
   })
 
   it('a una cámara fija se entra y se sale cortando', () => {

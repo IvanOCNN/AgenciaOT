@@ -18,6 +18,8 @@ const arg = (clave, omision) => {
 }
 const SALIDA = arg('--salida', 'blender/salida/cerca')
 const SOLO = arg('--solo', '')?.split(',').filter(Boolean)
+/** Parámetros de más para la URL, como `bandas=0`: para comparar una toma con y sin algo. */
+const EXTRA = arg('--extra', '')
 
 /** Lo que tarda la entrada completa, con margen. */
 const CARGA = 12_000
@@ -44,6 +46,9 @@ const TOMAS = {
   'mate-mesa': [[-0.05, -0.8, 1.2], [-0.45, -0.1, 0.82]],
   'mate-living': [[5.25, 1.3, 1.0], [5.89, 1.95, 0.45]],
   termo: [[0.95, 1.5, 1.05], [0.55, 0.95, 0.85]],
+  'mesa-lejos': [[3.2, -1.4, 1.5], [-0.6, 0.5, 0.8]],
+  hornalla: [[-5.2, 1.2, 2.3], [-6.4, 2.6, 0.9]],
+  anafe: [[-6.9, 3.1, 1.6], [-7.69, 3.4, 0.92]],
 }
 
 mkdirSync(SALIDA, { recursive: true })
@@ -52,7 +57,7 @@ const p = await (await nav.newContext({ viewport: { width: 1600, height: 900 }, 
 
 for (const [nombre, [desde, hacia]] of Object.entries(TOMAS)) {
   if (SOLO.length && !SOLO.includes(nombre)) continue
-  await p.goto(`${URL}?ajustar&desde=${desde.join(',')}&hacia=${hacia.join(',')}`, { waitUntil: 'domcontentloaded' })
+  await p.goto(`${URL}?ajustar&desde=${desde.join(',')}&hacia=${hacia.join(',')}${EXTRA ? `&${EXTRA}` : ''}`, { waitUntil: 'domcontentloaded' })
   await p.waitForTimeout(CARGA)
   // El cartel con los números de `?ajustar` tapa un rincón de la toma.
   await p.addStyleTag({ content: 'pre.fixed{display:none!important}' })
