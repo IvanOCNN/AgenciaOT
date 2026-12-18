@@ -59,6 +59,25 @@ en vez de 4 y medio.
 Los triángulos por cuadro dependen de quién cae en cada puesto; el del espacio
 es el mismo, 136.136.
 
+### Las manchas negras (2026-12-18)
+
+La luz PS1 con piso en el escalón de abajo, el grado con pie, los materiales
+más oscuros subidos y el horneado que rellena lo tapado. Ver
+[`imagen.md`](imagen.md) y [`escena.md`](escena.md#el-estudio-es-la-portada).
+Build de producción, GTX 1050 Ti, 1600 × 900:
+
+| | fps | ms de render | llamadas | texturas | contextos | `.glb` |
+|---|---|---|---|---|---|---|
+| antes | 60,1 | 0,7 | 30 | 13,5 MB | 19,0 + 9,2 MB | 4,41 MB |
+| después | **60,1** | 0,7 | 30 | 13,5 MB | 19,0 + 9,2 MB | **4,50 MB** |
+
+El `.glb` crece 90 KB: lo tapado ya no es negro liso y comprime peor. El
+después se midió con Blender cerrado; el antes, con uno de otra sesión abierto.
+**Lo casi negro** (los tres canales debajo de 20 de 255, en las 22 tomas de
+`ver-cerca.mjs`) baja en todas: la cocina de 4,4 a 0,7%, el gamer de 13,8 a
+3,0%, el pool de 12,1 a 3,1%, la mesa de lejos de 12,2 a 6,0%. Lo que queda es
+sombra de verdad —bajo las mesas— y lo que es negro, como el termo.
+
 ### Las computadoras, el termo y los mates (2026-12-17)
 
 Monitores de bisel fino, notebooks y teclados con las teclas en una textura

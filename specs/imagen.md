@@ -340,10 +340,16 @@ superficie:
   probó primero así y se veía roto.
 - **Lo oscuro se corre al azul**, hasta un 60% en el escalón más bajo: la
   sombra pintada de las referencias.
+- **El escalón de abajo tiene piso**: el brillo nunca baja del 75% del que
+  trae el horneado, contado en raíz (`PISO_BANDA`): en luz, el 56%. Sin piso, todo lo de menos de medio escalón
+  valía 0, y en el sitio publicado las computadoras de la mesa vistas de
+  espaldas, el anafe y el bajo mesada se veían como manchas de negro muerto
+  (2026-12-18). Arriba no cambia nada: ahí el escalón ya da más.
 
 Después, en `Post`, el grado: exposición 1,3, un hombro sobre el canal más alto
 que deja a las lámparas pasarse sin lavarse a blanco, saturación 1,3 y
-contraste 1,15 sobre 0,3. Sin ACES, que lleva lo saturado al blanco. El halo se
+contraste 1,15 sobre 0,3 —recto arriba de 0,3 y, abajo, una curva que llega a 0
+en 0: recto, lo de menos de 0,04 se cortaba a negro—. Sin ACES, que lleva lo saturado al blanco. El halo se
 calcula al tamaño del búfer chico y se lee al centro del píxel gordo: brilla en
 bloques, como el resto.
 

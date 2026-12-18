@@ -187,7 +187,10 @@ const FRAGMENT = /* glsl */ `
     c *= (1.0 + m * 0.25) / (1.0 + m);
     vec3 p = aPantalla(c);
     p = mix(vec3(dot(p, vec3(0.2126, 0.7152, 0.0722))), p, uSaturacion);
-    p = (p - 0.3) * uContraste + 0.3;
+    // El contraste sobre 0,3 es recto arriba; abajo es una curva que llega a 0 en 0:
+    // recto, todo lo de menos de 0,04 se hacía negro y lo oscuro no se leía.
+    vec3 pie = 0.3 * pow(max(p, vec3(0.0)) / 0.3, vec3(uContraste));
+    p = mix(pie, (p - 0.3) * uContraste + 0.3, step(0.3, p));
     return clamp(p, 0.0, 1.0);
   }
   #endif
