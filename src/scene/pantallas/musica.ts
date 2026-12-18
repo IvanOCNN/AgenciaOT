@@ -1,9 +1,11 @@
-import { ALTO, AZ, circulo, marca, PAL, pastilla, rect, reloj, texto, type Lienzo } from './pincel'
+import { ALTO, AZ, circulo, dibujarIcono, marca, rect, reloj, texto, type Lienzo } from './pincel'
 
 /**
- * OT Radio, el reproductor del estudio: la tapa del disco, el tema que suena
- * con su barra, los controles, el ecualizador y lo que viene. Los temas y las
- * bandas son inventados; las tapas, dibujadas acá.
+ * El reproductor del estudio, con la forma del que usa todo el mundo: la
+ * columna negra con las listas, la lista abierta con su tapa y su botón verde,
+ * los temas con el que suena marcado, y abajo la barra con los controles, el
+ * avance y el ecualizador. Los temas y las bandas son inventados; las tapas,
+ * dibujadas acá.
  */
 
 interface Tema {
@@ -15,15 +17,17 @@ interface Tema {
   dibujo: 'luna' | 'ruta' | 'rio' | 'grilla'
 }
 
-const TEMAS: Tema[] = [
-  { titulo: 'Paraná, 3 AM', banda: 'Los del Fondo', dura: 208, tapa: ['#1d2c8f', '#ffd23f'], dibujo: 'luna' },
-  { titulo: 'Ruta 12', banda: 'Siesta Eléctrica', dura: 171, tapa: ['#3a0f2e', '#ff5fa2'], dibujo: 'ruta' },
-  { titulo: 'Lluvia en Resistencia', banda: 'Chamamé Club', dura: 245, tapa: ['#0c3a3a', '#00e5a0'], dibujo: 'rio' },
-  { titulo: 'Taragüí FM', banda: 'Estudio Nocturno', dura: 196, tapa: ['#2a1a05', '#ff8a3d'], dibujo: 'grilla' },
+export const TEMAS: Tema[] = [
+  { titulo: 'Paraná, 3 AM', banda: 'Los del Río', dura: 208, tapa: ['#1d2c8f', '#ffd23f'], dibujo: 'luna' },
+  { titulo: 'Ruta 12', banda: 'Siesta Club', dura: 171, tapa: ['#3a0f2e', '#ff5fa2'], dibujo: 'ruta' },
+  { titulo: 'Lluvia al sur', banda: 'Chamamé Lab', dura: 245, tapa: ['#0c3a3a', '#00e5a0'], dibujo: 'rio' },
+  { titulo: 'Taragüí FM', banda: 'El Litoral', dura: 196, tapa: ['#2a1a05', '#ff8a3d'], dibujo: 'grilla' },
+  { titulo: 'Siesta larga', banda: 'Trasnoche', dura: 187, tapa: ['#2a1650', '#b48cff'], dibujo: 'luna' },
+  { titulo: 'Último deploy', banda: 'Fabri & Co', dura: 224, tapa: ['#06283a', '#5ec8ff'], dibujo: 'grilla' },
 ]
-const CICLO = TEMAS.reduce((s, t) => s + t.dura, 0)
+export const CICLO = TEMAS.reduce((s, t) => s + t.dura, 0)
 /** Para no arrancar siempre en el primer segundo del primer tema. */
-const ARRANQUE = 61
+export const ARRANQUE = 61
 
 /** Qué suena a los `t` segundos y por dónde va. */
 export function sonando(t: number) {
@@ -33,6 +37,18 @@ export function sonando(t: number) {
     resto -= TEMAS[i].dura
   }
   return { i: 0, tema: TEMAS[0], va: 0 }
+}
+
+const C = {
+  fondo: '#121212',
+  lado: '#000000',
+  barra: '#181818',
+  fila: '#2a2a2a',
+  raya: '#4d4d4d',
+  verde: '#1ed760',
+  gris: '#b3b3b3',
+  tenue: '#6a6a6a',
+  blanco: '#ffffff',
 }
 
 /** La tapa se dibuja a 66 píxeles; las chicas, achicadas. */
@@ -48,90 +64,137 @@ function tapa(g: Lienzo, x0: number, y0: number, tamano: number, tema: Tema) {
 }
 
 function dibujarTapa(g: Lienzo, tema: Tema) {
-  const [x, y, lado] = [0, 0, 66]
+  const lado = 66
   const [fondo, acento] = tema.tapa
-  rect(g, x, y, lado, lado, fondo)
+  rect(g, 0, 0, lado, lado, fondo)
   const c = lado / 2
+  /** El acento, apagado: para las rayas de atrás. */
+  const apagado = (pintar: () => void) => {
+    g.globalAlpha = 0.3
+    pintar()
+    g.globalAlpha = 1
+  }
   if (tema.dibujo === 'luna') {
-    circulo(g, x + c + 8, y + c - 8, lado * 0.22, acento)
-    for (let k = 0; k < 7; k++) rect(g, x + 4, y + lado * 0.62 + k * 3, lado - 8, 1, k % 2 ? '#2b3db0' : '#16207a')
+    circulo(g, c + 8, c - 8, lado * 0.22, acento)
+    apagado(() => {
+      for (let k = 0; k < 7; k++) rect(g, 4, lado * 0.62 + k * 3, lado - 8, k % 2 ? 1 : 2, acento)
+    })
   } else if (tema.dibujo === 'ruta') {
-    for (let k = 0; k < 6; k++) rect(g, x, y + c - 14 + k * 3, lado, 2, k % 2 ? '#5a1a48' : acento)
+    for (let k = 0; k < 6; k += 2) rect(g, 0, c - 14 + k * 3, lado, 2, acento)
     g.fillStyle = '#12060f'
     g.beginPath()
-    g.moveTo(x + c - 2, y + c + 4)
-    g.lineTo(x + c + 2, y + c + 4)
-    g.lineTo(x + lado - 6, y + lado)
-    g.lineTo(x + 6, y + lado)
+    g.moveTo(c - 2, c + 4)
+    g.lineTo(c + 2, c + 4)
+    g.lineTo(lado - 6, lado)
+    g.lineTo(6, lado)
     g.fill()
-    for (let k = 0; k < 4; k++) rect(g, x + c - 1, y + c + 8 + k * 7, 2, 3 + k, acento)
+    for (let k = 0; k < 4; k++) rect(g, c - 1, c + 8 + k * 7, 2, 3 + k, acento)
   } else if (tema.dibujo === 'rio') {
     for (let k = 0; k < 9; k++) {
-      const yy = y + 10 + k * 6
-      rect(g, x + 4 + ((k * 7) % 13), yy, lado - 16, 2, k % 3 ? '#14605a' : acento)
+      const raya = () => rect(g, 4 + ((k * 7) % 13), 10 + k * 6, lado - 16, 2, acento)
+      if (k % 3) apagado(raya)
+      else raya()
     }
   } else {
     for (let i = 0; i < 4; i++)
-      for (let j = 0; j < 4; j++) rect(g, x + 6 + i * 14, y + 6 + j * 14, 10, 10, (i + j) % 3 ? '#4a3010' : acento)
+      for (let j = 0; j < 4; j++) {
+        const cuadro = () => rect(g, 6 + i * 14, 6 + j * 14, 10, 10, acento)
+        if ((i + j) % 3) apagado(cuadro)
+        else cuadro()
+      }
   }
-  marca(g, x + lado - 13, y + lado - 10, 7, PAL.crema)
+  marca(g, lado - 13, lado - 10, 7, '#f2f2f0')
+}
+
+const LADO = 60
+const LISTAS = ['Trasnoche', 'Siesta', 'Chamamé', 'Lo-fi', 'Ruta 12', 'Lluvia']
+/** Donde empieza la lista de temas y lo que mide cada fila. */
+const FILAS = 43
+const FILA = 10
+/** La barra de abajo. */
+const BARRA = 104
+
+/** Cuánto sube la barra `k` del ecualizador, de 0 a 1: late a 120 por minuto. */
+function banda(k: number, t: number, energia: number, ritmo: number) {
+  const golpe = Math.exp(-((t * 2) % 1) * 5)
+  const onda = Math.abs(Math.sin(t * (2.1 + k * 0.53) * ritmo + k * 1.7)) * 0.6 + Math.abs(Math.sin(t * 0.7 + k)) * 0.4
+  return Math.min(1, (onda * 0.55 + Math.max(0, 1 - k / 5) * golpe * 0.45) * (0.75 + energia * 0.6))
 }
 
 export function dibujarMusica(g: Lienzo, t: number, energia: number, ritmo: number) {
   const { i, tema, va } = sonando(t)
-  rect(g, 0, 0, AZ, ALTO, '#0a0d14')
+  rect(g, 0, 0, AZ, ALTO, C.fondo)
 
-  // La barra de arriba: el nombre, la búsqueda y quien escucha.
-  rect(g, 0, 0, AZ, 12, PAL.superficie)
-  marca(g, 4, 2, 8, PAL.amarillo)
-  texto(g, 'OT RADIO', 17, 9, PAL.crema)
-  pastilla(g, 76, 2, 92, 8, PAL.panelClaro)
-  texto(g, '⌕ buscar temas', 80, 9, PAL.tenue)
-  circulo(g, AZ - 9, 6, 4, PAL.violeta)
+  // La columna de la izquierda: adónde ir y las listas.
+  rect(g, 0, 0, LADO, BARRA, C.lado)
+  ;['⌂ Inicio', '⌕ Buscar', '▤ Listas'].forEach((s, k) => texto(g, s, 5, 11 + k * 10, C.gris))
+  rect(g, 5, 36, LADO - 10, 1, C.fila)
+  LISTAS.forEach((s, k) => texto(g, s, 5, 48 + k * 10, k === 0 ? C.verde : C.tenue))
 
-  // La tapa, grande, con su sombra.
-  rect(g, 9, 19, 66, 66, '#000000')
-  tapa(g, 8, 17, 66, tema)
+  // La cabecera de la lista: se tiñe del color de la tapa y se apaga hacia abajo.
+  const tinte = g.createLinearGradient(0, 0, 0, FILAS)
+  tinte.addColorStop(0, '#46389a')
+  tinte.addColorStop(1, C.fondo)
+  g.fillStyle = tinte
+  g.fillRect(LADO, 0, AZ - LADO, FILAS)
+  // La tapa de la lista: las cuatro primeras, en mosaico.
+  rect(g, LADO + 6, 6, 32, 32, '#000000')
+  for (let k = 0; k < 4; k++) tapa(g, LADO + 5 + (k % 2) * 16, 4 + Math.floor(k / 2) * 16, 16, TEMAS[k])
+  texto(g, 'PLAYLIST', LADO + 43, 11, C.blanco)
+  texto(g, 'Trasnoche', LADO + 43, 29, C.blanco, 2)
+  texto(g, `OT Web · ${TEMAS.length} temas`, LADO + 43, 39, C.gris)
+  circulo(g, AZ - 18, 28, 7, C.verde)
+  dibujarIcono(g, 'pausa', AZ - 20, 25, '#000000')
 
-  // El tema.
-  texto(g, 'AHORA SUENA', 84, 25, PAL.amarillo)
-  texto(g, tema.titulo, 84, 37, PAL.crema)
-  texto(g, tema.banda, 84, 47, PAL.suave)
-  texto(g, '♥', 160, 25, PAL.rosa)
+  // Los temas; el que suena va en verde, con sus barritas en vez del número.
+  TEMAS.forEach((otro, k) => {
+    const base = FILAS + k * FILA + 8
+    const suena = k === i
+    if (suena) {
+      rect(g, LADO + 2, base - 8, AZ - LADO - 4, FILA, C.fila)
+      for (let b = 0; b < 3; b++) {
+        const h = 1 + Math.round(banda(b * 2, t, energia, ritmo) * 6)
+        rect(g, LADO + 6 + b * 3, base - h, 2, h, C.verde)
+      }
+    } else texto(g, String(k + 1), LADO + 13, base, C.tenue, 1, 'der')
+    texto(g, otro.titulo, LADO + 18, base, suena ? C.verde : C.blanco)
+    texto(g, otro.banda, LADO + 98, base, C.gris)
+    texto(g, reloj(otro.dura), AZ - 5, base, C.gris, 1, 'der')
+  })
 
-  // El ecualizador: late a 120 por minuto y salta más con el mouse.
-  const golpe = Math.exp(-((t * 2) % 1) * 5)
-  for (let k = 0; k < 18; k++) {
-    const onda = Math.abs(Math.sin(t * (2.1 + k * 0.53) * ritmo + k * 1.7)) * 0.6 + Math.abs(Math.sin(t * 0.7 + k)) * 0.4
-    const grave = Math.max(0, 1 - k / 7) * golpe
-    const h = Math.round(3 + (onda * 12 + grave * 10) * (0.7 + energia * 0.6))
-    for (let y = 0; y < h; y += 2) rect(g, 84 + k * 5, 80 - y, 4, 1, y > 14 ? PAL.naranja : PAL.amarillo)
-  }
+  // La barra de abajo: qué suena, los controles y por dónde va.
+  rect(g, 0, BARRA, AZ, ALTO - BARRA, C.barra)
+  rect(g, 0, BARRA, AZ, 1, C.fila)
+  tapa(g, 4, BARRA + 3, 18, tema)
+  // El título llega hasta los controles; la banda, hasta el tiempo.
+  g.save()
+  g.beginPath()
+  g.rect(26, BARRA, 92, 13)
+  g.rect(26, BARRA + 13, 66, 11)
+  g.clip()
+  texto(g, tema.titulo, 26, BARRA + 11, C.blanco)
+  texto(g, tema.banda, 26, BARRA + 20, C.gris)
+  g.restore()
 
-  // La barra y los tiempos.
+  texto(g, '⤮', 122, BARRA + 11, C.verde)
+  texto(g, '⏮', 136, BARRA + 11, C.gris)
+  circulo(g, 154, BARRA + 7, 5, C.blanco)
+  rect(g, 152, BARRA + 5, 2, 5, '#000000')
+  rect(g, 155, BARRA + 5, 2, 5, '#000000')
+  texto(g, '⏭', 167, BARRA + 11, C.gris)
+  texto(g, '⟳', 181, BARRA + 11, C.gris)
+
   const p = va / tema.dura
-  rect(g, 8, 92, 166, 2, PAL.borde)
-  rect(g, 8, 92, Math.round(166 * p), 2, PAL.amarillo)
-  circulo(g, 8 + Math.round(166 * p), 92.5, 2, PAL.crema)
-  texto(g, reloj(va), 8, 104, PAL.suave)
-  texto(g, reloj(tema.dura), 174, 104, PAL.suave, 1, 'der')
+  const [x0, ancho] = [122, 66]
+  texto(g, reloj(va), x0 - 4, BARRA + 21, C.gris, 1, 'der')
+  rect(g, x0, BARRA + 16, ancho, 2, C.raya)
+  rect(g, x0, BARRA + 16, Math.round(ancho * p), 2, C.blanco)
+  circulo(g, x0 + Math.round(ancho * p), BARRA + 16.5, 2, C.blanco)
+  texto(g, reloj(tema.dura), x0 + ancho + 4, BARRA + 21, C.gris)
 
-  // Los controles.
-  texto(g, '⤮', 52, 117, PAL.tenue)
-  texto(g, '⏮', 70, 117, PAL.texto)
-  circulo(g, 91, 113, 7, PAL.amarillo)
-  texto(g, '⏸', 89, 117, '#0a0d14')
-  texto(g, '⏭', 107, 117, PAL.texto)
-  texto(g, '⟳', 125, 117, PAL.amarillo)
-
-  // Lo que viene.
-  rect(g, 182, 12, AZ - 182, ALTO - 12, PAL.superficie)
-  texto(g, 'SIGUEN', 187, 24, PAL.tenue)
-  for (let k = 1; k <= 3; k++) {
-    const otro = TEMAS[(i + k) % TEMAS.length]
-    const y = 30 + (k - 1) * 30
-    tapa(g, 187, y, 20, otro)
-    texto(g, otro.titulo.length > 9 ? otro.titulo.slice(0, 8) + '…' : otro.titulo, 211, y + 8, PAL.texto)
-    texto(g, reloj(otro.dura), 211, y + 18, PAL.tenue)
+  // El ecualizador, a la derecha: salta más con el mouse.
+  for (let k = 0; k < 8; k++) {
+    const h = 2 + Math.round(banda(k, t, energia, ritmo) * 16)
+    rect(g, AZ - 34 + k * 4, ALTO - 3 - h, 3, h, C.verde)
   }
 }

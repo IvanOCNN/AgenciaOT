@@ -175,7 +175,7 @@ src/
     MedirCamara.tsx    lo que mide ?medir
     lluvia.ts          el vidrio de los ventanales: la ciudad y la lluvia
     pantallasVivas.ts  las pantallas del estudio, dibujadas en vivo en un lienzo
-    pantallas/         una app por pantalla: editor, radio, diseño, métricas, terminal, juego;
+    pantallas/         una app por pantalla: editor, reproductor, diseño, métricas, agente, juego;
                        su letra, Taragüí, en public/fonts/pantallas/ (scripts/pantallas/fuente-pixel.mjs)
     vida.ts            el reloj de lo que se mueve, con su tope de paso
     tele.ts            lo que pasa en la tele del living
@@ -393,6 +393,13 @@ archivos del sitio con `?raw`, y cada renglón terminaba en un `\r` que la
 fuente no tiene: salía un `?` al final de cada uno, sin un error. `resaltar`,
 en `pantallas/codigo.ts`, los saca. Lo mismo vale para un test que busca un
 renglón con `$`.
+
+**Con PS1, dos planos a milímetros se cruzan de lejos.** El ajuste de vértices
+redondea la posición en pantalla y no la profundidad: cada plano se tuerce por
+su lado, y a 10 m un píxel del búfer son 4 cm. Las pantallas, a 2 mm del vidrio
+del monitor, salían tapadas por cuñas negras que giraban con la cámara ("como
+un reloj"); con `?sinps1` no pasaba. Lo que va apoyado sobre otra cosa lleva
+`polygonOffset`, como el material `pantallas` en `Cuarto.tsx`.
 
 **Un lienzo que escribe antes de que llegue la fuente escribe con otra.** El
 `fillText` no espera a Taragüí: con la fuente todavía bajando, el lienzo usa la

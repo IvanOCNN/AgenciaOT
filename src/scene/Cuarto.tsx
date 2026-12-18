@@ -55,6 +55,10 @@ function sinLuz(m: MeshStandardMaterial, pantallas: Texture, luz: Luz): Material
     const fuerte = m.name === 'brilla' && BLOOM !== 'no' && !SIN_POST ? conFuerzas(m.emissiveMap, m.userData.ot_fuerzas) : null
     const b = new MeshBasicMaterial({ map: m.name === 'pantallas' ? pantallas : (fuerte ?? m.emissiveMap), toneMapped: false })
     b.name = m.name
+    // La pantalla está a 2 mm del vidrio negro del monitor. El ajuste de
+    // vértices PS1 mueve cada plano por su lado y de lejos se cruzan: el vidrio
+    // la tapaba en cuñas que giraban con la cámara. Se la acerca según su pendiente.
+    if (m.name === 'pantallas') Object.assign(b, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })
     return b
   }
   // El piso se mira casi de canto: sin esto la madera se borronea a dos metros.

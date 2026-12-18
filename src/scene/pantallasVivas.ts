@@ -18,17 +18,21 @@ import { ALTO, AZ, esperarLetra, type Lienzo } from './pantallas/pincel'
  * `pantallas` y cada monitor muestra su azulejo, sin tocar la geometría. Una
  * textura, una llamada de dibujo, para todas. Cada app vive en `pantallas/`.
  *
- *   0 iMac de la isla, la de quien trabaja: el editor, con código del sitio
- *   1 iMac: OT Radio, el reproductor
- *   2 iMac: el lienzo de diseño, con la portada armándose
- *   3 iMac: las métricas del sitio, en vivo (la de adelante en Equipo)
- *   4 MacBook de la isla: la terminal, con el build y la subida
- *   5 MacBook del escritorio vacío: bloqueada, con la hora
+ *   0 iMac de la isla, la de quien trabaja: el programa de diseño, con la portada armándose
+ *   1 iMac de al lado: las métricas del sitio, en vivo
+ *   2 iMac: el reproductor de música
+ *   3 iMac: el editor, con código del sitio (la de adelante en Equipo)
+ *   4 MacBook de la isla: bloqueada, con la hora
+ *   5 MacBook del escritorio vacío: la terminal, con un agente de IA trabajando solo
  *   6 PC gamer: RUTA 12, el juego
  *   7 la tele del living: un canal prendido (`tele.ts`); con `?vida=no`, un Pong
  *
  * **Responde al mouse.** Moverlo acelera la escritura y hace saltar el
  * ecualizador: el cuarto se da cuenta de que alguien mira.
+ *
+ * **Las que se ven desde Inicio y desde Equipo son la 2, la 3 y la 5**: las
+ * otras tres de la isla miran para el otro lado. Por eso ahí van el
+ * reproductor, el editor y el agente, que son las que Fabri pidió ver.
  *
  * Ver `specs/vida.md`, "Las pantallas".
  */
@@ -52,7 +56,7 @@ const PASO = 1 / 12
  * pero el lienzo se sube entero cada vez que algo cambia: desfasadas, se
  * subiría en casi todos los cuadros en vez de 12 veces por segundo.
  */
-const CADA = [1, 1, 1, 2, 2, 12, 1, 1]
+const CADA = [1, 2, 1, 1, 12, 2, 1, 1]
 
 /** Dónde va el azulejo `i` en el lienzo: la fila de abajo es la de los azulejos 0 a 3. */
 export const origen = (i: number) => [(i % COLUMNAS) * AZ, (FILAS - 1 - Math.floor(i / COLUMNAS)) * ALTO] as const
@@ -117,12 +121,12 @@ export function crearPantallas(): Pantallas {
   const costo = { peor: 0, total: 0, cuadros: 0 }
 
   const dibujos: ((g: Lienzo) => void)[] = [
-    (g) => editor.dibujar(g, t),
-    (g) => dibujarMusica(g, t, energia, RITMO.ecualiza),
     (g) => dibujarDiseno(g, t),
     (g) => dibujarMetricas(g, t),
-    (g) => dibujarTerminal(g, t),
+    (g) => dibujarMusica(g, t, energia, RITMO.ecualiza),
+    (g) => editor.dibujar(g, t),
     (g) => dibujarReposo(g, t),
+    (g) => dibujarTerminal(g, t),
     (g) => dibujarJuego(g, t, energia),
     (g) => {
       if (VIDA) dibujarTele(gTele, 0, 0, t)
