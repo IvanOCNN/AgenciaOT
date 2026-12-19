@@ -82,6 +82,11 @@ panza de Nilo y con el halo se leía como un tajo: pasó bajo el vidrio, metida
 8 cm y mirando al piso. `cuarto.e33a64c48d.glb`, 4,68 MB. En Inicio: 60 fps,
 0,7 ms, 30 llamadas, 19,4 + 10,0 MB. "Nadie atraviesa nada", 35 OK.
 
+Y por el soporte de los auriculares, que al lado del mouse quedaba entre la
+cámara gamer y la mano de Nilo: pasó a la izquierda del teclado, delante de la
+torre. `cuarto.dbcf1ddc97.glb`, 4,68 MB. En Inicio: 60 fps, 0,9 ms, 30 llamadas,
+19,4 + 10,0 MB. "Nadie atraviesa nada".
+
 ### El neón del logo y los pósters (2026-12-18)
 
 El logo en neón en lugar del cartel "OT WEB", once pósters enmarcados y el
