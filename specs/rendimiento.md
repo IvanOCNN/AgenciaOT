@@ -87,6 +87,11 @@ cámara gamer y la mano de Nilo: pasó a la izquierda del teclado, delante de la
 torre. `cuarto.dbcf1ddc97.glb`, 4,68 MB. En Inicio: 60 fps, 0,9 ms, 30 llamadas,
 19,4 + 10,0 MB. "Nadie atraviesa nada".
 
+Y ahí, desde la cámara gamer, quedaban junto a la cara de Nilo: ahora cuelgan de
+un gancho bajo el vidrio, a su izquierda, y desde esa cámara no se ven.
+`cuarto.2290ada4da.glb`, 4,68 MB. En Inicio: 60 fps, 1,2 ms, 30 llamadas,
+19,4 + 10,0 MB. "Nadie atraviesa nada".
+
 ### El neón del logo y los pósters (2026-12-18)
 
 El logo en neón en lugar del cartel "OT WEB", once pósters enmarcados y el

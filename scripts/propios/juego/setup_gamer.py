@@ -48,9 +48,9 @@ ALTO_PAD = 0.003
 TORRE = (0.7415, -0.1415)
 #: La cara de la torre que mira al monitor, por donde entran los cables.
 TORRE_X0 = TORRE[0] - 0.23
-#: Dónde se para el soporte de los auriculares: a la izquierda del teclado, delante de
-#: la torre. Al lado del mouse quedaba entre la cámara gamer y la mano de quien juega.
-AURICULARES = (0.72, 0.19)
+#: Dónde cuelgan los auriculares: de un gancho bajo la mesa, a la izquierda de quien
+#: juega. Parados sobre la mesa quedaban, desde la cámara gamer, junto a su cara.
+AURICULARES = (0.90, 0.10)
 
 #: Cada look: el gabinete y los periféricos, las teclas, las aspas, el color de
 #: acento (auriculares, ribete, teclas sueltas) y las dos luces, que son claves
@@ -578,16 +578,17 @@ def _torre(p, m, luces):
 
 
 # ---------------------------------------------------------------------------
-# Los auriculares, en su soporte
+# Los auriculares, colgados bajo la mesa
 
 
 def _auriculares(p, m):
-    e = p.vacio('auriculares', (AURICULARES[0], AURICULARES[1], 0), math.radians(-18))
-    # El soporte: una base torneada, un caño que sube por detrás y un gancho.
-    p.revolucion('soporte_base', [(0, 0), (0.05, 0), (0.055, 0.003), (0.055, 0.008), (0.049, 0.012), (0, 0.012)], m['gabinete'],
-                 padre=e, lados=20, lugar=(0, -0.008, 0))
-    p.tubo('soporte_cano', [(0, -0.03, 0.01), (0, -0.036, 0.14), (0, -0.03, 0.245), (0, -0.004, 0.268), (0, 0.026, 0.263)],
-           0.007, m['gabinete'], padre=e, lados=8, definicion=4)
+    # La vincha apoya en el gancho; el gancho se atornilla bajo el vidrio con un disco.
+    bajo_mesa = -0.005 - 0.321
+    e = p.vacio('auriculares', (AURICULARES[0], AURICULARES[1], bajo_mesa), math.radians(90))
+    p.revolucion('soporte_base', [(0, 0), (0.02, 0), (0.023, 0.002), (0.023, 0.008), (0, 0.008)], m['gabinete'],
+                 padre=e, lados=16, lugar=(0, -0.035, 0.313))
+    p.tubo('soporte_cano', [(0, -0.035, 0.315), (0, -0.035, 0.28), (0, -0.026, 0.267), (0, 0.0, 0.264), (0, 0.03, 0.267),
+                            (0, 0.04, 0.279)], 0.005, m['gabinete'], padre=e, lados=8, definicion=4)
 
     radio, zc = 0.085, 0.194
 
