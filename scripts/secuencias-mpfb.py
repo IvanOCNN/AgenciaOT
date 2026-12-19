@@ -1865,7 +1865,7 @@ class Cafe(Secuencia):
         a_, b_ = (Vector(co[P.vertices_de(rig, [f'LeftHandIndex{i}'])].mean(axis=0)) for i in (1, 3))
         self.indice_taza = (taza.cosa.matrix_world.to_3x3().inverted() @ (b_ - a_)).normalized()
 
-    def girar_taza(self, clave, T, altos=(None,)):
+    def girar_taza(self, clave, T, altos=(None,), rumbos=range(-60, 151, 15)):
         """
         El asa hacia donde menos dobla la muñeca, a la hora `T` (o la peor de varias); y, si hay
         de dónde elegir, a qué alto va el pocillo.
@@ -1875,7 +1875,7 @@ class Cafe(Secuencia):
         for alto in altos:
             if alto is not None:
                 self.alza[clave] = alto
-            for a in range(-60, 151, 15):
+            for a in rumbos:
                 self.rumbo[clave] = float(a)
                 peor = None
                 for h in horas:
@@ -1970,7 +1970,9 @@ class Cafe(Secuencia):
         self.girar_taza('espera', (0.3, self.AL_MANGO - 2.0, self.AL_MANGO - 1.2), (0.08, 0.13, 0.18))
         # Más bajo, al volver de la leche pasaba por la bandeja.
         self.girar_taza('lleva', self.LLEVA + 2.0, (0.08, 0.13))
-        self.girar_taza('descansa', self.SIENTA + self.DURA_SENTARSE + 0.3, (0.10, 0.15, 0.20))
+        # Sentado mira al living: el asa va adelante y a su izquierda, del lado que se ve. Con el
+        # asa a su izquierda, desde el living la mano se leía como un pellizco sobre la boca.
+        self.girar_taza('descansa', self.SIENTA + self.DURA_SENTARSE + 0.3, (0.10, 0.15, 0.20), rumbos=range(-75, -14, 15))
         self.girar_taza('sorbo', self.SORBOS[0][0] + self.SORBOS[0][1] + 0.3)
         # La jarrita sobre el pocillo: girada hacia donde menos dobla la muñeca, derecha y volcada.
         mejor = None
