@@ -2526,6 +2526,37 @@ bucle, contra la máquina y la isla de verdad:
 - **El pocillo se recibe a 9 cm a su izquierda** del grupo (`RECIBE_EN`): sobre
   el eje, la mano que vuelca pegaba en el mango trabado (16,8 mm).
 - **Mide 5,2 cm de alto**: bajo el pico quedan 6,2.
+- **El pocillo se toma del asa** (`pinzar`): el índice va en el agujero hacia
+  adelante, el pulgar arriba del asa y la mano al costado, con la palma hacia
+  la loza. Antes eran dos yemas apoyadas en el asa y la mano colgaba encima de
+  la taza. Se busca al aire, desde tres giros de la mano, y queda en
+  `agarres-<quien>.json` como `taza`; si cambia el pocillo o el asa, hay que
+  borrarla. En Fabricio el índice queda a 9 mm del centro del agujero: más
+  rodea el asa que pasa por ella. Pesándolo más en la búsqueda llega a 4 mm,
+  pero esa mano gira, y al soltar la taza el antebrazo entra en el grupo de la
+  izquierda (17,7 mm).
+  - **El medio, el anular y el meñique van sueltos, en abanico** (`BASE_I`).
+    Cerrados del todo, el revisor leía un puño bajo la taza.
+  - **El giro del asa en la espera se elige mirando también la vuelta**
+    (`girar_taza` con varias horas): mirado sólo al llegar, al volver caminando
+    la muñeca doblaba 161° y el antebrazo entraba en el pecho.
+  - **El asa mide 15 × 16 mm** (`ASA_TAZA`): con 10 × 12 el agujero dejaba
+    14 mm y el índice no entraba.
+  - **El índice cruza hacia adelante.** Hacia el cuerpo, el pulgar quedaba
+    abajo y el antebrazo daba en el pecho (3,3 cm).
+  - **Sobre la boca sólo cuenta lo que queda encima de ella.** Si contaba la
+    mano entera, el optimizador la bajaba hasta meterla bajo la base.
+  - **Bajo el pico el asa mira a su izquierda** (`ASA_BAJO`), apenas hacia la
+    máquina, y el antebrazo llega desde el hombro. Con el asa hacia él, el
+    antebrazo cruzaba la cadera (2,4 cm, con la ropa).
+  - **La mano entra y sale del asa a lo largo del índice** (`indice_taza`, en
+    `fuera`), con los dedos quietos: abren afuera y cierran antes de entrar.
+    Si abrían adentro, o la mano salía hacia el costado, el índice se metía
+    en el asa (2,9 mm).
+  - **La taza espera a 15 cm adelante**: a 30, la mano entraba 2,1 cm en la
+    máquina al volver; a 20, daba en el mango del portafiltro. **Y se lleva a
+    32 cm**: a 40, antes de salir la mano daba en el mango del grupo de la
+    izquierda.
 - **El portafiltro del clip reemplaza al del grupo del medio**
   (`portafiltro: ['suelto_portafiltro_1']`, en `REEMPLAZA`). Los otros dos
   siguen en el cuarto.
@@ -2794,10 +2825,12 @@ Trampas:
 
 - **El short de Fabricio, sentado y visto de costado**, todavía se lee algo
   como un bloque: la pierna cuelga recta del muslo más ancho.
-- **Fabricio no agarra el asa de la taza**: sentado, la mano cuelga sobre la
-  taza y los dedos bajan hasta el borde. Hay que rehacer el agarre y el clip
-  del café, que recalculado desde el cuerpo de hoy mete la mano 2,1 cm en la
-  máquina (a los 49,7 s).
+- **El agarre del pocillo todavía no se lee claro en el sitio**: el revisor
+  dio "Casi". El asa queda del lado de la taza que no mira al living, así que
+  sentado se ve la mano arriba y atrás de la boca, como un pellizco. Y en
+  Blender la mano todavía se lee algo cerrada. Pendiente: girar el asa hacia
+  la cámara mientras descansa, y que el índice pase por el agujero (hoy queda
+  a 9 mm) sin girar la mano.
 - **La lechera no está en el cuarto**: aparece con el clip del café. Con otro
   en la cocina (`?reparto=cafe:…`) no hay lechera en la bandeja.
 - **El desfase de las poses compartidas no anda**: `reset()` pisa el punto
