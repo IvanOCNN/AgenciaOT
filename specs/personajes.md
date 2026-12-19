@@ -2435,7 +2435,9 @@ en bucle:
 
 1. Sentado derecho, sin apoyar la espalda, las rodillas abiertas. El mate en
    la derecha, a la altura del pecho; el termo parado en el almohadón, a su
-   izquierda, con la mano en el asa.
+   izquierda, al lado de la cadera (`TERMO_EN`, 19 cm adelante de ella: a 30
+   quedaba en el borde, como colgado delante de la rodilla), con la mano en el
+   asa.
 2. Levanta el termo por el asa y lo acuesta delante del pecho, como una pava:
    el pico sobre el mate, el codo afuera.
 3. Ceba (sale el chorro), endereza y lo vuelve a parar en el almohadón.
@@ -2581,11 +2583,11 @@ hundido en un asiento de 4 cm no pasa de 2 y no dice cuánto falta subir.
   cola y el panel blanco del costado, un triángulo suelto. `colgar` acepta
   `pega`: por ángulo, cuánto vuelve la tela al cuerpo en vez de caer recta. La
   musculosa la pega atrás del todo y a los costados a medias (`pegada`); el
-  frente sigue cayendo derecho, como el de verdad. Con la tela sobre la cola,
-  además, toma los pesos de la cola y acompaña a los muslos al sentarse. El
-  short tiene 720 triángulos y no 420: con menos, cada pierna era un prisma.
-  El arreglo de fondo es ceñir la cara de adentro del short en
-  `vestir-gente.py` y volver a hornear a Fabricio; queda anotado abajo.
+  frente sigue cayendo derecho, como el de verdad. Los pesos no cambian de
+  regla: el faldón copia los del vértice del cuerpo más cercano
+  (`tejer_falda`), y pegado a la cola ese vértice es de la cola y no del aire
+  de atrás. El short tiene 720 triángulos y no 420: con menos, cada pierna era
+  un prisma.
 
 **El chequeo del cuarto no cuenta lo que el clip lleva en la mano.** El
 portafiltro del grupo del medio sigue en el cuarto de Blender, y la mano que
@@ -2751,7 +2753,19 @@ hombros hacia adelante, la espalda de Nilo tapaba la camisa entera. Cerca
 de un puño o de un ruedo la piel queda, o se vería el hueco.
 
 Lo mismo con el pantalón bajo la camisa o la remera (`sin_lo_tapado`): la
-cintura del jean no se dibuja donde la tapa la camisa.
+cintura del jean no se dibuja donde la tapa la camisa. Atrás la camisa cuelga
+a más de 3 cm de la cola, y sentado la cola la atravesaba: junto al ruedo se
+veía un serrucho de jean sobre la espalda de Nilo. En las caras que miran
+hacia atrás el rayo busca hasta 6 cm (`ALCANCE_SOBRE_EL_JEAN`). Adelante no:
+sentado, la camisa se abre en V y sin el jean de abajo quedaba un hueco entre
+las piernas. Quedan tres puntitos junto al ruedo de atrás, contra el respaldo
+de la gamer.
+
+**El jean de Nilo es claro, y de un solo tono queda plano** bajo el LED rojo de
+la gamer. `mat_jean` lo gasta al frente del muslo y la rodilla (`gastado`) y lo
+oscurece a los costados y en la corva (`pliegue`), con la normal de la pierna.
+En Blender se lee; en el sitio, con el LED y la luz en bandas, apenas: la
+pierna que cae al piso sigue siendo un tubo claro.
 
 **Cada cara de la ropa mira para afuera** (`orientar`, en `hornear-gente.py`).
 El sitio no dibuja la cara de atrás de un triángulo, y Blender sí: la camisa de
@@ -2780,6 +2794,13 @@ Trampas:
 
 - **El short de Fabricio, sentado y visto de costado**, todavía se lee algo
   como un bloque: la pierna cuelga recta del muslo más ancho.
+- **Fabricio no agarra el asa de la taza**: sentado, la mano cuelga sobre la
+  taza y los dedos bajan hasta el borde. Hay que rehacer el agarre y el clip
+  del café, que recalculado desde el cuerpo de hoy mete la mano 2,1 cm en la
+  máquina (a los 49,7 s).
+- **Dos tazas en la mesada de la máquina**: la roja del cuarto (`taza_barra`)
+  queda a 40 cm de la del clip. Para esconderla con `REEMPLAZA` tiene que ser
+  suelta (`ot_suelto` en `cocina.py`), y eso pide hornear el cuarto.
 - **La lechera no está en el cuarto**: aparece con el clip del café. Con otro
   en la cocina (`?reparto=cafe:…`) no hay lechera en la bandeja.
 - **El desfase de las poses compartidas no anda**: `reset()` pisa el punto

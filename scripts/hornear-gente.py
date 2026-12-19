@@ -677,8 +677,16 @@ def mat_jean(o):
     n.une(v.outputs[0], ruido.inputs['Vector'])
     f = n.mate('MULTIPLY', n.mate('SUBTRACT', ruido.outputs[0], 0.3), 2.2, use_clamp=True)
     base = n.mezcla(f, rgb(c['oscuro']), rgb(c['claro']))
-    # La costura de afuera de cada pierna: una raya fina, a lo largo.
     co = np.array([p.co for p in o.data.vertices])
+    if c.get('gastado'):
+        # Gastado al frente del muslo y la rodilla, oscuro a los costados y en
+        # la corva: un jean de un solo tono, bajo una luz de color, queda plano.
+        nor = np.array([p.normal for p in o.data.vertices])
+        atributo(o, 'frente', np.clip(-nor[:, 1], 0.0, 1.0) * (co[:, 2] < s['cintura'] - 0.06))
+        fr = n.nodo('ShaderNodeAttribute', attribute_name='frente').outputs['Fac']
+        base = n.mezcla(n.mate('MULTIPLY', n.mate('SUBTRACT', fr, 0.45), 1.6, use_clamp=True), base, rgb(c['gastado']))
+        base = n.mezcla(n.mate('MULTIPLY', n.mate('SUBTRACT', 0.4, fr), 2.0, use_clamp=True), base, rgb(c['pliegue']))
+    # La costura de afuera de cada pierna: una raya fina, a lo largo.
     eje = np.where(co[:, 0] > 0, co[(co[:, 0] > 0) & (co[:, 2] < 0.5), 0].mean(), co[(co[:, 0] < 0) & (co[:, 2] < 0.5), 0].mean())
     ang = np.arctan2(co[:, 1] - co[co[:, 2] < 0.5, 1].mean(), np.abs(co[:, 0]) - np.abs(eje))
     atributo(o, 'costado', np.abs(ang))
@@ -843,10 +851,10 @@ B = P['baja']
 PEGADA = ('remera', 'camisa', 'musculosa', 'short', 'jean')
 
 
-def bajo_la_ropa(o, encima=PEGADA):
+def bajo_la_ropa(o, encima=PEGADA, atras=0.03):
     """
     Los vértices del cuerpo que la ropa tapa de cerca: un rayo hacia afuera la
-    encuentra a menos de 3 cm, a más de 1,5 de sus bordes. Con el brazo arriba la piel
+    encuentra a menos de 3 cm (en la espalda, `atras`), a más de 1,5 de sus bordes. Con el brazo arriba la piel
     del hombro y del muslo atravesaba la manga y el short; sin esa piel no hay
     qué asome. Cerca del borde (puños, ruedo) queda, o se vería el hueco.
     """
@@ -877,7 +885,7 @@ def bajo_la_ropa(o, encima=PEGADA):
     for v in o.data.vertices:
         p, n = mw @ v.co, (m3 @ v.normal).normalized()
         for a in arboles:
-            hit = a.ray_cast(p - n * 0.002, n, 0.03)
+            hit = a.ray_cast(p - n * 0.002, n, atras if n.y > 0.0 else 0.03)
             if hit[0] is not None and (not bordes or kd.find(hit[0])[2] > 0.015):
                 tapados.add(v.index)
                 break
@@ -932,10 +940,15 @@ def cuerpo_bajo(alto):
     return o
 
 
-def sin_lo_tapado(o, encima):
+#: Hasta dónde busca la camisa sobre la cola del jean: la espalda cuelga a más de 3 cm, y
+#: sentado la cola la atravesaba. Adelante no: la camisa se abre y quedaría un hueco.
+ALCANCE_SOBRE_EL_JEAN = 0.06
+
+
+def sin_lo_tapado(o, encima, atras=0.03):
     """Saca de una prenda lo que otra tapa de cerca: el pantalón bajo la camisa.
     Sentado, la cintura del jean atravesaba la espalda de la camisa de Nilo."""
-    tapados = bajo_la_ropa(o, encima)
+    tapados = bajo_la_ropa(o, encima, atras)
     bm = bmesh.new()
     bm.from_mesh(o.data)
     fuera = [c for c in bm.faces if all(v.index in tapados for v in c.verts)]
@@ -999,7 +1012,7 @@ def bajar():
             continue
         baja = copia(alta, f'{QUIEN}_{n}_baja')
         if n in ('short', 'jean'):
-            sin_lo_tapado(baja, ('remera', 'camisa', 'musculosa'))
+            sin_lo_tapado(baja, ('remera', 'camisa', 'musculosa'), ALCANCE_SOBRE_EL_JEAN if n == 'jean' else 0.03)
         if B.get(n) and tris(baja) > B[n]:
             # Las zapatillas cuidan el borde de la media: reducido, queda en serrucho.
             if n == 'zapatillas':

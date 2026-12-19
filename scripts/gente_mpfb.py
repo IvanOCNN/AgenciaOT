@@ -408,7 +408,8 @@ GENTE = {
             # La tira de botones, de estampados-ps1.mjs.
             camisa=dict(base='#2a3147', puno='#363e58', grano_cuanto=0.08,
                         frente=dict(imagen='nilo-camisa-frente.png', ancho=0.05, z=(0.80, 1.32))),
-            jean=dict(claro='#a9b4be', oscuro='#8b98a6', costura='#73808e', ruedo='#b3bcc5', ruedo_alto=0.03),
+            jean=dict(claro='#a9b4be', oscuro='#7d8a99', costura='#6b7786', ruedo='#b3bcc5', ruedo_alto=0.03,
+                      gastado='#c9d0d6', pliegue='#56616f'),
             zapatillas=dict(capellada='#1d1c1f', puntera='#252428', puntera_largo=0.05, cordon='#3a393d',
                             cordones=(0.07, 0.17), cordon_paso=0.02, cordon_ancho=0.028,
                             suela='#111113', suela_alto=0.03, media='#1d1c1f'),
