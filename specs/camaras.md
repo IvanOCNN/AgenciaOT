@@ -29,7 +29,7 @@ mantenerlas calibradas.
 
 | lugar | qué encuadra | persona principal, 1600 × 900 |
 |---|---|---|
-| **Inicio** | el estudio entero desde la biblioteca, a 1,25 m y con 60° | la que más ocupa, ~130 px/m |
+| **Inicio** | el estudio desde la pared del frente, pasada la biblioteca, a 1,3 m y con 58°; la cocina queda afuera | la que más ocupa, ~190 px/m |
 | **Servicios** | el sillón de tres cuartos, desde al lado de la tele | sillón, 349 px/m |
 | **Equipo** | la isla de frente, por sobre los monitores, con la cocina atrás | isla, 409 px/m |
 | **Gamer** | quien juega, de perfil, con el pool, el estar y la ciudad atrás | gamer, 451 px/m |
@@ -193,6 +193,17 @@ ya deformada por la pose. `?ajustar` sigue andando y muestra también el FOV.
 
 ---
 
+**Inicio no muestra la cocina** (pedido de Fabri del 2026-12-18: "en el render
+inicial, saca la mesa de la cocina, que no se vea"). Desde el rincón de la
+biblioteca la isla de la cocina, con sus tres banquetas, ocupaba el cuarto
+izquierdo del cuadro. No se movió ningún mueble —la isla es parte de la
+secuencia del café—: se movió la cámara. Ahora sale de la pared del frente, 2,2
+m más adentro, y mira 8° más a la derecha, con 58° en vez de 60°: la isla queda
+a 85° de la cámara y el borde izquierdo del cuadro a 75° en 16:9 y a 82° en
+21:9. Entran los escritorios, el estar, el pool y la PC gamer, con tres de los
+cuatro; quien hace el café queda afuera, y se lo ve en Equipo y en Cocina.
+Inicio parado no cambió: ya miraba a los escritorios desde más cerca.
+
 ## Medidas
 
 Píxeles por metro sobre la persona principal y porcentaje del alto del cuadro,
@@ -202,7 +213,7 @@ del puesto.
 
 | vista | persona | 1600 × 900 antes | 1600 × 900 ahora | 390 × 844 antes | 390 × 844 ahora |
 |---|---|---|---|---|---|
-| inicio | la que más ocupa | 154 · 28% | 129 · 25% | 54 · 10% | 113 · 20% |
+| inicio | la que más ocupa | 154 · 28% | 194 · 27% (2026-12-18; era 129 · 25%) | 54 · 10% | 113 · 20% |
 | servicios | sillón | 150 · 26% | 349 · 60% | 92 · 16% | 228 · 40% |
 | equipo | isla | 143 · 24% | 409 · 64% (pies fuera) | 87 · 16% | 271 · 49% |
 | gamer | gamer | — | 451 · 75% | — | 211 · 35% |
@@ -228,8 +239,12 @@ mirarlo de cerca.
 ## Abierto
 
 **La carga con el Inicio nuevo.** El plano en líneas se calibró desde la vista
-de antes; el de ahora mira lo mismo desde más abajo y con 60°, y parado desde
-otro lugar. Sin comparar contra la captura de referencia.
+de antes; el de ahora (2026-12-18) sale de otro lugar, sin la cocina, con 58°,
+y parado desde otro más. Sin comparar contra la captura de referencia.
+
+**Inicio en un teléfono parado.** Desde que la portada va en una banda
+apaisada, el teléfono muestra el encuadre apaisado y no `parado`. Sin revisar
+si `parado` sigue haciendo falta.
 
 **El balanceo y la inclinación, en una pantalla de verdad.** Se midieron en
 números y en tiras de cuadros, no mirándolos en movimiento. Tampoco en un
