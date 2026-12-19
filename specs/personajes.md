@@ -2395,6 +2395,72 @@ en bucle:
 El clip pesa 60 KB con las tres cosas. El mate tiene 284 triángulos, el termo
 1.288 y el chorro 8.
 
+### El reparto fijo: cada uno en su puesto, con su clip
+
+Desde el 2026-12-19 nadie se sortea: **el café es de Fabricio, la PC gamer de
+Nilo, el sillón de Joaquín y la isla de Iván** (`REPARTO_FIJO`, en
+`reparto.ts`). Cada uno tiene un clip hecho contra ese cuerpo y esos muebles,
+así que se ve bien desde cualquier cámara. Las poses compartidas siguen para
+`?reparto=`, que va primero y gana, y para `?gente=v3`.
+
+| quién | puesto | clip | segundos | cosas | lo más hundido |
+|---|---|---|---|---|---|
+| Fabricio | café | `cafe`, compartida | — | — | — |
+| Nilo | gamer | `poses/nilo/pose-jugando.glb`, 51 KB | 5 | el mouse | 1,0 mm, el muslo en la tela del asiento |
+| Joaquín | sillón | `poses/joaquin/pose-viendo.glb` | 14 | mate, termo, chorro | 0,0 mm |
+| Iván | isla | `poses/ivan/pose-trabajar.glb` | 5 | — | 0,0 mm |
+
+Fabricio conserva su clip del sillón para `?reparto=sillon:fabricio`. El café
+completo (portafiltro, taza, caminar hasta la isla y sentarse a tomarlo) está
+pendiente: ver *Lo que queda*.
+
+**Los muebles tienen medidas reales y fijas**, y las poses se hacen contra
+ellos (ver [el estudio](escena.md#la-segunda-vuelta-cada-uno-en-lo-suyo)). Antes era al revés: el mueble
+salía de la pose compartida, y la isla quedaba con una mesa de 52 cm y un
+asiento de 31.
+
+#### Nilo en la PC gamer
+
+Sentado hacia el borde de la silla, derecho, metido en el juego. La derecha en
+el mouse y la izquierda en WASD.
+
+- **La mesa es de 75 × 60** y la silla baja 5 cm por el pistón (asiento a
+  47 cm). A 52 las rodillas pasaban la tapa.
+- **Un apoyapiés bajo, de 10 cm, adelante.** Más alto no arreglaba nada: el
+  traspaso era la corva contra el frente del asiento. Lo que lo arregla es
+  correr la cadera hacia adelante hasta que las pantorrillas libran el asiento,
+  y volver a sentarlo (`asentar_todo`, en `Jugar`).
+- **La panza libra la mesa por 11,6 mm** echando el tronco 4° atrás. Se busca
+  de a 1° hasta dejar 10 mm.
+- **El mouse va en la mano.** Es un `prop_mouse` que viaja en el clip, y el
+  del cuarto lleva `ot_suelto='mouse'`. El mouse es inalámbrico: el cable
+  quedaba tirado donde estaba y la mano lo tocaba.
+- **La mano agarra el mouse con la palma**: los nudillos a 5,5 cm del frente y
+  los dedos curvados de la punta.
+- Codos entre 108° y 138°; muñecas entre 8° y 23°.
+
+**Falta `mouse: ['suelto_mouse']` en `REEMPLAZA`.** El cuarto publicado no
+tiene ese nodo, y el test lo exige. Hasta que se hornee el cuarto nuevo hay dos
+mouses en la mesa.
+
+#### Joaquín con el mate
+
+La misma secuencia que la de Fabricio, a su medida: ceba, toma y vuelve a
+cebar. Al cebar la muñeca izquierda se dobla hasta 99° para acostar el termo,
+como en el video. Bajar el mate a las rodillas la llevó a 105°, así que quedó
+a la altura de la panza.
+
+#### Iván en la isla
+
+Tipea en el escritorio de 74 cm, sentado a 46, con la espalda contra el
+respaldo. Codos de 115° a 129°; muñecas de 15° a 23°.
+
+- **Las corvas libran el asiento por 4,1 mm.** La silla de la isla tiene el
+  frente redondeado; se corre la cadera atrás y se vuelve a sentar, igual que
+  en la gamer.
+- **No lleva nada en la mano**: es el único clip propio sin `prop_`. Los tests
+  de `cosasDeClip` y `clipsDePose` lo saben (`SIN_COSAS`).
+
 ### El rincón gamer, a la medida de Fabricio
 
 **Quien posa está descalzo.** `fabricio_alto` (`fabricio-cuerpo.blend`) es el
@@ -2502,6 +2568,19 @@ Trampas:
 
 ### Lo que queda
 
+- **El café completo de Fabricio.** Pone el portafiltro, cae el café, toma la
+  taza, camina hasta la isla, se sienta y toma. Para sentarse hay que sacar una
+  banqueta de la isla, que está metida contra la tapa, y eso se hace en
+  `cocina.py`. Mientras tanto usa la pose compartida.
+- **El cuarto se tiene que volver a hornear** con los muebles nuevos (la isla,
+  la gamer, el living y la barra del café). Después va `mouse: ['suelto_mouse']`
+  en `REEMPLAZA`.
+- **El pelo de Iván, Joaquín y Nilo es un casco liso.** Con 912 triángulos se
+  lee como pelo oscuro abultado, no como rulos.
+- **Los perfiles de Nilo y de Iván** salen más blandos que en las fotos, y sus
+  pupilas quedan 4,5 mm altas.
+- El jean de Nilo no tiene pierna adentro: si una pose levanta mucho el ruedo,
+  se vería el hueco.
 - **El cuarto se rearmó para esta gente**: de 15 casos quedan 2, de Joaquín y
   Nilo (ver *El rincón gamer*). Las poses del café, el sillón y la isla
   siguen siendo las de antes del rearmado.

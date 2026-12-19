@@ -479,7 +479,8 @@ class Mate(Secuencia):
         e = {}
         # El mate: en la falda sobre el muslo derecho; al medio, entre las piernas, para cebar.
         e['mate_falda'] = estado(c + Vector((-0.17, -0.27, 0.165)) + self.ajuste.get('mate_falda', Vector()), marco((0.80, 0.60)))
-        # Al cebar, la bombilla hacia él: el termo llega de la izquierda y no la cruza.
+        # Al cebar, la bombilla hacia él: el termo llega de la izquierda y no la cruza. Como en el
+        # video: el mate a la altura de la panza y el termo acostado arriba, con el codo afuera.
         e['mate_medio'] = estado(c + Vector((-0.03, -0.27, 0.230)) + self.ajuste.get('mate_medio', Vector()), marco((0.15, 1.0)))
         boca = e['mate_medio'][0] + Vector((0, 0, self.BOCA_MATE))
         self.medio = boca
@@ -645,6 +646,154 @@ def contra_obs(obs):
     return lambda co: P.con_signo(co, obs)
 
 
+# ---- La PC gamer: jugando con la espalda en el respaldo
+
+
+class Jugar(Secuencia, P.Gamer):
+    """
+    El gamer de `poses-mpfb` contra la mesa de verdad (75 cm): sentado hacia
+    el borde de la silla y derecho, metido en el juego; los hombros sueltos, el
+    antebrazo derecho sobre la mesa con la mano en el mouse y la izquierda en
+    WASD, como en los videos. El mouse viaja en el clip como la cosa `mouse`.
+    """
+
+    puesto, accion, archivo, segundos = 'puesto_gamer', 'jugando', 'pose-jugando.glb', 5
+    miradas = (0.0, 2.5)
+    medir = staticmethod(P.medir_gamer)
+    vistas = P.VISTAS['gamer'] + [('frente', (0.0, -1.9, 1.0), (0.0, -0.2, 0.6), 35), ('piernas', (1.3, -0.45, 0.25), (0.0, -0.35, 0.25), 35)]
+
+    def tronco(self, t):
+        rig, m = self.rig, self.m
+        aire = 0.5 * (1 - math.cos(2 * math.pi * t))
+        c = Vector((0.0, 0.06, m['asiento'] + 0.11)) + self.ajuste.get('cadera', Vector())
+        r = self.ajuste.get('reclina', 0.0)
+        rig.poner_cadera(c, [(X, 2.0 - r)])
+        for n, g in (('Spine', 3.0 - r), ('Spine1', 4.0 + 0.5 * aire), ('Spine2', 3.0 - 0.5 * aire)):
+            rig.girar(n, X, g)
+        rig.girar('Spine2', Z, -2.0)
+        for lado in P.LADOS:
+            rig.girar(lado + 'Shoulder', Y, P.LADO[lado] * (1.0 - 0.3 * aire))
+        rig.mirar(m['pantalla'] + Vector((0.03 * math.sin(2 * math.pi * t * 2), 0, 0.0)))
+
+    def piernas(self, t):
+        rig, sal = self.rig, {}
+        for lado, s in P.LADO.items():
+            tobillo = Vector((s * 0.14, -0.52 + (0.03 if lado == 'Right' else 0.0), self.m['apoyapies'] + rig.cabeza(lado + 'Foot').z))
+            tobillo += self.ajuste.get(('pie', lado), Vector())
+            sal[lado] = (tobillo, tobillo + Vector((s * 0.1, -0.4, 0.7)), rig.orientacion_pie(lado, s * 8))
+        return sal
+
+    #: Los nudillos, desde la cola del mouse: con 3,6 cm la palma quedaba detrás y los dedos
+    #: colgaban por encima; a 7 cm las yemas pasaban la punta. A 5,5 la palma cubre el lomo.
+    NUDILLOS = 0.055
+
+    def brazos(self, t):
+        rig, m = self.rig, self.m
+        sal = super().brazos(t)
+        mx, my = self.mouse[0], m['mouse_hi'][1]
+        giro_d = rot(Z, math.degrees(self.punteria(t)[1])) @ rig.orientacion_mano('Right', nv(0.03, -1.0, -0.12), nv(0.10, 0.0, -1.0))
+        nudillo = self.marco(t) @ Vector((mx - 0.006, my - self.NUDILLOS, m['mouse_hi'][2] + 0.010))
+        muneca_d = rig.muneca_para('Right', 'Middle', nudillo, giro_d) + self.ajuste.get('derecha', Vector())
+        # El codo bajo, al costado y atrás: el antebrazo baja de la almohadilla al pad.
+        sal['Right'] = (muneca_d, muneca_d + Vector((-0.20, 0.40, -0.25)), giro_d)
+        return sal
+
+    def manos(self, t):
+        super().manos(t)
+        clic = max(P.campana(t, c, 0.03) for c in self.CLICS)
+        # Índice y mayor arqueados sobre los botones, las yemas en su frente; anular y meñique abrazan el costado.
+        self.dedos('Right', {'Index': ((30, 45, 25), -1), 'Middle': ((30, 48, 25), 0), 'Ring': ((40, 55, 30), -3),
+                             'Pinky': ((45, 60, 32), -5)}, pulgar=((12, 12, 10), 12, 0), extra={'Index': -0.08 * clic})
+
+    def colocar_props(self):
+        if self.cosa is not None and self.cosa.centro is not None:
+            self.cosa.seguir()
+
+    def asiento_gamer(self):
+        """Sólo lo que se sienta: con el respaldo adentro, asentar en z levantaba la cadera 12 cm."""
+        return self.muebles.empiezan('silla_gamer_asiento')
+
+    def asentar_todo(self):
+        print('[asentar] gamer, contra el respaldo')
+        respaldo = self.muebles.de(['silla_gamer_respaldo', 'silla_gamer_respaldo_pano', 'silla_gamer_cojin_lumbar'])
+        for _ in range(2):
+            self.asentar('cadera', ['Hips', 'LeftUpLeg', 'RightUpLeg'], self.asiento_gamer(), Z, vueltas=4)
+            d = self.asentar('cadera', ['Hips', 'Spine', 'Spine1', 'Spine2'], respaldo, -Y, vueltas=6)
+        print(f'  espalda a {mm(d)} mm del respaldo; cadera en ' + ' '.join(f'{v:.3f}' for v in self.rig.pose_fk(H('Hips')).translation))
+        empiezan = self.muebles.empiezan
+        self.muebles.empiezan = lambda *p: self.asiento_gamer() if p == ('silla_gamer_',) else empiezan(*p)
+        try:
+            super().asentar_todo()
+        finally:
+            self.muebles.empiezan = empiezan
+        # El asiento es más hondo que el muslo: con la espalda en el respaldo, la corva apretaba su
+        # borde. Se corre entero adelante hasta despegarla, como quien se sienta en una silla honda.
+        for _ in range(2):
+            d = self.asentar('cadera', ['LeftLeg', 'RightLeg'], self.asiento_gamer(), -Y, vueltas=5, hueco=0.004, solo_si_hunde=True)
+            self.asentar('cadera', ['Hips', 'LeftUpLeg', 'RightUpLeg'], self.asiento_gamer(), Z, vueltas=4)
+        # Con panza, la mesa la toca: se echa atrás de a un grado hasta dejarle 1 cm.
+        mesa = self.muebles.de(['gamer_mesa'])
+        for _ in range(12):
+            panza = min(self.holgura(self.evaluar(T / self.segundos), ['Spine', 'Spine1', 'Spine2'], mesa) for T in (0.0, 2.5))
+            if panza >= 0.010:
+                break
+            self.ajuste['reclina'] = self.ajuste.get('reclina', 0.0) + 1.0
+        atras = self.holgura(self.evaluar(0.0), ['Hips', 'Spine', 'Spine1', 'Spine2'], respaldo)
+        print(f'  corvas a {mm(d)} mm del asiento; la panza a {mm(panza)} mm de la mesa (echado {self.ajuste.get("reclina", 0.0):.0f}°); '
+              f'la espalda a {mm(atras)} mm del respaldo')
+        self.props['mouse'] = Prop(self.rig, 'mouse', self.cosa.cosa, 'Right')
+        for T in (0.0, 1.2, 2.5, 3.7):
+            self.evaluar(T / self.segundos)
+            s = self.soluciones
+            print(f'  {T:4.1f} s: codos {s["RightForeArm"]["dobla"]:.0f}° y {s["LeftForeArm"]["dobla"]:.0f}°; muñecas '
+                  f'{P.doblez(self.rig, "Right"):.0f}° y {P.doblez(self.rig, "Left"):.0f}°; alcanza: {s["RightForeArm"]["alcanza"]} {s["LeftForeArm"]["alcanza"]}')
+
+
+
+
+# ---------------------------------------------------------------------------
+# Hornear, chequear, mirar y exportar
+
+
+# ---- La isla: tipeando en el escritorio de la oficina
+
+
+class Tipear(Secuencia, P.Isla):
+    """
+    El tecleo de `poses-mpfb` contra el escritorio con medidas de mueble (mesa
+    a 74, asiento a 46): sentado derecho, los antebrazos hacia la mesa y los
+    dedos en la fila del medio.
+    """
+
+    puesto, accion, archivo, segundos = 'puesto_isla', 'trabajar', 'pose-trabajar.glb', 5
+    miradas = (0.0, 2.5)
+    medir = staticmethod(P.medir_isla)
+    vistas = P.VISTAS['isla'] + [('frente', (0.0, -1.7, 1.1), (0.0, -0.1, 0.75), 35)]
+
+    def asentar_todo(self):
+        # Sólo el asiento: con el respaldo en la lista, asentar en z sube la cadera hasta su borde.
+        empiezan = self.muebles.empiezan
+        asiento = empiezan('silla_1_asiento')
+        self.muebles.empiezan = lambda *p: asiento if p == ('silla_1_',) else empiezan(*p)
+        # La corva no aprieta el borde del asiento: se sienta más adelante, como en la del gamer.
+        for _ in range(2):
+            self.asentar('cadera', ['Hips', 'LeftUpLeg', 'RightUpLeg'], asiento, Z, vueltas=4)
+            d = self.asentar('cadera', ['LeftLeg', 'RightLeg'], asiento, -Y, vueltas=5, hueco=0.004, solo_si_hunde=True)
+        print(f'  corvas a {mm(d)} mm del asiento')
+        try:
+            super().asentar_todo()
+        finally:
+            self.muebles.empiezan = empiezan
+        for T in (0.0, 2.5):
+            self.evaluar(T / self.segundos)
+            s = self.soluciones
+            print(f'  {T:4.1f} s: codos {s["RightForeArm"]["dobla"]:.0f}° y {s["LeftForeArm"]["dobla"]:.0f}°; muñecas '
+                  f'{P.doblez(self.rig, "Right"):.0f}° y {P.doblez(self.rig, "Left"):.0f}°; alcanza: {s["RightForeArm"]["alcanza"]} {s["LeftForeArm"]["alcanza"]}')
+
+
+SECUENCIAS = {'sillon': Mate, 'gamer': Jugar, 'isla': Tipear}
+
+
 def hornear(pose):
     """Un cuadro por cuadro con la solución a mano, y la matriz de cada cosa en el puesto."""
     rig, n = pose.rig, pose.segundos * FPS
@@ -667,13 +816,16 @@ def hornear(pose):
 
 def seguir_cuadro(pose, pistas):
     """Las cosas van a su lugar cada vez que cambia el cuadro: así las ven los chequeos y las capturas."""
+    for h in list(bpy.app.handlers.frame_change_post):
+        if getattr(h, '__name__', '') == 'al_cambiar':
+            bpy.app.handlers.frame_change_post.remove(h)
+    if not pistas:
+        return
+
     def al_cambiar(escena, *_):
         f = min(max(escena.frame_current, 0), len(next(iter(pistas.values()))) - 1)
         for k, p in pose.props.items():
             p.cosa.matrix_world = pose.L.m @ pistas[k][f]
-    for h in list(bpy.app.handlers.frame_change_post):
-        if getattr(h, '__name__', '') == 'al_cambiar':
-            bpy.app.handlers.frame_change_post.remove(h)
     bpy.app.handlers.frame_change_post.append(al_cambiar)
 
 

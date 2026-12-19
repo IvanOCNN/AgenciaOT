@@ -1019,8 +1019,10 @@ describe.skipIf(PROPIOS.length === 0)('los clips propios de public/models', () =
       return [Math.min(...densas.map((p) => p.tiempos[0])), Math.max(...densas.map((p) => p.tiempos[p.tiempos.length - 1]))]
     }
     const [huesos, cosas] = [puntas(sinCosas(sitio)), puntas(new Map([...sitio].filter(([n]) => esDeCosa(n.split('.')[0]))))]
+    expect(huesos[0]).toBeCloseTo(0, 4)
+    // Tipeando no lleva nada en la mano: no hay cosas con que comparar.
+    if (c.accion === 'trabajar') return
     expect(huesos[0]).toBeCloseTo(cosas[0], 4)
     expect(huesos[1]).toBeCloseTo(cosas[1], 4)
-    expect(huesos[0]).toBeCloseTo(0, 4)
   })
 })

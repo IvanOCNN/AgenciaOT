@@ -693,6 +693,19 @@ que decir lo mismo.
 | `puesto_gamer` | `jugando` | la silla gamer va a su escala real, así que la persona sube a la silla (asiento a 52,3 cm) y la mesa (81,1 cm), el teclado del set y un apoyapiés (21,6 cm) se hacen a esa altura; detrás de las teclas el set sube hacia el monitor, así que se aleja de las manos lo que pida el chequeo, y si contra la pared no le queda lugar, el que se corre es el puesto y la mesa sale más honda. Con el set propio no hace falta ninguna de las dos cosas (0,0 cm y 0,0 cm) y su fondo queda 0,9 cm delante del ladrillo: el informe lo dice |
 | `puesto_cafe` | `cafe` | de pie frente a la espresso, a la mitad de la máquina y con las manos 3 cm antes |
 
+**Desde el 2026-12-19 los muebles tienen medidas reales y fijas**, y cada
+clip propio se hace contra ellos (ver [el reparto fijo](personajes.md#el-reparto-fijo-cada-uno-en-su-puesto-con-su-clip)).
+Lo de la tabla de arriba queda para las poses compartidas.
+
+| puesto | medidas |
+|---|---|
+| `puesto_isla` | escritorio de 74 cm, asiento a 46; la cadera 22 cm detrás del borde (`medida_del_puesto`) |
+| `puesto_gamer` | mesa de 75 × 60; la silla 2 cm atrás y 5 cm más baja por el pistón (asiento a 47); apoyabrazos 6 cm más bajos; apoyapiés de 10 cm, 52 cm adelante; mouse inalámbrico, sin cable |
+| `puesto_sillon` y `puesto_cafe` | en su lugar fijo, sin medirse contra la pose |
+
+El pistón de `silla_gamer.py` (`baja`) baja todo menos la estrella y las
+ruedas: el caño entra en la base.
+
 Desde el 2026-12-18 `cafe` y `jugando` son poses propias, hechas contra estos
 muebles: en la espresso la derecha agarra el portafiltro y la izquierda tiene la
 taza bajo el pico; en la PC gamer, la derecha en el mouse y la izquierda en

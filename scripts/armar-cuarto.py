@@ -95,6 +95,14 @@ JUEGO_POOL = 1.45
 POOL = (X0 - JUEGO_POOL - 1.18, -Y0 + JUEGO_POOL + 0.69)
 #: La PC gamer, contra el frente y en el medio: donde la vista de inicio la alcanza.
 GAMER_X = 0.0
+#: El rincón gamer con muebles de verdad: la mesa a 75 cm (antes salía de las manos, a 88,6) y de
+#: 60 de fondo, para que el teclado y el mouse queden a mano con la espalda en el respaldo. La
+#: cadera, 26 cm detrás del borde. El pistón baja la silla 5 cm, a 47: a 52 las rodillas pasaban la
+#: mesa. Un apoyapiés bajo, de 10. Los apoyabrazos bajan 6 cm y pasan bajo la mesa, al alto del antebrazo.
+GAMER_MESA, GAMER_FONDO, GAMER_CADERA, GAMER_RAIZ, GAMER_APOYAPIES = 0.75, 0.60, 0.2566, 0.2675, 0.10
+GAMER_BRAZOS, GAMER_SILLA, GAMER_PISTON = -0.06, -0.02, 0.05
+#: Los puestos del sillón (x, z) y del café (y), donde ya estaban: las poses se hacen contra el cuarto.
+SILLON_PUESTO, CAFE_Y = (6.904, 0.0795), 3.6262
 #: La biblioteca de nichos, contra la pared de la izquierda.
 BIBLIOTECA = {'centro_y': -2.0, 'ancho': 5.2, 'alto': 3.0, 'fondo': 0.42}
 
@@ -387,28 +395,25 @@ def medir(arm, malla, pose=POSE):
 
 
 def medida_del_puesto(medidas):
-    """El mueble que no atraviesa nadie: el peor caso de cada medida."""
-    v = list(medidas.values())
-    tapa = min(m['mano_z'] for m in v) - AIRE_TECLA - TECLADO[2]
-    borde = min(m['mano_f0'] for m in v) - 0.10
-    borde = max(borde, max(m['panza'] for m in v) + 0.03)
-    # Con la muñeca baja la mesa queda cerca de las rodillas: arranca pasando el
-    # último muslo que sube más que su cara de abajo, con 1 cm de aire.
-    debajo = tapa - MESA_GRUESO - 0.01
-    altos = np.vstack([m['pierna_puntos'][m['pierna_puntos'][:, 2] > debajo] for m in v])
-    if len(altos):
-        borde = max(borde, float(altos[:, 1].max()) + 0.01)
+    """
+    El escritorio de la oficina con medidas de mueble de verdad: mesa a 74 cm,
+    asiento a 46. Antes salía de la pose compartida de tipear, y con los
+    cuerpos nuevos daba una mesa de 52 y un asiento de 31. Ahora cada uno tiene
+    su secuencia hecha contra el mueble (`secuencias-mpfb.py`). En metros,
+    desde la cadera de quien se sienta: `f` hacia adelante.
+    """
+    borde = 0.22
     return {
-        'tapa': tapa,
+        'tapa': 0.74,
         'borde': borde,
-        'teclado_f': float(np.mean([(m['mano_f0'] + m['mano_f1']) / 2 for m in v])),
-        'teclado_x': float(np.mean([m['mano_x'] for m in v])),
-        'asiento': min(m['cola'] for m in v) + HUNDE_ASIENTO,
-        'respaldo': min(m['espalda'] for m in v) - 0.02,
-        # Lejos de los dedos, pero sin llegar al fondo: ahí está el monitor de enfrente.
-        'monitor_f': min(max(m['mano_f1'] for m in v) + 0.22, borde + MESA_FONDO - 0.15),
-        'ojos': float(np.mean([m['ojos'] for m in v])),
-        'rodilla': max(m['rodilla'] for m in v),
+        # El teclado 12 cm adentro de la mesa, la parte de las letras frente al cuerpo.
+        'teclado_f': borde + 0.12,
+        'teclado_x': 0.03,
+        'asiento': 0.46,
+        'respaldo': -0.15,
+        'monitor_f': borde + MESA_FONDO - 0.20,
+        'ojos': 1.22,
+        'rodilla': 0.58,
     }
 
 
@@ -561,17 +566,9 @@ def living(mats, medidas):
     zocalos = [bvh.ray_cast(Vector((3.0 + c, y, h)), Vector((1, 0, 0)), 5.0)[0] for h in (0.17, 0.12, 0.06)]
     zocalo = min((p.x for p in zocalos if p is not None), default=None)
     v = list(medidas.values())
-    cola, espalda = min(m['cola'] for m in v), min(m['espalda'] for m in v)
-    # Mira a -X: lo que en la pose está `f` adelante, en el mundo está en x - f.
-    # Tres topes, y gana el más exigente: la espalda contra el respaldo, las
-    # pantorrillas delante del frente del almohadón y los talones delante del zócalo.
-    topes = [respaldo - 0.03 + espalda, frente - 0.02 + min(m['pantorrilla_f0'] for m in v)]
-    if zocalo is not None:
-        topes.append(zocalo - 0.02 + min(m['pie_f0'] for m in v))
-    x = min(topes)
-    # Los pies, sobre la alfombra. Para eso se hunde lo que haga falta en el
-    # almohadón, que cede, sin pasar de lo que el chequeo le perdona al sillón.
-    z = max(asiento - 0.058 - cola, 0.006 - min(m['pie_z'] for m in v))
+    # El puesto queda fijo: la pose se hace contra el sillón (`secuencias-mpfb.py`) y
+    # mide desde acá. Si saliera de la pose, cada clip nuevo correría el puesto.
+    x, z = SILLON_PUESTO
     e = puesto_vacio('puesto_sillon', (x, y, z), -math.pi / 2, 'viendo')
 
     # La tele enfrente, a dos metros y medio, mirándolo: una de tubo, con su
@@ -598,96 +595,38 @@ def living(mats, medidas):
     return e, {'asiento': asiento, 'respaldo': respaldo, 'raiz': z, 'pies': z + min(m['pie_z'] for m in v), 'tele': (xt + 0.12, y + 0.15)}
 
 
-def estorba(setup, teclas, v, delta, ry, rz):
-    """
-    Cuánto hay que alejar el set para que ninguna mano quede adentro de algo
-    suyo que no sean las teclas. Con la vara de `chequear-traspaso.py`, de a
-    2 mm, hasta que ningún punto de las manos pase la tolerancia.
-    """
-    dg = bpy.context.evaluated_depsgraph_get()
-    cosas = [ob for ob in chequeo.obstaculos(dg, set()) if ob['obj'] in setup and ob['obj'] not in teclas]
-
-    def hundido(p):
-        for ob in cosas:
-            if np.any(p < ob['min']) or np.any(p > ob['max']):
-                continue
-            q = Vector(p)
-            lugar, normal, _, dist = ob['bvh'].find_nearest(q, 0.5)
-            if lugar is None or dist <= ob['tol'] - 0.001 or (q - lugar).dot(normal) >= 0:
-                continue
-            if chequeo.encerrado(ob['bvh'], q):
-                return True
-        return False
-
-    # El set todavía no se movió: las manos van a donde él las va a ver.
-    dudosos = np.vstack([m['mano_puntos'] * (1, -1, 1) + (GAMER_X, ry, rz) for m in v]) - np.array(delta)
-    aleja = 0.0
-    while aleja < 0.10:
-        dudosos = np.array([p for p in dudosos + (0, aleja, 0) if hundido(p)]).reshape(-1, 3) - (0, aleja, 0)
-        if not len(dudosos):
-            break
-        aleja += 0.002
-    return aleja
-
-
 def rincon_gamer(mats, medidas):
     """
-    La PC gamer contra el frente. La silla gamer tiene su altura, así que acá la
-    persona se sube a la silla —la raíz queda sobre el piso— y la mesa, el
-    teclado y un apoyapiés se hacen a esa altura.
-
-    Se mide con `tipeando`: la pose de jugar se arma después contra este set
-    (`poses-mpfb.py`), y medirla acá lo correría cada vez.
+    La PC gamer contra el frente, con medidas de muebles de verdad: la silla gamer
+    tiene su altura, la mesa la suya y debajo va un apoyapiés. La pose de jugar
+    se hace contra este set (`secuencias-mpfb.py`), no al revés.
     """
-    v = list(medidas.values())
     gx = GAMER_X
-    borde = min(m['mano_f0'] for m in v) - 0.10
-    fondo = 0.75
-    ry = -Y0 + fondo + borde  # el borde de la mesa queda `borde` adelante de la cadera
+    fondo = GAMER_FONDO
+    # La cadera, GAMER_CADERA detrás del borde de la mesa.
+    ry = -Y0 + fondo + GAMER_CADERA
 
     # 13 cm detrás de la cadera: con 10, la pantorrilla de Nilo rozaba el frente del asiento.
-    silla = propia(silla_gamer.construir('silla_gamer', lugar=(gx, ry + 0.13, 0), col=cuarto()), 'silla_gamer')
-    asiento = rayo(bvh_de(silla), (gx, ry + 0.02, 1.0), (0, 0, -1)).z
-    rz = asiento + HUNDE_ASIENTO - min(m['cola'] for m in v)
+    silla = propia(silla_gamer.construir('silla_gamer', lugar=(gx, ry + GAMER_SILLA, 0), col=cuarto(), brazos=GAMER_BRAZOS,
+                                          baja=GAMER_PISTON), 'silla_gamer')
+    asiento = rayo(bvh_de(silla), (gx, ry + GAMER_SILLA - 0.11, 1.0), (0, 0, -1)).z
+    rz = GAMER_RAIZ
 
-    # El teclado del set, justo bajo las manos. Arranca con el fondo contra la pared.
-    setup = propia(setup_gamer.construir('setup', lugar=(gx - 0.268, -Y0 - setup_gamer.PARED, 0.75), col=cuarto(), ot_resolucion=1.6),
-                   'setup')
+    # El set, con la base en la tapa de la mesa y el fondo contra la pared.
+    setup = propia(setup_gamer.construir('setup', lugar=(gx - 0.268, -Y0 - setup_gamer.PARED, GAMER_MESA), col=cuarto(),
+                                         ot_resolucion=1.6), 'setup')
     # Su pantalla es el azulejo 6: el reproductor de música.
     azulejo(next(o for o in setup if o.name.endswith('_pantalla')), 6)
     # El mouse lo mueve la mano: no es un obstáculo ni va en el horneado del cuarto.
     for o in setup:
         if o.type == 'MESH' and o.name.startswith('setup_mouse_'):
             o['ot_suelto'], o['ot_suelto_mano'] = 'mouse', True
-    teclas = [o for o in setup if o.name.endswith('_teclas')]
-    puntos = [o.matrix_world @ Vector(c) for o in teclas for c in o.bound_box]
-    kb = Vector((sum(p.x for p in puntos) / len(puntos), sum(p.y for p in puntos) / len(puntos), max(p.z for p in puntos)))
-    manos = Vector((gx + float(np.mean([m['mano_x'] for m in v])),
-                    ry - float(np.mean([(m['mano_f0'] + m['mano_f1']) / 2 for m in v])),
-                    rz + min(m['mano_z'] for m in v) - AIRE_TECLA))
-    delta = manos - kb
-    # La tapa no baja de las rodillas más altas, aunque las manos queden un poco en el aire.
-    piso_tapa = rz + max(m['rodilla'] for m in v) + VIDRIO + 0.004
-    tapa_teclas = min((o.matrix_world @ Vector(c)).z for o in setup if o.type == 'MESH' for c in o.bound_box) + delta.z
-    sube = max(0.0, piso_tapa - tapa_teclas)
-    delta.z += sube
-    print(f'[gamer] las rodillas suben el set {sube * 100:.1f} cm', flush=True)
-    # Detrás de las teclas el set sube hacia el monitor: se aleja hasta que no lo toque ningún dedo.
-    aleja = estorba(setup, teclas, v, delta, ry, rz)
-    delta.y -= aleja
-    # Y si así entra en la pared, el que se corre es el puesto: la mesa sale más honda.
-    corre = max(0.0, -Y0 + 0.002 - (fondo_de(setup) + delta.y))
-    ry, fondo, delta.y = ry + corre, fondo + corre, delta.y + corre
-    for o in [o for o in setup if o.parent not in setup]:
-        o.location += delta
-    for o in [o for o in silla if o.parent not in silla]:
-        o.location.y += corre
     bpy.context.view_layer.update()
     e = puesto_vacio('puesto_gamer', (gx, ry, rz), 0, 'jugando')
-    tapa = min((o.matrix_world @ Vector(c)).z for o in setup if o.type == 'MESH' for c in o.bound_box)
+    tapa = GAMER_MESA
     pared = fondo_de(setup) + Y0
 
-    # Tapa de vidrio templado, fina: entre las rodillas más altas y las manos más bajas hay 5 cm.
+    # Tapa de vidrio templado, fina.
     negro = T.mat('vidrio_negro', cocina.VIDRIO_NEGRO, 0.1)
     T.caja('gamer_mesa', (1.6, fondo, VIDRIO), (gx, -Y0 + fondo / 2, tapa - VIDRIO / 2), negro)
     T.cajas('gamer_patas', [((0.04, fondo - 0.05, tapa - VIDRIO), (gx + lado * 0.76, -Y0 + fondo / 2, (tapa - VIDRIO) / 2)) for lado in (-1, 1)],
@@ -695,10 +634,9 @@ def rincon_gamer(mats, medidas):
     T.brillar(T.caja('gamer_led', (1.5, 0.01, 0.012), (gx, -Y0 + fondo - 0.01, tapa - 0.04), negro), 'rojo')
     T.luz('gamer_luz', 'POINT', (gx, -Y0 + 0.6, 0.62), 12, (1.0, 0.2, 0.12), shadow_soft_size=0.3)
 
-    pies = rz + min(m['pie_z'] for m in v)
-    if pies > 0.02:
-        f0, f1 = min(m['pie_f0'] for m in v), max(m['pie_f'] for m in v)
-        T.caja('gamer_apoyapies', (0.46, f1 - f0 + 0.1, pies - 0.004), (gx, ry - (f0 + f1) / 2, (pies - 0.004) / 2), mats['plastico'], b=0.004)
+    # Un apoyapiés bajo, adelante: los pies van estirados hacia la mesa, con la pantorrilla lejos del asiento.
+    pies = GAMER_APOYAPIES
+    T.caja('gamer_apoyapies', (0.46, 0.45, pies - 0.004), (gx, ry - 0.52, (pies - 0.004) / 2), mats['plastico'], b=0.004)
 
     # Los pósters, sobre el ladrillo: en relieve, que se lean.
     col = cuarto()
@@ -710,7 +648,7 @@ def rincon_gamer(mats, medidas):
                     utileria.degrade(64, 48, (0.05, 0.12, 0.1), (0.01, 0.03, 0.03)),
                     [('</>', 0.14, 0.12), ('HOLA', 0.06, -0.02), ('MUNDO', 0.06, -0.1)],
                     color_texto=(0.4, 0.95, 0.6))
-    return e, {'asiento': asiento, 'raiz': rz, 'tapa': tapa, 'pies': pies, 'aleja': aleja, 'corre': corre, 'pared': pared}
+    return e, {'asiento': asiento, 'raiz': rz, 'tapa': tapa, 'pies': pies, 'pared': pared}
 
 
 def barra_cafe(medidas, sanremo):
@@ -720,10 +658,8 @@ def barra_cafe(medidas, sanremo):
     # El medio de la máquina, no el promedio de sus piezas: tiene más cosas de un lado que del otro.
     cx = (min(p.x for p in puntos) + max(p.x for p in puntos)) / 2
     frente = min(p.y for p in puntos)
-    alcance = max(m['mano_f1'] for m in v)
-    panza = max(m['panza'] for m in v)
-    # Las manos terminan 3 cm antes de la máquina, y la panza no toca la mesada.
-    ry = min(frente - alcance - 0.03, Y0 - cocina.PROF - 0.02 - panza - 0.04)
+    # Fijo, como el del sillón: la secuencia del café se hace contra la máquina.
+    ry = CAFE_Y
     e = puesto_vacio('puesto_cafe', (cx, ry, 0), math.pi, 'cafe')
     return e, {'raiz': ry}
 
@@ -1000,7 +936,6 @@ def main():
                 f'  asiento medido {cm(m_sillon["asiento"])} cm; la raíz queda en {cm(m_sillon["raiz"])} y los pies en {cm(m_sillon["pies"])}', '',
                 'La PC gamer (silla y set propios):',
                 f'  asiento {cm(m_gamer["asiento"])} cm, mesa {cm(m_gamer["tapa"])} cm, apoyapiés a {cm(m_gamer["pies"])} cm; la raíz en {cm(m_gamer["raiz"])}',
-                f'  el set se aleja {cm(m_gamer["aleja"])} cm de las manos y el puesto se corre {cm(m_gamer["corre"])} cm de la pared',
                 f'  el fondo del set queda {cm(m_gamer["pared"])} cm delante del ladrillo', '',
                 'Los puestos, en el mundo (x, y, z):']
     informe += [f'  {e.name:<14} {e.location.x:6.2f} {e.location.y:6.2f} {e.location.z:6.2f}' for e in puestos]
