@@ -4,6 +4,7 @@
  *
  *   node scripts/con-preview.mjs dist -- node scripts/ver-cerca.mjs [--salida blender/salida/cerca] [--solo gamer,espresso] [--extra muertos] [--semilla 1]
  *                                                                   [--reparto sillon:fabricio,gamer:nilo]
+ *                                                                   [--toma nombre=x,y,z:x,y,z] (una toma suelta, desde:hacia; se repite)
  *
  * Usa `?ajustar&desde=…&hacia=…` (ver `AjustarCamara.tsx`): las tomas van en
  * metros de Blender, las mismas coordenadas de `armar-cuarto.py`. Deja un PNG
@@ -84,6 +85,14 @@ const TOMAS = {
  * en los puestos es el mismo en cada carga, y dos tomas se comparan cara a cara.
  */
 const SEMILLA = arg('--semilla', '')
+
+// Las tomas sueltas de `--toma`: para mirar algo una vez sin sumarlo a la lista.
+process.argv.forEach((a, i) => {
+  if (a !== '--toma') return
+  const [nombre, camara] = process.argv[i + 1].split('=')
+  TOMAS[nombre] = camara.split(':').map((p) => p.split(',').map(Number))
+  SOLO.push(nombre)
+})
 
 mkdirSync(SALIDA, { recursive: true })
 const nav = await chromium.launch({ args: ['--use-angle=default', '--enable-gpu', '--ignore-gpu-blocklist'] })

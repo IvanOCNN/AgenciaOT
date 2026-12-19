@@ -10,6 +10,9 @@ Lee `blender/salida/gente/<quien>-vestido.blend` y deja
 `publicar-ps1.py`. La cara sale de la foto de frente, en
 `blender/fotos/<quien>/` (no se versiona). Ver specs/personajes.md, «Los cuatro
 sobre MPFB».
+
+Con `--orientar` no hornea: abre el `origen/personajes/<quien>.blend` que ya
+hay y sólo da vuelta las caras de la ropa que miran para adentro.
 """
 import importlib.util
 import json
@@ -30,6 +33,7 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARGS = sys.argv[sys.argv.index('--') + 1:]
 QUIEN = ARGS[0]
 SOLO_ALTA = '--alta' in ARGS
+SOLO_ORIENTAR = '--orientar' in ARGS
 GENTE = os.path.join(RAIZ, 'blender', 'salida', 'gente')
 FOTOS = os.path.join(RAIZ, 'blender', 'fotos', QUIEN)
 ORIGEN = os.path.join(RAIZ, 'origen', 'personajes')
@@ -897,8 +901,53 @@ def sin_lo_tapado(o, encima):
     print(f'[{o.name}] salen {len(fuera)} caras tapadas')
 
 
+def orientar(o, piel):
+    """
+    Da vuelta las caras de una prenda que miran hacia el cuerpo. El sitio no
+    dibuja la cara de atrás: una camisa con la espalda al revés se veía rota.
+    Vota por paño —lo que queda entre dobleces, con el mismo sentido— porque
+    cara por cara el borde de un ruedo cae para cualquier lado; el doblez de
+    un cuello queda así con las dos caras a la vista. `piel` es la piel entera.
+    """
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bm.faces.ensure_lookup_table()
+    mw, m3 = o.matrix_world, o.matrix_world.to_3x3()
+    voto = {}
+    for c in bm.faces:
+        p = mw @ c.calc_center_median()
+        cerca = piel.find_nearest(p)
+        d = p - cerca[0] if cerca[0] is not None else Vector()
+        voto[c] = (m3 @ c.normal).dot(d.normalized()) * c.calc_area() if d.length > 1e-4 else 0.0
+    visto, vuelta = set(), []
+    for semilla in bm.faces:
+        if semilla in visto:
+            continue
+        pano, cola = [], [semilla]
+        visto.add(semilla)
+        while cola:
+            c = cola.pop()
+            pano.append(c)
+            for e in c.edges:
+                # Sigue por la arista si del otro lado el sentido es el mismo y no hay doblez.
+                if not e.is_contiguous or e.calc_face_angle(0.0) > math.radians(120):
+                    continue
+                for v in e.link_faces:
+                    if v not in visto:
+                        visto.add(v)
+                        cola.append(v)
+        if sum(voto[c] for c in pano) < 0:
+            vuelta += pano
+    bmesh.ops.reverse_faces(bm, faces=vuelta)
+    bm.to_mesh(o.data)
+    bm.free()
+    print(f'[{o.name}] {len(vuelta)} caras miraban para adentro')
+    return len(vuelta)
+
+
 def bajar():
     """Una copia reducida de cada pieza. Devuelve [(baja, alta)]."""
+    piel = BVHTree.FromObject(pieza('alto'), bpy.context.evaluated_depsgraph_get())
     pares = [(cuerpo_bajo(pieza('alto')), pieza('alto'))]
     for n in ('pelo', 'anteojos', 'ojos', 'short', 'jean', 'musculosa', 'remera', 'camisa', 'zapatillas', 'ojotas'):
         alta = pieza(n)
@@ -913,6 +962,8 @@ def bajar():
                 reducir(baja, B[n], sin_borde, de_todo=True)
             else:
                 reducir(baja, B[n])
+        if n in PEGADA:
+            orientar(baja, piel)
         pares.append((baja, alta))
     return pares
 
@@ -1103,7 +1154,33 @@ def rellenar(img):
     return faltan
 
 
+def solo_orientar():
+    """Las prendas del archivo de origen, contra la piel entera del vestido en alta."""
+    bpy.ops.wm.open_mainfile(filepath=os.path.join(ORIGEN, f'{QUIEN}.blend'))
+    clases = ('objects', 'meshes', 'armatures', 'materials', 'images', 'node_groups', 'actions', 'collections')
+    habia = {c: set(getattr(bpy.data, c).keys()) for c in clases}
+    with bpy.data.libraries.load(os.path.join(GENTE, f'{QUIEN}-vestido.blend')) as (de, a):
+        a.objects = [n for n in de.objects if n == f'{QUIEN}_alto']
+    alto = a.objects[0]
+    bpy.context.scene.collection.objects.link(alto)
+    bpy.context.view_layer.update()
+    piel = BVHTree.FromObject(alto, bpy.context.evaluated_depsgraph_get())
+    for n in PEGADA:
+        if pieza(n):
+            orientar(pieza(n), piel)
+    # Lo que vino con la piel se va: el archivo de origen queda como estaba.
+    for c in clases:
+        for dato in [d for d in getattr(bpy.data, c) if d.name not in habia[c]]:
+            getattr(bpy.data, c).remove(dato)
+    bpy.ops.wm.save_mainfile()
+    sobra = os.path.join(ORIGEN, f'{QUIEN}.blend1')
+    if os.path.exists(sobra):
+        os.remove(sobra)
+
+
 def main():
+    if SOLO_ORIENTAR:
+        return solo_orientar()
     bpy.ops.wm.open_mainfile(filepath=os.path.join(GENTE, f'{QUIEN}-vestido.blend'))
     med = json.loads(pieza('alto')['medidas'])
     global P, T, B, CRUDO
