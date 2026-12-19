@@ -992,9 +992,8 @@ entraran al atlas, la luz quedaría pintada donde estaban, y una pose que los
 levanta dejaría su sombra en la mesada. El mate del living ya no está: lo
 tiene en la mano quien mira la tele. La taza roja de la mesada (`taza_barra`)
 no la mueve nadie, pero va suelta para poder esconderla: el clip del café trae
-su propia taza, y quedaban dos a 40 cm en la misma mesada. Hasta que el cuarto
-se hornee con ella suelta, `REEMPLAZA` no la puede nombrar: el test pide que el
-nodo exista en el estudio publicado.
+su propia taza, y quedaban dos a 40 cm en la misma mesada: `REEMPLAZA` la
+esconde mientras el clip la lleva.
 
 `hornear-cuarto.py` los saca del atlas y los esconde mientras hornea el
 cuarto, así no dejan sombra. Después hornea cada uno en sus vértices, con el
