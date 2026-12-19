@@ -88,9 +88,11 @@ const TRAMA_EN_CLAROS = 0.3
 /**
  * Con PS1, cuánto más oscuro que sus vecinos (en luz lineal) tiene que ser un
  * píxel del búfer para contarlo como muerto. `?muertos` los deja, para
- * comparar. Ver specs/imagen.md, "Los píxeles muertos".
+ * comparar. Con 0,4 se iba la pupila de un píxel, que está en 0,3 de la piel;
+ * los muertos de verdad quedan casi todos debajo de 0,2. Ver specs/imagen.md,
+ * "Los píxeles muertos".
  */
-const PUNTO_SUELTO = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('muertos') ? null : 0.4
+const PUNTO_SUELTO = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('muertos') ? null : 0.2
 
 /** Cuánto entran el tono y el sin-trama de `tono.ts`, de 0 a 1. Uniform compartido: se escribe por cuadro. */
 const mezcla = { value: 0 }
@@ -207,24 +209,24 @@ const FRAGMENT = /* glsl */ `
    * La escena sin píxeles muertos. Entre dos piezas que se tocan queda una
    * grieta de un píxel, y una raya oscura de textura leída sin filtro sale
    * salteada: puntos negros sueltos. Un píxel más oscuro que PUNTO_SUELTO veces
-   * sus vecinos, salvo a lo sumo uno, toma el color del segundo más oscuro.
-   * Una línea fina tiene dos vecinos oscuros y queda. Ver specs/imagen.md.
+   * sus ocho vecinos toma el color del más oscuro de ellos. Con un solo vecino
+   * oscuro queda: así no se pierden un ojo de dos píxeles, la punta de una
+   * línea ni el marco de unos anteojos. Ver specs/imagen.md.
    */
   vec3 escena(vec2 uv) {
     vec3 c = texture2D(uEscena, uv).rgb;
     vec2 px = 1.0 / uTamano;
-    float l1 = 1e9, l2 = 1e9;
-    vec3 c1 = c, c2 = c;
+    float l1 = 1e9;
+    vec3 c1 = c;
     for (int i = -1; i <= 1; i++) {
       for (int j = -1; j <= 1; j++) {
         if (i == 0 && j == 0) continue;
         vec3 v = texture2D(uEscena, uv + vec2(float(i), float(j)) * px).rgb;
         float lv = dot(v, vec3(0.2126, 0.7152, 0.0722));
-        if (lv < l1) { l2 = l1; c2 = c1; l1 = lv; c1 = v; }
-        else if (lv < l2) { l2 = lv; c2 = v; }
+        if (lv < l1) { l1 = lv; c1 = v; }
       }
     }
-    return dot(c, vec3(0.2126, 0.7152, 0.0722)) < l2 * PUNTO_SUELTO ? c2 : c;
+    return dot(c, vec3(0.2126, 0.7152, 0.0722)) < l1 * PUNTO_SUELTO ? c1 : c;
   }
   #endif
 

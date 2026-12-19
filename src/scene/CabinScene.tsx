@@ -19,6 +19,8 @@ import { MenuLugares } from './MenuLugares'
 import { Post } from './Post'
 import { PS1 } from './ps1'
 import { Cortina } from '../sitio/Cortina'
+import { PortadaPlana } from '../sitio/EscenaBoundary'
+import { VIGILANCIA_INICIAL, colgada, estudioBajado, leerAvances, tic } from './cargaColgada'
 import { saltarA } from '../sitio/saltos'
 import { publicarSeccion, escucharSeccion, escucharActo, actoVivo } from '../sitio/seccionActiva'
 import { lugares, lugarInicial, type Lugar } from './lugares'
@@ -122,7 +124,7 @@ function resolucionElegida() {
  * **Abre la cortina y nada más.** Hasta el 2026-12-18 también daba el estudio
  * por cargado: con 4 Mbps el barrido corría a los 12 s sobre nada y quedaban
  * unos 5 s de azul liso hasta que llegaba el .glb. El barrido espera al estudio
- * de verdad; mientras, se ve el plano en líneas.
+ * de verdad; mientras, se ve el plano en líneas. Si se cuelga, `cargaColgada.ts`.
  */
 const ESPERA_MAXIMA = 12_000
 
@@ -184,6 +186,8 @@ export function CabinScene() {
   const [cuartoListo, setCuartoListo] = useState(false)
   /** Se acabó la paciencia: la cortina se abre aunque no haya nada. */
   const [rendido, setRendido] = useState(false)
+  /** La descarga del estudio se quedó quieta: la portada pasa a plano. Ver cargaColgada.ts. */
+  const [colgado, setColgado] = useState(false)
   /** Los archivos de la gente ya bajaron (o se acabó la paciencia). */
   const [equipoBajado, setEquipoBajado] = useState(false)
   /** Se cumplió el tiempo mínimo de carga. */
@@ -259,6 +263,21 @@ export function CabinScene() {
     return () => clearTimeout(reloj)
   }, [])
 
+  // Un .glb que cuelga sin fallar dejaría el plano en líneas para siempre.
+  useEffect(() => {
+    if (cuartoListo) return
+    let vigilancia = VIGILANCIA_INICIAL
+    let vistos = leerAvances()
+    const reloj = setInterval(() => {
+      if (estudioBajado()) return clearInterval(reloj)
+      const ahora = leerAvances()
+      vigilancia = tic(vigilancia, document.visibilityState === 'visible', ahora !== vistos)
+      vistos = ahora
+      if (colgada(vigilancia)) setColgado(true)
+    }, 1000)
+    return () => clearInterval(reloj)
+  }, [cuartoListo])
+
   // La descarga de la gente arranca acá, junto con la del estudio, y no
   // después: son los dos pedidos más pesados de la portada y no hay motivo para
   // hacerlos en fila.
@@ -278,6 +297,8 @@ export function CabinScene() {
       clearTimeout(minimo)
     }
   }, [])
+
+  if (colgado && !cuartoListo) return <PortadaPlana motivo="la descarga del estudio se quedó quieta" />
 
   return (
     <div

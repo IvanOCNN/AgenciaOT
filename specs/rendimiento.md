@@ -1308,6 +1308,26 @@ el plano en líneas sigue en pantalla hasta entonces y el barrido corre sobre el
 estudio de verdad. Se ve con `LENTO=1 node scripts/mouse-en-carga.mjs`, que saca
 una captura por segundo.
 
+**Si el .glb cuelga sin fallar** —una conexión que se queda quieta, no un 404—
+no hay error que atrapar y el plano en líneas quedaba para siempre: sin menú, sin
+pool y con la resolución de la carga. `cargaColgada.ts` cuenta los pedazos del
+estudio que llegan (un aviso en el `onProgress` del cargador de `useGLTF`) y,
+cada segundo con la pestaña a la vista, cuántos van sin un byte nuevo. Pasados
+45 s a la vista y con 20 s quieta, `CabinScene` pasa a `PortadaPlana`, la
+misma de cuando no hay WebGL: el nombre, qué hacemos y el resto del sitio entero.
+
+**No es un reloj, y por la trampa de abajo.** A 1 Mbps el estudio terminó de
+bajar a los 87 s, sin colgarse: un tope de 60 s lo habría tirado a la portada
+plana justo antes de llegar. Mientras lleguen bytes se espera lo que haga falta,
+y con la pestaña oculta no cuenta, porque el navegador no baja nada. Apenas
+el .glb terminó de bajar (lo dice Resource Timing) se deja de vigilar: parsear,
+transcodificar el KTX2 y armar los atlas no avisan progreso y no son la red. Lo
+que sí puede engañarla es un servidor que tarde más de 20 s en mandar el primer
+byte; y si el estudio llega justo después de pasar a plano, queda la plana hasta
+recargar. Medido con
+`scripts/carga-colgada.mjs`: con el .glb colgado pasa a plano entre los 45 y
+los 50 s; con `MBPS=1` no pasa nunca y entra el estudio.
+
 **Y lo que espera a la cabaña tiene que esperarla de verdad.** Hasta el
 2026-09-25, `useAncla` se rendía a los 24 intentos (6 s) aunque la cabaña no
 estuviera, y el respaldo era la caja de **la escena entera**, luna incluida. La
