@@ -403,28 +403,38 @@ igual con `?sinps1`, `?ps1=0` y `?bandas=0`:
   salteada.
 
 Los quita `Post`: con PS1, un píxel del búfer más oscuro que `PUNTO_SUELTO`
-(0,4, en luz lineal) veces sus ocho vecinos, salvo a lo sumo uno, toma el color
-del segundo más oscuro. Una línea de un píxel tiene dos vecinos oscuros y queda,
-así que el texto de las pantallas, la veta de la madera y los parantes no
-cambian. Son ocho lecturas más por píxel del búfer chico. `?muertos` lo apaga,
-para comparar.
+(0,2, en luz lineal) veces **cada uno de sus ocho vecinos** toma el color del más
+oscuro de ellos. Con un solo vecino oscuro queda: un ojo de dos píxeles, la punta
+de una línea, el marco de unos anteojos, el texto de las pantallas, la veta de
+la madera y los parantes no cambian. Son ocho lecturas más por píxel del búfer
+chico. `?muertos` lo apaga, para comparar.
+
+La primera versión, del mismo día, borraba de más: bastaba con ser 0,4 veces
+más oscuro que siete de los ocho. Simulada sobre capturas de cerca de los cuatro
+(`ver-cerca.mjs`, tomas `*-gente` con `--semilla 7`), se comía tres píxeles
+del marco de los anteojos de quien está en el sillón; y con los ocho vecinos pero
+todavía en 0,4 se iba la pupila de quien está en la isla, que es un píxel solo y
+está en 0,3 de la piel. Los muertos de verdad quedan casi todos debajo de 0,2.
+Con la regla de ahora las cuatro caras salen igual con y sin `?muertos`.
 
 Se miden con `scripts/medir-muertos.mjs`, que cuenta los puntos casi negros de
-no más de 6 píxeles, con el vecindario claro, y con `--marcar` los pinta de
-rojo. En los seis lugares, a 1600 × 900, la misma pestaña con y sin `?muertos`:
+no más de 6 píxeles de pantalla —un píxel del búfer son 4—, con el vecindario
+claro, y con `--marcar` los pinta de rojo. En los seis lugares, a 1600 × 900,
+con `ver-lugares.mjs` y `QUERY=?muertos` para el antes:
 
 | lugar | antes | después |
 |---|---|---|
-| inicio | 4 | 14 |
-| servicios | 6 | 0 |
-| equipo | 112 | 3 |
-| gamer | 14 | 0 |
-| pool | 182 | 0 |
-| cocina | 16 | 11 |
+| inicio | 9 | 0 |
+| servicios | 7 | 0 |
+| equipo | 33 | 0 |
+| gamer | 19 | 1 |
+| pool | 115 | 1 |
+| cocina | 12 | 0 |
 
-Lo que queda en *inicio* y en *cocina* es la ciudad detrás del vidrio, que se
-mueve entre una captura y otra. Medido con Blender abierto: **60,1 fps**, 1,4 ms
-de render, 38 llamadas, y la placa igual que antes, en 19,0 MB de 32.
+Un par de píxeles muertos juntos no lo saca el filtro ni lo cuenta la medida: es
+el precio de no tocar los ojos. El antes cambia de una corrida a otra porque la
+gente se reparte distinto en cada carga. Medido con Blender abierto: **60 fps**,
+1,2 ms de render, 38 llamadas, y la placa en 19,0 MB de 32.
 
 ### Lo que no convence
 

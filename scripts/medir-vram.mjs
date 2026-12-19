@@ -130,7 +130,7 @@ await p.goto(url, { waitUntil: 'domcontentloaded' })
 await p.waitForTimeout(Number(segundosArg) * 1000)
 // Recorre las vistas: lo del altillo se sube recién cuando se ve.
 for (const n of ['Servicios', 'Equipo', 'Inicio']) {
-  await p.locator('header nav').getByRole('button', { name: n, exact: true }).click()
+  await p.locator('nav[aria-label="Secciones"]').getByRole('button', { name: n, exact: true }).click()
   await p.waitForTimeout(3000)
 }
 // Con `?inspeccion`: lo que suma abrir cada objeto; el tope se mide con él abierto.
