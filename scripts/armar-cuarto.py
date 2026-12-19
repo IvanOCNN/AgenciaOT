@@ -908,9 +908,15 @@ def main():
     if os.path.exists(os.path.join(PERSONAJES, 'propios.json')):
         with open(os.path.join(PERSONAJES, 'propios.json'), encoding='utf-8') as fh:
             propios = json.load(fh)
+    reemplaza = {}
+    if os.path.exists(os.path.join(PERSONAJES, 'reemplaza.json')):
+        with open(os.path.join(PERSONAJES, 'reemplaza.json'), encoding='utf-8') as fh:
+            reemplaza = json.load(fh)
     for puesto, id_ in REPARTO.items():
         gente[id_][0]['ot_puesto'] = puesto
         gente[id_][0]['ot_propias'] = propios.get(id_, [])
+        # Lo suelto del cuarto que su clip lleva él, por pose: como texto, que una propiedad no guarda listas de nombres.
+        gente[id_][0]['ot_reemplaza'] = json.dumps(reemplaza.get(id_, {}))
 
     medidas = {id_: medir(arm, malla) for id_, (arm, malla) in gente.items()}
     viendo = {id_: medir(arm, malla, 'viendo') for id_, (arm, malla) in gente.items()}

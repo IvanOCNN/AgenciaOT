@@ -138,8 +138,9 @@ export const equipo: TeamMember[] = [
       modelPath: '/models/fabricio-ps1/fabricio-idle.glb',
       texturePath: '/models/fabricio-ps1/fabricio-textura.ktx2',
       altura: 1.799,
-      // En el sillón se ceba un mate: trae el mate, el termo y el chorro.
-      clips: { viendo: '/models/poses/fabricio/pose-viendo.glb' },
+      // En el sillón se ceba un mate: trae el mate, el termo y el chorro. En la cocina se hace
+      // un cortado, rodea la isla y lo toma sentado: trae el portafiltro, el pocillo y la lechera.
+      clips: { viendo: '/models/poses/fabricio/pose-viendo.glb', cafe: '/models/poses/fabricio/pose-cafe.glb' },
     },
     photo: '/team/fabricio.webp',
     socials: {

@@ -71,6 +71,12 @@ const TOMAS = {
   'gamer-gente': [[-1.3, -3.6, 1.25], [0.2, -4.1, 0.9]],
   'isla-gente': [[-0.35, 0.75, 1.4], [-1.25, 1.44, 1.05]],
   'cafe-gente': [[-4.55, 4.25, 1.7], [-5.62, 3.63, 1.45]],
+  // El café de Fabricio, con `--extra clip=<segundos>`: en la máquina, las manos, la vuelta y la banqueta.
+  'cafe-maquina': [[-4.35, 3.75, 1.65], [-5.55, 4.45, 1.15]],
+  'cafe-manos': [[-6.45, 3.95, 1.5], [-5.68, 4.3, 1.13]],
+  'cafe-vuelta': [[-2.2, 0.6, 1.9], [-4.6, 2.6, 0.9]],
+  'cafe-banqueta': [[-4.4, 0.7, 1.3], [-5.45, 1.55, 1.0]],
+  'cafe-sorbo': [[-6.4, 0.6, 1.3], [-5.45, 1.55, 1.05]],
 }
 
 /**
