@@ -1,5 +1,5 @@
 {
-  "archivo": "/models/escena/cuarto.f17003ffdf.glb",
+  "archivo": "/models/escena/cuarto.8b89b4c7b3.glb",
   "luz": {
     "zonas": [
       {
@@ -48,6 +48,7 @@
       "sup_pano": 1,
       "sup_piedra": 1,
       "sup_piso": 1,
+      "sup_posters": 1,
       "sup_teclados": 1,
       "sup_tela": 1
     }

@@ -31,17 +31,18 @@ export const puestosCuarto: Puesto[] = [
 */
 export const lugaresCuarto: Lugar[] = [
   {
-    // El estudio entero, más bajo y cerrado que antes: a 1,25 m y casi horizontal,
-    // desde el rincón de la biblioteca. Entran los cuatro.
+    // El estudio a 1,3 m y casi horizontal, desde la pared del frente y pasada la
+    // biblioteca: los escritorios, el estar, el pool y la PC gamer. La cocina
+    // queda a la izquierda, fuera de cuadro, con su isla y quien hace el café.
     id: 'inicio',
     nombre: 'Inicio',
     detalle: 'El estudio entero, con la ciudad al fondo',
-    ancla: { objeto: 'vista_inicio', offset: [-0.8, 0.5, -0.5] },
-    distancia: 9.823,
-    altura: -0.25,
-    giro: -0.9008,
-    fov: 60,
-    miraHorneada: [0.7, 1.5, -2.0],
+    ancla: { objeto: 'vista_inicio', offset: [1.49, 0.4, 1.3] },
+    distancia: 8.996,
+    altura: -0.1,
+    giro: -1.047,
+    fov: 58,
+    miraHorneada: [2.99, 1.4, -0.2],
     // Parado, de lejos la gente quedaba de 60 px por metro: más cerca y mirando a la isla.
     parado: { ancla: { objeto: 'vista_inicio', offset: [-0.8, 0, -0.5] }, distancia: 5.982, altura: 0.3, giro: -0.9039, fov: 46, miraHorneada: [0.7, 1.0, -2.0] },
   },
