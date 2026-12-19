@@ -2548,7 +2548,10 @@ bucle, contra la máquina y la isla de verdad:
   queda el giro que menos dobla la muñeca, 43°. De frente eran 73°.
 - **El pocillo se recibe a 9 cm a su izquierda** del grupo (`RECIBE_EN`): sobre
   el eje, la mano que vuelca pegaba en el mango trabado (16,8 mm).
-- **Mide 5,2 cm de alto**: bajo el pico quedan 6,2.
+- **Mide 5,2 cm de alto**: bajo el pico quedan 6,2. **Es verde por fuera**, asa
+  incluida, y de loza en el labio y adentro (`ESMALTE_POCILLO`, el verde de las
+  tazas del estudio). Blanco entero, desde la cocina era un bloque que la luz
+  quemaba y el asa no se distinguía. La forma no cambió: el agarre sigue valiendo.
 - **El pocillo se toma del asa** (`pinzar`): el índice va en el agujero hacia
   adelante, el pulgar arriba del asa y la mano al costado, con la palma hacia
   la loza. Antes eran dos yemas apoyadas en el asa y la mano colgaba encima de
