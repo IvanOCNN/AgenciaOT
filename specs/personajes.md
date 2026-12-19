@@ -2410,6 +2410,11 @@ así que se ve bien desde cualquier cámara. Las poses compartidas siguen para
 | Joaquín | sillón | `poses/joaquin/pose-viendo.glb` | 14 | mate, termo, chorro | 0,0 mm |
 | Iván | isla | `poses/ivan/pose-trabajar.glb` | 5 | — | 0,0 mm |
 
+*2026-12-19, GTX 1050 Ti, 1600 × 900, contra el sitio compilado y con Blender
+cerrado, todavía con el cuarto publicado de antes.* **60 fps**, 39 llamadas y
+159.791 triángulos por cuadro. VRAM del estudio: 13,5 MB de texturas y 5,5 de
+búferes, **19,0 de 32 MB**.
+
 Fabricio conserva su clip del sillón para `?reparto=sillon:fabricio`. El café
 completo (portafiltro, taza, caminar hasta la isla y sentarse a tomarlo) está
 pendiente: ver *Lo que queda*.
