@@ -427,11 +427,10 @@ def puesto(n, empty, p, mats, ocupado=True):
     sufijo = f'_{n}'
     col = cuarto()
 
-    # Mesa: tapa de roble sobre dos pórticos de caño de hierro, lejos de las rodillas.
+    # Mesa: dos pórticos de caño de hierro, lejos de las rodillas. La tapa es una
+    # sola para las cuatro: la arma `oficina`.
     f_mesa = p['borde'] + MESA_FONDO / 2
     alto_pata = p['tapa'] - MESA_GRUESO
-    T.bisel(T.caja(f'mesa_tapa{sufijo}', (MESA_ANCHO, MESA_FONDO, MESA_GRUESO), P(0, f_mesa, p['tapa'] - MESA_GRUESO / 2),
-                   mats['roble'], empty, veta=0, ot_resolucion=1.4), 0.004)
     piezas = []
     for lado in (-1, 1):
         x = lado * (MESA_ANCHO / 2 - 0.05)
@@ -499,6 +498,12 @@ def oficina(p, mats):
             base = T.vacio(f'mesa_{n}', lugar, giro)
             bpy.context.view_layer.update()
         puesto(n, base, p, mats, ocupado=(n == 1))
+
+    # Una sola tapa de roble para las cuatro mesas. Eran cuatro apoyadas borde con
+    # borde, y con PS1 la cruz de las juntas dejaba una fila de puntos negros.
+    # Se llama como la del puesto 1 y cuelga de él: `poses-mpfb.py` la mide por ese nombre.
+    T.bisel(T.caja('mesa_tapa_1', (2 * MESA_ANCHO, 2 * MESA_FONDO, MESA_GRUESO),
+                   (MESA_ANCHO / 2, -borde_isla, p['tapa'] - MESA_GRUESO / 2), mats['roble'], e, veta=0, ot_resolucion=1.4), 0.004)
 
     alfombra = T.caja('alfombra_isla', (4.0, 4.4, 0.012), (ISLA.x, ISLA.y, 0.006), mats['alfombra'], quitar='-z', ot_tolerancia=0.02)
     T.uv_recorte(alfombra, 0.0, 0.0, 1.0, 0.5)
@@ -683,7 +688,7 @@ def posters(mats):
     colgados.poster('poster_bucle', (GAMER_X - 0.45, frente, 2.02), 0, 0.46, 'bucle', mats)
     colgados.poster('poster_funciona', (GAMER_X + 0.5, frente, 1.95), 0, 0.46, 'funciona', mats, marco='blanco')
     # Junto al pool, donde iba el cuadro.
-    colgados.poster('poster_king_of_pop', (6.35, frente, 1.92), 0, 0.72, 'king-of-pop', mats, marco='laton', perfil=0.028)
+    colgados.poster('poster_king_of_pop', (6.35, frente, 1.92), 0, 0.72, 'king-of-pop', mats, marco='laton', perfil=0.028, luz=5)
     # En los pilares del fondo, a los lados del ventanal del medio, cada uno con su luz.
     pilar = Y0 - 0.14
     colgados.poster('poster_nirvana', (-1.6, pilar, 1.95), math.pi, 0.37, 'nirvana', mats, perfil=0.016, luz=3)

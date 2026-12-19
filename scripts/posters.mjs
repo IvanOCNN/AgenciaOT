@@ -28,7 +28,8 @@ const SALIDA = 'origen/texturas/posters.png'
  */
 const ARTISTAS = [
   { archivo: 'beatles.png', recorte: [54, 28, 400, 544] },
-  { archivo: 'king-of-pop.png' },
+  // Su fondo es azul marino casi negro: se levanta más que los otros.
+  { archivo: 'king-of-pop.png', piso: 0.26 },
   { archivo: 'nirvana.webp' },
   { archivo: 'bieber.png' },
 ]
@@ -49,12 +50,12 @@ const poner = (x, y, ancho, alto, rgb) => {
 }
 
 // ── Los de artistas ───────────────────────────────────────────────────────
-for (const [i, { archivo, recorte }] of ARTISTAS.entries()) {
+for (const [i, { archivo, recorte, piso = PISO }] of ARTISTAS.entries()) {
   let img = sharp(`origen/posters/${archivo}`).removeAlpha()
   if (recorte) img = img.extract({ left: recorte[0], top: recorte[1], width: recorte[2], height: recorte[3] })
   const chico = await img
     .resize(ANCHO, ALTO, { fit: 'cover', kernel: 'lanczos3' })
-    .linear(1 - PISO, PISO * 255)
+    .linear(1 - piso, piso * 255)
     .modulate({ saturation: 1.15 })
     .png()
     .toBuffer()

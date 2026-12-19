@@ -762,7 +762,8 @@ pintadas porque en el atlas un píxel es un centímetro.
   512 × 512: cada uno toma su rectángulo (`POSTERS`, en `texturas.py`) y no se
   repite. Cada uno va en su marco a inglete —nogal, grafito, blanco o latón—
   con el papel hundido 14 mm. Los de los pilares y el del machón llevan una luz
-  de cuadro de latón: sin ella quedaban a oscuras entre dos ventanales.
+  de cuadro de latón: sin ella quedaban a oscuras entre dos ventanales. El de
+  Michael Jackson también la lleva.
   - **Siete son propios, de programación**, con Taragüí, la letra pixel del
     estudio: "Hola, mundo", "404, café no encontrado", el certificado de
     "Funciona en mi máquina", el bucle de todos los días, un mapa de atajos, un
@@ -777,7 +778,9 @@ pintadas porque en el atlas un píxel es un centímetro.
     había ido el 2026-12-17 con el resto de lo que nombraba a terceros, y
     volvió por este pedido. Van recortados a 128 × 192 y en 24 colores con
     trama, con el negro levantado a 0,16: un póster de fondo negro en un rincón
-    se leía como un agujero en la pared.
+    se leía como un agujero en la pared. El de Michael Jackson, con fondo azul
+    marino casi negro, se veía oscuro igual: va con el negro a 0,26 y con su luz
+    de cuadro, como los de los pilares (pedido de Fabri del 2026-12-19).
   - Dónde van: los de programación, en el paño de ladrillo entre la biblioteca
     y la PC gamer (cuatro) y sobre la mesa gamer (dos); Michael Jackson junto
     al pool, donde iba un cuadro; Nirvana, The Beatles y el binario en los
