@@ -18,8 +18,14 @@ export interface Project {
   client?: string
   /** Protagonista de la sección: queda fijo mientras el resto scrollea al lado. */
   featured?: boolean
-  /** Captura real: va de fondo en la portada del carrusel. Si falta, la portada es sólo tipográfica. */
-  image?: string
+  /**
+   * Capturas reales, en public/img/proyectos/<id>/01.webp, 02.webp…: van de
+   * fondo en la portada del carrusel y rotan cada 3 s. Sin ninguna, la portada
+   * es sólo tipográfica.
+   */
+  images?: string[]
+  /** Una maqueta dibujada en código (src/sitio/carrusel/maquetas/): sus pantallas rotan de fondo en lugar de `images`. */
+  maqueta?: 'requena'
   /** URL que se muestra en la barra del mockup. */
   browserUrl: string
 }
@@ -43,7 +49,7 @@ export const projects: Project[] = [
     url: 'https://crmrequena.com',
     client: 'Repuestos Requena',
     featured: true,
-    image: '/img/proyectos/repuestos-requena.webp',
+    maqueta: 'requena',
     browserUrl: 'crmrequena.com',
   },
   {

@@ -1,7 +1,7 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import type { Project } from '../../data/projects'
 import { haywebgl } from '../webgl'
-import { PROPORCION, anchoTarjeta, dibujarPortadas } from './portadas'
+import { PROPORCION, anchoTarjeta, dibujarPortadas, portadaCompleta } from './portadas'
 import type { Motor } from './motor'
 
 export interface ControlCarrusel {
@@ -62,7 +62,8 @@ export function Carrusel({ obras, onActivo, onElegir, quieto = false, ref }: Pro
       // Las mismas medidas que en el motor: 80vw en el celular, un tercio del ancho en la compu.
       const ancho = Math.round(anchoTarjeta(window.innerWidth) * Math.min(window.devicePixelRatio || 1, 2))
       const portadas = await dibujarPortadas(obras, ancho, Math.round(ancho / PROPORCION))
-      if (vivo) setRespaldo(portadas.map((p) => p.toDataURL('image/webp', 0.9)))
+      // Sin WebGL no rota: va la primera captura.
+      if (vivo) setRespaldo(obras.map((_, i) => portadaCompleta(portadas, i).toDataURL('image/webp', 0.9)))
     }
 
     async function arrancar() {
