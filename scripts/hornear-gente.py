@@ -702,6 +702,35 @@ def mat_jean(o):
     poner(o, n)
 
 
+def mat_short(o):
+    """El short: el negro de un solo tono, sentado y de costado, se leía como un bloque.
+    Más claro donde mira adelante (arriba del muslo, sentado), más oscuro atrás y en
+    la corva, con la costura de afuera de cada pierna y el ruedo marcado."""
+    c, s = T['short'], P['short']
+    n = Nodos(f'{QUIEN}_alta_short')
+    _, _, z = n.xyz()
+    co = np.array([p.co for p in o.data.vertices])
+    nor = np.array([p.normal for p in o.data.vertices])
+    atributo(o, 'frente', np.clip(-nor[:, 1] * 0.5 + 0.5, 0.0, 1.0))
+    fr = n.nodo('ShaderNodeAttribute', attribute_name='frente').outputs['Fac']
+    base = n.mezcla(n.mate('MULTIPLY', n.mate('SUBTRACT', fr, 0.55), 2.2, use_clamp=True), rgb(c['base']), rgb(c['luz']))
+    base = n.mezcla(n.mate('MULTIPLY', n.mate('SUBTRACT', 0.35, fr), 2.8, use_clamp=True), base, rgb(c['pliegue']))
+    # La costura de afuera de cada pierna, como en el jean.
+    piernas = co[:, 2] < s['cintura'] - 0.15
+    eje = np.where(co[:, 0] > 0, co[piernas & (co[:, 0] > 0), 0].mean(), co[piernas & (co[:, 0] < 0), 0].mean())
+    ang = np.arctan2(co[:, 1] - co[piernas, 1].mean(), np.abs(co[:, 0]) - np.abs(eje))
+    atributo(o, 'costado', np.abs(ang))
+    lat = n.nodo('ShaderNodeAttribute', attribute_name='costado').outputs['Fac']
+    base = n.mezcla(n.mate('MULTIPLY', n.mate('LESS_THAN', lat, 0.09), n.mate('LESS_THAN', z, s['cintura'] - 0.10)),
+                    base, rgb(c['costura']))
+    # El ruedo: el dobladillo y su costura.
+    alto = c.get('ruedo_alto', 0.025)
+    piso = float(co[:, 2].min())
+    base = n.mezcla(n.entre(z, piso + alto, piso + alto + 0.005), base, rgb(c['costura']))
+    n.color(base)
+    poner(o, n)
+
+
 def mat_zapatillas(o):
     """Los colores son propios (la textura del modelo CC0 trae una marca): la
     media por arriba del tobillo, la suela por abajo y la capellada entre las
@@ -744,7 +773,10 @@ def pintar(med):
     if pieza('anteojos'):
         mat_liso(pieza('anteojos'), 'anteojos', P['anteojos']['color'])
     if pieza('short'):
-        mat_liso(pieza('short'), 'short', T['short'])
+        if isinstance(T['short'], dict):
+            mat_short(pieza('short'))
+        else:
+            mat_liso(pieza('short'), 'short', T['short'])
     if pieza('musculosa'):
         mat_musculosa(pieza('musculosa'))
     for cual in ('remera', 'camisa'):

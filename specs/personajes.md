@@ -2792,6 +2792,17 @@ sentado, la camisa se abre en V y sin el jean de abajo quedaba un hueco entre
 las piernas. Quedan tres puntitos junto al ruedo de atrás, contra el respaldo
 de la gamer.
 
+**El short negro de Fabricio, de un solo tono, sentado y de costado era un
+bloque.** `mat_short` lo aclara donde la tela mira adelante en reposo, que
+sentado es arriba del muslo, y lo oscurece atrás y en la corva. Le suma la
+costura de afuera de cada pierna y la del ruedo. Con `luz` en `#33343b` el
+revisor lo veía gris carbón, frío contra la luz de la cocina: va en `#242428`,
+que se sigue leyendo negro. La silueta no cambió: sigue siendo un tubo recto
+que cuelga del muslo.
+
+Los tres puntitos de Nilo contra el respaldo de la gamer no se ven desde
+ninguna cámara del sitio: el respaldo tapa la espalda entera.
+
 **El jean de Nilo es claro, y de un solo tono queda plano** bajo el LED rojo de
 la gamer. `mat_jean` lo gasta al frente del muslo y la rodilla (`gastado`) y lo
 oscurece a los costados y en la corva (`pliegue`), con la normal de la pierna.
@@ -2823,8 +2834,10 @@ Trampas:
 
 ### Lo que queda
 
-- **El short de Fabricio, sentado y visto de costado**, todavía se lee algo
-  como un bloque: la pierna cuelga recta del muslo más ancho.
+- **El short de Fabricio, sentado y visto de costado**, ya tiene forma por el
+  sombreado, pero la silueta sigue siendo un tubo recto (el revisor: "Casi").
+  Haría falta afinar la pierna hacia el ruedo en `vestir-gente.py` y volver a
+  chequear los clips con la ropa puesta.
 - **El agarre del pocillo todavía no se lee claro en el sitio**: el revisor
   dio "Casi". El asa queda del lado de la taza que no mira al living, así que
   sentado se ve la mano arriba y atrás de la boca, como un pellizco. Y en

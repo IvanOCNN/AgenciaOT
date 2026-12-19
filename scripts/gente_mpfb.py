@@ -143,7 +143,9 @@ GENTE = {
             pelo=('#070504', '#1b130d'), vetas=(16.0, 9.0),
             # El frente del pelo toma los mechones de la selfie: lo oscuro y lo claro
             # (`luz`, de gris lineal a cada tono) hasta `alto` sobre los ojos.
-            pelo_foto=dict(luz=(0.01, 0.09), alto=0.10, ancho=0.075), short='#141417',
+            pelo_foto=dict(luz=(0.01, 0.09), alto=0.10, ancho=0.075),
+            # El short: negro, más claro arriba del muslo y más oscuro en la corva (`mat_short`).
+            short=dict(base='#121214', luz='#242428', pliegue='#0b0b0c', costura='#34353b'),
             luz_abajo=0.5, luz_arriba=1.15,
             # El rapado de los costados y la nuca, pintado en la piel bajo el borde del
             # pelo: el ancho de la franja (m) por ángulo sin signo.
