@@ -60,14 +60,16 @@ export const lugaresCuarto: Lugar[] = [
     parado: { fov: 26 },
   },
   {
-    // De frente, por sobre los monitores, con la cocina y quien se hace el café atrás. 414 px/m.
+    // De frente, por sobre los monitores, con la cocina y quien se hace el café atrás.
+    // 60 cm más alta y mirando 10 cm más abajo: a la altura de antes los brazos se
+    // perdían detrás de la laptop y el monitor de adelante tapaba medio cuerpo.
     id: 'equipo',
     nombre: 'Equipo',
     detalle: 'La isla, con la cocina atrás',
     seccion: 'equipo',
-    ancla: { objeto: 'puesto_isla', offset: [-0.15, 0.95, -0.12] },
+    ancla: { objeto: 'puesto_isla', offset: [-0.15, 0.85, -0.12] },
     distancia: 3.397,
-    altura: 0.35,
+    altura: 0.95,
     giro: 0.7438,
     fov: 40,
     parado: { fov: 26 },
