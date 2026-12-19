@@ -1245,6 +1245,11 @@ pantalla. Las caras no quedaron más oscuras que antes: se comparó a ojo,
 porque según la carga cambia quién se sienta en cada puesto y una caja fija
 no mide la misma cara.
 
+En la gamer el rojo de la gente es un rebote, no una lámpara: la luz va contra
+la pared y casi en el piso (0,2 m, intensidad 1,2), bajo la mesa, donde la tira
+LED baña el piso. A 0,9 m y con 3 estaba a 30 cm de las manos, y la mano de
+Nilo parecía encendida (2026-12-19). El rojo del rincón lo pone el horneado.
+
 **La ciudad del vidrio va al 60 %** (`uBrillo` en `lluvia.ts`): con el cuarto
 más oscuro, al 100 % los ventanales encandilaban.
 
