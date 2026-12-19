@@ -720,9 +720,10 @@ entre los pies.
 **Las computadoras y el estante se modelan en Blender**, en `scripts/utileria.py`:
 monitor de 24" de bisel fino, teclado en cuña, mouse y notebook de 13",
 tocadiscos, vinilos con tapas inventadas, pato de goma, joystick,
-una consola portátil genérica, Suzanne en un pedestal, cubo Rubik, suculentas,
-y un cartel `</>` que brilla, con las letras en relieve y no pintadas porque en
-el atlas un píxel es un centímetro.
+una consola portátil genérica, Suzanne en un pedestal, cubo Rubik y suculentas.
+El cartel `</>` que brilla en un nicho de la biblioteca (`cartel_codigo`) lo
+arma `biblioteca()`, en `armar-cuarto.py`, con las letras en relieve y no
+pintadas porque en el atlas un píxel es un centímetro.
 
 **Lo que cuelga de las paredes** (pedido de Fabri del 2026-12-18) se arma en
 `scripts/colgados.py`: los pósters y el neón del logo.
