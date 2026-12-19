@@ -101,8 +101,10 @@ describe('puestos', () => {
     // Sin la pose, el integrante queda en la pose de reposo del rig: parado en
     // T sobre la silla. Y no avisa: el clip simplemente no se encuentra.
     for (const m of team.filter((m) => m.modelPath && !m.modelPending)) {
-      const clips = (m.clipPaths ?? []).map(clipNameFromPath)
       for (const p of puestos) {
+        // Con un clip propio para ese puesto va ése solo (`Integrante.tsx`).
+        const propio = m.clips?.[p.accion]
+        const clips = (propio ? [propio] : (m.clipPaths ?? [])).map(clipNameFromPath)
         const hay = clips.some((c) => c && CLIP_ALIASES[p.accion].some((a) => c.includes(a)))
         expect(hay, `${m.id} no tiene pose para "${p.accion}" (${p.id})`).toBe(true)
       }

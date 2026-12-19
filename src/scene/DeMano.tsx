@@ -14,6 +14,7 @@ import { useLoader } from '@react-three/fiber'
 import { Mesh, MeshStandardMaterial } from 'three'
 import type { Group, Material } from 'three'
 import { OptionalGLTFLoader } from './cargadores'
+import { modeloDeCosa } from './cosasDeClip'
 import { MATE, RATON, TAZA } from './enLaMano'
 import { materialSuelto } from './luzPorZonas'
 import { LUZ_PROPIA_PS1 } from './ps1'
@@ -90,6 +91,20 @@ export function Raton({ ps1 }: Props) {
   const modelo = useModelo(RATON.modelo, ps1)
   return (
     <group ref={grupo} position={RATON.centro} quaternion={RATON.giro}>
+      <primitive object={modelo} />
+    </group>
+  )
+}
+
+/**
+ * Una cosa de un clip propio (`cosasDeClip.ts`): va tal cual, sin lugar ni
+ * giro, en el nodo `prop_<nombre>` que mueve el clip. `CharacterModel` la monta.
+ */
+export function CosaDeClip({ nombre, ps1 }: Props & { nombre: string }) {
+  const grupo = useRevelar<Group>(true)
+  const modelo = useModelo(modeloDeCosa(nombre), ps1)
+  return (
+    <group ref={grupo}>
       <primitive object={modelo} />
     </group>
   )

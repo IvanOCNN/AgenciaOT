@@ -16,6 +16,9 @@
  *   personajes/<id>.glb   cuerpo, textura y poses, como las muestra el sitio
  *   personajes/sin-ajuste/<id>.glb   lo mismo sin el ajuste de brazos, y
  *   personajes/referencia/<id>.glb   las poses sin tocar: de las dos sale el ajuste (`ajustar-poses.py`)
+ *
+ * Quien tiene un clip propio para una acción (`clips`, en `team.ts`) lo lleva en
+ * lugar de la pose compartida de ese nombre, igual en las tres: no se ajusta.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -28,7 +31,7 @@ import draco3d from 'draco3d'
 import { MeshoptDecoder } from 'meshoptimizer'
 import sharp from 'sharp'
 import { ALTURA, conGente, equipo as base, todasLasVersiones } from '../src/data/team.ts'
-import { copiarPose } from '../src/scene/poseParaBlender.ts'
+import { copiarPose, copiarPosePropia } from '../src/scene/poseParaBlender.ts'
 
 const SALIDA = 'blender/salida/cuarto'
 const AJUSTES = JSON.parse(readFileSync('src/data/ajustes-de-pose.json', 'utf8'))
@@ -94,6 +97,9 @@ const pose = async (ruta) => {
   return poses.get(ruta)
 }
 
+/** Con este nombre le llega la pose a Blender: `pose-viendo.glb` es `viendo`. */
+const nombreDe = (ruta) => basename(ruta, '.glb').replace(/^pose-/, '')
+
 const equipo = conGente(base, process.argv.includes('--v3') ? 'v3' : null)
 for (const m of equipo.filter((m) => m.modelPath && !m.modelPending)) {
   for (const { carpeta, ajustada, cruda } of SALIDAS) {
@@ -106,10 +112,14 @@ for (const m of equipo.filter((m) => m.modelPath && !m.modelPending)) {
       const tex = doc.createTexture(`${m.id}-textura`).setImage(png).setMimeType('image/png')
       for (const mat of doc.getRoot().listMaterials()) mat.setBaseColorTexture(tex).setBaseColorFactor([1, 1, 1, 1])
     }
+    // Un clip propio va en lugar de la pose compartida de su nombre, y sin ajuste, en las tres salidas.
+    const propios = new Map(Object.values(m.clips ?? {}).map((ruta) => [nombreDe(ruta), ruta]))
     for (const ruta of m.clipPaths ?? []) {
-      const nombre = basename(ruta, '.glb').replace(/^pose-/, '')
+      const nombre = nombreDe(ruta)
+      if (propios.has(nombre)) continue
       copiarPose(await pose(ruta), doc, nombre, ajustada ? AJUSTES[m.modelPath]?.[nombre] : undefined, cruda)
     }
+    for (const [nombre, ruta] of propios) copiarPosePropia(await pose(ruta), doc, nombre)
     await paraBlender(doc)
     await io.write(join(SALIDA, 'personajes', ...carpeta, `${m.id}.glb`), doc)
   }

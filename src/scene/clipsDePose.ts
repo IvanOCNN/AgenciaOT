@@ -3,6 +3,8 @@
  * para poder probarlo contra lo que recibe Blender (`poseParaBlender.ts`).
  */
 import { AnimationClip } from 'three'
+import type { Object3D } from 'three'
+import { esDeCosa } from './cosasDeClip'
 import {
   RECORTES,
   claveAntesDelRecorte,
@@ -34,6 +36,41 @@ export function clipDePose(clip: AnimationClip, ajuste?: AjusteDePose, recortes:
     for (const pista of listo.tracks) if (/hips\.position$/i.test(pista.name)) correrCadera(pista.values, ajuste.cadera)
   }
   return listo
+}
+
+/**
+ * Un clip hecho a medida de un cuerpo (`scripts/secuencias-mpfb.py`): va como
+ * viene, sin ajuste, sin recorte y con la cadera donde la dejó, que acá se
+ * inclina a cebar. De los huesos quedan las mismas pistas que en una pose
+ * compartida; de las cosas (`prop_*`), todas: lugar, giro y escala.
+ */
+export function clipPropio(clip: AnimationClip): AnimationClip {
+  clip.tracks = clip.tracks.filter((pista) => {
+    const [nodo, propiedad] = pista.name.split('.')
+    return esDeCosa(nodo) || pistaDePose(nodo, propiedad)
+  })
+  // Todas juntas: los huesos y las cosas comparten el reloj.
+  const inicio = Math.min(...clip.tracks.map((pista) => pista.times[0] ?? Infinity))
+  if (inicio > 0 && inicio !== Infinity) for (const pista of clip.tracks) pista.shift(-inicio)
+  return clip.resetDuration()
+}
+
+/**
+ * Saca las pistas de huesos que este cuerpo no tiene. Las poses traen los 65
+ * de Mixamo y a Joaquín y Nilo el auto-rig les dio 33, sin dedos: three avisaba
+ * por consola de cada pista sin dueño, cientos de líneas por pose. Las de las
+ * cosas pasan: su nodo lo crea `CharacterModel`.
+ */
+export function sinHuesosDeMas(clips: AnimationClip[], cuerpo: Object3D): AnimationClip[] {
+  const huesos = new Set<string>()
+  cuerpo.traverse((o) => huesos.add(o.name))
+  for (const clip of clips) {
+    clip.tracks = clip.tracks.filter((t) => {
+      const nodo = t.name.split('.')[0]
+      return huesos.has(nodo) || esDeCosa(nodo)
+    })
+  }
+  return clips
 }
 
 /** Deja de la pose lo que le sirve a cualquier cuerpo y le suma el ajuste de éste (`poses.ts`). */

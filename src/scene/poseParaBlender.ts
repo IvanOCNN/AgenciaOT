@@ -47,6 +47,27 @@ export function copiarPose(
   cruda = false,
   recortes: Recortes = RECORTES,
 ): void {
+  copiar(pose, doc, nombre, ajuste, cruda, recortes, false)
+}
+
+/**
+ * Lo mismo con un clip propio (`clips`, en `team.ts`), como `clipPropio` en el
+ * sitio: sin ajuste, sin recorte y con la cadera donde la dejó. Las cosas del
+ * clip (`prop_*`) no viajan: el cuerpo no tiene esos nodos.
+ */
+export function copiarPosePropia(pose: Document, doc: Document, nombre: string): void {
+  copiar(pose, doc, nombre, undefined, false, {}, true)
+}
+
+function copiar(
+  pose: Document,
+  doc: Document,
+  nombre: string,
+  ajuste: AjusteDePose | undefined,
+  cruda: boolean,
+  recortes: Recortes,
+  propia: boolean,
+): void {
   const huesos = new Map(doc.getRoot().listNodes().map((n) => [n.getName(), n]))
   const buffer = doc.getRoot().listBuffers()[0]
   const corte: Recorte | undefined = recortes[nombre]
@@ -93,7 +114,7 @@ export function copiarPose(
       const todos = aFloat(salida)
       if (corte && !sostenida) empalmar(entrada.getArray()!, todos, n, corte, [inicio, fin], ruta === 'rotation')
       const valores = todos.slice(de * n, a * n)
-      if (ruta === 'translation' && /Hips$/.test(nodo)) {
+      if (!propia && ruta === 'translation' && /Hips$/.test(nodo)) {
         // Como `recortar` y `stripRootMotion`: la cadera sube y baja, pero no se corre de donde arrancó.
         const alto = ejeVertical(todos)
         for (let i = 0; i < valores.length; i += 3) {
