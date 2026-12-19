@@ -59,6 +59,18 @@ en vez de 4 y medio.
 Los triángulos por cuadro dependen de quién cae en cada puesto; el del espacio
 es el mismo, 136.136.
 
+### El cuarto definitivo con los muebles de personajes (2026-12-19)
+
+Un solo horneado con todo junto: los muebles a medida de personajes (la isla a
+74 cm, la gamer, el living, la barra del café y la banqueta corrida 40 cm), la
+tapa única de las cuatro mesas de la isla de trabajo y el póster de Michael
+Jackson más claro y con su luz de cuadro. `cuarto.fa1a0a2a0a.glb`: 4,66 MB, 25
+llamadas y 123.398 triángulos en el archivo. En Inicio, GTX 1050 Ti, 1600 × 900:
+60,1 fps con Blender cerrado, 0,8 ms de render, 30 llamadas, 151.303 triángulos y 19,4 + 10,0 MB de
+memoria de video. Traspasos: "Nadie atraviesa nada", 36 OK; los pares fuera
+del reparto salen con `--`. Lo casi negro, de 0,0 a 0,1% en cada lugar. El
+contorno de la carga sale igual: la tapa de la mesa está en `OBRA` pero no en el plano.
+
 ### El neón del logo y los pósters (2026-12-18)
 
 El logo en neón en lugar del cartel "OT WEB", once pósters enmarcados y el
