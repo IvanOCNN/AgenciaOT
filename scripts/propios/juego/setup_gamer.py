@@ -48,8 +48,9 @@ ALTO_PAD = 0.003
 TORRE = (0.7415, -0.1415)
 #: La cara de la torre que mira al monitor, por donde entran los cables.
 TORRE_X0 = TORRE[0] - 0.23
-#: Dónde se para el soporte de los auriculares.
-AURICULARES = (-0.375, 0.185)
+#: Dónde se para el soporte de los auriculares: a la izquierda del teclado, delante de
+#: la torre. Al lado del mouse quedaba entre la cámara gamer y la mano de quien juega.
+AURICULARES = (0.72, 0.19)
 
 #: Cada look: el gabinete y los periféricos, las teclas, las aspas, el color de
 #: acento (auriculares, ribete, teclas sueltas) y las dos luces, que son claves
@@ -581,7 +582,7 @@ def _torre(p, m, luces):
 
 
 def _auriculares(p, m):
-    e = p.vacio('auriculares', (AURICULARES[0], AURICULARES[1], 0), math.radians(18))
+    e = p.vacio('auriculares', (AURICULARES[0], AURICULARES[1], 0), math.radians(-18))
     # El soporte: una base torneada, un caño que sube por detrás y un gancho.
     p.revolucion('soporte_base', [(0, 0), (0.05, 0), (0.055, 0.003), (0.055, 0.008), (0.049, 0.012), (0, 0.012)], m['gabinete'],
                  padre=e, lados=20, lugar=(0, -0.008, 0))
