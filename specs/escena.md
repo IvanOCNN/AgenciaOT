@@ -702,6 +702,15 @@ Lo de la tabla de arriba queda para las poses compartidas.
 | `puesto_isla` | escritorio de 74 cm, asiento a 46; la cadera 22 cm detrás del borde (`medida_del_puesto`) |
 | `puesto_gamer` | mesa de 75 × 60; la silla 2 cm atrás y 5 cm más baja por el pistón (asiento a 47); apoyabrazos 6 cm más bajos; apoyapiés de 10 cm, 52 cm adelante; mouse inalámbrico, sin cable |
 | `puesto_sillon` y `puesto_cafe` | en su lugar fijo, sin medirse contra la pose |
+| `banqueta_1`, la del medio de la isla de la cocina | corrida 40 cm de la tapa (`BANQUETA_CORRIDA`, en `cocina.py`) y girada para que una pata quede al frente: ahí se sienta quien hizo el café, de espaldas a la isla |
+
+**El chequeo de traspasos cuenta el reparto fijo.** `armar-cuarto.py` sigue
+probando a los cuatro en los cuatro puestos, pero sólo suma como `MAL` a quien
+le toca ese puesto (`REPARTO`, espejo de `REPARTO_FIJO` en `reparto.ts`), con
+su clip propio. Los demás pares salen con `--` y *fuera del reparto*: usan la
+pose compartida, hecha contra los muebles de antes, y sólo se ven con
+`?reparto=`, que es de desarrollo. Entre puestos se mide con quien le toca a
+cada uno. Sin reparto (`ot_puesto`), todo cuenta como antes.
 
 El pistón de `silla_gamer.py` (`baja`) baja todo menos la estrella y las
 ruedas: el caño entra en la base.

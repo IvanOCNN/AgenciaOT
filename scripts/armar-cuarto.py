@@ -60,6 +60,8 @@ from propios.living import comun as living_comun, mesa_ratona, puff, sillon  # n
 SALIDA = os.path.join(RAIZ, 'blender', 'salida', 'cuarto')
 PERSONAJES = os.path.join(SALIDA, 'personajes')
 ORDEN = ['ivan', 'fabricio', 'joaquin', 'nilo']
+#: Quién va en cada puesto: el `REPARTO_FIJO` de `src/scene/reparto.ts`. Los traspasos se cuentan así.
+REPARTO = {'puesto_cafe': 'fabricio', 'puesto_gamer': 'nilo', 'puesto_sillon': 'joaquin', 'puesto_isla': 'ivan'}
 
 ALTURA = 1.75  # la de quien no dice la suya (`ALTURA` en team.ts)
 POSE = 'tipeando'
@@ -901,6 +903,14 @@ def main():
         if not os.path.exists(ruta):
             raise SystemExit(f'Falta {ruta}: corré antes `node scripts/preparar-cuarto.mjs`.')
         gente[id_] = importar(id_)
+    # Cada uno sabe cuál es su puesto y qué poses son clips suyos: lo lee `chequear-traspaso.py`.
+    propios = {}
+    if os.path.exists(os.path.join(PERSONAJES, 'propios.json')):
+        with open(os.path.join(PERSONAJES, 'propios.json'), encoding='utf-8') as fh:
+            propios = json.load(fh)
+    for puesto, id_ in REPARTO.items():
+        gente[id_][0]['ot_puesto'] = puesto
+        gente[id_][0]['ot_propias'] = propios.get(id_, [])
 
     medidas = {id_: medir(arm, malla) for id_, (arm, malla) in gente.items()}
     viendo = {id_: medir(arm, malla, 'viendo') for id_, (arm, malla) in gente.items()}
@@ -922,7 +932,8 @@ def main():
     rieles(mats)
     puestos = [isla, sillon, gamer, cafe]
 
-    for (arm, _), e in zip(gente.values(), puestos):
+    for e in puestos:
+        arm = gente[REPARTO[e.name]][0]
         arm.parent = e
         chequeo.usar_pose(arm, e['ot_pose'])
     for nombre, (_, mira) in VISTAS.items():
@@ -955,9 +966,9 @@ def main():
                 'Los puestos, en el mundo (x, y, z):']
     informe += [f'  {e.name:<14} {e.location.x:6.2f} {e.location.y:6.2f} {e.location.z:6.2f}' for e in puestos]
     informe += ['', 'Las vistas de antes, para `LUGARES_ANTES` en `encuadres.ts` (`?camaras=antes`):'] + para_el_sitio()
-    informe += ['', 'Traspasos, cada uno en cada puesto con la pose de ese puesto (en el sitio se sortean):'] + lineas
-    informe += ['', 'Cada uno contra sí mismo y contra lo que lleva en la mano, en cada pose:'] + de_cuerpo
-    informe += ['', 'Entre puestos, con cualquiera de los cuatro en cada uno:'] + vecinos
+    informe += ['', 'Traspasos, cada uno en cada puesto con la pose de ese puesto. Cuenta el reparto fijo; lo demás (--) sólo se ve con ?reparto=:'] + lineas
+    informe += ['', 'Cada uno contra sí mismo y contra lo que lleva en la mano, en cada pose (cuenta la de su puesto):'] + de_cuerpo
+    informe += ['', 'Entre puestos, con quien le toca en cada uno:'] + vecinos
     informe += ['', 'Los muebles de cada puesto contra las paredes:'] + paredes
     informe.append(f'\n{malos} casos con traspaso.' if malos else '\nNadie atraviesa nada.')
     texto = '\n'.join(informe)

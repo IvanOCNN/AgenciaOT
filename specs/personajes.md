@@ -2427,6 +2427,18 @@ Fabricio conserva su clip del sillón para `?reparto=sillon:fabricio`. El café
 completo (portafiltro, taza, caminar hasta la isla y sentarse a tomarlo) está
 pendiente: ver *Lo que queda*.
 
+**El chequeo del cuarto mide lo que se ve.** `preparar-cuarto.mjs` le pasa a
+Blender el clip propio en lugar de la pose compartida de su acción —el
+`trabajar` de Iván reemplaza a `tipeando`: antes, por el nombre del archivo,
+no la reemplazaba y el chequeo medía la compartida— y anota cuáles son
+propios en `personajes/propios.json`. A un clip propio el chequeo no le
+cuelga la cosa de la pose compartida (`EN_LA_MANO`): el mate de Joaquín va en
+la derecha y la caja de la compartida, en la izquierda, le entraba en el
+torso. Y sólo cuenta como `MAL` el par del reparto fijo; el resto sale con
+`--`. Con eso el informe del 2026-12-19 pasó de 8 casos a *Nadie atraviesa
+nada*; los 8 eran poses compartidas contra los muebles nuevos (la silla de la
+isla a 46 cm, la gamer a 47) y el mate de la compartida.
+
 **Los muebles tienen medidas reales y fijas**, y las poses se hacen contra
 ellos (ver [el estudio](escena.md#la-segunda-vuelta-cada-uno-en-lo-suyo)). Antes era al revés: el mueble
 salía de la pose compartida, y la isla quedaba con una mesa de 52 cm y un
@@ -2582,9 +2594,9 @@ Trampas:
 ### Lo que queda
 
 - **El café completo de Fabricio.** Pone el portafiltro, cae el café, toma la
-  taza, camina hasta la isla, se sienta y toma. Para sentarse hay que sacar una
-  banqueta de la isla, que está metida contra la tapa, y eso se hace en
-  `cocina.py`. Mientras tanto usa la pose compartida.
+  taza, camina hasta la isla, se sienta y toma. La banqueta del medio ya está
+  corrida 40 cm (`BANQUETA_CORRIDA`, en `cocina.py`); la secuencia está en
+  marcha. Mientras tanto usa la pose compartida.
 - **El cuarto se tiene que volver a hornear** con los muebles nuevos (la isla,
   la gamer, el living y la barra del café). Después va `mouse: ['suelto_mouse']`
   en `REEMPLAZA`.

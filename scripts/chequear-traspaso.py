@@ -192,7 +192,8 @@ def en_la_mano(armadura, pose, paso=0.008):
     centro, ejes (en columnas), media medida y puntos de sus dos caras. Sin
     objeto, None. En Blender no existe: el sitio lo cuelga del hueso al dibujar.
     """
-    if pose not in EN_LA_MANO:
+    # Un clip propio trae sus cosas y las chequea `secuencias-mpfb.py`: acá no lleva la de la pose compartida.
+    if pose not in EN_LA_MANO or pose in list(armadura.get('ot_propias', [])):
         return None
     nombre, hueso, centro, medidas, *giro = EN_LA_MANO[pose]
     h = next((b for b in armadura.pose.bones if b.name.split(':')[-1] == hueso), None)
@@ -485,6 +486,12 @@ def probar_cuerpo(cuerpo, dg, cada, pose=None):
     return peor
 
 
+def fuera_del_reparto(armadura, lugar):
+    """Con el reparto fijo (`ot_puesto`), si ese puesto no es el suyo: sólo se ve con `?reparto=`, y no cuenta."""
+    suyo = armadura.get('ot_puesto')
+    return bool(suyo) and lugar is not None and lugar.name != suyo
+
+
 def chequear_cuerpos(cada=6, poses=None):
     """Cada personaje contra sí mismo en cada pose que usa un puesto: (líneas, casos con traspaso, detalle)."""
     dg = bpy.context.evaluated_depsgraph_get()
@@ -503,8 +510,9 @@ def chequear_cuerpos(cada=6, poses=None):
             if not peor:
                 lineas.append(f'  OK   {armadura.name} {pose}')
                 continue
-            malos += 1
-            lineas.append(f'  MAL  {armadura.name} {pose}')
+            cuenta = any(p.get('ot_pose') == pose and not fuera_del_reparto(armadura, p) for p in puestos())
+            malos += cuenta
+            lineas.append(f'  {"MAL" if cuenta else "-- "}  {armadura.name} {pose}' + ('' if cuenta else ', fuera del reparto'))
             for dist, f, _, a, b, _ in sorted(peor.values(), key=lambda c: -c[0]):
                 lineas.append(f'         {a} {cm(dist)} cm adentro de {b} (cuadro {f})')
         if original:
@@ -520,8 +528,8 @@ ENTRE_PUESTOS = 0.10
 def chequear_vecinos(cada=6):
     """
     Que desde un puesto no se llegue al de al lado: la caja de cada puesto con
-    cualquiera de los cuatro adentro, en toda su pose y con lo que lleva en la
-    mano, contra las de los demás. Devuelve (líneas, pares que se tocan).
+    quien le toca adentro (cualquiera de los cuatro, si no hay reparto fijo), en
+    toda su pose y con lo que lleva en la mano, contra las de los demás. Devuelve (líneas, pares que se tocan).
     """
     escena = bpy.context.scene
     dg = bpy.context.evaluated_depsgraph_get()
@@ -531,7 +539,7 @@ def chequear_vecinos(cada=6):
         accion = armadura.animation_data.action if armadura.animation_data else None
         for lugar in puestos():
             pose = lugar.get('ot_pose')
-            if pose and not usar_pose(armadura, pose):
+            if fuera_del_reparto(armadura, lugar) or (pose and not usar_pose(armadura, pose)):
                 continue
             armadura.parent = lugar
             bpy.context.view_layer.update()
@@ -680,8 +688,9 @@ def chequear(cada=6, todos_los_puestos=True):
             if not peor:
                 lineas.append(f'  OK   {armadura.name} en {donde}')
                 continue
-            malos += 1
-            lineas.append(f'  MAL  {armadura.name} en {donde}')
+            cuenta = not fuera_del_reparto(armadura, lugar)
+            malos += cuenta
+            lineas.append(f'  {"MAL" if cuenta else "-- "}  {armadura.name} en {donde}' + ('' if cuenta else ', fuera del reparto'))
             for nombre, (dist, parte, f) in sorted(peor.items(), key=lambda kv: -kv[1][0]):
                 lineas.append(f'         {parte} {cm(dist)} cm adentro de {nombre} (cuadro {f})')
         if armadura.parent is not padre_original:
