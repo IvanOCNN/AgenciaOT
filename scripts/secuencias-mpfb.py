@@ -1974,7 +1974,9 @@ class Cafe(Secuencia):
         # Sentado mira al living: el asa va adelante y a su izquierda, del lado que se ve. Con el
         # asa a su izquierda, desde el living la mano se leía como un pellizco sobre la boca.
         self.girar_taza('descansa', self.SIENTA + self.DURA_SENTARSE + 0.3, (0.10, 0.15, 0.20), rumbos=range(-75, -14, 15))
-        self.girar_taza('sorbo', self.SORBOS[0][0] + self.SORBOS[0][1] + 0.3)
+        # En el sorbo, el asa a su izquierda o un poco atrás: adelante, desde la cámara de la
+        # cocina la mano quedaba delante de la taza y se leía como una mano en la cara.
+        self.girar_taza('sorbo', self.SORBOS[0][0] + self.SORBOS[0][1] + 0.3, rumbos=range(0, 76, 15))
         # La jarrita sobre el pocillo: girada hacia donde menos dobla la muñeca, derecha y volcada.
         mejor = None
         for a in range(0, 91, 10):
