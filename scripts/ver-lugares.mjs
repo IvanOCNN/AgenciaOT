@@ -17,7 +17,8 @@
  *   node scripts/con-preview.mjs blender/salida/x/dist -- node scripts/ver-lugares.mjs
  *
  * Deja `lugar-<id>-<apaisado|parado>.png` en `SALIDA` (por omisión
- * `blender/salida/lugares`). `PANTALLAS=apaisado` saca sólo una.
+ * `blender/salida/lugares`). `PANTALLAS=apaisado` saca sólo una; `QUERY=?muertos` se
+ * suma a la dirección.
  */
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
@@ -39,7 +40,7 @@ for (const nombre of PANTALLAS) {
   const pantalla = TODAS[nombre]
   const ctx = await nav.newContext({ viewport: pantalla, reducedMotion: 'no-preference' })
   const p = await ctx.newPage()
-  await p.goto(URL, { waitUntil: 'domcontentloaded' })
+  await p.goto(URL + (process.env.QUERY ?? ''), { waitUntil: 'domcontentloaded' })
   await p.waitForTimeout(CARGA)
 
   // El menú de lugares, el que mueve la cámara; las pestañas del contenido no.

@@ -113,8 +113,10 @@ export function Integrante({ puesto, datos }: { puesto: Puesto; datos: TeamMembe
   const giro =
     giroAncla ?? (objetivo ? Math.atan2(objetivo.x - punto.x, objetivo.z - punto.z) : (puesto.rotacionY ?? 0))
 
+  // Con un clip propio para este puesto, va ése solo y trae sus cosas: nada en la mano.
+  const propio = datos.clips?.[puesto.accion]
   // Lo que lleva se ilumina como su cuerpo: por eso sabe si es un PS1.
-  const cosa = EN_LA_MANO[puesto.accion]
+  const cosa = propio ? undefined : EN_LA_MANO[puesto.accion]
   const enLaMano = cosa && { mano: cosa.mano, nodo: <cosa.Cosa ps1={esCuerpoPs1(datos.texturePath)} /> }
 
   return (
@@ -124,6 +126,7 @@ export function Integrante({ puesto, datos }: { puesto: Puesto; datos: TeamMembe
         <CharacterModel
           modelPath={datos.modelPath}
           clipPaths={datos.clipPaths}
+          clipPropio={propio}
           texturePath={datos.texturePath}
           normalPath={datos.normalPath}
           roughnessPath={datos.roughnessPath}

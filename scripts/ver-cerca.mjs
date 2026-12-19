@@ -2,7 +2,8 @@
  * Cada sector del estudio de cerca, con la escena de verdad: para juzgar
  * texturas y retoques donde `ver-lugares.mjs` no llega.
  *
- *   node scripts/con-preview.mjs dist -- node scripts/ver-cerca.mjs [--salida blender/salida/cerca] [--solo gamer,espresso]
+ *   node scripts/con-preview.mjs dist -- node scripts/ver-cerca.mjs [--salida blender/salida/cerca] [--solo gamer,espresso] [--extra muertos] [--semilla 1]
+ *                                                                   [--reparto sillon:fabricio,gamer:nilo]
  *
  * Usa `?ajustar&desde=…&hacia=…` (ver `AjustarCamara.tsx`): las tomas van en
  * metros de Blender, las mismas coordenadas de `armar-cuarto.py`. Deja un PNG
@@ -20,6 +21,8 @@ const SALIDA = arg('--salida', 'blender/salida/cerca')
 const SOLO = arg('--solo', '')?.split(',').filter(Boolean)
 /** Parámetros de más para la URL, como `bandas=0`: para comparar una toma con y sin algo. */
 const EXTRA = arg('--extra', '')
+/** Quién va en qué puesto (`?reparto=`, en `reparto.ts`); el resto se sortea. */
+const REPARTO = arg('--reparto', '')
 
 /** Lo que tarda la entrada completa, con margen. */
 const CARGA = 12_000
@@ -36,6 +39,9 @@ const TOMAS = {
   cocina: [[-4.0, 3.4, 1.7], [-7.5, 3.6, 1.1]],
   living: [[4.0, 0.0, 1.6], [6.3, 2.4, 0.4]],
   puff: [[3.5, 2.0, 1.2], [4.5, 3.6, 0.3]],
+  // Quien está en el sillón, de frente y de costado: con `--reparto sillon:<quien>`.
+  sillon: [[5.1, 1.5, 1.2], [6.8, 2.3, 0.75]],
+  'sillon-costado': [[6.3, 0.6, 1.15], [6.75, 2.3, 0.75]],
   tele: [[6.0, 0.6, 1.3], [4.5, 2.4, 1.0]],
   pool: [[3.0, -1.3, 1.8], [5.4, -2.9, 0.8]],
   oficina: [[1.4, -1.2, 1.5], [-0.6, 0.4, 0.8]],
@@ -63,15 +69,35 @@ const TOMAS = {
   // La gente de cerca, como en las capturas de Fabri del 2026-12-18.
   'sillon-gente': [[5.3, 1.7, 1.2], [6.8, 2.3, 0.55]],
   'gamer-gente': [[-1.3, -3.6, 1.25], [0.2, -4.1, 0.9]],
+  'isla-gente': [[-0.35, 0.75, 1.4], [-1.25, 1.44, 1.05]],
+  'cafe-gente': [[-4.55, 4.25, 1.7], [-5.62, 3.63, 1.45]],
 }
+
+/**
+ * Con `--semilla n`, `Math.random` sale de esa semilla: el reparto de la gente
+ * en los puestos es el mismo en cada carga, y dos tomas se comparan cara a cara.
+ */
+const SEMILLA = arg('--semilla', '')
 
 mkdirSync(SALIDA, { recursive: true })
 const nav = await chromium.launch({ args: ['--use-angle=default', '--enable-gpu', '--ignore-gpu-blocklist'] })
 const p = await (await nav.newContext({ viewport: { width: 1600, height: 900 }, reducedMotion: 'no-preference' })).newPage()
+if (SEMILLA)
+  await p.addInitScript((n) => {
+    let a = n >>> 0
+    // mulberry32
+    Math.random = () => {
+      a = (a + 0x6d2b79f5) >>> 0
+      let t = a
+      t = Math.imul(t ^ (t >>> 15), t | 1)
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    }
+  }, Number(SEMILLA))
 
 for (const [nombre, [desde, hacia]] of Object.entries(TOMAS)) {
   if (SOLO.length && !SOLO.includes(nombre)) continue
-  await p.goto(`${URL}?ajustar&desde=${desde.join(',')}&hacia=${hacia.join(',')}${EXTRA ? `&${EXTRA}` : ''}`, { waitUntil: 'domcontentloaded' })
+  await p.goto(`${URL}?ajustar&desde=${desde.join(',')}&hacia=${hacia.join(',')}${EXTRA ? `&${EXTRA}` : ''}${REPARTO ? `&reparto=${REPARTO}` : ''}`, { waitUntil: 'domcontentloaded' })
   // El sitio abre en la portada: el estudio está abajo.
   await p.waitForSelector('#estudio')
   await p.evaluate(() => document.getElementById('estudio')?.scrollIntoView())

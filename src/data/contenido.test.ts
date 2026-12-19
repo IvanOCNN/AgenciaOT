@@ -93,7 +93,7 @@ describe('equipo', () => {
   it('cada archivo que nombra el equipo existe en public/', () => {
     // Una ruta rota no tira error: el integrante no aparece y listo.
     const rutas = todasLasVersiones().flatMap((m) =>
-      [m.modelPath, m.texturePath, m.normalPath, m.roughnessPath, m.photo, ...(m.clipPaths ?? [])].filter(
+      [m.modelPath, m.texturePath, m.normalPath, m.roughnessPath, m.photo, ...(m.clipPaths ?? []), ...Object.values(m.clips ?? {})].filter(
         (r): r is string => Boolean(r),
       ),
     )
