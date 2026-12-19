@@ -2325,9 +2325,11 @@ y `poses-mpfb.py` lo toma de ahí.
 
 - **Se iluminan como quien los lleva.** En un PS1, parte de su color no
   depende de la luz (`LUZ_PROPIA_PS1`), igual que en el cuerpo.
-- **Se precargan con la gente** (`COSAS_DE_MANO` en `precarga.ts`). Usan el
-  cargador tolerante: si un archivo falla, la mano queda vacía y la persona
-  igual se ve.
+- **Se precargan con la gente** (`COSAS_DE_MANO` en `precarga.ts`), pero
+  sólo las de quien usa la pose compartida de su puesto (`conCompartidas`).
+  Quien tiene un clip propio no baja la taza ni el mate de la pose compartida:
+  trae los suyos en el clip. Usan el cargador tolerante: si un archivo falla, la
+  mano queda vacía y la persona igual se ve.
 
 La tableta de `telefono` se fue con esa pose.
 
@@ -2352,7 +2354,13 @@ chorro se mueven con las dos manos, y cada cuerpo los agarra a su medida.
   `public/models/objetos/prop-<nombre>.glb`. El chorro se esconde con escala
   casi cero.
 - **Lo del cuarto que reemplazan se esconde** mientras alguien las usa
-  (`REEMPLAZA`, en `cosasDeClip.ts`): si no, se verían dos termos.
+  (`REEMPLAZA`, en `cosasDeClip.ts`): si no, se verían dos termos. Se anota
+  recién cuando la cosa está montada (`CosaDeClip`): si su `.glb` falla, el
+  termo del cuarto sigue a la vista y no se queda sin ninguno.
+- **Arranca en un punto al azar**, como las poses compartidas
+  (`acomodarPose`). Cada visita cae en otro momento de la secuencia, y dos
+  clips no hacen su gesto a la vez. Las cosas no se desfasan: viajan en el
+  mismo clip.
 - **Blender ve lo mismo que el sitio**: `preparar-cuarto.mjs` pone el clip
   propio en lugar de la pose compartida (`copiarPosePropia`), y el chequeo
   del cuarto lo mide así.
