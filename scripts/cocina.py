@@ -126,7 +126,10 @@ def _mesada_fondo(X, Y, mats, e, puesta):
         if o.name.startswith(('sanremo_canasta_', 'sanremo_pico_', 'sanremo_mango_')):
             o['ot_suelto'] = f"portafiltro_{o.name.rsplit('_', 1)[1]}"
     # La taza, del otro lado de la bacha: entre la bacha y la máquina quedan 13 cm y un plato mide 20.
-    puesta(taza.construir('taza_barra', esmalte='rojo'), 'taza_barra', (x0 + 0.37, Y - 0.39), ALTO, 0.6, ot_resolucion=2.0)
+    # Va suelta: mientras el clip del café trae la suya, el sitio la esconde (`REEMPLAZA`) y no
+    # quedan dos tazas en la misma mesada.
+    for o in puesta(taza.construir('taza_barra', esmalte='rojo'), 'taza_barra', (x0 + 0.37, Y - 0.39), ALTO, 0.6, ot_resolucion=2.0):
+        o['ot_suelto'] = 'taza_barra'
     # En el alféizar, contra el vidrio: la albahaca y un par de cactus.
     alfeizar = 1.125
     plantas.mata('albahaca', (xs - 0.35, Y + 0.03, alfeizar), 0, e, mats, semilla=1)
