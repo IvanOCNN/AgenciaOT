@@ -85,6 +85,13 @@ const ESCALA_TRAMA = 1
  */
 const TRAMA_EN_CLAROS = 0.3
 
+/**
+ * Con PS1, cuánto más oscuro que sus vecinos (en luz lineal) tiene que ser un
+ * píxel del búfer para contarlo como muerto. `?muertos` los deja, para
+ * comparar. Ver specs/imagen.md, "Los píxeles muertos".
+ */
+const PUNTO_SUELTO = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('muertos') ? null : 0.4
+
 /** Cuánto entran el tono y el sin-trama de `tono.ts`, de 0 a 1. Uniform compartido: se escribe por cuadro. */
 const mezcla = { value: 0 }
 
@@ -195,9 +202,39 @@ const FRAGMENT = /* glsl */ `
   }
   #endif
 
+  #ifdef PUNTO_SUELTO
+  /**
+   * La escena sin píxeles muertos. Entre dos piezas que se tocan queda una
+   * grieta de un píxel, y una raya oscura de textura leída sin filtro sale
+   * salteada: puntos negros sueltos. Un píxel más oscuro que PUNTO_SUELTO veces
+   * sus vecinos, salvo a lo sumo uno, toma el color del segundo más oscuro.
+   * Una línea fina tiene dos vecinos oscuros y queda. Ver specs/imagen.md.
+   */
+  vec3 escena(vec2 uv) {
+    vec3 c = texture2D(uEscena, uv).rgb;
+    vec2 px = 1.0 / uTamano;
+    float l1 = 1e9, l2 = 1e9;
+    vec3 c1 = c, c2 = c;
+    for (int i = -1; i <= 1; i++) {
+      for (int j = -1; j <= 1; j++) {
+        if (i == 0 && j == 0) continue;
+        vec3 v = texture2D(uEscena, uv + vec2(float(i), float(j)) * px).rgb;
+        float lv = dot(v, vec3(0.2126, 0.7152, 0.0722));
+        if (lv < l1) { l2 = l1; c2 = c1; l1 = lv; c1 = v; }
+        else if (lv < l2) { l2 = lv; c2 = v; }
+      }
+    }
+    return dot(c, vec3(0.2126, 0.7152, 0.0722)) < l2 * PUNTO_SUELTO ? c2 : c;
+  }
+  #endif
+
   /** Un píxel de la escena, ya en valores de pantalla. */
   vec3 muestra(vec2 uv) {
+    #ifdef PUNTO_SUELTO
+    vec3 lineal = escena(uv);
+    #else
     vec3 lineal = texture2D(uEscena, uv).rgb;
+    #endif
     #ifdef BLOOM_SOLO
     lineal = gHalo;
     #elif defined(BLOOM)
@@ -412,6 +449,7 @@ export function Post() {
       depthWrite: false,
       defines: {
         ...(PS1.activo ? { PS1: '' } : {}),
+        ...(PS1.activo && PUNTO_SUELTO ? { PUNTO_SUELTO: PUNTO_SUELTO.toFixed(2) } : {}),
         ...(ACES ? { ACES: '' } : {}),
         ...(TONO ? { TONO: '' } : {}),
         ...(TRAMA ? {} : { SIN_TRAMA: '' }),

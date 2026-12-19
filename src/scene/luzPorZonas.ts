@@ -34,9 +34,11 @@ type AlCompilar = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRe
  */
 export function inyectarZonas(shader: { vertexShader: string; fragmentShader: string; uniforms: Record<string, { value: unknown }> }, atlas: Texture[]) {
   atlas.forEach((t, i) => (shader.uniforms[`luzZona${i}`] = { value: t }))
+  // Un solo `return`: con uno por rama, ANGLE sobre D3D avisa en cada programa
+  // que la función puede volver sin valor.
   const ramas = atlas
     .slice(1)
-    .map((_, i) => `\tif (vZonaLuz == ${i + 1}) return textureGrad(luzZona${i + 1}, uv, dx, dy);`)
+    .map((_, i) => `\telse if (vZonaLuz == ${i + 1}) luz = textureGrad(luzZona${i + 1}, uv, dx, dy);`)
     .join('\n')
   shader.vertexShader = shader.vertexShader.replace(
     'void main() {',
@@ -49,8 +51,11 @@ export function inyectarZonas(shader: { vertexShader: string; fragmentShader: st
 flat varying int vZonaLuz;
 vec4 luzDeZona(vec2 uv) {
 \tvec2 dx = dFdx(uv), dy = dFdy(uv);
+\tvec4 luz = vec4(0.0);
+\tif (vZonaLuz == 0) luz = textureGrad(luzZona0, uv, dx, dy);
 ${ramas}
-\treturn textureGrad(luzZona0, uv, dx, dy);
+\telse luz = textureGrad(luzZona0, uv, dx, dy);
+\treturn luz;
 }
 void main() {`,
     )

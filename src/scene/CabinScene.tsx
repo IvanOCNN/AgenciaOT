@@ -113,11 +113,16 @@ function resolucionElegida() {
 
 
 /**
- * Cuánto se espera al estudio antes de abrir igual.
+ * Cuánto se espera al estudio antes de abrir la cortina igual.
  *
  * Si el .glb no llega —la red se cortó, el archivo no está— el <Suspense> nunca
  * resuelve y la cortina quedaría puesta para siempre: la pantalla en negro, sin
  * un solo error. Pasado este tiempo se abre con lo que haya.
+ *
+ * **Abre la cortina y nada más.** Hasta el 2026-12-18 también daba el estudio
+ * por cargado: con 4 Mbps el barrido corría a los 12 s sobre nada y quedaban
+ * unos 5 s de azul liso hasta que llegaba el .glb. El barrido espera al estudio
+ * de verdad; mientras, se ve el plano en líneas.
  */
 const ESPERA_MAXIMA = 12_000
 
@@ -175,8 +180,10 @@ export function CabinScene() {
   const encuadre = lugar
   const [medidas, setMedidas] = useState('midiendo…')
 
-  /** El estudio cargó. */
+  /** El estudio cargó. Sólo lo dice `Cuarto`: ver ESPERA_MAXIMA. */
   const [cuartoListo, setCuartoListo] = useState(false)
+  /** Se acabó la paciencia: la cortina se abre aunque no haya nada. */
+  const [rendido, setRendido] = useState(false)
   /** Los archivos de la gente ya bajaron (o se acabó la paciencia). */
   const [equipoBajado, setEquipoBajado] = useState(false)
   /** Se cumplió el tiempo mínimo de carga. */
@@ -248,9 +255,9 @@ export function CabinScene() {
   const inspeccionando = INSPECCION && escritorio && escenaLista && !sinPost
 
   useEffect(() => {
-    const reloj = setTimeout(marcarLista, ESPERA_MAXIMA)
+    const reloj = setTimeout(() => setRendido(true), ESPERA_MAXIMA)
     return () => clearTimeout(reloj)
-  }, [marcarLista])
+  }, [])
 
   // La descarga de la gente arranca acá, junto con la del estudio, y no
   // después: son los dos pedidos más pesados de la portada y no hay motivo para
@@ -404,7 +411,7 @@ export function CabinScene() {
 
       {/* La cortina se queda hasta que haya algo que mirar: un hueco en negro sin
           cortina se lee como si la página cargara dos veces. */}
-      <Cortina abierta={cuartoListo || planoListo} />
+      <Cortina abierta={cuartoListo || planoListo || rendido} />
 
       {/* Va en la barra fija del sitio y entra cuando la escena ya se ve. */}
       <MenuLugares lugares={lugares} actual={lugar} onElegir={elegirLugar} visible={escenaLista} />

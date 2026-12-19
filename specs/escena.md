@@ -774,13 +774,14 @@ por eje antes de empacar, y el área crece con el cuadrado.
 
 **Las pantallas son una sola imagen de 4 × 2 azulejos** —cuatro monitores, dos
 notebooks, el monitor gamer y la tele del living— y en el sitio la dibuja `pantallasVivas.ts`:
-desde el 2026-12-17, apps propias de OT Web con su letra pixel, Taragüí —un editor
-con código de verdad, OT Radio, un lienzo de diseño, las métricas, la
-terminal, una notebook bloqueada y RUTA 12 en la gamer—; ver
+desde el 2026-12-18, programas que se reconocen, dibujados con su letra pixel, Taragüí —un editor
+con explorador y código de verdad, un reproductor de música, un programa de diseño, las métricas, una
+terminal con un agente de IA trabajando, una notebook bloqueada y RUTA 12 en la gamer—; ver
 [`vida.md`](vida.md#las-pantallas-pantallasvivasts-y-pantallas). **Responde
 al mouse**: moverlo acelera la escritura y hace saltar el ecualizador. Una
-textura y una llamada de dibujo para las ocho. Ninguna lleva logo ni nombre de
-terceros: la sensación de cada app, con la marca de OT.
+textura y una llamada de dibujo para las ocho. Ninguna lleva logo ni imagen de
+terceros: la forma de cada programa, dibujada acá. El material va adelantado
+con `polygonOffset`: sin eso, de lejos, el vidrio del monitor la tapaba en cuñas.
 
 #### La tercera vuelta: un loft, y la ciudad afuera
 
