@@ -1027,7 +1027,7 @@ class Cafe(Secuencia):
     # Los giros grandes, casi en el lugar y al compás de los pasos: el pie que queda plantado no se tuerce más de 50°.
     PIVOTES = ((1.5, 1.3), (1.3, 1.1))                      # al salir y al llegar, de ida y de vuelta (s)
     SIENTA, DURA_SENTARSE = 26.0, 3.0
-    SORBOS = ((30.1, 1.1, 1.0, 1.1, 30.0), (35.1, 1.1, 1.2, 1.1, 46.0))   # empieza, sube, toma, baja; cuánto lo vuelca
+    SORBOS = ((30.1, 1.1, 1.0, 1.1, 30.0), (35.1, 1.1, 1.2, 1.1, 38.0))   # empieza, sube, toma, baja; cuánto lo vuelca
     PARA = 39.1
     VUELVE = 42.3
     AL_MANGO, EN_MANGO_2 = 50.6, 51.6
@@ -1039,7 +1039,7 @@ class Cafe(Secuencia):
         rig, m, L = self.rig, self.m, self.L
         self.listo = False
         self.tabla_z = self.despeje = None
-        self.rumbo = {'lleva': 30.0, 'descansa': 30.0, 'sorbo': 30.0, 'espera': 30.0}
+        self.rumbo = {'lleva': 30.0, 'descansa': 30.0, 'sorbo': 30.0, 'sorbo2': 30.0, 'espera': 30.0}
         self.alza = {'lleva': 0.07, 'descansa': 0.17, 'espera': 0.13}
         self.c = None
         self.dedos_de = {}
@@ -1380,7 +1380,7 @@ class Cafe(Secuencia):
         p = Vector((c['xy'].x, c['xy'].y, c['z'] + self.alza['descansa'] + 0.03 * c['inclina'])) + c['f'] * (0.38 + 0.10 * c['inclina']) + c['l'] * 0.11
         return (p, self.giro_taza(self.asa_del_cuerpo(c, 'descansa')))
 
-    def taza_en_la_boca(self, c, vuelca):
+    def taza_en_la_boca(self, c, vuelca, clave='sorbo'):
         """El borde en el labio de abajo, el pocillo volcado hacia la cara."""
         cara = self.rig.pose_fk(H('Head'))
         c3 = cara.to_3x3().normalized()
@@ -1388,7 +1388,7 @@ class Cafe(Secuencia):
         atras = -(c3 @ Z)
         atras = Vector((atras.x, atras.y, 0.0)).normalized()
         borde = rot(Z.cross(atras), vuelca) @ (atras * self.RADIO_TAZA + Z * self.ALTO_TAZA)
-        return (labio - borde, self.giro_taza(self.asa_del_cuerpo(c, 'sorbo'), vuelca, atras))
+        return (labio - borde, self.giro_taza(self.asa_del_cuerpo(c, clave), vuelca, atras))
 
     def taza_ahora(self, c):
         T, m = self.T, self.m
@@ -1398,8 +1398,9 @@ class Cafe(Secuencia):
                  (antes, self.TOMA_I + 0.1, self.SACA), (alto, self.SACA, self.ALZA), ((self.RECIBE_EN, bajo[1]), self.ALZA, self.RECIBE),
                  (lleva, self.CORTA_L + 0.7, self.LLEVA),
                  (descansa, self.SIENTA + 0.5 * self.DURA_SENTARSE, self.SIENTA + self.DURA_SENTARSE)]
-        for t0, sube, toma, baja, vuelca in self.SORBOS:
-            pasos += [((lambda v=vuelca: self.taza_en_la_boca(c, v)), t0, t0 + sube), (descansa, t0 + sube + toma, t0 + sube + toma + baja)]
+        for i, (t0, sube, toma, baja, vuelca) in enumerate(self.SORBOS):
+            clave = 'sorbo2' if i else 'sorbo'
+            pasos += [((lambda v=vuelca, k=clave: self.taza_en_la_boca(c, v, k)), t0, t0 + sube), (descansa, t0 + sube + toma, t0 + sube + toma + baja)]
         pasos += [(lleva, self.PARA, self.PARA + 0.5 * self.DURA_SENTARSE), (espera, self.AL_MANGO - 3.6, self.AL_MANGO - 2.4)]
         return encadena(T, espera, pasos)
 
@@ -1977,6 +1978,10 @@ class Cafe(Secuencia):
         # En el sorbo, el asa a su izquierda o un poco atrás: adelante, desde la cámara de la
         # cocina la mano quedaba delante de la taza y se leía como una mano en la cara.
         self.girar_taza('sorbo', self.SORBOS[0][0] + self.SORBOS[0][1] + 0.3, rumbos=range(0, 76, 15))
+        # El segundo, más volcado, sube más la mano y el antebrazo tapaba medio pocillo. Con el asa
+        # más atrás (60°) el antebrazo entraba 6 cm en el torso: va casi igual que el primero.
+        s = self.SORBOS[1]
+        self.girar_taza('sorbo2', (s[0] + s[1] + 0.3, s[0] + s[1] + s[2]), rumbos=range(0, 31, 15))
         # La jarrita sobre el pocillo: girada hacia donde menos dobla la muñeca, derecha y volcada.
         mejor = None
         for a in range(0, 91, 10):

@@ -2545,8 +2545,14 @@ bucle, contra la máquina y la isla de verdad:
     la cocina, alta y de frente, con el asa adelante la mano quedaba delante
     del pocillo y se leía como una mano en la cara. Con `rumbos` de 0° a 75°
     elige 0°: el pocillo blanco se ve en la boca y la mano queda al costado.
-    La muñeca se dobla 93° y no 66°, y el revisor la ve creíble. Dio "Casi":
-    en el segundo sorbo, más volcado, el antebrazo tapa medio pocillo.
+    La muñeca se dobla 93° y no 66°, y el revisor la ve creíble.
+  - **El segundo sorbo tiene su asa (`sorbo2`) y se vuelca 38°, no 46°.**
+    Volcado a 46°, la mano subía más y el antebrazo tapaba medio pocillo.
+    Correr el asa más atrás (60°) para alejar la mano metía el antebrazo 6 cm
+    en el torso. Con 38° y el asa a su izquierda, el pocillo se ve entero en
+    todo el sorbo. Se elige mirando dos horas: el final de la subida y el del
+    trago. El revisor dio "Casi": desde la cocina el pocillo es un bloque
+    blanco chico y el asa no se distingue.
   - **Sentado, el asa va adelante y a su izquierda**, del lado que mira al
     living (`girar_taza` con `rumbos`). A su izquierda, que es lo más cómodo
     para la muñeca, desde el living se veía la mano arriba de la boca, como un
