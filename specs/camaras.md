@@ -34,7 +34,7 @@ mantenerlas calibradas.
 | **Equipo** | la isla de frente, por sobre los monitores, con la cocina atrás | isla, 409 px/m |
 | **Gamer** | quien juega, de perfil, con el pool, el estar y la ciudad atrás | gamer, 451 px/m |
 | **Pool** | la mesa desde el lado del estar, con quien juega y la biblioteca al fondo | nadie: el pool está libre |
-| **Cocina** | desde arriba y por detrás de la barra, con lente largo; quien se hace el café | café, 243 px/m |
+| **Cocina** | desde arriba y por detrás de la barra, con lente largo; quien se hace el café | café, 323 px/m |
 
 Las tres primeras abren su sección del sitio. Los **rincones** abren la de
 Inicio (`seccion: 'inicio'`): el sitio esconde todo si le publican una sección
@@ -56,8 +56,16 @@ Del 2026-12-17 al 18 fue una cámara fija de survival horror, alta en la esquina
 a la que se entraba y de la que se salía cortando. A Fabri no le gustó el corte:
 desde el 2026-12-18 se llega viajando, con paralaje y balanceo, como a las
 demás. El plano también cambió: ahora es desde arriba, a 3,2 m y por detrás de
-la barra, con 33° —lente largo, a 5,7 m—. Entran la cocina entera, la barra,
-los ventanales y quien se hace el café, con la cabeza entre dos globos.
+la barra, con 35° —lente largo, a 5,7 m—. Entran la cocina entera, la barra,
+los ventanales y quien se hace el café, con la cabeza a la izquierda de los
+globos.
+
+*Por qué mira más abajo (2026-12-19):* con 33°, mirando al alto de la barra y
+5° más a la derecha, la cámara cortaba a quien se sienta en la banqueta por las
+rodillas, y cuando estaba parado frente a la espresso uno de los globos le
+tapaba media cara. La cámara quedó a la misma altura: mira 50 cm más abajo
+(`altura` sube lo que baja el `offset`), 5° más a la izquierda (`giro` 0,36) y
+con 35°. Sentado, entra con los pies; parado, la cara queda libre.
 
 *Por qué se dejó la esquina:* el viaje desde Equipo sube de 1,3 a 3,1 m y a
 mitad de camino cruza la altura de las dos lámparas negras del escritorio. No
@@ -225,7 +233,7 @@ del puesto.
 | equipo | isla | 143 · 24% | 409 · 64% (pies fuera) | 87 · 16% | 271 · 49% |
 | gamer | gamer | — | 451 · 75% | — | 211 · 35% |
 | pool | gamer, al fondo | — | 119 · 18% | — | 74 · 12% (cortada) |
-| cocina | café | — | 243 · 48% | — | 135 · 28% |
+| cocina | café | — | 323 · 52%, sentado y entero (2026-12-19; era 243 · 48%) | — | 80 · 45% |
 
 **fps y memoria** (2026-12-17, GTX 1050 Ti, 1600 × 900, Blender cerrado): 60 fps
 y 30,7 de 32 MB, igual que antes. Los encuadres no agregan nada que dibujar: 28

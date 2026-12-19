@@ -104,16 +104,18 @@ export const lugaresCuarto: Lugar[] = [
   {
     // Desde arriba y por detrás de la barra, con lente largo: la cocina entera y
     // quien se hace el café, entre los globos. De la esquina de antes no se
-    // llegaba viajando sin pasar junto a las lámparas del escritorio. 243 px/m.
+    // llegaba viajando sin pasar junto a las lámparas del escritorio. Mira 50 cm
+    // más abajo desde la misma altura y 5° más a la izquierda: sentado en la
+    // banqueta entra con los pies, y parado el globo ya no le tapa la cara.
     id: 'cocina',
     nombre: 'Cocina',
     detalle: 'La cocina, con el café en marcha',
     seccion: 'inicio',
-    ancla: { objeto: 'puesto_cafe', offset: [-0.28, 0.95, -0.221] },
+    ancla: { objeto: 'puesto_cafe', offset: [-0.28, 0.45, -0.221] },
     distancia: 5.677,
-    altura: 2.25,
-    giro: 0.456,
-    fov: 33,
+    altura: 2.75,
+    giro: 0.36,
+    fov: 35,
     parado: { fov: 26 },
   },
 ]
