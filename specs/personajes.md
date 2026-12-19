@@ -2373,6 +2373,8 @@ chorro se mueven con las dos manos, y cada cuerpo los agarra a su medida.
   `?clip=12.6` clava los clips propios en ese segundo, sin avanzar: la captura
   se compara con el render de Blender del mismo momento
   (`ver-cerca.mjs --solo cafe-manos --extra clip=12.6`).
+  `--toma nombre=x,y,z:x,y,z` saca una toma suelta, desde y hacia, sin
+  sumarla a la lista.
 
 **Trampa:** el `.glb` de una cosa salía con su lugar del cuarto adentro, y el
 clip lo corría otra vez: quedaba 7 m afuera, sin un error. Poner la identidad
@@ -2693,6 +2695,18 @@ de un puño o de un ruedo la piel queda, o se vería el hueco.
 
 Lo mismo con el pantalón bajo la camisa o la remera (`sin_lo_tapado`): la
 cintura del jean no se dibuja donde la tapa la camisa.
+
+**Cada cara de la ropa mira para afuera** (`orientar`, en `hornear-gente.py`).
+El sitio no dibuja la cara de atrás de un triángulo, y Blender sí: la camisa de
+Nilo tenía 1.098 caras al revés —la espalda entera— y en Blender se veía
+perfecta. En la gamer salía hecha jirones, con la botonera a la vista desde
+atrás. `recalc_face_normals` no alcanza: el cuello doblado es el mismo paño
+dado vuelta, y con un solo sentido para toda la prenda o el cuello o la camisa
+quedan al revés. `orientar` separa la prenda en paños —lo que queda entre
+dobleces de más de 120°— y da vuelta el que mira hacia la piel.
+`hornear-gente.py -- <quien> --orientar` lo hace sobre el archivo de origen que
+ya hay, sin volver a hornear. Para verlo como el sitio, el render de Blender va
+con `show_backface_culling`.
 
 Trampas:
 
