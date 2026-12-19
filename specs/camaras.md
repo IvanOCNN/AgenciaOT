@@ -162,7 +162,7 @@ e **Inicio parado** se acerca a la isla: desde la biblioteca la gente quedaba a
 
 En **Servicios, Equipo y Gamer**, la persona principal a **330 px por metro o
 más** sobre la captura de 1600 × 900. Cámara baja —entre 1,1 y 1,3 m— y casi
-horizontal, salvo la cocina, que mira desde arriba.
+horizontal, salvo la cocina y Equipo (1,8 m desde el 2026-12-19), que miran desde arriba.
 
 Ninguna cámara fuera del cuarto ni a menos de **0,3 m** de una malla o de una
 persona, con el paralaje en cada punta, y ningún viaje entre dos vistas a menos
