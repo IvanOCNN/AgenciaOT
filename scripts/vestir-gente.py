@@ -549,10 +549,12 @@ def short(cuerpo):
             t = (z - a.z) / (b.z - a.z)
             return a.lerp(b, t)
         arb = arbol(cuerpo, lambda c, hs, lado=lado: c.x * lado > 0.004 and c.z < entrepierna + 0.02)
-        # Por adentro, la pierna sigue al muslo: si cae recta, una pisa a la otra.
-        adentro = s.get('adentro', 0.0)
+        # Por adentro, la pierna sigue al muslo: si cae recta, una pisa a la otra. `afuera`:
+        # cuánto se pega también del lado de afuera y de atrás; un short ancho que cae recto,
+        # sentado, abre dos alas al costado del muslo.
+        adentro, afuera = s.get('adentro', 0.0), s.get('afuera', 0.0)
         cuelgas.append(colgar([arb], eje, z_ref, s['ruedo'], s['holgura'], s['caida'], lado,
-                              pega=lambda a, lado=lado: adentro * min(max(-math.cos(a) * lado * 2.0 + 0.3, 0.0), 1.0),
+                              pega=lambda a, lado=lado: max(adentro * min(max(-math.cos(a) * lado * 2.0 + 0.3, 0.0), 1.0), afuera),
                               pega_holgura=s.get('holgura_adentro')))
 
     def cuelga(p):

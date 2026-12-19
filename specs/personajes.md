@@ -2623,6 +2623,14 @@ hundido en un asiento de 4 cm no pasa de 2 y no dice cuánto falta subir.
   (`tejer_falda`), y pegado a la cola ese vértice es de la cola y no del aire
   de atrás. El short tiene 720 triángulos y no 420: con menos, cada pierna era
   un prisma.
+- **Un short ancho, sentado, abre dos alas al costado de cada muslo.** El de
+  Joaquín (ruedo a 65,5 cm y 16 mm de holgura) caía recto por afuera y por
+  atrás. En *servicios*, que lo muestra de frente en el centro del cuadro, eran
+  dos placas marrones; era el defecto más visible después de la tira roja de
+  la gamer. `adentro` no alcanza, porque por afuera pega 0 y por atrás 0,3.
+  `afuera` pega todo el contorno: con 0,8 quedaba un ala chica de un lado; con
+  1,0 la pierna abraza el muslo. El revisor le dio "Casi": la boca de la
+  pernera adelantada sigue algo ancha y el marrón es un bloque plano.
 
 **El chequeo del cuarto no cuenta lo que el clip lleva en la mano.** El
 portafiltro del grupo del medio sigue en el cuarto de Blender, y la mano que
