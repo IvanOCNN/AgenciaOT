@@ -867,14 +867,24 @@ def medir_cocina(L):
     return m
 
 
+#: El asa del pocillo: su centro afuera de la pared, sus dos radios (ancho y alto), el del tubo y a
+#: qué alto va. Con 10 × 12 mm el agujero dejaba 14 mm y el índice no pasaba.
+ASA_TAZA = dict(afuera=0.012, ancho=0.015, alto=0.016, tubo=0.0035, a=0.56)
+
+
+def asa_de_pocillo(r1, alto, n):
+    """El eje del asa, en `n` puntos: de abajo arriba, afuera de la pared."""
+    a = ASA_TAZA
+    return [Vector((r1 + a['afuera'] + a['ancho'] * math.cos(t), 0, alto * a['a'] + a['alto'] * math.sin(t)))
+            for t in np.radians(np.linspace(-120, 120, n))]
+
+
 def hacer_pocillo(alto, r0, r1):
     """Un pocillo de café con leche, vacío: el café va aparte, para que suba y baje. El asa, hacia +x."""
     perfil = [(0, 0, 0), (r0, 0, 0), (r0 + 0.002, 0.003, 0), (r1 - 0.005, alto * 0.45, 0), (r1, alto, 0),
               (r1 - 0.003, alto, 0), (r1 - 0.008, alto * 0.30, 0), (0.0, alto * 0.22, 0)]
     bm = P.torno(perfil, 16)
-    c = Vector((r1 + 0.008, 0, alto * 0.56))
-    P.tubo(bm, [c + Vector((0.010 * math.cos(a), 0, 0.012 * math.sin(a))) for a in np.radians(np.linspace(-120, 120, 9))],
-           0.0032, 6, 0)
+    P.tubo(bm, asa_de_pocillo(r1, alto, 11), ASA_TAZA['tubo'], 6, 0)
     return P.a_objeto('taza', bm, [P.material('taza_loza', (0.86, 0.84, 0.80), 0.35)])
 
 
@@ -1077,8 +1087,8 @@ class Cafe(Secuencia):
         self.rumbo_jarra = 40.0
         self.prueba_j = None
         self.props['lechera'].cosa.matrix_world = L.m @ Matrix.Translation(self.jarra0)
-        self.asa_taza = np.array([(self.RADIO_TAZA + 0.008 + 0.010 * math.cos(a), 0, self.ALTO_TAZA * 0.56 + 0.012 * math.sin(a))
-                                  for a in np.radians(np.linspace(-120, 120, 41))])
+        self.asa_taza = np.array([tuple(v) for v in asa_de_pocillo(self.RADIO_TAZA, self.ALTO_TAZA, 41)])
+        self.hueco_taza = Vector((self.RADIO_TAZA + ASA_TAZA['afuera'], 0, self.ALTO_TAZA * ASA_TAZA['a']))
         self.planear()
 
     def planear(self):
@@ -1355,12 +1365,14 @@ class Cafe(Secuencia):
         return c['l'] * math.cos(a) - c['f'] * math.sin(a)
 
     def taza_lleva(self, c):
-        p = Vector((c['xy'].x, c['xy'].y, c['z'] + self.alza['lleva'] + 0.05 * c['inclina'])) + c['f'] * (0.40 + 0.10 * c['inclina']) + c['l'] * 0.12
+        # A 40 cm, antes de salir la mano daba en el mango del portafiltro de la izquierda.
+        p = Vector((c['xy'].x, c['xy'].y, c['z'] + self.alza['lleva'] + 0.05 * c['inclina'])) + c['f'] * (0.32 + 0.10 * c['inclina']) + c['l'] * 0.12
         return (p, self.giro_taza(self.asa_del_cuerpo(c, 'lleva')))
 
     def taza_espera(self, c):
-        """Frente a la máquina, mientras la derecha trabaja: a su izquierda, fuera del camino del portafiltro."""
-        p = Vector((c['xy'].x, c['xy'].y, c['z'] + self.alza['espera'])) + c['f'] * 0.30 + c['l'] * 0.30
+        """Frente a la máquina, mientras la derecha trabaja: a su izquierda, fuera del camino del portafiltro.
+        A 30 cm adelante la mano entraba 2 cm en la máquina, y a 20 daba en el mango del portafiltro."""
+        p = Vector((c['xy'].x, c['xy'].y, c['z'] + self.alza['espera'])) + c['f'] * 0.15 + c['l'] * 0.30
         return (p, self.giro_taza(self.asa_del_cuerpo(c, 'espera')))
 
     def taza_descansa(self, c):
@@ -1390,7 +1402,9 @@ class Cafe(Secuencia):
         pasos += [(lleva, self.PARA, self.PARA + 0.5 * self.DURA_SENTARSE), (espera, self.AL_MANGO - 3.6, self.AL_MANGO - 2.4)]
         return encadena(T, espera, pasos)
 
-    ASA_BAJO = nv(1.0, 0.55, 0.0)
+    # El asa a su izquierda y apenas hacia la máquina: el antebrazo llega desde el hombro y no cruza el
+    # pecho. Con el asa hacia él, la mano tomaba el pocillo desde adelante y el antebrazo daba en la cadera.
+    ASA_BAJO = nv(0.96, -0.26, 0.0)
 
     def taza_maquina(self):
         """El pocillo bajo el pico, en el frente de la bandeja y alzado delante de ella: entra y sale por ahí, a un lado del mango."""
@@ -1553,9 +1567,9 @@ class Cafe(Secuencia):
             return (W, codo.lerp(self.polo('Left', W, O, c, 0.12, 0.08), lejos), O.to_quaternion())
 
         def fuera():
-            # Al lado del asa, sin subir: arriba pasa el mango del portafiltro.
+            # El índice sale del asa por donde entró, a lo largo de él y un poco lejos de la loza.
             W, polo, q = en_taza()
-            afuera = self.taza_ahora(c)[1] @ Vector((0.035, 0.0, 0.0))
+            afuera = self.taza_ahora(c)[1] @ (Vector((0.006, 0.0, 0.0)) - self.indice_taza * 0.04)
             return (W + afuera, polo + afuera, q)
 
         def delante():
@@ -1642,13 +1656,16 @@ class Cafe(Secuencia):
             hombro = rig.pose_fk(H('RightArm')).translation
             Wd = hombro + Vector((0.04, -0.27, -0.16))
             Od = rig.orientacion_mano('Right', nv(1.0, -0.5, -0.3), nv(0.25, 0.0, -1.0))
-            asa = self.ASA_BAJO
+            # El pocillo, con el índice pasado por el asa y el pulgar arriba de ella: la mano al
+            # costado del asa, no encima de la taza. Los dedos cruzan el agujero (`lado_i` dice para
+            # qué lado) y la palma mira a la taza.
+            asa = (self.taza_aire.to_3x3() @ X).normalized()
             al_lado = asa.cross(Z).normalized()
-            d_i = (-asa * 0.75 - Z * 0.65).normalized()
+            d_i = (al_lado * a.get('lado_i', 1.0) - Z * 0.2).normalized()
             Oi = (rot(Z, a.get('rumbo_i', 0.0)) @ rot(al_lado, a.get('cabeceo_i', 0.0))
-                  @ rig.orientacion_mano('Left', d_i, d_i.cross(-al_lado).normalized()))
-            barra = self.taza_aire @ Vector((self.RADIO_TAZA + 0.018, 0, self.ALTO_TAZA * 0.56))
-            Wi = rig.muneca_para('Left', 'Index', barra + asa * 0.035 + Z * 0.045, Oi) + a.get('izquierda', Vector())
+                  @ rig.orientacion_mano('Left', d_i, -asa))
+            hueco = self.taza_aire @ self.hueco_taza
+            Wi = rig.muneca_para('Left', 'Index', hueco - d_i * 0.03, Oi) + a.get('izquierda', Vector())
             return {'Right': (Wd, Wd + Vector((-0.30, 0.20, -0.35)), Od), 'Left': (Wi, Wi + Vector((0.30, 0.25, -0.35)), Oi)}
         d, i = self.derecha(c), self.izquierda(c)
         return {'Right': (d[0], d[1], d[2].to_matrix()), 'Left': (i[0], i[1], i[2].to_matrix())}
@@ -1659,7 +1676,9 @@ class Cafe(Secuencia):
         self.rig.pulgar(lado, [float(x) for x in v[12:15]], float(v[15]), float(v[16]))
 
     BASE_D = {'Index': ((30, 40, 25), 0), 'Middle': ((35, 45, 25), 0), 'Ring': ((40, 50, 30), 2), 'Pinky': ((45, 55, 30), 4)}
-    BASE_I = {'Index': ((30, 40, 25), 0), 'Middle': ((45, 60, 35), 3), 'Ring': ((50, 65, 35), 5), 'Pinky': ((55, 65, 35), 8)}
+    # La izquierda en el asa: el medio sostiene abajo y anular y meñique van sueltos, abiertos en
+    # abanico. Cerrados del todo, la mano se leía como un puño bajo la taza.
+    BASE_I = {'Index': ((30, 40, 25), 0), 'Middle': ((30, 45, 30), 3), 'Ring': ((30, 45, 30), 7), 'Pinky': ((30, 40, 25), 12)}
 
     def manos(self, t):
         rig, T = self.rig, self.T
@@ -1685,9 +1704,10 @@ class Cafe(Secuencia):
             falta = 1.0 - rampa(T, self.TOMA_L - 0.35, self.TOMA_L - 0.05) + rampa(T, self.DEJA_L + 0.05, self.DEJA_L + 0.35)
             derecha = self.dedos_al_asa(falta)
         self.poner_dedos('Right', derecha)
+        # Con el índice en el asa los dedos no se mueven: abren recién afuera (`fuera`) y cierran antes de entrar.
         self.poner_dedos('Left', encadena_v(T, v['pinza'], [
-            (v['abre_i'], self.SUELTA_I, self.SUELTA_I + 0.25), (SUELTA, self.SUELTA_I + 0.5, self.CUELGA_I),
-            (v['abre_i'], self.BUSCA_I + 0.2, self.TOMA_I - 0.5), (v['pinza'], self.TOMA_I - 0.2, self.TOMA_I + 0.05)]))
+            (v['abre_i'], self.SUELTA_I + 0.5, self.SUELTA_I + 0.7), (SUELTA, self.SUELTA_I + 0.75, self.CUELGA_I),
+            (v['abre_i'], self.BUSCA_I + 0.2, self.BUSCA_I + 0.5), (v['pinza'], self.BUSCA_I + 0.55, self.TOMA_I - 0.5)]))
 
     def colocar_props(self):
         if not self.listo:
@@ -1761,7 +1781,13 @@ class Cafe(Secuencia):
         return v
 
     def pinzar(self):
-        """El pocillo, del asa: la yema del índice y la del pulgar en ella, sin tocar nada más. Se busca al aire, una vez por cuerpo."""
+        """
+        El pocillo, del asa: el índice pasado por el agujero, la yema del pulgar arriba de ella y la
+        mano al costado, sin subir sobre la boca ni tocar la loza. Se busca al aire, una vez por
+        cuerpo. El índice cruza hacia adelante, con el pulgar arriba: cruzando hacia el cuerpo
+        el antebrazo daba en el pecho. Antes eran dos yemas en el asa, y la mano quedaba
+        colgando encima de la taza.
+        """
         rig, taza = self.rig, self.props['taza']
         guardados = {}
         if os.path.exists(AGARRES):
@@ -1776,14 +1802,20 @@ class Cafe(Secuencia):
             self.ajuste['rumbo_i'], self.ajuste['cabeceo_i'] = x[6], x[7]
 
         g = guardados.get('taza')
-        if g and '--reagarrar' not in ARGS:
+        if g and 'lado' in g and '--reagarrar' not in ARGS:
+            self.ajuste['lado_i'] = g['lado']
             poner(g['ajuste'])
             print('  agarre de taza: el guardado')
         else:
             obs = [P.obstaculo(taza.cosa)]
-            puntas = {k: P.vertices_de(rig, [f'LeftHand{k}3']) for k in ('Index', 'Thumb')}
+            falanges = [P.vertices_de(rig, [f'LeftHandIndex{i}']) for i in (2, 3)]
+            yema = P.vertices_de(rig, ['LeftHandThumb3'])
             mano = P.vertices_de(rig, ['LeftHand'] + [f'LeftHand{k}{i}' for k in P.DEDOS + ('Thumb',) for i in (1, 2, 3)])
-            asa = (np.array(taza.cosa.matrix_world) @ np.c_[self.asa_taza, np.ones(len(self.asa_taza))].T).T[:, :3]
+            Mw = np.array(taza.cosa.matrix_world)
+            asa = (Mw @ np.c_[self.asa_taza, np.ones(len(self.asa_taza))].T).T[:, :3]
+            arriba = asa[np.radians(np.linspace(-120, 120, len(asa))) > math.radians(35)]
+            tubo = ASA_TAZA['tubo']
+            hueco = (Mw @ np.array([*self.hueco_taza, 1]))[:3]
             base = taza.cosa.matrix_world.translation.z
             eje = np.array(taza.cosa.matrix_world.translation)[:2]
 
@@ -1791,43 +1823,69 @@ class Cafe(Secuencia):
                 poner(x)
                 co = self.evaluar(0.0)
                 pts = co[mano]
-                cerca = np.linalg.norm(pts[:, :2] - eje, axis=1) < 0.047
+                # El índice pasa por el agujero: su eje, entre la falange del medio y la punta, cerca del centro.
+                a_, b_ = co[falanges[0]].mean(axis=0), co[falanges[1]].mean(axis=0)
+                u = float(np.clip(np.dot(hueco - a_, b_ - a_) / max(np.dot(b_ - a_, b_ - a_), 1e-9), 0, 1))
+                di = float(np.linalg.norm(a_ + u * (b_ - a_) - hueco))
+                # Sobre la boca cuenta sólo lo que queda encima de ella: al costado, la mano puede subir.
+                cerca = np.linalg.norm(pts[:, :2] - eje, axis=1) < self.RADIO_TAZA + 0.007
                 sobra = float(pts[cerca, 2].max()) - (base + self.ALTO_TAZA + 0.006) if cerca.any() else -1.0
-                return (P.a_un_camino(co[puntas['Index']], asa, 0.0032).min(), P.a_un_camino(co[puntas['Thumb']], asa, 0.0032).min(),
-                        P.con_signo(pts, obs).min(), float(pts[:, 2].min()) - base, sobra)
+                return (di, P.a_un_camino(co[yema], arriba, tubo).min(), P.con_signo(pts, obs).min(),
+                        float(pts[:, 2].min()) - base, sobra)
 
-            def costo(x):
+            def partes(x):
                 di, dt, libre, sobre, sobra = medir(x)
-                return (30 * max(0.0, sobra * 1000) ** 2 + 30 * max(0.0, 4.0 - sobre * 1000) ** 2 + (di * 1000 - 0.5) ** 2 + (dt * 1000 - 0.5) ** 2 + 100 * max(0.0, 0.2 - libre * 1000) ** 2
-                        + 0.5 * max(0.0, P.doblez(rig, 'Left') - 35) ** 2 + 0.3 * max(0.0, x[3] - 2.0) ** 2)
+                return dict(sobra=30 * max(0.0, sobra * 1000) ** 2, sobre=30 * max(0.0, 4.0 - sobre * 1000) ** 2, indice=4 * max(0.0, di * 1000 - 2.5) ** 2,
+                            pulgar=(dt * 1000 - 0.5) ** 2, loza=100 * max(0.0, 0.2 - libre * 1000) ** 2,
+                            muneca=0.5 * max(0.0, P.doblez(rig, 'Left') - 35) ** 2, curva=0.3 * max(0.0, x[3] - 2.0) ** 2)
 
-            x = [0, 0, 0, 1.0, 0.0, 1.0, 0.0, 0.0]
-            for paso in (0.015, 0.006, 0.003):
-                x, _ = P.nelder_mead(costo, x, [paso, paso, paso, paso * 20, paso * 1000, paso * 20, paso * 1000, paso * 1000], vueltas=300)
+            costo = lambda x: sum(partes(x).values())
+            lado_i = self.ajuste['lado_i'] = 1.0
+            mejor = None
+            for cabeceo in (-40.0, 0.0, 40.0):
+                x = [0, 0, 0, 1.0, 0.0, 1.0, 0.0, cabeceo]
+                for paso in (0.015, 0.006, 0.003):
+                    x, _ = P.nelder_mead(costo, x, [paso, paso, paso, paso * 20, paso * 1000, paso * 20, paso * 1000, paso * 1000], vueltas=300)
+                c_ = costo(x)
+                print(f'  pinza izquierda desde {cabeceo:+.0f}°: ' + ', '.join(f'{k} {v:.0f}' for k, v in partes(x).items()))
+                if mejor is None or c_ < mejor[0]:
+                    mejor = (c_, x)
+            x = mejor[1]
             di, dt, libre, sobre, sobra = medir(x)
-            print(f'  pinza izquierda: índice {mm(di)} mm y pulgar {mm(dt)} mm del asa; lo más cerca de la loza, {mm(libre)} mm; {mm(sobre)} mm sobre la base; '
-                  f'sobre la boca, {mm(sobra)} mm '
+            print(f'  pinza izquierda: el índice a {mm(di)} mm del centro del asa y el pulgar a {mm(dt)} mm de su lomo; lo más cerca de la loza, {mm(libre)} mm; '
+                  f'{mm(sobre)} mm sobre la base; la mano sube {mm(sobra)} mm sobre la boca '
                   f'(curva índice {x[3]:.2f}, pulgar {x[5]:.2f}, cruce {x[4]:.0f}°)')
-            guardados['taza'] = dict(ajuste=[float(v) for v in x])
+            guardados['taza'] = dict(ajuste=[float(v) for v in x], lado=lado_i)
             with open(AGARRES, 'w', encoding='utf-8') as fh:
                 json.dump(guardados, fh, indent=1)
             poner(x)
-        self.evaluar(0.0)
+        co = self.evaluar(0.0)
         taza.G = taza.mano().inverted() @ taza.cosa.matrix_world
+        # Hacia dónde apunta el índice en el asa, en los ejes del pocillo: por ahí entra y sale la mano.
+        a_, b_ = (Vector(co[P.vertices_de(rig, [f'LeftHandIndex{i}'])].mean(axis=0)) for i in (1, 3))
+        self.indice_taza = (taza.cosa.matrix_world.to_3x3().inverted() @ (b_ - a_)).normalized()
 
     def girar_taza(self, clave, T, altos=(None,)):
-        """El asa hacia donde menos dobla la muñeca, a la hora `T`; y, si hay de dónde elegir, a qué alto va el pocillo."""
+        """
+        El asa hacia donde menos dobla la muñeca, a la hora `T` (o la peor de varias); y, si hay
+        de dónde elegir, a qué alto va el pocillo.
+        """
         mejor = None
+        horas = T if isinstance(T, tuple) else (T,)
         for alto in altos:
             if alto is not None:
                 self.alza[clave] = alto
             for a in range(-60, 151, 15):
                 self.rumbo[clave] = float(a)
-                self.evaluar(T / self.segundos)
-                s = self.soluciones['LeftForeArm']
-                nota = P.doblez(self.rig, 'Left') + (0 if s['alcanza'] else 200) + 0.5 * max(0.0, s['dobla'] - 105)
-                if mejor is None or nota < mejor[0]:
-                    mejor = (nota, float(a), P.doblez(self.rig, 'Left'), alto, s['dobla'])
+                peor = None
+                for h in horas:
+                    self.evaluar(h / self.segundos)
+                    s = self.soluciones['LeftForeArm']
+                    nota = P.doblez(self.rig, 'Left') + (0 if s['alcanza'] else 200) + 0.5 * max(0.0, s['dobla'] - 105)
+                    if peor is None or nota > peor[0]:
+                        peor = (nota, P.doblez(self.rig, 'Left'), s['dobla'])
+                if mejor is None or peor[0] < mejor[0]:
+                    mejor = (peor[0], float(a), peor[1], alto, peor[2])
         self.rumbo[clave] = mejor[1]
         if mejor[3] is not None:
             self.alza[clave] = mejor[3]
@@ -1908,8 +1966,10 @@ class Cafe(Secuencia):
         self.tabular_alto()
         self.llegar_al_asa()
         # El pocillo: para dónde va el asa en cada momento.
-        self.girar_taza('espera', 0.3, (0.08, 0.13, 0.18))
-        self.girar_taza('lleva', self.LLEVA + 2.0, (-0.02, 0.03, 0.08, 0.13))
+        # La espera va al llegar y al volver caminando: mirada sólo al llegar, al volver la muñeca doblaba 161°.
+        self.girar_taza('espera', (0.3, self.AL_MANGO - 2.0, self.AL_MANGO - 1.2), (0.08, 0.13, 0.18))
+        # Más bajo, al volver de la leche pasaba por la bandeja.
+        self.girar_taza('lleva', self.LLEVA + 2.0, (0.08, 0.13))
         self.girar_taza('descansa', self.SIENTA + self.DURA_SENTARSE + 0.3, (0.10, 0.15, 0.20))
         self.girar_taza('sorbo', self.SORBOS[0][0] + self.SORBOS[0][1] + 0.3)
         # La jarrita sobre el pocillo: girada hacia donde menos dobla la muñeca, derecha y volcada.
