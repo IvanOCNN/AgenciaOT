@@ -2446,7 +2446,9 @@ en bucle:
    todo (94°), como en el video, y el pico a 4,8 cm de la boca del mate.
    **Joaquín**, el del sillón en el sitio, tiene los suyos: el mate a 17 cm
    sobre la cadera, 31 cm adelante y 7 cm hacia su izquierda; el termo a
-   72°, y el pico a 7,5 cm. Con los de siempre, en *servicios*, que lo
+   72°, y el pico a 7,5 cm; y el codo del termo 16 cm bajo la muñeca y 36
+   cm afuera (`CODO_CEBA`), no 5 cm arriba y 45 afuera: alto, la manga y el
+   costado de la remera se estiraban en una punta, como un ala. Con los de siempre, en *servicios*, que lo
    muestra de frente en el centro, pasaba esto: el codo le subía a la cara y
    el antebrazo se la tapaba; el termo era una barra azul sobre la remera; y
    la mano tapaba el pico, así que el chorro no se veía. De frente el termo
@@ -2720,9 +2722,10 @@ La misma secuencia que la de Fabricio, a su medida: ceba, toma y vuelve a
 cebar. Al cebar la muñeca izquierda se dobla hasta 99° para inclinar el termo.
 Bajar el mate a las rodillas la llevó a 105°, así que quedó a la altura de la
 panza. El revisor le dio "Casi": se lee que ceba, con el chorro entre el pico
-y el mate. Queda esto: el termo sigue cruzando la remera en diagonal; el codo
-izquierdo sale casi horizontal; y la manga, con el brazo así de alto, termina
-en una punta de tela.
+y el mate. Queda esto: el termo sigue cruzando la remera en diagonal. El codo
+casi horizontal y la punta de tela de la manga se fueron bajando el codo
+(`CODO_CEBA`); la muñeca dobla 75° en vez de 59°, y el revisor dice que el
+antebrazo cruza el pecho algo recto.
 
 #### Iván en la isla
 

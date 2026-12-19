@@ -516,11 +516,15 @@ class Mate(Secuencia):
     #: del clip de Fabricio, que no se rehizo. Joaquín es el del sillón en el sitio: con los de
     #: siempre, de frente el codo le tapaba la cara, el termo era una barra azul sobre la remera y la
     #: mano tapaba el pico.
-    CEBADO = dict(VUELCO=94.0, ALTO_CEBA=0.23, ADELANTE_CEBA=0.27, LADO_CEBA=-0.03, CHORRO=0.048)
-    CEBADO_DE = {'joaquin': dict(VUELCO=72.0, ALTO_CEBA=0.17, ADELANTE_CEBA=0.31, LADO_CEBA=0.07, CHORRO=0.075)}
+    #: CODO_CEBA: hacia dónde va el codo del termo, desde la muñeca. A Joaquín, a la altura de la
+    #: muñeca y 45 cm afuera, la manga se estiraba en una punta, como un ala.
+    CEBADO = dict(VUELCO=94.0, ALTO_CEBA=0.23, ADELANTE_CEBA=0.27, LADO_CEBA=-0.03, CHORRO=0.048,
+                  CODO_CEBA=(0.45, 0.05, 0.05))
+    CEBADO_DE = {'joaquin': dict(VUELCO=72.0, ALTO_CEBA=0.17, ADELANTE_CEBA=0.31, LADO_CEBA=0.07, CHORRO=0.075,
+                                 CODO_CEBA=(0.36, 0.05, -0.16))}
     _ceba = {**CEBADO, **CEBADO_DE.get(QUIEN, {})}
     VUELCO, ALTO_CEBA, ADELANTE_CEBA = _ceba['VUELCO'], _ceba['ALTO_CEBA'], _ceba['ADELANTE_CEBA']
-    LADO_CEBA, CHORRO = _ceba['LADO_CEBA'], _ceba['CHORRO']
+    LADO_CEBA, CHORRO, CODO_CEBA = _ceba['LADO_CEBA'], _ceba['CHORRO'], _ceba['CODO_CEBA']
     HACIA_CEBA = (0.0, -1.0, -0.25)  # el asa del lado del pecho y el termo adelante, como una pava
     HACIA_PARADO = (0.25, -1.0, 0.0)  # parado: la mano detrás del asa, el termo adelante
     TERMO_EN = (0.31, -0.19)        # el eje del termo parado, al lado de la cadera y no en el borde: x, y desde la cadera
@@ -580,7 +584,7 @@ class Mate(Secuencia):
         ceba = rampa(self.T, self.AL_MEDIO, self.CEBA) - rampa(self.T, self.DEJA, self.DEJA + 1.4)
         return {'Right': (Wd, self.polo_derecho('Right', Wd, Od, baja=0.08 + 0.10 * toma, afuera=0.06), Od),
                 'Left': (Wi, self.polo_derecho('Left', Wi, Oi, baja=-0.10 + 0.14 * ceba, afuera=0.06) * (1 - ceba)
-                         + (Wi + Vector((0.45, 0.05, 0.05))) * ceba, Oi)}
+                         + (Wi + Vector(self.CODO_CEBA)) * ceba, Oi)}
 
     def manos(self, t):
         suelta = {'Index': ((30, 40, 25), 0), 'Middle': ((35, 45, 25), 0), 'Ring': ((40, 50, 30), 2), 'Pinky': ((45, 55, 30), 4)}
