@@ -961,6 +961,10 @@ de catálogo, por tres motivos, y los tres se arreglaron:
 - El margen entre islas es de 4 píxeles, **medido como fracción del atlas**
   (`margin_method='FRACTION'`). Con el método de fábrica, `SCALED`, Blender
   multiplica el margen por la escala de las islas: se pedían 2 y salían 7 u 8.
+- `pack_islands` con `CONCAVE` **a veces deja una isla afuera del cuadrado**:
+  el 2026-12-19, una alfombra del estar hasta u = 1,026, y `publicar-cuarto.mjs`
+  frenó con "no cae en ninguna zona". `meter_en_el_atlas` achica la zona entera
+  hasta que entra (esa vez, a 0,976) y lo anota en el registro del horneado.
 
 Quedaron 12.900. El mueble que trae un UV propio sin caras encimadas lo
 conserva (`uv_propio`).
