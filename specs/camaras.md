@@ -80,7 +80,7 @@ tapaba media cara. La cámara quedó a la misma altura: mira 50 cm más abajo
 (`altura` sube lo que baja el `offset`), 5° más a la izquierda (`giro` 0,36) y
 con 35°. Sentado, entra con los pies; parado, la cara queda libre.
 
-*Por qué se dejó la esquina:* el viaje desde Equipo sube de 1,3 a 3,1 m y a
+*Por qué se dejó la esquina:* el viaje desde Equipo subía de 1,3 a 3,1 m (hoy arranca a 1,8) y a
 mitad de camino cruza la altura de las dos lámparas negras del escritorio. No
 las tocaba —quedaba a 35 cm—, pero una pantalla negra a esa distancia tapaba
 medio cuadro. Ningún otro punto de la esquina las alejaba a más de 42 cm, y un
