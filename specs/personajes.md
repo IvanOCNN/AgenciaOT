@@ -2438,8 +2438,12 @@ en bucle:
    izquierda, al lado de la cadera (`TERMO_EN`, 19 cm adelante de ella: a 30
    quedaba en el borde, como colgado delante de la rodilla), con la mano en el
    asa.
-2. Levanta el termo por el asa y lo acuesta delante del pecho, como una pava:
-   el pico sobre el mate, el codo afuera.
+2. Levanta el termo por el asa y lo inclina delante de la panza, como una
+   pava: el pico sobre el mate, el codo afuera. El mate, a 17 cm sobre la
+   cadera (`ALTO_CEBA`), y el termo, 72° (`VUELCO`). Acostado del todo (94°)
+   y con el mate a 23 cm, como en el video, el codo subía a la altura de la
+   cara: en *servicios*, que lo muestra de frente en el centro, el antebrazo
+   la tapaba y el termo era un rectángulo azul flotando sobre el pecho.
 3. Ceba (sale el chorro), endereza y lo vuelve a parar en el almohadón.
 4. Sube el mate y toma, con la bombilla en la boca. Lo baja.
 
@@ -2689,9 +2693,11 @@ en el puesto (`?reparto=gamer:…`) la pose compartida trae el suyo.
 #### Joaquín con el mate
 
 La misma secuencia que la de Fabricio, a su medida: ceba, toma y vuelve a
-cebar. Al cebar la muñeca izquierda se dobla hasta 99° para acostar el termo,
-como en el video. Bajar el mate a las rodillas la llevó a 105°, así que quedó
-a la altura de la panza.
+cebar. Al cebar la muñeca izquierda se dobla hasta 99° para inclinar el termo.
+Bajar el mate a las rodillas la llevó a 105°, así que quedó a la altura de la
+panza. El revisor le dio "Casi": se ve la cara y se lee que ceba, pero el
+termo es una barra azul sobre la carita de la remera, y la mano tapa el pico y
+el mate.
 
 #### Iván en la isla
 
