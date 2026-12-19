@@ -897,13 +897,20 @@ def asa_de_pocillo(r1, alto, n):
             for t in np.radians(np.linspace(-120, 120, n))]
 
 
+#: El esmalte de afuera del pocillo, el verde de las tazas del estudio (`cafe_comun.py`). Blanco
+#: entero, desde la cocina era un bloque que la luz quemaba, y el asa no se distinguía.
+ESMALTE_POCILLO = (0.045, 0.20, 0.135)
+
+
 def hacer_pocillo(alto, r0, r1):
-    """Un pocillo de café con leche, vacío: el café va aparte, para que suba y baje. El asa, hacia +x."""
+    """Un pocillo de café con leche, vacío: el café va aparte, para que suba y baje. El asa, hacia +x.
+    Esmaltado por fuera, con el asa; el labio y adentro, en loza."""
     perfil = [(0, 0, 0), (r0, 0, 0), (r0 + 0.002, 0.003, 0), (r1 - 0.005, alto * 0.45, 0), (r1, alto, 0),
-              (r1 - 0.003, alto, 0), (r1 - 0.008, alto * 0.30, 0), (0.0, alto * 0.22, 0)]
+              (r1 - 0.003, alto, 1), (r1 - 0.008, alto * 0.30, 1), (0.0, alto * 0.22, 1)]
     bm = P.torno(perfil, 16)
     P.tubo(bm, asa_de_pocillo(r1, alto, 11), ASA_TAZA['tubo'], 6, 0)
-    return P.a_objeto('taza', bm, [P.material('taza_loza', (0.86, 0.84, 0.80), 0.35)])
+    return P.a_objeto('taza', bm, [P.material('taza_esmalte', ESMALTE_POCILLO, 0.3),
+                                   P.material('taza_loza', (0.86, 0.84, 0.80), 0.35)])
 
 
 def hacer_cafe(radio, nombre='cafe', color=(0.16, 0.08, 0.04)):
