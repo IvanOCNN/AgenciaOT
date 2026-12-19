@@ -2437,7 +2437,15 @@ en bucle:
    la derecha, a la altura del pecho; el termo parado en el almohadón, a su
    izquierda, al lado de la cadera (`TERMO_EN`, 19 cm adelante de ella: a 30
    quedaba en el borde, como colgado delante de la rodilla), con la mano en el
-   asa.
+   asa. Eso es en el clip de Fabricio. Con el codo alto y abierto
+   (`CODO_PARADO`), la pausa se leía como la mano en la cintura, en jarras.
+   Joaquín lo deja junto a la rodilla, 28 cm adelante y 33 cm al costado, y
+   lleva el codo 10 cm bajo la muñeca y pegado al cuerpo: el brazo baja al
+   termo. Entre las piernas, como se toma en un sillón, el termo chocaba con
+   el mate y con el brazo derecho cuando el mate sube a la boca y cuando el
+   termo vuelve de cebar. Y con la mano del lado de afuera del termo, para que
+   se vea, el brazo no llegaba al asa. El revisor le dio "Casi": ya no se lee
+   en jarras, pero la mano queda detrás del termo y no se ve que lo agarre.
 2. Levanta el termo por el asa y lo inclina delante de la panza, como una
    pava: el pico sobre el mate, el codo afuera. Dónde y cuánto va **por
    quien** (`CEBADO` y `CEBADO_DE`, en `Mate`). Los de siempre son los del clip
