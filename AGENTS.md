@@ -139,6 +139,7 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?vida=no    como antes del 2026-12-14: sin autos ni ventanas, la tele con el Pong y sin tope de tiempo
 ?inspeccion mirar de cerca los objetos del estudio (por ahora la espresso); sólo escritorio
 ?pool=no    sin la entrada al pool, que viene prendida: tocar la mesa ofrece jugar
+?muertos    con PS1, deja los píxeles muertos que `Post` rellena: ver specs/imagen.md
 ```
 
 **`?entrada=` es para calibrar el plano de la carga.** Los cuadraditos se juzgan
