@@ -60,3 +60,45 @@ await dibujar(
 await dibujar('fabricio-frente.png', 400, 360, texto(200, 285, 250, '23'))
 // Parche de 28 × 40 cm: OT donde iba el nombre, el 23 grande abajo.
 await dibujar('fabricio-espalda.png', 560, 800, texto(280, 170, 130, 'OT') + texto(280, 610, 340, '23'))
+
+// ── Joaquín ──
+// La carita de la remera: propia y lisa, sin el dibujo ni el texto de la de
+// verdad. Parche de 21 × 21 cm.
+const NEGRO = '#17171a'
+await dibujar(
+  'joaquin-frente.png',
+  420,
+  420,
+  `<circle cx='210' cy='210' r='190' fill='#f0c41c' stroke='${NEGRO}' stroke-width='14'/>` +
+    `<ellipse cx='148' cy='168' rx='21' ry='36' fill='${NEGRO}'/><ellipse cx='272' cy='168' rx='21' ry='36' fill='${NEGRO}'/>` +
+    `<path d='M108 246 Q210 352 312 246' fill='none' stroke='${NEGRO}' stroke-width='17' stroke-linecap='round'/>`,
+)
+// El antebrazo izquierdo: 5 × 5 cm, un sol.
+await dibujar(
+  'joaquin-tatuaje-antebrazo.png',
+  200,
+  200,
+  `<g ${TINTA} stroke-width='9'><circle cx='100' cy='100' r='34'/>` +
+    [0, 45, 90, 135, 180, 225, 270, 315]
+      .map((a) => `<path d='M100 46 L100 18' transform='rotate(${a} 100 100)'/>`)
+      .join('') +
+    `</g>`,
+)
+
+// ── Nilo ──
+// La tira de botones de la camisa: 5 cm de ancho por 50 de alto, las dos
+// costuras y un botón cada 8 cm.
+await dibujar(
+  'nilo-camisa-frente.png',
+  100,
+  1000,
+  `<path d='M22 0 L22 1000 M78 0 L78 1000' stroke='#0f1424' stroke-width='5' fill='none'/>` +
+    [80, 240, 400, 560, 720, 880].map((y) => `<circle cx='50' cy='${y}' r='11' fill='#d8d5cb' stroke='#8d8b84' stroke-width='3'/>`).join(''),
+)
+// El antebrazo izquierdo: 4 × 6 cm, trazos sueltos.
+await dibujar(
+  'nilo-tatuaje-antebrazo.png',
+  160,
+  240,
+  `<g ${TINTA} stroke-width='8'><path d='M80 20 L80 220'/><path d='M80 70 Q40 90 34 140'/><path d='M80 110 Q124 124 128 176'/><circle cx='80' cy='44' r='18'/></g>`,
+)

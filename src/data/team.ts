@@ -103,7 +103,12 @@ export const equipo: TeamMember[] = [
     modelPath: '/models/ivan-v3/ivan-idle.glb',
     clipPaths: POSES,
     texturePath: '/models/ivan-v3/ivan-textura.ktx2',
-    ps1: { modelPath: '/models/ivan-ps1/ivan-idle.glb', texturePath: '/models/ivan-ps1/ivan-textura.ktx2' },
+    // MPFB, como Fabricio: de la suela a la punta del pelo, 1,77 de cuerpo y 1,7 cm de suela.
+    ps1: {
+      modelPath: '/models/ivan-ps1/ivan-idle.glb',
+      texturePath: '/models/ivan-ps1/ivan-textura.ktx2',
+      altura: 1.801,
+    },
     photo: '/team/ivan.webp',
     socials: {
       github: 'https://github.com/IvanOCNN',
@@ -156,7 +161,12 @@ export const equipo: TeamMember[] = [
     modelPath: '/models/joaquin-v3/joaquin-idle.glb',
     clipPaths: POSES,
     texturePath: '/models/joaquin-v3/joaquin-textura.ktx2',
-    ps1: { modelPath: '/models/joaquin-ps1/joaquin-idle.glb', texturePath: '/models/joaquin-ps1/joaquin-textura.ktx2' },
+    // MPFB, como Fabricio: de la suela a la punta del pelo, 1,80 de cuerpo y 1,5 cm de ojota.
+    ps1: {
+      modelPath: '/models/joaquin-ps1/joaquin-idle.glb',
+      texturePath: '/models/joaquin-ps1/joaquin-textura.ktx2',
+      altura: 1.837,
+    },
     photo: '/team/joaquin.webp',
     socials: {
       github: 'https://github.com/JoaBrocal',
@@ -179,7 +189,12 @@ export const equipo: TeamMember[] = [
     modelPath: '/models/nilo-v3/nilo-idle.glb',
     clipPaths: POSES,
     texturePath: '/models/nilo-v3/nilo-textura.ktx2',
-    ps1: { modelPath: '/models/nilo-ps1/nilo-idle.glb', texturePath: '/models/nilo-ps1/nilo-textura.ktx2' },
+    // MPFB, como Fabricio: de la suela a la punta del pelo, 1,73 de cuerpo y 1,7 cm de suela.
+    ps1: {
+      modelPath: '/models/nilo-ps1/nilo-idle.glb',
+      texturePath: '/models/nilo-ps1/nilo-textura.ktx2',
+      altura: 1.768,
+    },
     photo: '/team/nilo.webp',
     socials: {
       github: 'https://github.com/DaniloAgustinBenitez',

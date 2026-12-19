@@ -140,6 +140,247 @@ GENTE = {
                              musculosa=1.0, zapatillas=0.8),
                   rayo=dict(resto=0.02, cuerpo=0.012, anteojos=0.004, ojos=0.003), muestras=96),
     ),
+    # Iván: flaco y de piernas largas; rulos castaños que tapan media oreja y la
+    # nuca. Remera gris, short azul y zapatillas blancas. La cara y el tono, como
+    # los de Joaquín y Nilo: el calce contra el retrato del sitio (de frente) y la
+    # foto de perfil; el retrato, en blanco y negro, se colorea con el tono de la
+    # piel de la foto del cuerpo (specs/personajes.md, «Los cuatro sobre MPFB»).
+    'ivan': dict(
+        altura=1.77,
+        macros=dict(gender=1.0, age=0.44, muscle=0.40, weight=0.28, proportions=0.62,
+                    race=dict(caucasian=0.9, african=0.05, asian=0.05)),
+        targets={
+            'nose-trans-up': 0.15, 'mouth-trans-down': 0.27, 'mouth-trans-backward': 0.45,
+            'mouth-scale-horiz-decr': 0.21, 'mouth-scale-vert-decr': 0.21, 'chin-height-decr': 0.11,
+            'chin-prominent-incr': 0.3, 'chin-prognathism-incr': 0.44, 'l-eye-trans-out': 0.14,
+            'r-eye-trans-out': 0.14, 'l-eye-trans-down': 0.57, 'r-eye-trans-down': 0.57,
+            'mouth-upperlip-height-decr': 0.19, 'mouth-lowerlip-height-decr': 0.11,
+            'mouth-upperlip-volume-decr': 0.18, 'l-ear-wing-decr': 0.16, 'r-ear-wing-decr': 0.16,
+            'l-ear-trans-up': 0.04, 'r-ear-trans-up': 0.04, 'l-ear-scale-incr': 0.06, 'r-ear-scale-incr': 0.06,
+            'neck-trans-forward': 0.1, 'chin-bones-incr': 0.16, 'head-scale-depth-decr': 0.2,
+            'forehead-scale-vert-decr': 0.16, 'head-scale-horiz-decr': 0.2, 'head-oval': 0.2,
+            'nose-scale-depth-incr': 0.5, 'nose-hump-incr': 0.3, 'nose-scale-vert-incr': 0.15,
+            'neck-scale-depth-decr': 0.3, 'measure-neck-circ-decr': 0.3,
+        },
+        pelo=dict(borde=[(-180, -0.105), (-150, -0.1), (-125, -0.09), (-108, -0.06), (-95, -0.015), (-80, -0.005),
+                         (-65, -0.02), (-52, -0.005), (-40, 0.028), (-20, 0.04), (0, 0.042), (20, 0.04),
+                         (40, 0.028), (52, -0.005), (65, -0.02), (80, -0.005), (95, -0.015), (108, -0.06),
+                         (125, -0.09), (150, -0.1), (180, -0.105)],
+                  puntas=[(0, 0.02), (40, 0.018), (70, 0.014), (90, 0.01), (120, 0.022), (180, 0.022)],
+                  parejo=0.0, columnas=48, filas=10, mechon=(2, 3), mechas=0.22,
+                  filo=[(0, 0.012), (60, 0.01), (90, 0.01), (180, 0.012)],
+                  silueta=dict(
+                      # El cráneo, más el espesor del pelo a cada ángulo (lo que dan las fotos).
+                      # El cráneo, más el espesor del pelo a cada ángulo (lo que dan las fotos).
+                      # El cráneo, más el espesor del pelo a cada ángulo (lo que dan las fotos).
+                      # El cráneo, más el espesor del pelo a cada ángulo (lo que dan las fotos).
+                      # El cráneo, más el espesor del pelo a cada ángulo (lo que dan las fotos).
+                      perfil=[(0.218, -0.308), (0.164, -0.128), (0.164, -0.096), (0.168, -0.078), (0.176, -0.067),
+                              (0.183, -0.056), (0.191, -0.046), (0.198, -0.035), (0.205, -0.023), (0.210, -0.011),
+                              (0.212, 0.002), (0.213, 0.016), (0.213, 0.029), (0.212, 0.042), (0.209, 0.055),
+                              (0.204, 0.068), (0.198, 0.080), (0.190, 0.090), (0.181, 0.100), (0.170, 0.108),
+                              (0.160, 0.115), (0.148, 0.120), (0.136, 0.123), (0.124, 0.126), (0.113, 0.129),
+                              (0.101, 0.129), (0.090, 0.129), (0.078, 0.129), (0.067, 0.128), (0.055, 0.127),
+                              (0.043, 0.125), (0.032, 0.121), (0.020, 0.117), (0.009, 0.112), (-0.001, 0.104),
+                              (-0.010, 0.095), (-0.018, 0.085), (-0.023, 0.073), (-0.027, 0.061), (-0.030, 0.049),
+                              (-0.031, 0.036), (-0.029, 0.024), (-0.025, 0.012)],
+                      frente=[(s * x, z) for s in (1, -1) for x, z in
+                              ((0.068, -0.09), (0.074, -0.06), (0.078, -0.03), (0.082, 0), (0.085, 0.03),
+                               (0.084, 0.06), (0.076, 0.085), (0.06, 0.105))],
+                      inclinacion=0.0, ancho_dz=0.01, cuadrado=2.1)),
+        short=dict(cintura=1.00, ruedo=0.615, holgura=0.016, caida=1.0),
+        # La remera: como la musculosa, y la manga: el largo desde el hombro, a lo
+        # largo del brazo, cuánto despega arriba y cuánto cuelga abajo.
+        remera=dict(ruedo=0.915, costura=1.215, pecho=1.285, tope=1.58, centro_y=-0.03, holgura=0.012, ajuste=0.45,
+                    caida=1.0, escote_frente=1.46, escote_espalda=1.495, escote_ancho=0.066,
+                    manga=0.17, manga_holgura=0.007, manga_cae=0.018),
+        textura=dict(
+            piel=('young_caucasian_male', 'young_lightskinned_male_diffuse.png'), brillo_piel=1.0,
+            # `tono`: de qué foto a color sale el tono de la piel (cajas de piel y una
+            # de algo blanco o gris, que la lleva a neutro). `gris`: el retrato es en
+            # blanco y negro; las mejillas dan la luz de referencia, y la boca y los
+            # ojos (centro y radios, en píxeles), dónde van el labio y el blanco.
+            foto=dict(archivo='public/team/ivan.webp', ojos=(312.5, 317.2), dip=111.6, inclinacion=0.5,
+                      mejilla=(240, 350, 270, 380),
+                      tono=dict(archivo='ivan-perfil-2.jpg', cajas=[(490, 205, 520, 240), (460, 265, 490, 295)],
+                                blanco=(400, 320, 440, 350)),
+                      gris=dict(mejilla=[(240, 350, 270, 380), (350, 350, 380, 380)], sombras=0.8, boca=(311.7, 431, 52, 15),
+                                ojos=[(256.7, 317, 20, 9), (368.3, 318, 20, 9)]),
+                      zona=(0.025, -0.115, 0.062), cuanto=1.0),
+            pelo=('#0f0a08', '#33251b'), vetas=(7.0, 45.0), short='#27314f',
+            luz_abajo=0.5, luz_arriba=1.15,
+            remera=dict(base='#a4a7ae', cuello='#969aa2', cuello_ancho=0.016),
+            zapatillas=dict(capellada='#7d8088', puntera='#8e9199', puntera_largo=0.05, cordon='#e4e2dc',
+                            cordones=(0.07, 0.17), cordon_paso=0.02, cordon_ancho=0.028,
+                            suela='#eceae4', suela_alto=0.03, media='#e8e6e0'),
+        ),
+        baja=dict(cuerpo=dict(cabeza=1400, manos=900, resto=1500), pelo=1100, anteojos=0, ojos=0, short=420,
+                  remera=900, zapatillas=700,
+                  tapado=[(0.645, 1.39), (0.0, 0.19)],
+                  texel=dict(cara=1.8, cabeza=1.6, manos=1.3, cuerpo=1.0, pelo=0.9, ojos=1.5, short=0.6, remera=0.9,
+                             zapatillas=0.8),
+                  rayo=dict(resto=0.02, cuerpo=0.012, ojos=0.003), muestras=96),
+    ),
+    # Joaquín: contextura media, pelo oscuro con la nuca larga. Remera blanca con
+    # la carita propia, short negro y ojotas: sin el calzado de MakeHuman, y la
+    # suela (m) levanta el cuerpo.
+    'joaquin': dict(
+        altura=1.80,
+        macros=dict(gender=1.0, age=0.46, muscle=0.50, weight=0.38, proportions=0.62,
+                    race=dict(caucasian=0.85, african=0.05, asian=0.10)),
+        targets={
+            'nose-trans-down': 0.05, 'nose-trans-backward': 0.1, 'nose-scale-depth-incr': 0.04,
+            'mouth-trans-up': 0.18, 'mouth-trans-backward': 0.26, 'mouth-scale-horiz-decr': 0.26,
+            'chin-height-incr': 0.24, 'chin-prominent-decr': 0.15, 'chin-prognathism-decr': 0.16,
+            'l-eye-trans-out': 0.04, 'r-eye-trans-out': 0.04, 'l-eye-trans-up': 0.04, 'r-eye-trans-up': 0.04,
+            'head-oval': 0.25, 'nose-point-down': 0.07, 'mouth-lowerlip-volume-incr': 0.21, 'l-ear-wing-decr': 0.43,
+            'r-ear-wing-decr': 0.43, 'l-ear-scale-decr': 0.18, 'r-ear-scale-decr': 0.18, 'neck-trans-forward': 0.1,
+            'chin-bones-incr': 0.04, 'neck-scale-horiz-incr': 0.07, 'forehead-scale-vert-incr': 0.3,
+            'head-scale-horiz-decr': 0.1,
+        },
+        calzado=None, suela=0.015,
+        pelo=dict(borde=[(-180, -0.125), (-150, -0.12), (-125, -0.1), (-108, -0.06), (-95, -0.025), (-80, -0.015),
+                         (-68, -0.02), (-55, 0.012), (-40, 0.036), (-20, 0.042), (0, 0.044), (20, 0.042),
+                         (40, 0.036), (55, 0.012), (68, -0.02), (80, -0.015), (95, -0.025), (108, -0.06),
+                         (125, -0.1), (150, -0.12), (180, -0.125)],
+                  puntas=[(0, 0.012), (40, 0.01), (70, 0.01), (90, 0.008), (120, 0.022), (180, 0.025)],
+                  parejo=0.0, columnas=48, filas=10, mechon=(2, 3), mechas=0.2,
+                  filo=[(0, 0.01), (60, 0.008), (90, 0.008), (180, 0.012)],
+                  silueta=dict(
+                      # El cráneo, más el espesor del pelo a cada ángulo (lo que dan las fotos).
+                      # El cráneo, más el espesor del pelo a cada ángulo (lo que dan las fotos).
+                      # El cráneo, más el espesor del pelo a cada ángulo (lo que dan las fotos).
+                      # El cráneo, más el espesor del pelo a cada ángulo (lo que dan las fotos).
+                      perfil=[(0.219, -0.429), (0.218, -0.296), (0.201, -0.143), (0.206, -0.109), (0.209, -0.090),
+                              (0.211, -0.075), (0.213, -0.063), (0.215, -0.051), (0.216, -0.039), (0.218, -0.026),
+                              (0.221, -0.013), (0.222, 0.001), (0.222, 0.015), (0.221, 0.029), (0.220, 0.043),
+                              (0.217, 0.056), (0.212, 0.069), (0.206, 0.081), (0.199, 0.093), (0.191, 0.105),
+                              (0.181, 0.114), (0.171, 0.123), (0.160, 0.132), (0.147, 0.137), (0.135, 0.142),
+                              (0.122, 0.147), (0.108, 0.149), (0.095, 0.150), (0.081, 0.151), (0.067, 0.150),
+                              (0.053, 0.148), (0.040, 0.144), (0.027, 0.139), (0.014, 0.133), (0.002, 0.125),
+                              (-0.007, 0.114), (-0.014, 0.102), (-0.020, 0.089), (-0.021, 0.074), (-0.021, 0.060)],
+                      frente=[(s * x, z) for s in (1, -1) for x, z in
+                              ((0.066, -0.12), (0.076, -0.09), (0.08, -0.06), (0.083, -0.03), (0.086, 0),
+                               (0.088, 0.03), (0.087, 0.06), (0.08, 0.09), (0.062, 0.12))],
+                      inclinacion=0.0, ancho_dz=0.015, cuadrado=2.4)),
+        short=dict(cintura=1.02, ruedo=0.655, holgura=0.016, caida=1.0),
+        remera=dict(ruedo=0.965, costura=1.235, pecho=1.305, tope=1.605, centro_y=-0.03, holgura=0.011, ajuste=0.45,
+                    caida=1.0, escote_frente=1.485, escote_espalda=1.52, escote_ancho=0.068,
+                    manga=0.17, manga_holgura=0.007, manga_cae=0.018),
+        # Las ojotas: cuánto pasa la suela del pie, el ancho de la tira, a cuánto de
+        # la punta nacen los dedos y a qué parte del largo (desde el talón) se ancla.
+        ojotas=dict(margen=0.006, tira=0.013, dedos=0.05, ancla=0.45),
+        textura=dict(
+            piel=('young_caucasian_male', 'young_lightskinned_male_diffuse.png'), brillo_piel=1.0,
+            foto=dict(archivo='public/team/joaquin.webp', ojos=(313.0, 325.0), dip=110.6, inclinacion=9.0,
+                      mejilla=(235, 360, 265, 390),
+                      tono=dict(archivo='joaquin-frente.jpg', cajas=[(520, 380, 532, 392)], blanco=(460, 600, 500, 650),
+                                blanco_cuanto=0.4, saturacion=0.85),
+                      gris=dict(mejilla=[(235, 360, 265, 390), (365, 360, 395, 390)], sombras=0.8, boca=(316.7, 441, 62, 15),
+                                ojos=[(257.7, 326, 20, 9), (368.3, 324, 20, 9)]),
+                      zona=(0.045, -0.125, 0.066), cuanto=1.0),
+            pelo=('#0a0807', '#231913'), vetas=(7.0, 40.0), short='#151517',
+            luz_abajo=0.5, luz_arriba=1.15,
+            # Sin el dibujo ni el texto de la de verdad: la carita propia (estampados-ps1.mjs).
+            remera=dict(base='#e7e4db', cuello='#dcd9cf', cuello_ancho=0.016,
+                        frente=dict(imagen='joaquin-frente.png', ancho=0.21, z=(1.17, 1.38))),
+            ojotas='#141416',
+            tatuajes=[dict(imagen='joaquin-tatuaje-antebrazo.png', hueso='LeftForeArm', a_lo_largo=0.06,
+                           medida=(0.05, 0.05))],
+            tinta='#22262c',
+        ),
+        baja=dict(cuerpo=dict(cabeza=1400, manos=900, resto=1900), pelo=1100, anteojos=0, ojos=0, short=420,
+                  remera=900, ojotas=320,
+                  tapado=[(0.66, 1.415)],
+                  texel=dict(cara=1.8, cabeza=1.6, manos=1.3, cuerpo=1.0, pelo=0.9, ojos=1.5, short=0.6, remera=0.9,
+                             ojotas=0.6),
+                  rayo=dict(resto=0.02, cuerpo=0.012, ojos=0.003, ojotas=0.008), muestras=96),
+    ),
+    # Nilo: más ancho y más lleno, pelo corto con flequillo recto y anteojos de
+    # metal. Camisa azul arremangada y abierta, jean claro ancho y zapatos oscuros.
+    'nilo': dict(
+        altura=1.73,
+        macros=dict(gender=1.0, age=0.46, muscle=0.50, weight=0.52, proportions=0.55,
+                    race=dict(caucasian=0.75, african=0.05, asian=0.20)),
+        targets={
+            'nose-trans-up': 0.14, 'nose-scale-vert-incr': 0.07, 'mouth-trans-up': 0.12,
+            'mouth-trans-backward': 0.22, 'mouth-scale-horiz-decr': 0.09, 'mouth-scale-vert-decr': 0.17,
+            'chin-height-decr': 0.12, 'chin-prominent-decr': 0.08, 'l-eye-trans-out': 0.42, 'r-eye-trans-out': 0.42,
+            'l-eye-trans-down': 0.6, 'r-eye-trans-down': 0.6, 'mouth-upperlip-height-decr': 0.07,
+            'mouth-lowerlip-height-decr': 0.54, 'head-oval': 0.19, 'nose-point-down': 0.26,
+            'mouth-lowerlip-volume-incr': 0.12, 'mouth-upperlip-volume-decr': 0.08, 'l-ear-trans-up': 0.03,
+            'r-ear-trans-up': 0.03, 'head-scale-vert-incr': 0.25, 'l-ear-scale-incr': 0.07, 'r-ear-scale-incr': 0.07,
+            'chin-bones-decr': 0.08, 'head-scale-depth-decr': 0.2, 'neck-scale-horiz-decr': 0.07,
+            'forehead-scale-vert-incr': 0.12, 'nose-scale-depth-incr': 0.6, 'head-scale-horiz-decr': 0.1,
+        },
+        pelo=dict(borde=[(-180, -0.055), (-160, -0.05), (-135, -0.03), (-112, 0.01), (-97, 0.034), (-86, 0.03),
+                         (-76, 0), (-68, 0.008), (-58, 0.03), (-45, 0.044), (-25, 0.05), (0, 0.052), (25, 0.05),
+                         (45, 0.044), (58, 0.03), (68, 0.008), (76, 0), (86, 0.03), (97, 0.034), (112, 0.01),
+                         (135, -0.03), (160, -0.05), (180, -0.055)],
+                  puntas=[(0, 0.008), (40, 0.008), (70, 0.006), (90, 0.006), (120, 0.012), (180, 0.012)],
+                  parejo=0.3, columnas=48, filas=10, mechon=(2, 3), mechas=0.14,
+                  filo=[(0, 0.008), (60, 0.006), (90, 0.005), (180, 0.006)],
+                  silueta=dict(
+                      # El cráneo, más el espesor del pelo a cada ángulo (lo que dan las fotos).
+                      # El cráneo, más el espesor del pelo a cada ángulo (lo que dan las fotos).
+                      # El cráneo, más el espesor del pelo a cada ángulo (lo que dan las fotos).
+                      perfil=[(0.165, -0.053), (0.172, -0.044), (0.178, -0.034), (0.184, -0.025), (0.190, -0.015),
+                              (0.194, -0.003), (0.197, 0.008), (0.199, 0.020), (0.199, 0.032), (0.200, 0.045),
+                              (0.198, 0.057), (0.194, 0.069), (0.189, 0.081), (0.183, 0.092), (0.176, 0.103),
+                              (0.167, 0.112), (0.157, 0.121), (0.147, 0.129), (0.134, 0.134), (0.122, 0.139),
+                              (0.110, 0.143), (0.097, 0.144), (0.084, 0.145), (0.071, 0.146), (0.057, 0.144),
+                              (0.044, 0.142), (0.032, 0.137), (0.019, 0.132), (0.007, 0.125), (-0.003, 0.116),
+                              (-0.010, 0.105), (-0.015, 0.092), (-0.018, 0.079), (-0.015, 0.064)],
+                      frente=[(s * x, z) for s in (1, -1) for x, z in
+                              ((0.072, -0.01), (0.075, 0), (0.079, 0.03), (0.081, 0.06), (0.077, 0.09),
+                               (0.064, 0.12))],
+                      inclinacion=0.0, ancho_dz=0.012, cuadrado=2.4)),
+        # El jean ancho: la cintura, el ruedo (sobre el zapato), cuánto despega de
+        # la cadera, a cuánto de la entrepierna empieza la grilla de cada pierna,
+        # y los pliegues a lo largo y lo que se amontona abajo.
+        jean=dict(cintura=0.965, ruedo=0.05, holgura=0.009, caida=1.0, costura_bajo=0.09, pliegues=0.03, monton=0.035),
+        # La camisa: una remera con el escote en V (`escote_forma` más bajo, más
+        # en punta), la manga hasta el codo con el puño doblado (alto, grosor) y el
+        # cuello: el pie, la pala, cuánto más larga en las puntas y a cuánto del
+        # fondo de la V empieza.
+        camisa=dict(ruedo=0.80, costura=1.185, pecho=1.255, tope=1.545, centro_y=-0.03, holgura=0.018, ajuste=0.45,
+                    caida=1.0, escote_frente=1.325, escote_espalda=1.46, escote_ancho=0.068, escote_forma=1.3,
+                    manga=0.235, manga_holgura=0.009, manga_cae=0.02, puno=(0.04, 0.005),
+                    cuello=dict(pie=0.028, pala=0.036, punta=0.5, desde=0.06)),
+        # De metal y finos: en metros desde el medio y desde los ojos.
+        anteojos=dict(x=(0.008, 0.062), z=(-0.02, 0.018), color='#2b2b2e', grosor=0.0024, patilla_alto=0.003,
+                      puente=0.0025, curva=0.008),
+        textura=dict(
+            piel=('young_caucasian_male', 'young_lightskinned_male_diffuse.png'), brillo_piel=1.0,
+            foto=dict(archivo='public/team/nilo.webp', ojos=(301.3, 328.7), dip=124.07, inclinacion=-2.0,
+                      mejilla=(215, 370, 245, 400),
+                      tono=dict(archivo='nilo-perfil-2.jpg', cajas=[(478, 478, 494, 498)], blanco=(560, 420, 600, 460),
+                                blanco_cuanto=0.5, saturacion=0.8),
+                      gris=dict(mejilla=[(215, 370, 245, 400), (350, 370, 380, 400)], sombras=0.8, boca=(306.7, 455, 58, 17),
+                                ojos=[(239.3, 330.7, 22, 10), (363.3, 326.7, 22, 10)]),
+                      zona=(0.05, -0.118, 0.07), cuanto=1.0),
+            pelo=('#0c0908', '#2a1f18'), vetas=(7.0, 40.0),
+            luz_abajo=0.5, luz_arriba=1.15,
+            # La cadenita, a la vista con el cuello abierto.
+            collar=dict(atras=(0.06, 0.03), frente=(-0.09, -0.10), ancho=0.0025, color='#9a988f', x=0.085),
+            tatuajes=[dict(imagen='nilo-tatuaje-antebrazo.png', hueso='LeftForeArm', a_lo_largo=0.07,
+                           medida=(0.04, 0.06))],
+            tinta='#22262c',
+            # La tira de botones, de estampados-ps1.mjs.
+            camisa=dict(base='#2a3147', puno='#363e58', grano_cuanto=0.08,
+                        frente=dict(imagen='nilo-camisa-frente.png', ancho=0.05, z=(0.80, 1.32))),
+            jean=dict(claro='#a9b4be', oscuro='#8b98a6', costura='#73808e', ruedo='#b3bcc5', ruedo_alto=0.03),
+            zapatillas=dict(capellada='#1d1c1f', puntera='#252428', puntera_largo=0.05, cordon='#3a393d',
+                            cordones=(0.07, 0.17), cordon_paso=0.02, cordon_ancho=0.028,
+                            suela='#111113', suela_alto=0.03, media='#1d1c1f'),
+        ),
+        baja=dict(cuerpo=dict(cabeza=1400, manos=900, resto=900), pelo=1000, anteojos=0, ojos=0, jean=900,
+                  camisa=1100, zapatillas=600,
+                  tapado=[(0.0, 1.27)],
+                  texel=dict(cara=1.8, cabeza=1.6, manos=1.3, cuerpo=1.0, pelo=0.9, anteojos=0.5, ojos=1.5, jean=0.7,
+                             camisa=0.9, zapatillas=0.7),
+                  rayo=dict(resto=0.02, cuerpo=0.012, anteojos=0.004, ojos=0.003), muestras=96),
+    ),
 }
 
 
@@ -148,8 +389,9 @@ def con_piso(p, piso):
     desde el piso descalzo, y el calzado levanta el cuerpo lo que mide su suela."""
     import copy
     p = copy.deepcopy(p)
-    for prenda, claves in (('short', ('cintura', 'ruedo')),
-                           ('musculosa', ('ruedo', 'costura', 'pecho', 'tope', 'escote_frente', 'escote_espalda'))):
+    arriba = ('ruedo', 'costura', 'pecho', 'tope', 'escote_frente', 'escote_espalda')
+    for prenda, claves in (('short', ('cintura', 'ruedo')), ('jean', ('cintura', 'ruedo')),
+                           ('musculosa', arriba), ('remera', arriba), ('camisa', arriba)):
         for k in claves:
             if prenda in p and k in p[prenda]:
                 p[prenda][k] += piso
@@ -157,8 +399,9 @@ def con_piso(p, piso):
         p['musculosa']['sisa'] = [(z + piso, x) for z, x in p['musculosa']['sisa']]
     if 'baja' in p:
         p['baja']['tapado'] = [(a + piso if a > 0 else a, b + piso) for a, b in p['baja']['tapado']]
-    for lado in ('frente', 'espalda'):
-        e = p.get('textura', {}).get('musculosa', {}).get(lado)
-        if e:
-            e['z'] = tuple(z + piso for z in e['z'])
+    for prenda in ('musculosa', 'remera', 'camisa'):
+        for lado in ('frente', 'espalda'):
+            e = p.get('textura', {}).get(prenda, {}).get(lado)
+            if e:
+                e['z'] = tuple(z + piso for z in e['z'])
     return p

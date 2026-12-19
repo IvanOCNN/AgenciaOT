@@ -2448,6 +2448,58 @@ cerrado.* **60,2 fps**, 33 llamadas y 158.947 triángulos por cuadro. VRAM:
 13,5 MB de texturas y 5,5 de búferes, **19,0 de 32 MB** en el contexto de la
 escena.
 
+### Iván, Joaquín y Nilo sobre MPFB
+
+El mismo recorrido que Fabricio. Las medidas de cada uno están en
+`gente_mpfb.py`.
+
+| quién | triángulos | `.glb` | KTX2 | `altura` | descalzo | calzado |
+|---|---|---|---|---|---|---|
+| Iván | 7.014 | 102 KB | 1.131 KB | 1,801 | 1,77 | zapatillas grises y medias, suela de 1,7 cm |
+| Joaquín | 7.068 | 105 KB | 1.112 KB | 1,837 | 1,80 | ojotas negras, 1,5 cm |
+| Nilo | 7.343 | 107 KB | 997 KB | 1,768 | 1,73 | zapatillas oscuras, 1,7 cm |
+
+Los 52 huesos se llaman igual que los de Fabricio. Cada uno es una malla con un
+material.
+
+La ropa es toda propia y sin marcas:
+
+- **Iván**: remera gris de cuello redondo y short azul.
+- **Joaquín**: remera blanca con una carita propia (`joaquin-frente.png`),
+  short negro, ojotas y un tatuaje genérico en el antebrazo.
+- **Nilo**: camisa azul marino con cuello, botones y mangas arremangadas; jean
+  claro ancho; anteojos de marco fino.
+
+Prendas nuevas en `vestir-gente.py`: `remera` (que también hace la camisa),
+`cuello_camisa`, `pantalon` y `ojotas`.
+
+**La cara sale del retrato del sitio.** `public/team/<quien>.webp` está en gris:
+se proyecta y se colorea con el tono de piel medido en una foto de cuerpo.
+Las fotos se leen de `blender/fotos/` y no se copian a ningún lado.
+
+**La piel que la ropa tapa de cerca no se dibuja** (`bajo_la_ropa`, en
+`hornear-gente.py`). Un rayo hacia afuera de cada vértice busca la remera, la
+camisa, la musculosa, el short o el jean a menos de 3 cm, a más de 1,5 cm de sus
+bordes.
+Con el brazo levantado para cebar, la piel del hombro atravesaba la manga de
+Joaquín y se veían manchas de piel sobre la remera; en la gamer, con los
+hombros hacia adelante, la espalda de Nilo tapaba la camisa entera. Cerca
+de un puño o de un ruedo la piel queda, o se vería el hueco.
+
+Lo mismo con el pantalón bajo la camisa o la remera (`sin_lo_tapado`): la
+cintura del jean no se dibuja donde la tapa la camisa.
+
+Trampas:
+
+- **El retrato está sacado de cerca.** Las orejas y la coronilla salen chicas,
+  y agrandarlas por las marcas daba caras anchas. Se corrigió a mano.
+- **El calce estira lo que no puede explicar.** A Joaquín la frente le llegaba
+  a un cráneo de 13,3 cm: se topó.
+- **Agrandar el casco de pelo por un factor da un hongo.** El pelo es el cráneo
+  más un espesor, no el cráneo por un número.
+- **El escote subía por la garganta.** Sólo el frente del escote se inclina con
+  el cuello.
+
 ### Lo que queda
 
 - **El cuarto se rearmó para esta gente**: de 15 casos quedan 2, de Joaquín y
