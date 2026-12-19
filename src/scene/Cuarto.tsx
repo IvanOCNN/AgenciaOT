@@ -19,6 +19,7 @@ import { entrada, revelarMateriales } from './revelado'
 import { useCompilado } from './compilar'
 import { NOMBRE_ESPACIO } from './anclas'
 import { conKTX2 } from './cargadores'
+import { vigilarDescarga } from './cargaColgada'
 import { crearPantallas } from './pantallasVivas'
 import { crearVidrio, lluvia } from './lluvia'
 import { conos, crearCono } from './conos'
@@ -34,6 +35,12 @@ import type { ManifiestoLuz } from './luzPorZonas'
  * `?horneado=b`, otro horneado del mismo estudio: ver `luz.ts`.
  */
 const CUARTO = HORNEADO ? `/models/escena/cuarto-${HORNEADO}.glb` : publicado.archivo
+
+/** El KTX2 y el aviso de cada pedazo que llega: ver cargaColgada.ts. */
+const extender = (cargador: unknown) => {
+  conKTX2(cargador)
+  vigilarDescarga(cargador, CUARTO)
+}
 
 /** La luz horneada: los atlas por zona y, por canal de UV, el que prende el `lightMap`. */
 interface Luz {
@@ -56,6 +63,10 @@ function sinLuz(m: MeshStandardMaterial, pantallas: Texture, luz: Luz): Material
     const fuerte = m.name === 'brilla' && BLOOM !== 'no' && !SIN_POST ? conFuerzas(m.emissiveMap, m.userData.ot_fuerzas) : null
     const b = new MeshBasicMaterial({ map: m.name === 'pantallas' ? pantallas : (fuerte ?? m.emissiveMap), toneMapped: false })
     b.name = m.name
+    // La pantalla está a 2 mm del vidrio negro del monitor. El ajuste de
+    // vértices PS1 mueve cada plano por su lado y de lejos se cruzan: el vidrio
+    // la tapaba en cuñas que giraban con la cámara. Se la acerca según su pendiente.
+    if (m.name === 'pantallas') Object.assign(b, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })
     return b
   }
   // El piso se mira casi de canto: sin esto la madera se borronea a dos metros.
@@ -123,7 +134,7 @@ function esconderReemplazados(lista: { cosa: string; nodos: Object3D[] }[]) {
 
 /** El estudio, la portada: carga el .glb horneado y le pone la luz por zonas. */
 export function Cuarto({ onListo }: { onListo?: () => void }) {
-  const gltf = useGLTF(CUARTO, undefined, undefined, conKTX2)
+  const gltf = useGLTF(CUARTO, undefined, undefined, extender)
   const { scene } = gltf
   const atlas = use(cargarAtlas(gltf))
   const modelo = useMemo(() => scene.clone(true), [scene])

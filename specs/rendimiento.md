@@ -59,6 +59,33 @@ en vez de 4 y medio.
 Los triángulos por cuadro dependen de quién cae en cada puesto; el del espacio
 es el mismo, 136.136.
 
+### El neón del logo y los pósters (2026-12-18)
+
+El logo en neón en lugar del cartel "OT WEB", once pósters enmarcados y el
+Inicio sin la cocina. Ver
+[`escena.md`](escena.md#el-estudio-es-la-portada) y [`camaras.md`](camaras.md).
+Build de producción, GTX 1050 Ti, 1600 × 900, con Blender cerrado, en Inicio:
+
+| | fps | ms de render | llamadas | triángulos | texturas | contextos | `.glb` |
+|---|---|---|---|---|---|---|---|
+| antes | 60,1 | 0,9 | 38 | 157.813 | 13,5 MB | 19,0 + 9,2 MB | 4,52 MB |
+| después | **60,1** | 1,0 | **31** | 149.893 | 13,9 MB | **19,4 + 9,2 MB** | **4,68 MB** |
+
+Los once pósters son una sola textura, `posters`, de 512 × 512 en UASTC: 154 KB
+en el `.glb`, 0,35 MB en la placa y una llamada más, `sup_posters` (22
+triángulos). Las llamadas y los triángulos de Inicio bajan porque el encuadre
+nuevo deja la cocina afuera, no porque el cuarto tenga menos: el `.glb` trae
+123.670 triángulos. Lo casi negro no cambia en ningún lugar (0,0 a 0,1%).
+
+**Los traspasos no cambian**: 40 OK y los dos de antes, de la silla gamer
+(Joaquín 0,7 cm en el apoyabrazos, Nilo 0,9 cm en el asiento), que ya venían de
+`fabri`. Lo colgado va marcado `ot_sin_choque`.
+
+Ojo al armar después de juntar una rama: `armar-cuarto.py` toma a la gente de
+`blender/salida/cuarto/personajes/`, que no se versiona. Con la de antes, el
+informe decía "no tiene la pose cafe" dieciséis veces. Primero
+`node scripts/preparar-cuarto.mjs`.
+
 ### Las manchas negras (2026-12-18)
 
 La luz PS1 con piso en el escalón de abajo, el grado con pie, los materiales
@@ -202,12 +229,34 @@ del tono del techo.
 
 Va en **su propio contexto WebGL**, aparte del de la escena, y sólo dibuja
 mientras se ve; la escena para cuando el panel la tapa, así que no corren los
-dos a la vez. Lo que sí ocupa mientras está montado, estimado y **sin medir**:
-el búfer de la tira, topado en 2,4 millones de píxeles (~9,6 MB), y las cuatro
-portadas de 960 × 636 con mipmaps (~3,2 MB cada una: crece con cada proyecto). Bajar el tope del búfer
-ablanda las tarjetas del centro, que se muestrean de él: con 1,6 millones ya se
-nota. Falta medirlo en un teléfono junto a la escena, que es donde un
-`Context Lost` duele.
+dos a la vez. Lo que ocupa mientras está montado:
+el búfer de la tira, topado en 3 millones de píxeles (11,4 MB); el lienzo, a 2x
+como mucho y sin MSAA (~12 MB en una vista de 1440 × 518 a 2x); el texto de
+cada portada, del tamaño de la tarjeta en pantalla y con mipmaps (~3,2 MB cada
+uno en esa vista, 5,8 MB con el tope de 1280 de ancho: crece con cada
+proyecto); y los fondos que rotan, del mismo tamaño, **como mucho dos por
+proyecto a la vez** en la placa: el que se ve y el que entra (~6,4 MB por
+proyecto con fondos en esa vista). Hoy sólo Requena tiene.
+
+**Medido el 2026-12-18** (1440 × 900, scroll hasta el carrusel y 14 s): a dpr 1,
+11,2 MB; a dpr 2, 33,9 MB con el búfer en 4 millones, arriba del tope de 32, y
+**30,1 MB** al bajarlo a 3 millones. Es una foto: durante un fundido hay un
+fondo más en la placa (~3,3 MB a dpr 2) y el pico roza el tope. Otro proyecto
+con fondos lo pasa: ahí hay que bajar `PORTADA_MAXIMA` o el dpr del carrusel.
+
+Los fondos que esperan turno no están en la placa. Las maquetas se dibujan
+cuando les toca, y las capturas quedan decodificadas en memoria común. Se sube
+uno por cuadro, con `initTexture`, salvo el primero de cada proyecto al
+arrancar. Hornear una portada entera por fondo eran ~3,2 MB por imagen y por
+proyecto, sin tope.
+
+El 2026-12-18 las tarjetas se agrandaron y el texto tenía que quedar nítido.
+Antes el lienzo llevaba MSAA a 1,5x (~27 MB, para rectángulos derechos que no
+lo necesitan) y el búfer, de 2,4 millones, salía a menos de 1x en una pantalla
+de 1440: el centro se veía lavado. Ahora la tira se dibuja derecho en la
+pantalla y el búfer sólo se ve donde la lente dobla, así que puede quedar por
+debajo de la pantalla sin que se note. Falta medirlo en un teléfono junto a la
+escena, que es donde un `Context Lost` duele.
 
 ### La memoria de video, con los búferes (2026-12-14)
 
@@ -245,9 +294,9 @@ Los 22 MB de búferes de la escena, a 1600×900 y dpr 1:
 
 60 fps, 28 llamadas y 0,8 ms, como antes.
 
-El búfer del carrusel es la tira topada en 2,4 millones de píxeles, que el
-apartado de abajo estimaba en 9,6 MB decimales: son los mismos 9,2 en MiB, la
-unidad de todo lo medido acá. Sus portadas no entran: se suben cuando el panel
+El búfer del carrusel era entonces la tira topada en 2,4 millones de píxeles,
+9,2 MiB; desde el 2026-12-18 es el de la lente, topado en 4 millones (unos 15
+MiB, ver el apartado del carrusel), y esta medida no se volvió a correr. Sus portadas no entran: se suben cuando el panel
 se ve, y la medida no baja hasta ahí. El tope vale por contexto, porque cada
 uno tiene su memoria y su `Context Lost`: `medir-vram.mjs` sale con error si
 alguno se pasa.
@@ -1246,9 +1295,38 @@ tiene que haber una entrada por archivo, con `initiatorType: "link"`.
 
 ### Si el estudio no llega
 
-A los 12 segundos (`ESPERA_MAXIMA` en `CabinScene.tsx`) el revelado arranca
-igual. Sin eso, una red cortada dejaría el contorno puesto para siempre sobre un
-sitio que por lo demás anda.
+A los 12 segundos (`ESPERA_MAXIMA` en `CabinScene.tsx`) se abre la cortina
+aunque no haya llegado nada: sin eso, una red cortada dejaría la pantalla en
+negro sobre un sitio que por lo demás anda. Si el `.glb` falla con un error, la
+portada pasa a `PortadaPlana`.
+
+**El barrido, en cambio, espera al estudio.** Hasta el 2026-12-18 la espera
+también daba el estudio por cargado y arrancaba el revelado: con 4 Mbps el
+barrido corría a los 12 s sobre nada y quedaban unos 8 s de azul liso, con los
+huecos negros de los ventanales, hasta que el `.glb` llegaba (a los 22 s). Ahora
+el plano en líneas sigue en pantalla hasta entonces y el barrido corre sobre el
+estudio de verdad. Se ve con `LENTO=1 node scripts/mouse-en-carga.mjs`, que saca
+una captura por segundo.
+
+**Si el .glb cuelga sin fallar** —una conexión que se queda quieta, no un 404—
+no hay error que atrapar y el plano en líneas quedaba para siempre: sin menú, sin
+pool y con la resolución de la carga. `cargaColgada.ts` cuenta los pedazos del
+estudio que llegan (un aviso en el `onProgress` del cargador de `useGLTF`) y,
+cada segundo con la pestaña a la vista, cuántos van sin un byte nuevo. Pasados
+45 s a la vista y con 20 s quieta, `CabinScene` pasa a `PortadaPlana`, la
+misma de cuando no hay WebGL: el nombre, qué hacemos y el resto del sitio entero.
+
+**No es un reloj, y por la trampa de abajo.** A 1 Mbps el estudio terminó de
+bajar a los 87 s, sin colgarse: un tope de 60 s lo habría tirado a la portada
+plana justo antes de llegar. Mientras lleguen bytes se espera lo que haga falta,
+y con la pestaña oculta no cuenta, porque el navegador no baja nada. Apenas
+el .glb terminó de bajar (lo dice Resource Timing) se deja de vigilar: parsear,
+transcodificar el KTX2 y armar los atlas no avisan progreso y no son la red. Lo
+que sí puede engañarla es un servidor que tarde más de 20 s en mandar el primer
+byte; y si el estudio llega justo después de pasar a plano, queda la plana hasta
+recargar. Medido con
+`scripts/carga-colgada.mjs`: con el .glb colgado pasa a plano entre los 45 y
+los 50 s; con `MBPS=1` no pasa nunca y entra el estudio.
 
 **Y lo que espera a la cabaña tiene que esperarla de verdad.** Hasta el
 2026-09-25, `useAncla` se rendía a los 24 intentos (6 s) aunque la cabaña no

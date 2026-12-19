@@ -733,11 +733,49 @@ entre los pies.
 **Las computadoras y el estante se modelan en Blender**, en `scripts/utileria.py`:
 monitor de 24" de bisel fino, teclado en cuña, mouse y notebook de 13",
 tocadiscos, vinilos con tapas inventadas, pato de goma, joystick,
-una consola portátil genérica, Suzanne en un pedestal, cubo Rubik, suculentas,
-un cartel `</>` que brilla y pósters con letras en relieve. Las letras van en
-relieve y no pintadas porque en el atlas un píxel es un centímetro. Los dos
-pósters son de OT Web (`poster_ot` y `poster_hola`): el de Justin Bieber se
-fue el 2026-12-17, con el resto de lo que nombraba a terceros.
+una consola portátil genérica, Suzanne en un pedestal, cubo Rubik y suculentas.
+El cartel `</>` que brilla en un nicho de la biblioteca (`cartel_codigo`) lo
+arma `biblioteca()`, en `armar-cuarto.py`, con las letras en relieve y no
+pintadas porque en el atlas un píxel es un centímetro.
+
+**Lo que cuelga de las paredes** (pedido de Fabri del 2026-12-18) se arma en
+`scripts/colgados.py`: los pósters y el neón del logo.
+
+- **El neón.** Sobre la heladera decía "OT WEB" en letras que brillaban; a
+  Fabri le quedaba feo. Ahora va el logo, sin una letra: los dos triángulos de
+  `Marca.tsx` en chapa pintada, separados 3 cm del ladrillo con bulones, y
+  sobre cada uno su caño de vidrio de 22 mm doblado siguiendo el borde —tres
+  vueltas en el grande, una en la astilla—, con las esquinas en arco, grampas,
+  el manguito negro donde se juntan los electrodos y el cable al
+  transformador. Mide 1,15 m de alto. La luz que le tira al cuarto es como la
+  de antes: un área de 30 W (eran 32).
+- **Los pósters** son once y salen todos de una sola imagen, `posters`, de
+  512 × 512: cada uno toma su rectángulo (`POSTERS`, en `texturas.py`) y no se
+  repite. Cada uno va en su marco a inglete —nogal, grafito, blanco o latón—
+  con el papel hundido 14 mm. Los de los pilares y el del machón llevan una luz
+  de cuadro de latón: sin ella quedaban a oscuras entre dos ventanales.
+  - **Siete son propios, de programación**, con Taragüí, la letra pixel del
+    estudio: "Hola, mundo", "404, café no encontrado", el certificado de
+    "Funciona en mi máquina", el bucle de todos los días, un mapa de atajos, un
+    grafo de git y "OT" en binario. Se dibujan en
+    `scripts/posters/lamina.html` y los saca `scripts/posters.mjs` con el
+    navegador, llevando cada píxel al color más cercano de la paleta del
+    póster: sin eso el borde de la letra queda suavizado.
+  - **Cuatro son de artistas y son imágenes de terceros**: The Beatles, Michael
+    Jackson, Nirvana y Justin Bieber. Los eligió y los mandó Fabri el
+    2026-12-18, sabiendo que no son propias; los originales están en
+    `origen/posters/`. Es la única excepción a "todo propio": el de Bieber se
+    había ido el 2026-12-17 con el resto de lo que nombraba a terceros, y
+    volvió por este pedido. Van recortados a 128 × 192 y en 24 colores con
+    trama, con el negro levantado a 0,16: un póster de fondo negro en un rincón
+    se leía como un agujero en la pared.
+  - Dónde van: los de programación, en el paño de ladrillo entre la biblioteca
+    y la PC gamer (cuatro) y sobre la mesa gamer (dos); Michael Jackson junto
+    al pool, donde iba un cuadro; Nirvana, The Beatles y el binario en los
+    pilares del fondo; Bieber en el machón de al lado del sillón.
+
+Los dos pósters de antes, `poster_ot` y el `poster_hola` de letras en relieve
+sobre un degradé casi negro, se fueron.
 
 **Las computadoras, a nivel basement** (pedido de Fabri del 2026-12-17). Los
 iMac de colores con su pera blanca se leían de juguete. Ahora cada mesa tiene un
@@ -787,13 +825,14 @@ por eje antes de empacar, y el área crece con el cuadrado.
 
 **Las pantallas son una sola imagen de 4 × 2 azulejos** —cuatro monitores, dos
 notebooks, el monitor gamer y la tele del living— y en el sitio la dibuja `pantallasVivas.ts`:
-desde el 2026-12-17, apps propias de OT Web con su letra pixel, Taragüí —un editor
-con código de verdad, OT Radio, un lienzo de diseño, las métricas, la
-terminal, una notebook bloqueada y RUTA 12 en la gamer—; ver
+desde el 2026-12-18, programas que se reconocen, dibujados con su letra pixel, Taragüí —un editor
+con explorador y código de verdad, un reproductor de música, un programa de diseño, las métricas, una
+terminal con un agente de IA trabajando, una notebook bloqueada y RUTA 12 en la gamer—; ver
 [`vida.md`](vida.md#las-pantallas-pantallasvivasts-y-pantallas). **Responde
 al mouse**: moverlo acelera la escritura y hace saltar el ecualizador. Una
-textura y una llamada de dibujo para las ocho. Ninguna lleva logo ni nombre de
-terceros: la sensación de cada app, con la marca de OT.
+textura y una llamada de dibujo para las ocho. Ninguna lleva logo ni imagen de
+terceros: la forma de cada programa, dibujada acá. El material va adelantado
+con `polygonOffset`: sin eso, de lejos, el vidrio del monitor la tapaba en cuñas.
 
 #### La tercera vuelta: un loft, y la ciudad afuera
 
@@ -988,6 +1027,7 @@ de fondo, nunca para el dibujo.
 | `ladrillo` | 256 | 2,4 m | 1,07 | paredes, machones, antepechos |
 | `alfombra` (las dos, no se repite) | 256 × 512 | — | ~0,7 | kilim del living, grafito de la oficina |
 | `teclados` (los dos, no se repite) | 256 × 128 | — | 4,4 | el teclado de mesa, la base de la notebook |
+| `posters` (los once, no se repite; la arma `posters.mjs`) | 512 × 512 | — | 2 a 3,5 | los pósters |
 | `hormigon` (un paño de encofrado) | 128 | 1,5 m | 0,85 | pilares, dinteles, techo, vigas |
 | `madera` (chapa, se tiñe) | 128 | 1,2 m | 1,07 | roble, nogal, el pool |
 | `azulejo` (de subte, 16 × 8 cm) | 128 | 1,28 m | 1 | la cocina |

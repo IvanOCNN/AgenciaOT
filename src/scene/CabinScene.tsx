@@ -19,6 +19,9 @@ import { MenuLugares } from './MenuLugares'
 import { Post } from './Post'
 import { PS1 } from './ps1'
 import { Cortina } from '../sitio/Cortina'
+import { PortadaPlana } from '../sitio/EscenaBoundary'
+import { VIGILANCIA_INICIAL, colgada, estudioBajado, leerAvances, tic } from './cargaColgada'
+import { saltarA } from '../sitio/saltos'
 import { publicarSeccion, escucharSeccion, escucharActo, actoVivo } from '../sitio/seccionActiva'
 import { lugares, lugarInicial, type Lugar } from './lugares'
 import { usePausarFueraDeVista } from './usePausarFueraDeVista'
@@ -112,11 +115,16 @@ function resolucionElegida() {
 
 
 /**
- * Cuánto se espera al estudio antes de abrir igual.
+ * Cuánto se espera al estudio antes de abrir la cortina igual.
  *
  * Si el .glb no llega —la red se cortó, el archivo no está— el <Suspense> nunca
  * resuelve y la cortina quedaría puesta para siempre: la pantalla en negro, sin
  * un solo error. Pasado este tiempo se abre con lo que haya.
+ *
+ * **Abre la cortina y nada más.** Hasta el 2026-12-18 también daba el estudio
+ * por cargado: con 4 Mbps el barrido corría a los 12 s sobre nada y quedaban
+ * unos 5 s de azul liso hasta que llegaba el .glb. El barrido espera al estudio
+ * de verdad; mientras, se ve el plano en líneas. Si se cuelga, `cargaColgada.ts`.
  */
 const ESPERA_MAXIMA = 12_000
 
@@ -174,8 +182,12 @@ export function CabinScene() {
   const encuadre = lugar
   const [medidas, setMedidas] = useState('midiendo…')
 
-  /** El estudio cargó. */
+  /** El estudio cargó. Sólo lo dice `Cuarto`: ver ESPERA_MAXIMA. */
   const [cuartoListo, setCuartoListo] = useState(false)
+  /** Se acabó la paciencia: la cortina se abre aunque no haya nada. */
+  const [rendido, setRendido] = useState(false)
+  /** La descarga del estudio se quedó quieta: la portada pasa a plano. Ver cargaColgada.ts. */
+  const [colgado, setColgado] = useState(false)
   /** Los archivos de la gente ya bajaron (o se acabó la paciencia). */
   const [equipoBajado, setEquipoBajado] = useState(false)
   /** Se cumplió el tiempo mínimo de carga. */
@@ -207,7 +219,12 @@ export function CabinScene() {
 
   // El sitio lee esto para saber qué contenido mostrar al bajar.
   useEffect(() => publicarSeccion(lugar.seccion ?? lugar.id), [lugar])
-  // Y al revés: la barra del sitio también elige lugar, o la cámara y el
+  // El menú sigue a la vista en la landing: desde ahí, además, lleva a donde se ve lo elegido.
+  const elegirLugar = useCallback((elegido: Lugar) => {
+    setLugar(elegido)
+    if (!actoVivo()) saltarA((elegido.seccion ?? elegido.id) === elegido.id ? 'contenido' : 'estudio')
+  }, [])
+  // Y al revés: el sitio también publica secciones (el salto del hero), o la cámara y el
   // contenido quedaban mostrando secciones distintas.
   useEffect(
     () =>
@@ -242,9 +259,24 @@ export function CabinScene() {
   const inspeccionando = INSPECCION && escritorio && escenaLista && !sinPost
 
   useEffect(() => {
-    const reloj = setTimeout(marcarLista, ESPERA_MAXIMA)
+    const reloj = setTimeout(() => setRendido(true), ESPERA_MAXIMA)
     return () => clearTimeout(reloj)
-  }, [marcarLista])
+  }, [])
+
+  // Un .glb que cuelga sin fallar dejaría el plano en líneas para siempre.
+  useEffect(() => {
+    if (cuartoListo) return
+    let vigilancia = VIGILANCIA_INICIAL
+    let vistos = leerAvances()
+    const reloj = setInterval(() => {
+      if (estudioBajado()) return clearInterval(reloj)
+      const ahora = leerAvances()
+      vigilancia = tic(vigilancia, document.visibilityState === 'visible', ahora !== vistos)
+      vistos = ahora
+      if (colgada(vigilancia)) setColgado(true)
+    }, 1000)
+    return () => clearInterval(reloj)
+  }, [cuartoListo])
 
   // La descarga de la gente arranca acá, junto con la del estudio, y no
   // después: son los dos pedidos más pesados de la portada y no hay motivo para
@@ -265,6 +297,8 @@ export function CabinScene() {
       clearTimeout(minimo)
     }
   }, [])
+
+  if (colgado && !cuartoListo) return <PortadaPlana motivo="la descarga del estudio se quedó quieta" />
 
   return (
     <div
@@ -398,17 +432,10 @@ export function CabinScene() {
 
       {/* La cortina se queda hasta que haya algo que mirar: un hueco en negro sin
           cortina se lee como si la página cargara dos veces. */}
-      <Cortina abierta={cuartoListo || planoListo} />
+      <Cortina abierta={cuartoListo || planoListo || rendido} />
 
-      {/* El menú entra cuando la escena ya se ve; antes, invisible y fuera del Tab. */}
-      <div
-        inert={!escenaLista}
-        className={`transition-opacity duration-700 ease-out ${
-          escenaLista ? 'opacity-100' : 'opacity-0'
-        }`}
-      >
-        <MenuLugares lugares={lugares} actual={lugar} onElegir={setLugar} />
-      </div>
+      {/* Va en la barra fija del sitio y entra cuando la escena ya se ve. */}
+      <MenuLugares lugares={lugares} actual={lugar} onElegir={elegirLugar} visible={escenaLista} />
 
       {inspeccionando && <FichaInspeccion />}
 

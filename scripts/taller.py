@@ -84,6 +84,9 @@ def preparar_texturas(carpeta):
     copia a `carpeta`, que es de donde publica el sitio, y las mete en el .blend."""
     os.makedirs(carpeta, exist_ok=True)
     faltan = [n for n in texturas.TODAS if not os.path.exists(os.path.join(texturas.FUENTE, f'{n}.png'))]
+    afuera = [n for n in faltan if n in texturas.DE_AFUERA]
+    if afuera:
+        raise SystemExit('Falta ' + ', '.join(f'{n}.png ({texturas.DE_AFUERA[n]})' for n in afuera))
     if faltan:
         texturas.pintar(faltan)
     for nombre, (_, _, metros) in texturas.TODAS.items():

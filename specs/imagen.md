@@ -387,6 +387,55 @@ luma 34 / 56 / 65 contra 23 / 50 / 57 de `?sinps1`. Con Blender cerrado: **60
 fps**, 29 llamadas, 142.415 triángulos, 1 ms de render; **17,3 MB** de placa
 (11,8 de texturas y 5,5 de búferes) contra 25,6 de `?sinps1`.
 
+### Los píxeles muertos (2026-12-18)
+
+Fabri vio puntos negros sueltos en el estudio y en la gente. **No son NaN ni un
+cero del shader**: tienen el color de lo que queda detrás, madera oscura o el
+azul que la luz PS1 le pone a lo oscuro. Salen de dos lados, y los dos están
+igual con `?sinps1`, `?ps1=0` y `?bandas=0`:
+
+- **Grietas de un píxel entre piezas que se tocan.** La más visible es la cruz
+  donde se juntan las cuatro mesas de la isla, que desde *equipo* es una fila
+  de puntos en diagonal. Es geometría del cuarto: entre dos tapas que apoyan
+  borde con borde se ve lo de abajo.
+- **Rayas oscuras de textura leídas sin filtro** (las juntas de los tablones,
+  algunas gotas del vidrio): de lejos cada píxel agarra un téxel y la raya sale
+  salteada.
+
+Los quita `Post`: con PS1, un píxel del búfer más oscuro que `PUNTO_SUELTO`
+(0,2, en luz lineal) veces **cada uno de sus ocho vecinos** toma el color del más
+oscuro de ellos. Con un solo vecino oscuro queda: un ojo de dos píxeles, la punta
+de una línea, el marco de unos anteojos, el texto de las pantallas, la veta de
+la madera y los parantes no cambian. Son ocho lecturas más por píxel del búfer
+chico. `?muertos` lo apaga, para comparar.
+
+La primera versión, del mismo día, borraba de más: bastaba con ser 0,4 veces
+más oscuro que siete de los ocho. Simulada sobre capturas de cerca de los cuatro
+(`ver-cerca.mjs`, tomas `*-gente` con `--semilla 7`), se comía tres píxeles
+del marco de los anteojos de quien está en el sillón; y con los ocho vecinos pero
+todavía en 0,4 se iba la pupila de quien está en la isla, que es un píxel solo y
+está en 0,3 de la piel. Los muertos de verdad quedan casi todos debajo de 0,2.
+Con la regla de ahora las cuatro caras salen igual con y sin `?muertos`.
+
+Se miden con `scripts/medir-muertos.mjs`, que cuenta los puntos casi negros de
+no más de 6 píxeles de pantalla —un píxel del búfer son 4—, con el vecindario
+claro, y con `--marcar` los pinta de rojo. En los seis lugares, a 1600 × 900,
+con `ver-lugares.mjs` y `QUERY=?muertos` para el antes:
+
+| lugar | antes | después |
+|---|---|---|
+| inicio | 9 | 0 |
+| servicios | 7 | 0 |
+| equipo | 33 | 0 |
+| gamer | 19 | 1 |
+| pool | 115 | 1 |
+| cocina | 12 | 0 |
+
+Un par de píxeles muertos juntos no lo saca el filtro ni lo cuenta la medida: es
+el precio de no tocar los ojos. El antes cambia de una corrida a otra porque la
+gente se reparte distinto en cada carga. Medido con Blender abierto: **60 fps**,
+1,2 ms de render, 38 llamadas, y la placa en 19,0 MB de 32.
+
 ### Lo que no convence
 
 - **Los parantes de los ventanales se cortan en guiones**: son más finos que un

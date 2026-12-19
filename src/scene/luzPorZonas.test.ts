@@ -37,6 +37,16 @@ describe('el shader', () => {
     expect(Object.keys(s.uniforms)).toEqual(['luzZona0', 'luzZona1', 'luzZona2'])
   })
 
+  it('la lectura de la zona vuelve por un solo lado', () => {
+    // Con un `return` por rama, ANGLE sobre D3D avisaba en cada programa que
+    // `luzDeZona` podía volver sin valor.
+    const s = shader()
+    inyectarZonas(s, atlas)
+    const cuerpo = s.fragmentShader.slice(s.fragmentShader.indexOf('vec4 luzDeZona'), s.fragmentShader.indexOf('void main()'))
+    expect(cuerpo.match(/return/g)).toHaveLength(1)
+    expect(cuerpo).toContain('vec4 luz = vec4(0.0);')
+  })
+
   it('sobrevive a que otro le pise el onBeforeCompile, como hace el revelado', () => {
     const m = new MaterialPorZonas({ lightMap: atlas[0] }, atlas)
     let ajeno = false

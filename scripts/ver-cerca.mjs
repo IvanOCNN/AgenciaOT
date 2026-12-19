@@ -2,7 +2,7 @@
  * Cada sector del estudio de cerca, con la escena de verdad: para juzgar
  * texturas y retoques donde `ver-lugares.mjs` no llega.
  *
- *   node scripts/con-preview.mjs dist -- node scripts/ver-cerca.mjs [--salida blender/salida/cerca] [--solo gamer,espresso]
+ *   node scripts/con-preview.mjs dist -- node scripts/ver-cerca.mjs [--salida blender/salida/cerca] [--solo gamer,espresso] [--extra muertos] [--semilla 1]
  *                                                                   [--reparto sillon:fabricio,gamer:nilo]
  *
  * Usa `?ajustar&desde=…&hacia=…` (ver `AjustarCamara.tsx`): las tomas van en
@@ -55,11 +55,45 @@ const TOMAS = {
   'mesa-lejos': [[3.2, -1.4, 1.5], [-0.6, 0.5, 0.8]],
   hornalla: [[-5.2, 1.2, 2.3], [-6.4, 2.6, 0.9]],
   anafe: [[-6.9, 3.1, 1.6], [-7.69, 3.4, 0.92]],
+  // Lo que cuelga: los pósters, pared por pared, y el neón sobre la heladera.
+  'frente-izq': [[-5.2, -0.6, 1.7], [-5.6, -5, 1.9]],
+  galeria: [[-3.2, -1.7, 1.7], [-3.2, -5, 1.85]],
+  'frente-centro': [[-0.8, 0.2, 1.7], [-0.8, -5, 1.9]],
+  'frente-der': [[5.9, -2.2, 1.7], [6.35, -5, 1.9]],
+  nirvana: [[-1.1, 2.7, 1.7], [-1.6, 5, 1.95]],
+  beatles: [[1.1, 2.7, 1.7], [1.6, 5, 1.95]],
+  binario: [[-4.3, 2.9, 1.7], [-4.825, 5, 2.0]],
+  bieber: [[5.7, 1.2, 1.7], [8, 1.65, 1.95]],
+  neon: [[-3.6, 1.2, 1.7], [-8, 1.9, 2.7]],
+  'neon-cerca': [[-5.7, 1.4, 2.5], [-8, 1.78, 3.0]],
+  // La gente de cerca, como en las capturas de Fabri del 2026-12-18.
+  'sillon-gente': [[5.3, 1.7, 1.2], [6.8, 2.3, 0.55]],
+  'gamer-gente': [[-1.3, -3.6, 1.25], [0.2, -4.1, 0.9]],
+  'isla-gente': [[-0.35, 0.75, 1.4], [-1.25, 1.44, 1.05]],
+  'cafe-gente': [[-4.55, 4.25, 1.7], [-5.62, 3.63, 1.45]],
 }
+
+/**
+ * Con `--semilla n`, `Math.random` sale de esa semilla: el reparto de la gente
+ * en los puestos es el mismo en cada carga, y dos tomas se comparan cara a cara.
+ */
+const SEMILLA = arg('--semilla', '')
 
 mkdirSync(SALIDA, { recursive: true })
 const nav = await chromium.launch({ args: ['--use-angle=default', '--enable-gpu', '--ignore-gpu-blocklist'] })
 const p = await (await nav.newContext({ viewport: { width: 1600, height: 900 }, reducedMotion: 'no-preference' })).newPage()
+if (SEMILLA)
+  await p.addInitScript((n) => {
+    let a = n >>> 0
+    // mulberry32
+    Math.random = () => {
+      a = (a + 0x6d2b79f5) >>> 0
+      let t = a
+      t = Math.imul(t ^ (t >>> 15), t | 1)
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    }
+  }, Number(SEMILLA))
 
 for (const [nombre, [desde, hacia]] of Object.entries(TOMAS)) {
   if (SOLO.length && !SOLO.includes(nombre)) continue
