@@ -215,7 +215,10 @@ def tapar(c, malo, crecer=2, alisar=0):
 
 def en_la_foto(n, med):
     """Dónde cae cada punto en la foto de frente: por los ojos, con la escala
-    de la distancia entre pupilas y la inclinación con que se tomó."""
+    de la distancia entre pupilas y la inclinación con que se tomó. Una selfie
+    trae además `distancia` (m, de la cámara a los ojos: lo de más atrás se ve
+    más chico) y `giro` (grados que baja la línea de los ojos hacia su
+    izquierda); `calce-cara.py` los mide."""
     f = T['foto']
     W, H = f['tamano']
     ojo = (Vector(med['ojo_i']) + Vector(med['ojo_d'])) / 2
@@ -224,10 +227,21 @@ def en_la_foto(n, med):
     uc, vc = f['ojos']
     x, y, z = n.xyz()
     # Desde abajo, lo que está más atrás se ve más abajo. La pupila, 12 mm adelante del centro del ojo.
-    alto = n.mate('SUBTRACT', n.mate('MULTIPLY', n.mate('SUBTRACT', z, ojo.z), math.cos(inc)),
-                  n.mate('MULTIPLY', n.mate('SUBTRACT', y, ojo.y - 0.012), math.sin(inc)))
-    u = n.mate('DIVIDE', n.mate('ADD', n.mate('MULTIPLY', x, s), uc), W)
-    v = n.mate('SUBTRACT', 1.0, n.mate('DIVIDE', n.mate('SUBTRACT', vc, n.mate('MULTIPLY', alto, s)), H))
+    dz, dy = n.mate('SUBTRACT', z, ojo.z), n.mate('SUBTRACT', y, ojo.y - 0.012)
+    alto = n.mate('SUBTRACT', n.mate('MULTIPLY', dz, math.cos(inc)), n.mate('MULTIPLY', dy, math.sin(inc)))
+    ancho = x
+    if f.get('distancia'):
+        prof = n.mate('ADD', n.mate('MULTIPLY', dy, math.cos(inc)), n.mate('MULTIPLY', dz, math.sin(inc)))
+        k = n.mate('DIVIDE', f['distancia'], n.mate('ADD', prof, f['distancia']))
+        alto, ancho = n.mate('MULTIPLY', alto, k), n.mate('MULTIPLY', x, k)
+    g = math.radians(f.get('giro', 0.0))
+    # En píxeles, con y hacia abajo: la línea de los ojos girada `giro`.
+    pu = n.mate('ADD', n.mate('MULTIPLY', n.mate('ADD', n.mate('MULTIPLY', ancho, math.cos(g)),
+                                                    n.mate('MULTIPLY', alto, math.sin(g))), s), uc)
+    pv = n.mate('ADD', n.mate('MULTIPLY', n.mate('SUBTRACT', n.mate('MULTIPLY', ancho, math.sin(g)),
+                                                    n.mate('MULTIPLY', alto, math.cos(g))), s), vc)
+    u = n.mate('DIVIDE', pu, W)
+    v = n.mate('SUBTRACT', 1.0, n.mate('DIVIDE', pv, H))
     return n.uv_plano(u, v)
 
 
@@ -394,6 +408,7 @@ def foto_limpia():
         c = a[y0:y1, x0:x1, :3]
         yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32) + 0.5
         malo = np.zeros(xx.shape, dtype=bool)
+        vidrio = np.zeros(xx.shape, dtype=bool)
         for poli in m['lentes']:
             adentro = np.zeros(xx.shape, dtype=bool)
             lejos = np.full(xx.shape, 1e9, dtype=np.float32)
@@ -403,6 +418,11 @@ def foto_limpia():
                 t = np.clip(((xx - ax) * (bx - ax) + (yy - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1)
                 lejos = np.minimum(lejos, np.hypot(xx - ax - t * (bx - ax), yy - ay - t * (by - ay)))
             malo |= (lejos < m.get('grosor', 4.0)) | (adentro & (yy > m.get('reflejo', 1e9)))
+            vidrio |= adentro
+        if m.get('tinte'):
+            (a0, b0, a1, b1), (c0, d0, c1, d1) = m['tinte']
+            k = a[d0:d1, c0:c1, :3].reshape(-1, 3).mean(axis=0) / a[b0:b1, a0:a1, :3].reshape(-1, 3).mean(axis=0)
+            c[vidrio] *= k.mean()  # parejo: por canal se iba al rojo
         for bx0, by0, bx1, by1 in m.get('cajas', []):
             malo |= (xx > bx0) & (xx < bx1) & (yy > by0) & (yy < by1)
         a[y0:y1, x0:x1, :3] = tapar(c, malo, crecer=0, alisar=m.get('alisar', 40))
@@ -476,8 +496,10 @@ def mat_ojos(o):
     poner(o, n)
 
 
-def mat_pelo(o):
-    """Mechones: un ruido estirado a lo largo, entre dos tonos."""
+def mat_pelo(o, med=None):
+    """Mechones: un ruido estirado a lo largo, entre dos tonos. Con `pelo_foto`,
+    el frente toma lo claro y lo oscuro de la foto de la cara: los mechones de
+    verdad, en los mismos dos tonos."""
     n = Nodos(f'{QUIEN}_alta_pelo')
     # Las vetas salen de la coronilla: el ruido va por el ángulo alrededor de
     # ella (en seno y coseno, sin costura) y casi no cambia a lo largo.
@@ -496,6 +518,28 @@ def mat_pelo(o):
     ruido.inputs['Detail'].default_value = 3.0
     n.une(v.outputs[0], ruido.inputs['Vector'])
     f = n.mate('MULTIPLY', n.mate('SUBTRACT', ruido.outputs[0], 0.35), 3.0, use_clamp=True)
+    pf = T.get('pelo_foto')
+    if pf and med and bpy.data.images.get(f'{QUIEN}-cara'):
+        ojo = (Vector(med['ojo_i']) + Vector(med['ojo_d'])) / 2
+        foto = n.nodo('ShaderNodeTexImage', extension='CLIP', interpolation='Cubic')
+        foto.image = bpy.data.images[f'{QUIEN}-cara']
+        n.une(en_la_foto(n, med), foto.inputs[0])
+        gris = n.nodo('ShaderNodeRGBToBW')
+        n.une(foto.outputs[0], gris.inputs[0])
+        a, b = pf['luz']
+        de_foto = n.mate('DIVIDE', n.mate('SUBTRACT', gris.outputs[0], a), b - a, use_clamp=True)
+        # Sólo lo que mira adelante, de la frente para arriba, y sin los costados.
+        co = np.array([v.co for v in o.data.vertices])
+        no = np.array([v.normal for v in o.data.vertices])
+        dz = co[:, 2] - ojo.z
+        peso = (np.clip((-no[:, 1] - 0.2) / 0.4, 0, 1) * np.clip((pf['alto'] - dz) / 0.02, 0, 1)
+                * np.clip((pf['ancho'] - np.abs(co[:, 0])) / 0.015, 0, 1)) * pf.get('cuanto', 1.0)
+        atributo(o, 'pelo_foto', peso)
+        p = n.nodo('ShaderNodeAttribute', attribute_name='pelo_foto').outputs['Fac']
+        # Lo claro de la foto no es pelo (la pared, la frente): ahí quedan las vetas.
+        claro = pf.get('claro', (0.12, 0.25))
+        es_pelo = n.mate('DIVIDE', n.mate('SUBTRACT', claro[1], gris.outputs[0]), claro[1] - claro[0], use_clamp=True)
+        f = n.mezcla(n.mate('MULTIPLY', p, es_pelo), f, de_foto)
     n.color(n.mezcla(f, rgb(T['pelo'][0]), rgb(T['pelo'][1])))
     poner(o, n)
 
@@ -688,7 +732,7 @@ def pintar(med):
     mat_piel(pieza('alto'), med)
     if pieza('ojos') and not T.get('foto'):
         mat_ojos(pieza('ojos'))
-    mat_pelo(pieza('pelo'))
+    mat_pelo(pieza('pelo'), med)
     if pieza('anteojos'):
         mat_liso(pieza('anteojos'), 'anteojos', P['anteojos']['color'])
     if pieza('short'):

@@ -205,8 +205,9 @@ def pelo(cuerpo, med):
         for i in range(M):
             t = i / (M - 1)
             z = z_b + (ojo.z + z_cap - z_b) * math.sin(math.pi / 2 * t) ** 0.9
-            # Los mechones se apagan hacia la coronilla, donde las columnas se juntan.
-            v, rc, rp = punto(a, z, 1 + (mecha - 1) * (1 - t ** 2), z - z_b)
+            # Los mechones se apagan hacia la coronilla, donde las columnas se juntan;
+            # con `mechas_arriba` quedan algo de despeinados arriba.
+            v, rc, rp = punto(a, z, 1 + (mecha - 1) * (1 - (1 - p.get('mechas_arriba', 0.0)) * t ** 2), z - z_b)
             if i == M - 1:
                 v = Vector((0, cy, ojo.z + z_cap))
             elif rc + 0.002 > rp > 0:
@@ -1003,7 +1004,8 @@ def anteojos(cuerpo, med):
         tubo(camino, False, 0.003, a.get('patilla_alto', 0.004))
     nariz = bvh.ray_cast(Vector((0, -1, z1 - 0.01)), Vector((0, 1, 0)), 2)[0]
     yp = min(y - 0.001, nariz.y - 0.004) if nariz else y - 0.001
-    tubo([Vector((-x0 - 0.002, y, z1 - 0.009)), Vector((0, yp, z1 - 0.007)), Vector((x0 + 0.002, y, z1 - 0.009))],
+    # El puente, recto a la altura del borde de arriba.
+    tubo([Vector((-x0 - 0.002, y, z1 - 0.003)), Vector((0, yp, z1 - 0.003)), Vector((x0 + 0.002, y, z1 - 0.003))],
          False, 0.004, a.get('puente', 0.004))
     me = bpy.data.meshes.new(f'{QUIEN}_anteojos')
     me.from_pydata([tuple(v) for v in verts], [], caras)
