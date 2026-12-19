@@ -515,7 +515,7 @@ class Mate(Secuencia):
     CHORRO = 0.048                  # del pico a la boca del mate: más cerca, la boca del termo tocaba la mano
     HACIA_CEBA = (0.0, -1.0, -0.25)  # el asa del lado del pecho y el termo adelante, como una pava
     HACIA_PARADO = (0.25, -1.0, 0.0)  # parado: la mano detrás del asa, el termo adelante
-    TERMO_EN = (0.33, -0.30)        # el eje del termo parado: x, y desde la cadera
+    TERMO_EN = (0.31, -0.19)        # el eje del termo parado, al lado de la cadera y no en el borde: x, y desde la cadera
 
     def mate_ahora(self):
         """Dónde va el mate en este instante: (lugar, giro)."""
