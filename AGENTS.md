@@ -138,6 +138,7 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?gente=v3    Iván, Joaquín y Nilo v3, los de Meshy; la omisión son los PS1
 ?reparto=sillon:fabricio  quién va en cada puesto (cafe, gamer, sillon, isla); gana sobre el
           reparto fijo, y quien no tiene clip propio ahí usa la pose compartida
+?clip=12.6   clava los clips propios en ese segundo, para comparar con el render de Blender
 ?propia=0.25  cuánto de su color se ve sin luz (la omisión, 0,25)
 ?horneado=b  otro horneado del estudio, cuarto-b.glb, para comparar luces
 ?vida=no    como antes del 2026-12-14: sin autos ni ventanas, la tele con el Pong y sin tope de tiempo
