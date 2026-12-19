@@ -304,7 +304,7 @@ GENTE = {
                               ((0.066, -0.12), (0.076, -0.09), (0.08, -0.06), (0.083, -0.03), (0.086, 0),
                                (0.088, 0.03), (0.087, 0.06), (0.08, 0.09), (0.062, 0.12))],
                       inclinacion=0.0, ancho_dz=0.015, cuadrado=2.4)),
-        short=dict(cintura=1.02, ruedo=0.655, holgura=0.016, caida=0.95, adentro=1.0, holgura_adentro=0.004, afuera=1.0),
+        short=dict(cintura=1.02, ruedo=0.655, holgura=0.010, caida=0.95, adentro=1.0, holgura_adentro=0.004, afuera=1.0),
         remera=dict(ruedo=0.965, costura=1.235, pecho=1.305, tope=1.605, centro_y=-0.03, holgura=0.011, ajuste=0.45,
                     caida=1.0, escote_frente=1.485, escote_espalda=1.52, escote_ancho=0.068,
                     manga=0.17, manga_holgura=0.007, manga_cae=0.018),
