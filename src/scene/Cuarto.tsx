@@ -19,6 +19,7 @@ import { entrada, revelarMateriales } from './revelado'
 import { useCompilado } from './compilar'
 import { NOMBRE_ESPACIO } from './anclas'
 import { conKTX2 } from './cargadores'
+import { vigilarDescarga } from './cargaColgada'
 import { crearPantallas } from './pantallasVivas'
 import { crearVidrio, lluvia } from './lluvia'
 import { conos, crearCono } from './conos'
@@ -33,6 +34,12 @@ import type { ManifiestoLuz } from './luzPorZonas'
  * `?horneado=b`, otro horneado del mismo estudio: ver `luz.ts`.
  */
 const CUARTO = HORNEADO ? `/models/escena/cuarto-${HORNEADO}.glb` : publicado.archivo
+
+/** El KTX2 y el aviso de cada pedazo que llega: ver cargaColgada.ts. */
+const extender = (cargador: unknown) => {
+  conKTX2(cargador)
+  vigilarDescarga(cargador, CUARTO)
+}
 
 /** La luz horneada: los atlas por zona y, por canal de UV, el que prende el `lightMap`. */
 interface Luz {
@@ -121,7 +128,7 @@ function mostrar(mallas: Mesh[], ver: boolean) {
 
 /** El estudio, la portada: carga el .glb horneado y le pone la luz por zonas. */
 export function Cuarto({ onListo }: { onListo?: () => void }) {
-  const gltf = useGLTF(CUARTO, undefined, undefined, conKTX2)
+  const gltf = useGLTF(CUARTO, undefined, undefined, extender)
   const { scene } = gltf
   const atlas = use(cargarAtlas(gltf))
   const modelo = useMemo(() => scene.clone(true), [scene])
