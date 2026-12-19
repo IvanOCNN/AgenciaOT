@@ -221,12 +221,27 @@ Cómo está hecho, en `src/sitio/carrusel/`:
   página entera; acá encima del carrusel la rueda tiene que seguir bajando.
 - **Entra con la sección**: suben las tarjetas escalonadas, crecen y aparece la
   lente. Con `prefers-reduced-motion` no hay entrada, deriva ni inercia.
-- **Sin WebGL**, una tira de portadas quietas con scroll.
-- **Las portadas se dibujan** en un canvas 2D (`portadas.ts`): número, nombre
-  en Helvena, categoría y lo que hace. Si un proyecto tiene `image` en
-  `projects.ts`, la captura va de fondo, pegada arriba y oscurecida —pareja, y
-  más donde va el texto— para que se lea encima. Sin `image`, queda sólo la
-  tipográfica.
+- **Sin WebGL**, una tira de portadas quietas con scroll, con el primer fondo.
+- **Las portadas son dos capas** dibujadas en canvas 2D (`portadas.ts`). Arriba,
+  el texto en un lienzo transparente: la barra, número, nombre en Helvena,
+  categoría y lo que hace. Debajo, el fondo, oscurecido —parejo, y más donde va
+  el texto— para que se lea encima. Un fondo sale de una de dos fuentes:
+  - **Una maqueta**, si el proyecto tiene `maqueta` en `projects.ts`: pantallas
+    de su sistema dibujadas en código con datos inventados. Hoy, Repuestos
+    Requena (`carrusel/maquetas/requena.ts`, con los datos de
+    `data/maquetas/requena.ts`): Conversaciones, Presupuestos IA, Panel del día
+    y Auditoría, en el tema claro del CRM. Se dibujan en una vista lógica de
+    1040 × 638, la proporción del hueco debajo de la barra.
+  - **Capturas**, si no: `images`, recortadas tipo cover y pegadas arriba.
+
+  Sin ninguna de las dos, queda sólo la tipográfica.
+- **Los fondos rotan** cada 3 s, con un fundido de 0,6 s y el texto quieto
+  encima. Cada proyecto cambia un cuarto de período después del anterior, para
+  que no cambien todos en el mismo cuadro. Con un solo fondo o con
+  `prefers-reduced-motion` no rotan; con el carrusel fuera de vista o con la
+  ventana del proyecto abierta, el reloj de los fondos se frena. Cada tarjeta es
+  un `ShaderMaterial` que mezcla dos fondos y pone el texto encima, en sRGB
+  como el canvas 2D.
 - **El motor entra con `import()`**: el bundle principal no se lleva three. Su
   ciclo se apaga cuando el carrusel no se ve —incluida la pestaña oculta o
   otra sección elegida— y al desmontar devuelve el contexto WebGL.
@@ -254,16 +269,47 @@ tiene métricas verificables, no muestra métricas.
 
 ---
 
+### La maqueta del CRM de Requena (2026-12-18)
+
+En la ventana de Repuestos Requena, arriba de «El problema», va una versión
+chica del CRM que se puede manejar: el visitante entiende el producto
+tocándolo, no leyéndolo. Lleva el rótulo **Demo · datos ficticios** y los datos
+salen de `src/data/maquetas/requena.ts`, inventados de punta a punta: las
+capturas del sistema real tienen clientes, teléfonos y empleados de verdad y
+no se usan.
+
+- **Dónde:** `src/sitio/maquetas/requena/`. Entra con `lazy()` desde
+  `VentanaProyecto.tsx`: es un chunk aparte (~41 KB, 11 KB gzip) que sólo se
+  baja al abrir Requena.
+- **Qué se puede hacer:** cuatro vistas (Conversaciones, Presupuestos IA, Panel
+  del día, Auditoría). En Conversaciones: abrir un chat lo marca leído, se
+  escribe y se manda, `/` o el rayo abren las respuestas rápidas, la IA
+  sugiere una respuesta, la etapa se cambia y el embudo se corre, y tocar el
+  embudo filtra. Los mensajes auditados se marcan Bien / Para corregir, en el
+  chat y en la Auditoría (es el mismo estado). Al contestarle, el cliente
+  escribe y responde una vez por chat; cada 16 s entra un mensaje nuevo solo.
+- **El look es el del sistema, no el del sitio:** tema claro, `system-ui`,
+  azul `#1f6feb`. Se lee como una captura del producto adentro de la ficha.
+- **Todo en memoria:** un `useReducer` (`estado.ts`, con tests). Nada sale a la
+  red y cerrar la ventana lo reinicia.
+- **El ancho lo mide un `ResizeObserver`, no la pantalla:** debajo de 640 px la
+  barra de íconos pasa abajo y Conversaciones muestra la bandeja o el chat, con
+  un botón para volver.
+- **Con movimiento reducido no entra nada solo.** Lo que responde a lo que hace
+  el visitante sigue andando.
+- **Escape con el menú de respuestas rápidas abierto cierra el menú, no la
+  ventana.**
+
 ## Abierto
 
 **El texto de cada sección.** Los datos están, falta la redacción de la landing
 en sí: el titular, la bajada, los llamados a la acción.
 
-**Las capturas de los proyectos.** El carrusel vive de la imagen. Con una
-captura por proyecto en `public/img/proyectos/` —1440 × 950, en `.webp`— y su
-ruta en `image`, el carrusel la pone de fondo sin tocar código. Hoy la tiene
-Repuestos Requena, y es la pantalla de ingreso de crmrequena.com, lo único
-público; faltan mobot, CADAMA y OTPOS.
+**Los fondos de los otros proyectos.** Repuestos Requena tiene su maqueta;
+mobot, CADAMA y OTPOS siguen tipográficos. Para cada uno se elige: otra maqueta
+en `carrusel/maquetas/`, o capturas en `public/img/proyectos/<id>/01.webp`,
+`02.webp`… —1440 × 950, de la misma proporción que la tarjeta— con sus rutas
+en `images`. El carrusel las rota sin tocar código.
 
 **Qué se hace con el ambiente sonoro.** `scene/audio/sfx.ts` tiene efectos
 sintetizados con Web Audio, sin archivos. Falta decidir si la cabaña suena

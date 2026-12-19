@@ -202,11 +202,26 @@ del tono del techo.
 
 Va en **su propio contexto WebGL**, aparte del de la escena, y sólo dibuja
 mientras se ve; la escena para cuando el panel la tapa, así que no corren los
-dos a la vez. Lo que sí ocupa mientras está montado, estimado y **sin medir**:
-el búfer de la tira, topado en 4 millones de píxeles (16 MB); el lienzo, a 2x
-como mucho y sin MSAA (~12 MB en una vista de 1440 × 518 a 2x); y las cuatro
-portadas, del tamaño de la tarjeta en pantalla y con mipmaps (~3,2 MB cada una
-en esa vista, 5,8 MB con el tope de 1280 de ancho: crece con cada proyecto).
+dos a la vez. Lo que ocupa mientras está montado:
+el búfer de la tira, topado en 3 millones de píxeles (11,4 MB); el lienzo, a 2x
+como mucho y sin MSAA (~12 MB en una vista de 1440 × 518 a 2x); el texto de
+cada portada, del tamaño de la tarjeta en pantalla y con mipmaps (~3,2 MB cada
+uno en esa vista, 5,8 MB con el tope de 1280 de ancho: crece con cada
+proyecto); y los fondos que rotan, del mismo tamaño, **como mucho dos por
+proyecto a la vez** en la placa: el que se ve y el que entra (~6,4 MB por
+proyecto con fondos en esa vista). Hoy sólo Requena tiene.
+
+**Medido el 2026-12-18** (1440 × 900, scroll hasta el carrusel y 14 s): a dpr 1,
+11,2 MB; a dpr 2, 33,9 MB con el búfer en 4 millones, arriba del tope de 32, y
+**30,1 MB** al bajarlo a 3 millones. Es una foto: durante un fundido hay un
+fondo más en la placa (~3,3 MB a dpr 2) y el pico roza el tope. Otro proyecto
+con fondos lo pasa: ahí hay que bajar `PORTADA_MAXIMA` o el dpr del carrusel.
+
+Los fondos que esperan turno no están en la placa. Las maquetas se dibujan
+cuando les toca, y las capturas quedan decodificadas en memoria común. Se sube
+uno por cuadro, con `initTexture`, salvo el primero de cada proyecto al
+arrancar. Hornear una portada entera por fondo eran ~3,2 MB por imagen y por
+proyecto, sin tope.
 
 El 2026-12-18 las tarjetas se agrandaron y el texto tenía que quedar nítido.
 Antes el lienzo llevaba MSAA a 1,5x (~27 MB, para rectángulos derechos que no

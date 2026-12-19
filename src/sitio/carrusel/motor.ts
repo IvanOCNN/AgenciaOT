@@ -1,7 +1,6 @@
 import {
   CanvasTexture,
   Mesh,
-  MeshBasicMaterial,
   OrthographicCamera,
   PlaneGeometry,
   Scene,
@@ -10,14 +9,15 @@ import {
   WebGLRenderTarget,
   WebGLRenderer,
 } from 'three'
-import { PROPORCION, anchoTarjeta } from './portadas'
+import { PROPORCION, anchoTarjeta, type Portadas } from './portadas'
 
 /**
  * El carrusel de "Lo que hicimos": una tira plana de portadas que una lente de
  * vidrio dobla en los costados. La tira se dibuja dos veces: derecho en la
  * pantalla, nítido, y en un búfer más grande que la vista —la lente trae
  * contenido de afuera del borde— que un cuadro a pantalla completa muestrea
- * deformado y pinta encima sólo donde la lente dobla. El detalle, en
+ * deformado y pinta encima sólo donde la lente dobla. Cada tarjeta junta el
+ * texto con un fondo que rota cada 3 s. El detalle, en
  * specs/contenido.md.
  */
 
@@ -27,17 +27,61 @@ import { PROPORCION, anchoTarjeta } from './portadas'
  */
 const MARGEN = 0.4
 /**
- * Tope de píxeles del búfer, 16 MB. Sólo se ve donde la lente dobla, y ahí
- * 1,5x alcanza aun en una pantalla 2x. Lo paga el MSAA que el lienzo ya no
- * tiene: a 1,5x eran ~27 MB.
+ * Tope de píxeles del búfer, 11,4 MB. Sólo se ve donde la lente dobla, y ahí
+ * alcanza aun en una pantalla 2x. Con 4 millones el carrusel medía 33,9 MB a
+ * dpr 2, arriba del tope de 32 por contexto (specs/rendimiento.md).
  */
-const AREA_MAXIMA = 4_000_000
+const AREA_MAXIMA = 3_000_000
 const DPR_MAXIMO = 2
 /** Tope de memoria: pasando 1280 (una tarjeta de 640 a 2x) se estira un poco, y es lo que se cede. */
 const PORTADA_MAXIMA = 1280
 /** Hasta dónde de la lente llega la esquina de la tarjeta del centro: de 0,6 para afuera se dibuja doblada. */
 const CENTRO_QUIETO = 0.62
 const GIRO = (65 * Math.PI) / 180
+
+/** Cada cuánto cambia el fondo de una tarjeta, y lo que tarda el fundido, en segundos. */
+const PERIODO = 3
+const FUNDIDO = 0.6
+
+const VERTICE_TARJETA = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`
+
+const FRAGMENTO_TARJETA = /* glsl */ `
+uniform sampler2D tTexto;
+uniform sampler2D tFondoA;
+uniform sampler2D tFondoB;
+uniform float uFondos;
+uniform float uMezcla;
+uniform float uOpacidad;
+varying vec2 vUv;
+
+void main() {
+  // Se mezcla en sRGB, como el canvas 2D: el texto sale igual que dibujado.
+  vec3 color = vec3(23.0 / 255.0);
+  if (uFondos > 0.5) color = texture2D(tFondoA, vUv).rgb;
+  if (uFondos > 1.5) color = mix(color, texture2D(tFondoB, vUv).rgb, uMezcla);
+  vec4 texto = texture2D(tTexto, vUv);
+  color = texto.rgb + color * (1.0 - texto.a);
+  gl_FragColor = vec4(sRGBTransferEOTF(vec4(color, 1.0)).rgb, uOpacidad);
+  #include <colorspace_fragment>
+}
+`
+
+type Tarjeta = Mesh<PlaneGeometry, ShaderMaterial>
+
+/** Los fondos de un proyecto: en la placa, como mucho el que se ve y el que entra. */
+interface Rotacion {
+  cuantas: number
+  enPlaca: Map<number, { t: CanvasTexture; tam: string }>
+  a: number
+  b: number
+  mezcla: number
+}
 
 const SUAVIZADO = 0.09
 const FRICCION = 0.865
@@ -120,8 +164,8 @@ export interface Motor {
 }
 
 interface Opciones {
-  /** Dibuja las portadas a ese tamaño, en píxeles de dispositivo. */
-  pintar: (ancho: number, alto: number) => Promise<HTMLCanvasElement[]>
+  /** Dibuja los textos a ese tamaño, en píxeles de dispositivo, y prepara los fondos. */
+  pintar: (ancho: number, alto: number) => Promise<Portadas>
   onActivo: (indice: number) => void
   /** Tocar una tarjeta, o Enter con el foco en el carrusel. */
   onElegir: (indice: number) => void
@@ -164,13 +208,16 @@ export function crearMotor(
   const anisotropia = Math.min(8, renderer.capabilities.getMaxAnisotropy())
 
   let texturas: CanvasTexture[] = []
+  let portadas: Portadas | null = null
+  let rotan: Rotacion[] = []
+  let relojFondos = 0
   let muerto = false
 
   const escena = new Scene()
   const camara = new OrthographicCamera(-1, 1, 1, -1, -10, 10)
   const vista = new OrthographicCamera(-1, 1, 1, -1, -10, 10)
   const tarjeta = new PlaneGeometry(1, 1)
-  let mallas: Mesh<PlaneGeometry, MeshBasicMaterial>[] = []
+  let mallas: Tarjeta[] = []
 
   const campo = new WebGLRenderTarget(1, 1, { colorSpace: SRGBColorSpace, depthBuffer: false })
   const lente = new ShaderMaterial({
@@ -202,6 +249,8 @@ export function crearMotor(
   /** El tamaño, en píxeles de dispositivo, que deberían tener las portadas y el que tienen. */
   let pedido = ''
   let pintado = ''
+  /** El de los fondos: el mismo de las portadas. */
+  let tamFondo = ''
   let pintando = false
   let listo = false
 
@@ -232,7 +281,22 @@ export function crearMotor(
     const copias = Math.max(3, Math.ceil((anchoCampo + 2 * paso) / anchoLista))
     mallas = []
     for (let k = 0; k < N * copias; k++) {
-      const m = new Mesh(tarjeta, new MeshBasicMaterial({ map: texturas[k % N] ?? null, transparent: true }))
+      const material = new ShaderMaterial({
+        vertexShader: VERTICE_TARJETA,
+        fragmentShader: FRAGMENTO_TARJETA,
+        uniforms: {
+          tTexto: { value: null },
+          tFondoA: { value: null },
+          tFondoB: { value: null },
+          uFondos: { value: 0 },
+          uMezcla: { value: 0 },
+          uOpacidad: { value: 1 },
+        },
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+      })
+      const m = new Mesh(tarjeta, material)
       m.userData.base = k
       escena.add(m)
       mallas.push(m)
@@ -246,21 +310,20 @@ export function crearMotor(
     const tam = pedido
     const [a, b] = tam.split('x').map(Number)
     pintar(a, b).then(
-      (lienzos) => {
+      (nuevas) => {
         pintando = false
         if (muerto) return
         const viejas = texturas
-        texturas = lienzos.map((p) => {
+        // Premultiplicado: así lo guarda el canvas, y los mipmaps no ensucian los bordes del texto.
+        texturas = nuevas.textos.map((p) => {
           const t = new CanvasTexture(p)
-          t.colorSpace = SRGBColorSpace
+          t.premultiplyAlpha = true
           t.anisotropy = anisotropia
           return t
         })
-        for (const m of mallas) {
-          m.material.map = texturas[m.userData.base % N]
-          m.material.needsUpdate = true
-        }
         for (const t of viejas) t.dispose()
+        portadas = nuevas
+        if (rotan.length === 0) rotan = nuevas.fondos.map((cuantas) => ({ cuantas, enPlaca: new Map(), a: 0, b: 0, mezcla: 0 }))
         pintado = tam
         listo = true
         if (visible && entrada === -1) entrada = reloj
@@ -302,6 +365,8 @@ export function crearMotor(
 
     const reduce = Math.min(1, PORTADA_MAXIMA / anchoT)
     pedido = `${Math.round(anchoT * reduce)}x${Math.round(altoT * reduce)}`
+    // Los fondos, del mismo tamaño: la letra chica de una maqueta a media resolución se borra.
+    tamFondo = pedido
 
     // El búfer, también en píxeles enteros y con la misma paridad que la vista.
     const pad = H * MARGEN
@@ -369,7 +434,17 @@ export function crearMotor(
       }
       m.position.set(x, y, 0)
       m.scale.set(ancho * escala, alto * escala * alzada, 1)
-      m.material.opacity = opacidad
+      const u = m.material.uniforms
+      const i = m.userData.base % N
+      const r = rotan[i]
+      const fa = r?.enPlaca.get(r.a)?.t ?? null
+      const fb = r && r.mezcla > 0 ? (r.enPlaca.get(r.b)?.t ?? null) : null
+      u.tTexto.value = texturas[i] ?? null
+      u.tFondoA.value = fa
+      u.tFondoB.value = fb
+      u.uFondos.value = fa ? (fb ? 2 : 1) : 0
+      u.uMezcla.value = r?.mezcla ?? 0
+      u.uOpacidad.value = opacidad
       m.visible = listo && entrada >= 0 && Math.abs(x) < anchoCampo / 2 + ancho
     }
     if (Number.isFinite(entrada)) {
@@ -378,8 +453,56 @@ export function crearMotor(
     }
   }
 
+  /** Sube a la placa el fondo `j` del proyecto `i`, al tamaño de ahora. */
+  function subir(i: number, j: number) {
+    const [a, b] = tamFondo.split('x').map(Number)
+    const t = new CanvasTexture(portadas!.fondo(i, j, a, b))
+    t.anisotropy = anisotropia
+    renderer.initTexture(t)
+    rotan[i].enPlaca.get(j)?.t.dispose()
+    rotan[i].enPlaca.set(j, { t, tam: tamFondo })
+  }
+
+  /**
+   * Los fondos: cada proyecto cambia cada PERIODO, un N-avo de período después
+   * del anterior, y sube el que viene mientras se ve el actual, de a uno por
+   * cuadro. Con reducido o quieto, no corre.
+   */
+  function rotar(dt: number) {
+    if (!portadas) return
+    if (!reducido && !pausado) relojFondos += dt
+    let cupo = 1
+    rotan.forEach((r, i) => {
+      if (r.cuantas === 0) return
+      const rota = r.cuantas > 1 && !reducido
+      const c = Math.max(0, relojFondos - (i * PERIODO) / N)
+      const k = rota ? Math.floor(c / PERIODO) : 0
+      r.a = k % r.cuantas
+      r.b = (k + 1) % r.cuantas
+      r.mezcla = rota ? ida((c - k * PERIODO - (PERIODO - FUNDIDO)) / FUNDIDO) : 0
+      for (const [j, x] of r.enPlaca) {
+        if (j !== r.a && (!rota || j !== r.b)) {
+          x.t.dispose()
+          r.enPlaca.delete(j)
+        }
+      }
+      // El que se ve sube ya, si falta: pasa sólo al arrancar.
+      const actual = r.enPlaca.get(r.a)
+      if (!actual) subir(i, r.a)
+      else if (actual.tam !== tamFondo && cupo > 0) {
+        cupo--
+        subir(i, r.a)
+      }
+      if (rota && r.enPlaca.get(r.b)?.tam !== tamFondo && cupo > 0) {
+        cupo--
+        subir(i, r.b)
+      }
+    })
+  }
+
   function cuadroDe(dt: number) {
     reloj += dt
+    rotar(dt)
     const quieto = reloj - ultimoGesto
 
     if (!arrastre && !reducido) {
@@ -574,6 +697,7 @@ export function crearMotor(
       cuadro.geometry.dispose()
       lente.dispose()
       for (const t of texturas) t.dispose()
+      for (const r of rotan) for (const x of r.enPlaca.values()) x.t.dispose()
       campo.dispose()
       renderer.dispose()
       // Los contextos WebGL son pocos por página: éste se devuelve ya.

@@ -1,6 +1,9 @@
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { projects } from '../data/projects'
 import { caseStudies } from '../data/caseStudies'
+
+// Va en su propio chunk: sólo se baja al abrir Requena.
+const MaquetaRequena = lazy(() => import('./maquetas/requena/MaquetaRequena'))
 
 interface Props {
   /** El proyecto abierto, o `null` con la ventana cerrada. */
@@ -100,6 +103,20 @@ export function VentanaProyecto({ indice, onCerrar, onMover }: Props) {
               >
                 Ver el sitio ↗
               </a>
+            )}
+
+            {obra.id === 'repuestos-requena' && (
+              <section aria-labelledby="maqueta-titulo" className="mt-9">
+                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                  <h3 id="maqueta-titulo" className="tipo-rotulo text-brand-green-soft">Probalo</h3>
+                  <p className="tipo-rotulo text-brand-cream/55">Elegí un chat, escribí, usá "/" para respuestas rápidas</p>
+                </div>
+                <Suspense
+                  fallback={<div className="h-[min(660px,85dvh)] animate-pulse rounded-xl border border-brand-hair bg-white/5 motion-reduce:animate-none" />}
+                >
+                  <MaquetaRequena />
+                </Suspense>
+              </section>
             )}
 
             {partes.length > 0 && (
