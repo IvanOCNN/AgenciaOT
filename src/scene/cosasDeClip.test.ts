@@ -121,6 +121,13 @@ describe('lo del cuarto que una cosa reemplaza', () => {
     expect(Object.values(REEMPLAZA).flat().filter((n) => !nombres.has(n))).toEqual([])
   })
 
+  it('la taza del clip del café esconde la roja de la mesada', async () => {
+    const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder })
+    const clip = await io.read('public/models/poses/fabricio/pose-cafe.glb')
+    expect(cosasDeLasPistas(clip.getRoot().listNodes().map((n) => n.getName()))).toContain('taza')
+    expect(REEMPLAZA.taza).toEqual(['suelto_taza_barra'])
+  })
+
   it('se esconde mientras alguien lleva la cosa, y vuelve cuando la suelta el último', () => {
     expect(cosaEnUso('termo')).toBe(false)
     const soltarUno = usarCosas(['termo', 'mate'])

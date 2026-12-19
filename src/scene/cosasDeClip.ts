@@ -57,6 +57,8 @@ export const REEMPLAZA: Record<string, string[]> = {
   termo: ['suelto_termo'],
   // El del grupo del medio: el clip del café lo calza y lo saca.
   portafiltro: ['suelto_portafiltro_1'],
+  // La roja de la mesada: con la del clip del café quedaban dos tazas a 40 cm.
+  taza: ['suelto_taza_barra'],
 }
 
 /** Cuánta gente lleva cada cosa ahora. Fuera de React: lo lee el cuarto en su cuadro. */
