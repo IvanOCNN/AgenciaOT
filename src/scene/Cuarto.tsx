@@ -23,6 +23,7 @@ import { vigilarDescarga } from './cargaColgada'
 import { crearPantallas } from './pantallasVivas'
 import { crearVidrio, lluvia } from './lluvia'
 import { conos, crearCono } from './conos'
+import { REEMPLAZA, cosaEnUso } from './cosasDeClip'
 import { BLOOM, CONOS, GENTE_NUEVA, HORNEADO, SIN_POST } from './luz'
 import publicado from './cuarto-publicado.json'
 import { cargarAtlas, ESCALA_LUZ, MaterialPorZonas, materialSuelto } from './luzPorZonas'
@@ -126,6 +127,11 @@ function mostrar(mallas: Mesh[], ver: boolean) {
   for (const m of mallas) m.visible = ver
 }
 
+/** Lo del cuarto que alguien lleva como cosa de su clip no se dibuja: habría dos. */
+function esconderReemplazados(lista: { cosa: string; nodos: Object3D[] }[]) {
+  for (const { cosa, nodos } of lista) for (const n of nodos) n.visible = !cosaEnUso(cosa)
+}
+
 /** El estudio, la portada: carga el .glb horneado y le pone la luz por zonas. */
 export function Cuarto({ onListo }: { onListo?: () => void }) {
   const gltf = useGLTF(CUARTO, undefined, undefined, extender)
@@ -137,6 +143,11 @@ export function Cuarto({ onListo }: { onListo?: () => void }) {
   const porSubir = useRef<Texture[]>([])
   const raiz = useRef<Object3D>(null)
   const mallasCono = useRef<Mesh[]>([])
+  // Los nodos que reemplaza cada cosa de un clip propio (`cosasDeClip.ts`).
+  const reemplazados = useMemo(
+    () => Object.entries(REEMPLAZA).map(([cosa, nombres]) => ({ cosa, nodos: nombres.flatMap((n) => modelo.getObjectByName(n) ?? []) })),
+    [modelo],
+  )
 
   useEffect(() => {
     onListo?.()
@@ -205,6 +216,7 @@ export function Cuarto({ onListo }: { onListo?: () => void }) {
     lluvia.aparece.value = entrada.terminado ? Math.min(1, lluvia.aparece.value + dt * 1.2) : 0
     conos.aparece.value = lluvia.aparece.value
     mostrar(mallasCono.current, CONOS && entrada.terminado)
+    esconderReemplazados(reemplazados)
   })
 
   // Con el nombre del espacio: de ahí cuelgan las anclas de la gente y la cámara.

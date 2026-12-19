@@ -2,8 +2,9 @@ import { useLoader } from '@react-three/fiber'
 import { useTexture } from '@react-three/drei'
 import { FileLoader } from 'three'
 import { OptionalGLTFLoader, PersonajeGLTFLoader, TexturaLoader } from './cargadores'
+import { cosasDelGlb, modeloDeCosa } from './cosasDeClip'
 import { COSAS_DE_MANO } from './enLaMano'
-import { team } from '../data/team'
+import { reparto } from './reparto'
 
 /**
  * Bajar un archivo **compartiendo la descarga con los cargadores de three**.
@@ -97,11 +98,15 @@ function bajarImagen(url: string): Promise<unknown> {
  * a guardar nada— sino porque las dos pasan por `FileLoader`. Ver `bajar`.
  */
 export function precargarEquipo(): Promise<void> {
-  const gente = team.filter((m) => m.modelPath && !m.modelPending)
+  // Lo que de verdad se va a ver: cada uno en el puesto que le tocó.
+  const gente = reparto.map((r) => r.datos)
+  // Quien tiene un clip propio para su puesto baja ése y nada más (`team.ts`).
+  const propios = reparto.flatMap((r) => r.datos.clips?.[r.puesto.accion] ?? [])
+  const conCompartidas = reparto.filter((r) => !r.datos.clips?.[r.puesto.accion])
 
   // Los clips son archivos compartidos entre los cuatro —las mismas poses sobre
   // el mismo esqueleto—, así que se piden una vez y no cuatro.
-  const clips = [...new Set(gente.flatMap((m) => m.clipPaths ?? []))]
+  const clips = [...new Set(conCompartidas.flatMap((r) => r.datos.clipPaths ?? []))]
 
   // 1. Que three vaya parseando mientras baja.
   //
@@ -119,10 +124,11 @@ export function precargarEquipo(): Promise<void> {
     if (m.normalPath) useTexture.preload(m.normalPath)
     if (m.roughnessPath) useTexture.preload(m.roughnessPath)
   }
-  if (clips.length) useLoader.preload(OptionalGLTFLoader, clips)
-  // Lo que llevan en la mano, de a uno: así lo pide `DeMano.tsx`, y la caché
-  // de `useLoader` va por la lista entera de rutas.
-  const enLaMano = COSAS_DE_MANO.map((c) => c.modelo)
+  // Las poses, con la lista de cada uno, y lo que llevan en la mano de a uno:
+  // así los pide el montaje, y la caché de `useLoader` va por la lista entera.
+  for (const r of conCompartidas) if (r.datos.clipPaths?.length) useLoader.preload(OptionalGLTFLoader, r.datos.clipPaths)
+  for (const ruta of propios) useLoader.preload(OptionalGLTFLoader, ruta)
+  const enLaMano = COSAS_DE_MANO.filter((c) => conCompartidas.some((r) => r.puesto.accion === c.pose)).map((c) => c.modelo)
   for (const ruta of enLaMano) useLoader.preload(OptionalGLTFLoader, ruta)
 
   // 2. Y que los bytes estén completos antes de decir que está listo.
@@ -138,5 +144,16 @@ export function precargarEquipo(): Promise<void> {
 
   // `allSettled` y no `all`: si a alguien le falta un archivo, la entrada tiene
   // que seguir igual. Un 404 no puede dejar la portada cargando para siempre.
-  return Promise.allSettled(archivos.map(bajar)).then(() => undefined)
+  return Promise.allSettled([...archivos.map(bajar), ...propios.map(bajarConSusCosas)]).then(() => undefined)
+}
+
+/**
+ * Un clip propio y, apenas llega, los modelos de las cosas que mueve: sus
+ * nombres salen del clip (`cosasDeClip.ts`), no de una lista.
+ */
+async function bajarConSusCosas(clip: string): Promise<void> {
+  const bytes = await bajar(clip)
+  const cosas = bytes instanceof ArrayBuffer ? cosasDelGlb(bytes).map(modeloDeCosa) : []
+  for (const ruta of cosas) useLoader.preload(OptionalGLTFLoader, ruta)
+  await Promise.allSettled(cosas.map(bajar))
 }

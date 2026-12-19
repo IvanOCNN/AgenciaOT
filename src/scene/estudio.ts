@@ -43,7 +43,7 @@ export const lugaresCuarto: Lugar[] = [
     giro: -1.047,
     fov: 58,
     miraHorneada: [2.99, 1.4, -0.2],
-    // Parado, de lejos la gente quedaba de 60 px por metro: más cerca y mirando a la isla.
+    // Parado, de lejos la gente quedaba de 60 px por metro: más cerca y mirando a la isla de trabajo, no a la de la cocina.
     parado: { ancla: { objeto: 'vista_inicio', offset: [-0.8, 0, -0.5] }, distancia: 5.982, altura: 0.3, giro: -0.9039, fov: 46, miraHorneada: [0.7, 1.0, -2.0] },
   },
   {

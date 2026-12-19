@@ -1286,7 +1286,7 @@ def envolver(pose, lado, dedos, contra, hueco=APOYO, forma=(1.0, 1.0, 0.7)):
     return {k: (list(pose.ajuste[('falanges', lado, k)]), float(np.min(contra(co[desde[k][0]])))) for k in dedos}
 
 
-def agarrar(pose, lado, hacia, alto_cosa=0.070):
+def agarrar(pose, lado, hacia, alto_cosa=0.070, largos=(-0.028, -0.018, -0.008), altos=(0.020, 0.027, 0.034)):
     """
     Un objeto de torno en el puño, con su eje a lo ancho de la palma (del meñique
     al índice): la palma apoyada a 1 mm y cada dedo envuelto falange por
@@ -1336,8 +1336,8 @@ def agarrar(pose, lado, hacia, alto_cosa=0.070):
 
     # Primero los cuatro dedos, en cada lugar.
     lugares = []
-    for a_lo_largo in (-0.028, -0.018, -0.008):
-        for alto in (0.020, 0.027, 0.034):
+    for a_lo_largo in largos:
+        for alto in altos:
             pose.ajuste[('cruce', lado)], pose.ajuste[('giro_pulgar', lado)] = -30.0, 0.0
             sep, centro, eje, n = apoyar_palma(a_lo_largo, alto)
             r = envolver(pose, lado, list(DEDOS), contra)
