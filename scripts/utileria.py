@@ -75,13 +75,6 @@ def tapa_de_disco(semilla, lado=128):
     return px
 
 
-def degrade(alto, ancho, arriba, abajo):
-    t = np.linspace(0, 1, alto)[:, None, None]
-    px = np.ones((alto, ancho, 4), np.float32)
-    px[..., :3] = np.array(abajo) * (1 - t) + np.array(arriba) * t
-    return px
-
-
 # ---------------------------------------------------------------------------
 # Geometría
 
@@ -520,19 +513,4 @@ def maceta_suculenta(nombre, lugar, giro, padre, col, semilla=0):
         hoja = cilindro(f'{nombre}_hoja_{k}', 0.012, 0.045, (math.cos(a) * r, math.sin(a) * r, 0.08), verde, e, col,
                         lados=6, r2=0.002)
         hoja.rotation_euler = (math.radians(rng.uniform(20, 55)) * math.sin(a), math.radians(rng.uniform(20, 55)) * -math.cos(a), 0)
-    return e
-
-
-def poster(nombre, lugar, giro, padre, col, ancho, alto, fondo, lineas, color_texto=(1, 1, 1)):
-    """Un póster enmarcado. `lineas` es [(texto, tamaño, z relativo)]: va en relieve
-    sobre el papel, porque en el atlas una letra pintada de 2 cm no se lee."""
-    e = vacio(nombre, lugar, giro, padre, col)
-    marco = mat('poster_marco', (0.02, 0.02, 0.02), 0.4)
-    papel = mat(f'{nombre}_papel', (1, 1, 1), 0.8, imagen=imagen(f'{nombre}_papel', fondo))
-    tinta = mat(f'{nombre}_tinta', color_texto, 0.6)
-    caja(f'{nombre}_marco', (ancho + 0.04, 0.025, alto + 0.04), (0, -0.0125, 0), marco, e, col, b=0.003)
-    # 2 mm entre capas: menos, y la cuantización del .glb las cruza.
-    plano(f'{nombre}_papel', ancho, alto, (0, 0.002, 0), papel, e, col)
-    for k, (t, tam, z) in enumerate(lineas):
-        texto(f'{nombre}_texto_{k}', t, tam, (0, 0.0035, z), tinta, e, col, extruir=0.001)
     return e

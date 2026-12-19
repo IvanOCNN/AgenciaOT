@@ -47,6 +47,7 @@ sys.path.insert(0, os.path.join(RAIZ, 'scripts'))
 sys.path.append(os.path.join(RAIZ, 'scripts', 'propios', 'cafe'))
 
 import cocina  # noqa: E402
+import colgados  # noqa: E402
 import mobiliario  # noqa: E402
 import obra  # noqa: E402
 import plantas  # noqa: E402
@@ -700,16 +701,6 @@ def rincon_gamer(mats, medidas):
         f0, f1 = min(m['pie_f0'] for m in v), max(m['pie_f'] for m in v)
         T.caja('gamer_apoyapies', (0.46, f1 - f0 + 0.1, pies - 0.004), (gx, ry - (f0 + f1) / 2, (pies - 0.004) / 2), mats['plastico'], b=0.004)
 
-    # Los pósters, sobre el ladrillo: en relieve, que se lean.
-    col = cuarto()
-    utileria.poster('poster_ot', (gx - 0.45, -Y0 + 0.026, 2.0), 0, None, col, 0.5, 0.7,
-                    utileria.degrade(64, 48, (0.38, 0.1, 0.5), (0.04, 0.02, 0.09)),
-                    [('OT', 0.16, 0.13), ('WEB', 0.085, 0.0), ('CHACO - CORRIENTES', 0.026, -0.1)],
-                    color_texto=(0.95, 0.9, 0.95))
-    utileria.poster('poster_hola', (gx + 0.5, -Y0 + 0.026, 1.9), 0, None, col, 0.42, 0.58,
-                    utileria.degrade(64, 48, (0.05, 0.12, 0.1), (0.01, 0.03, 0.03)),
-                    [('</>', 0.14, 0.12), ('HOLA', 0.06, -0.02), ('MUNDO', 0.06, -0.1)],
-                    color_texto=(0.4, 0.95, 0.6))
     return e, {'asiento': asiento, 'raiz': rz, 'tapa': tapa, 'pies': pies, 'aleja': aleja, 'corre': corre, 'pared': pared}
 
 
@@ -733,13 +724,35 @@ def juegos(mats):
     propia(mesa_pool.construir('pool', lugar=(*POOL, 0), col=cuarto()), 'pool')
     mobiliario.lampara_pool('lampara_pool', POOL, 1.65, ALTO, mats, cono=mesa_pool.PANO)
     mobiliario.cuadro('cuadro_a', (-6.0, -Y0, 1.85), 0, 0.95, 1.25, 4, mats)
-    mobiliario.cuadro('cuadro_b', (6.35, -Y0, 1.85), 0, 0.95, 1.25, 7, mats)
+    posters(mats)
     mobiliario.puerta('puerta', (3.2, -Y0, 0), 0, mats)
     # El reloj, sobre el pilar de la izquierda de la puerta: apoyado en su cara, a 14 cm de la pared.
     puesta(reloj.construir('reloj'), 'reloj', (-1.6, -Y0 + 0.14 + reloj.FONDO / 2), 2.45, math.pi, ot_resolucion=2.0)
     plantas.sansevieria('sansevieria_puerta', (1.2, -Y0 + 0.3, 0), mats, alto=0.95, hojas=14, semilla=3, radio=0.17, maceta_alto=0.34,
                         color='grafito')
     plantas.ficus('ficus_pool', (X0 - 0.55, -Y0 + 0.55, 0), mats, alto=1.75, semilla=4, color='barro')
+
+
+def posters(mats):
+    """Los pósters, donde los ven los lugares de la cámara. Los de artistas los eligió Fabri."""
+    frente = -Y0
+    # El paño de ladrillo entre la biblioteca y el gamer: los de programación, bajo su foco.
+    colgados.poster('poster_hola', (-4.05, frente, 1.85), 0, 0.6, 'hola', mats, marco='nogal')
+    colgados.poster('poster_atajos', (-3.2, frente, 2.17), 0, 0.84, 'atajos', mats)
+    colgados.poster('poster_git', (-3.2, frente, 1.53), 0, 0.84, 'git', mats, marco='nogal')
+    colgados.poster('poster_404', (-2.35, frente, 1.85), 0, 0.6, 'e404', mats)
+    # Dos más sobre la mesa gamer.
+    colgados.poster('poster_bucle', (GAMER_X - 0.45, frente, 2.02), 0, 0.46, 'bucle', mats)
+    colgados.poster('poster_funciona', (GAMER_X + 0.5, frente, 1.95), 0, 0.46, 'funciona', mats, marco='blanco')
+    # Junto al pool, donde iba el cuadro.
+    colgados.poster('poster_king_of_pop', (6.35, frente, 1.92), 0, 0.72, 'king-of-pop', mats, marco='laton', perfil=0.028)
+    # En los pilares del fondo, a los lados del ventanal del medio, cada uno con su luz.
+    pilar = Y0 - 0.14
+    colgados.poster('poster_nirvana', (-1.6, pilar, 1.95), math.pi, 0.37, 'nirvana', mats, perfil=0.016, luz=3)
+    colgados.poster('poster_beatles', (1.6, pilar, 1.95), math.pi, 0.37, 'beatles', mats, marco='nogal', perfil=0.016, luz=3)
+    colgados.poster('poster_binario', (-4.825, pilar, 2.0), math.pi, 0.36, 'binario', mats, perfil=0.016, luz=2.5)
+    # Y en el machón de la derecha, al lado del sillón.
+    colgados.poster('poster_bieber', (X0 - 0.04, 1.65, 1.95), math.pi / 2, 0.37, 'bieber', mats, marco='blanco', perfil=0.016, luz=3)
 
 
 def verde_y_cartel(mats):
@@ -758,12 +771,8 @@ def verde_y_cartel(mats):
     plantas.mata('mata_d', (X0 + 0.03, 0.55, z), 0, e, mats, semilla=8)
     plantas.cactus('cactus_d', (X0 + 0.03, -0.7, z), 0, e, mats, alto=0.2, semilla=4, color='mostaza')
 
-    # El cartel, sobre el ladrillo, arriba de la heladera: se lee desde todo el cuarto.
-    cartel = T.texto('cartel', 'OT WEB', 0.46, (-X0 + 0.03, 1.72, 2.92), mats['acero'], None, extruir=0.014,
-                     rot=(math.pi / 2, 0, math.pi / 2), bisel_letra=0.004)
-    T.brillar(cartel, 'neon')
-    T.luz('cartel_luz', 'AREA', (-X0 + 0.3, 1.72, 2.92), 32, (1.0, 0.93, 0.85), rot=(0, math.radians(90), 0),
-          shape='RECTANGLE', size=0.5, size_y=2.1)
+    # El logo en neón, sobre el ladrillo, arriba de la heladera: se ve desde todo el cuarto.
+    colgados.neon_logo('neon_logo', (-X0, 1.78, 3.0), -math.pi / 2, 1.15, mats)
 
 
 def rieles(mats):
@@ -925,6 +934,7 @@ def materiales():
         'piedra': T.sup('piedra', 'piedra', (1, 1, 1), 0.35),
         'alfombra': T.sup('alfombra', 'alfombra', (1, 1, 1), 1.0),
         'teclados': T.sup('teclados', 'teclados', (1, 1, 1), 0.5),
+        'posters': T.sup('posters', 'posters', (1, 1, 1), 0.8),
         # Lisos.
         'plastico': T.mat('plastico', (0.025, 0.025, 0.028), 0.5),
         'cromo': T.mat('cromo', (0.55, 0.56, 0.58), 0.3),

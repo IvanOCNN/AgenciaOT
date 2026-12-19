@@ -674,6 +674,25 @@ def teclados(semilla=31):
     return _final(L.c, paleta, trama=0.0)
 
 
+#: Dónde cae cada póster en `posters`: (x, y, ancho, alto) en píxeles, la fila 0
+#: arriba. Los cuatro de arriba son de artistas, imágenes de terceros que eligió
+#: Fabri; el resto, de programación, propios.
+POSTERS = {
+    'beatles': (0, 0, 128, 192), 'king-of-pop': (128, 0, 128, 192), 'nirvana': (256, 0, 128, 192), 'bieber': (384, 0, 128, 192),
+    'hola': (0, 192, 128, 192), 'e404': (128, 192, 128, 192), 'funciona': (256, 192, 128, 192), 'bucle': (384, 192, 128, 192),
+    'atajos': (0, 384, 192, 128), 'git': (192, 384, 192, 128), 'binario': (384, 384, 128, 128),
+}
+#: Las que no se pintan acá, y con qué se arman.
+DE_AFUERA = {'posters': 'node scripts/posters.mjs'}
+
+
+@_textura(512, 512, 0.0)
+def posters():
+    """La lámina de los pósters. No se pinta acá: son fotos y letra, y la arma
+    `scripts/posters.mjs`. No se repite: cada uno usa su rectángulo (`POSTERS`)."""
+    raise SystemExit(f"posters.png se arma con: {DE_AFUERA['posters']}")
+
+
 # ---------------------------------------------------------------------------
 # Leer y escribir
 
@@ -698,6 +717,9 @@ def pintar(nombres=None):
     os.makedirs(FUENTE, exist_ok=True)
     for nombre, (f, _, _) in TODAS.items():
         if nombres and nombre not in nombres:
+            continue
+        if nombre in DE_AFUERA and not nombres:
+            print(f'{nombre:16s} no se pinta acá: {DE_AFUERA[nombre]}')
             continue
         px = f()
         escribir_png(os.path.join(FUENTE, f'{nombre}.png'), px)
