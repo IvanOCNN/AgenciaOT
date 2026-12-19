@@ -2444,6 +2444,12 @@ en bucle:
    y con el mate a 23 cm, como en el video, el codo subía a la altura de la
    cara: en *servicios*, que lo muestra de frente en el centro, el antebrazo
    la tapaba y el termo era un rectángulo azul flotando sobre el pecho.
+   El mate, además, va 31 cm delante de la cadera y 7 cm hacia su izquierda
+   (`ADELANTE_CEBA`, `LADO_CEBA`), y el pico queda 7,5 cm sobre su boca
+   (`CHORRO`). Al medio y a 4,8 cm, el termo era una barra sobre la remera,
+   la mano tapaba el pico y el chorro no se veía. De frente el termo sigue
+   cruzando el pecho, porque la cámara lo mira por delante: adelantarlo
+   solo no lo saca de encima.
 3. Ceba (sale el chorro), endereza y lo vuelve a parar en el almohadón.
 4. Sube el mate y toma, con la bombilla en la boca. Lo baja.
 
@@ -2707,9 +2713,10 @@ en el puesto (`?reparto=gamer:…`) la pose compartida trae el suyo.
 La misma secuencia que la de Fabricio, a su medida: ceba, toma y vuelve a
 cebar. Al cebar la muñeca izquierda se dobla hasta 99° para inclinar el termo.
 Bajar el mate a las rodillas la llevó a 105°, así que quedó a la altura de la
-panza. El revisor le dio "Casi": se ve la cara y se lee que ceba, pero el
-termo es una barra azul sobre la carita de la remera, y la mano tapa el pico y
-el mate.
+panza. El revisor le dio "Casi": se lee que ceba, con el chorro entre el pico
+y el mate. Queda esto: el termo sigue cruzando la remera en diagonal; el codo
+izquierdo sale casi horizontal; y la manga, con el brazo así de alto, termina
+en una punta de tela.
 
 #### Iván en la isla
 

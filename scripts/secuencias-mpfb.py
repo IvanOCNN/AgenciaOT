@@ -484,7 +484,7 @@ class Mate(Secuencia):
         e['mate_falda'] = estado(c + Vector((-0.17, -0.27, 0.165)) + self.ajuste.get('mate_falda', Vector()), marco((0.80, 0.60)))
         # Al cebar, la bombilla hacia él: el termo llega de la izquierda y no la cruza. Como en el
         # video: el mate a la altura de la panza y el termo acostado arriba, con el codo afuera.
-        e['mate_medio'] = estado(c + Vector((-0.03, -0.27, self.ALTO_CEBA)) + self.ajuste.get('mate_medio', Vector()), marco((0.15, 1.0)))
+        e['mate_medio'] = estado(c + Vector((self.LADO_CEBA, -self.ADELANTE_CEBA, self.ALTO_CEBA)) + self.ajuste.get('mate_medio', Vector()), marco((0.15, 1.0)))
         boca = e['mate_medio'][0] + Vector((0, 0, self.BOCA_MATE))
         self.medio = boca
         # El termo: parado en el almohadón, a la izquierda; después arriba del mate y volcado.
@@ -513,7 +513,11 @@ class Mate(Secuencia):
 
     VUELCO = 72.0                   # cuánto se acuesta el termo al cebar: acostado del todo, el codo subía a la cara
     ALTO_CEBA = 0.17                # el mate al cebar, sobre la cadera: a 23 cm el brazo del termo tapaba la cara
-    CHORRO = 0.048                  # del pico a la boca del mate: más cerca, la boca del termo tocaba la mano
+    CHORRO = 0.075                  # del pico a la boca del mate: a 4,8 cm la mano tapaba el pico y el chorro no se veía
+    ADELANTE_CEBA = 0.31            # el mate al cebar, delante de la cadera
+    #: Y hacia su izquierda: al medio, de frente el termo quedaba entero sobre la remera y se leía como
+    #: una barra azul; corrido, su cuerpo sale del torso y se recorta contra el sillón.
+    LADO_CEBA = 0.07
     HACIA_CEBA = (0.0, -1.0, -0.25)  # el asa del lado del pecho y el termo adelante, como una pava
     HACIA_PARADO = (0.25, -1.0, 0.0)  # parado: la mano detrás del asa, el termo adelante
     TERMO_EN = (0.31, -0.19)        # el eje del termo parado, al lado de la cadera y no en el borde: x, y desde la cadera
