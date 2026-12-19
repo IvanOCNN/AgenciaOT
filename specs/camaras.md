@@ -31,7 +31,7 @@ mantenerlas calibradas.
 |---|---|---|
 | **Inicio** | el estudio desde la pared del frente, pasada la biblioteca, a 1,3 m y con 58°; la cocina queda afuera | la que más ocupa, ~190 px/m |
 | **Servicios** | el sillón de tres cuartos, desde al lado de la tele | sillón, 349 px/m |
-| **Equipo** | la isla de frente, por sobre los monitores, con la cocina atrás | isla, 409 px/m |
+| **Equipo** | la isla de frente, desde arriba de los monitores, con la cocina atrás | isla, 379 px/m |
 | **Gamer** | quien juega, de perfil, con el pool, el estar y la ciudad atrás | gamer, 451 px/m |
 | **Pool** | la mesa desde el lado del estar, con quien juega y la biblioteca al fondo | nadie: el pool está libre |
 | **Cocina** | desde arriba y por detrás de la barra, con lente largo; quien se hace el café | café, 323 px/m |
@@ -50,6 +50,19 @@ ventanales se veía el estudio entero detrás de la mesa —el mejor plano de lo
 dos—, pero la cámara quedaba a 13 cm de la pared y el viaje desde Gamer le
 pasaba por encima a quien juega. Del lado del estar la recta no cruza el puesto.
 
+### Equipo mira desde más arriba
+
+Hasta el 2026-12-19 la cámara iba 35 cm sobre el punto que mira. Desde ahí, a
+quien trabaja en la isla los brazos se le perdían detrás de la laptop, y el
+monitor de adelante le tapaba medio cuerpo. Ahora va 95 cm arriba y mira 10 cm
+más abajo, y se le ven los antebrazos y las manos sobre el teclado. La cocina
+de fondo sigue entrando.
+
+*Una nota sobre el celular:* el 2026-12-19, en 390 × 844, todos los lugares
+salían en una franja apaisada con negro arriba y abajo, también en producción.
+Las medidas "parado" de ese día (80 a 92 px/m) son de esa franja; la tabla
+conserva las de antes.
+
 ### La cocina se alcanza viajando
 
 Del 2026-12-17 al 18 fue una cámara fija de survival horror, alta en la esquina,
@@ -67,7 +80,7 @@ tapaba media cara. La cámara quedó a la misma altura: mira 50 cm más abajo
 (`altura` sube lo que baja el `offset`), 5° más a la izquierda (`giro` 0,36) y
 con 35°. Sentado, entra con los pies; parado, la cara queda libre.
 
-*Por qué se dejó la esquina:* el viaje desde Equipo sube de 1,3 a 3,1 m y a
+*Por qué se dejó la esquina:* el viaje desde Equipo subía de 1,3 a 3,1 m (hoy arranca a 1,8) y a
 mitad de camino cruza la altura de las dos lámparas negras del escritorio. No
 las tocaba —quedaba a 35 cm—, pero una pantalla negra a esa distancia tapaba
 medio cuadro. Ningún otro punto de la esquina las alejaba a más de 42 cm, y un
@@ -149,7 +162,7 @@ e **Inicio parado** se acerca a la isla: desde la biblioteca la gente quedaba a
 
 En **Servicios, Equipo y Gamer**, la persona principal a **330 px por metro o
 más** sobre la captura de 1600 × 900. Cámara baja —entre 1,1 y 1,3 m— y casi
-horizontal, salvo la cocina, que mira desde arriba.
+horizontal, salvo la cocina y Equipo (1,8 m desde el 2026-12-19), que miran desde arriba.
 
 Ninguna cámara fuera del cuarto ni a menos de **0,3 m** de una malla o de una
 persona, con el paralaje en cada punta, y ningún viaje entre dos vistas a menos
@@ -230,10 +243,10 @@ del puesto.
 |---|---|---|---|---|---|
 | inicio | la que más ocupa | 154 · 28% | 194 · 27% (2026-12-18; era 129 · 25%) | 54 · 10% | 113 · 20% |
 | servicios | sillón | 150 · 26% | 349 · 60% | 92 · 16% | 228 · 40% |
-| equipo | isla | 143 · 24% | 409 · 64% (pies fuera) | 87 · 16% | 271 · 49% |
+| equipo | isla | 143 · 24% | 379 · 65%, con brazos y manos (2026-12-19; era 409 · 64%; pies fuera) | 87 · 16% | 271 · 49% |
 | gamer | gamer | — | 451 · 75% | — | 211 · 35% |
 | pool | gamer, al fondo | — | 119 · 18% | — | 74 · 12% (cortada) |
-| cocina | café | — | 323 · 52%, sentado y entero (2026-12-19; era 243 · 48%) | — | 80 · 45% |
+| cocina | café | — | 323 · 52%, sentado y entero (2026-12-19; era 243 · 48%) | — | 135 · 28% |
 
 **fps y memoria** (2026-12-17, GTX 1050 Ti, 1600 × 900, Blender cerrado): 60 fps
 y 30,7 de 32 MB, igual que antes. Los encuadres no agregan nada que dibujar: 28
