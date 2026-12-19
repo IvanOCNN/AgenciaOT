@@ -38,8 +38,8 @@ mantenerlas calibradas.
 
 Las tres primeras abren su sección del sitio. Los **rincones** abren la de
 Inicio (`seccion: 'inicio'`): el sitio esconde todo si le publican una sección
-que no conoce, y la barra del panel, al elegir Inicio, deja la cámara en el
-rincón donde está.
+que no conoce, y si otra vía publica Inicio la cámara se queda en el rincón
+donde está.
 
 *Por qué estos rincones:* son los tres lugares del estudio con algo propio que
 mirar y que ninguna sección mostraba de cerca. Gamer sale del Inicio de (b),
@@ -169,6 +169,13 @@ suave para leerse sobre cualquier vista. Se recorre con Tab o con las flechas.
 Al elegir un lugar, un cartel debajo dice su nombre y su detalle mientras la
 cámara viaja, y se va a los 2,8 s; al abrir la página no, para no tapar la
 entrada.
+
+**Va centrado en la barra fija del sitio** (`sitio/Barra.tsx`, 2026-12-18):
+la escena lo monta ahí con un portal, y así sigue a mano al
+bajar a la landing. Sobre el estudio la barra es transparente y sólo se ve el
+menú; cuando el ojo se cierra toma fondo y suma la marca y Contacto. Desde la
+landing, una sección además baja a su contenido y un rincón sube al estudio.
+Reemplaza a la barra que tenía el panel, que repetía las tres secciones.
 
 *Cambiado por Fabri el 2026-12-17*: fue una ventana de menú de PS1, con cursor
 ▶ y el cartel escrito de a una letra; el PS1 queda sólo en el render 3D.

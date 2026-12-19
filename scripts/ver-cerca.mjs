@@ -60,6 +60,9 @@ const TOMAS = {
   bieber: [[5.7, 1.2, 1.7], [8, 1.65, 1.95]],
   neon: [[-3.6, 1.2, 1.7], [-8, 1.9, 2.7]],
   'neon-cerca': [[-5.7, 1.4, 2.5], [-8, 1.78, 3.0]],
+  // La gente de cerca, como en las capturas de Fabri del 2026-12-18.
+  'sillon-gente': [[5.3, 1.7, 1.2], [6.8, 2.3, 0.55]],
+  'gamer-gente': [[-1.3, -3.6, 1.25], [0.2, -4.1, 0.9]],
 }
 
 mkdirSync(SALIDA, { recursive: true })

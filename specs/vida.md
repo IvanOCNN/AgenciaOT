@@ -79,19 +79,32 @@ renglón por cuadro, pendiente.
 Hasta ese día eran renglones de bloques de color, un cubo de alambre y un
 reproductor con los colores de otro.
 
-**Cada pantalla es una app de OT Web**, con la sensación de la que imita y
-ningún logo ni nombre de terceros:
+*Y el 2026-12-18:* "que lo que se ve en las pantallas de equipo sea realista,
+sea que se vea el Visual Studio Code, que se vea un agente trabajando o que se
+vea Spotify corriendo, lo que sea, pero que ande".
+
+**Cada pantalla tiene la forma del programa que todos conocen**, para que se
+reconozca de lejos: el editor con su barra de actividad, su explorador y su
+barra de estado azul; el reproductor con la columna negra, el botón verde y la
+barra de abajo; el programa de diseño con su marco gris y la selección azul; la
+terminal con un agente que lee, edita y prueba. **Todo se dibuja en el lienzo:
+ni una imagen ni un logo de nadie**, y los nombres que aparecen son nuestros o
+inventados. Lo que se diseña, se programa y se publica en ellas es OT Web.
 
 | azulejo | dónde | qué muestra | qué se mueve | se redibuja |
 |---|---|---|---|---|
-| 0 | iMac de la isla, la de quien trabaja | el editor, con `reparto.ts`, `vida.ts` y `lugares.ts` de verdad (`codigo.ts`) | se teclea de a ratos, el cursor titila, cambia de archivo al terminar | 12/s |
-| 1 | iMac de al lado | OT Radio: tapa, tema, barra, controles, ecualizador y los que siguen | la barra, el ecualizador a 120 por minuto, el tema cuando termina | 12/s |
-| 2 | iMac de enfrente | el lienzo de diseño con la portada de OT armándose | un cursor elige piezas (recuadro, tiradores, medida), el de "Nilo" mira, el botón cambia de color | 12/s |
-| 3 | iMac de adelante en Equipo | las métricas del sitio | la curva de visitas corre, los números suben, "en vivo" late | 6/s |
-| 4 | MacBook de la isla | la terminal: build, tests y subida, en bucle de 29 s | se tipean los comandos, caen las salidas, se llena la barra, el prompt espera | 6/s |
-| 5 | MacBook del escritorio vacío | bloqueada: el río de noche, la hora, la contraseña | la hora, desde las 23:47 | 1/s |
+| 0 | iMac de la isla, la de quien trabaja | el programa de diseño, con la portada de OT armándose: capas, mesa de trabajo, propiedades | un cursor elige piezas (recuadro, tiradores, medida), el de "Nilo" mira, el botón cambia de color | 12/s |
+| 1 | iMac de al lado | las métricas del sitio | la curva de visitas corre, los números suben, "en vivo" late | 6/s |
+| 2 | iMac de enfrente | el reproductor: la columna con las listas, la lista "Trasnoche" con su tapa en mosaico y su botón verde, seis temas, y la barra de abajo | el tema que suena va en verde con sus barritas, la barra avanza, el ecualizador late a 120 por minuto, pasa de tema | 12/s |
+| 3 | iMac de adelante en Equipo | el editor: barra de actividad, explorador con el árbol del proyecto, pestañas, `reparto.ts`, `vida.ts` y `lugares.ts` de verdad (`codigo.ts`) con el tema oscuro, minimapa y barra de estado azul | se teclea de a ratos, el cursor titila, el renglón largo corre, cambia de archivo (y de pestaña y de fila del árbol) al terminar | 12/s |
+| 4 | MacBook de la isla | bloqueada: el río de noche, la hora, la contraseña | la hora, desde las 23:47 | 1/s |
+| 5 | MacBook del escritorio vacío | la terminal, con un agente de IA trabajando solo en el sitio: tres pedidos en bucle de 75 s (`TAREAS`, en `terminal.ts`) | se le escribe el pedido en la caja; lee, busca, edita mostrando el diff en rojo y verde, corre los tests y cuenta qué quedó; mientras, la chispa gira con los segundos y los tokens | 6/s |
 | 6 | PC gamer | RUTA 12, carreras de noche con lluvia, en seudo 3D | la ruta, la curva, los rivales, la lluvia, el tablero | 12/s |
 | 7 | la tele del living | `tele.ts`, sin cambios; con `?vida=no`, el Pong | | 12/s |
+
+**Lo que Fabri pidió ver va donde se ve.** Desde Inicio y desde Equipo dan a la
+cámara las pantallas 2, 3 y 5; las otras tres de la isla miran para el otro
+lado. Ahí van el reproductor, el editor y el agente.
 
 **El lienzo es de 1024 × 256, potencia de dos: cada azulejo, 256 × 128.** Antes
 era de 1024 × 320. El monitor lo estira a 16:9 (16:10 las MacBook), así que el
@@ -112,9 +125,10 @@ que traen los archivos y ella no, un `?`.
 **Con el look PS1 se lee la forma, no la letra.** En el búfer chico ninguna
 pantalla deja leer palabras; lo que se entiende es la curva verde de las
 métricas, la tapa amarilla del disco, la ruta con el auto rojo, el código en
-renglones de colores. Por eso cada app tiene **una idea grande y un acento
-fuerte sobre el azul casi negro del sitio**: verde las métricas y el editor,
-amarillo la radio, azul el diseño. La letra se gana de cerca: en
+renglones de colores. Por eso cada app tiene **una forma grande y un acento
+fuerte sobre fondo oscuro**: la barra azul del editor, el verde del
+reproductor, la curva de las métricas, los renglones rojo y verde del diff. La
+letra se gana de cerca: en
 `ver-pantallas.mjs` y en una captura ampliada se lee todo.
 
 **De basement se tomó la idea, no la técnica.** Su pantalla grande es una
@@ -129,8 +143,8 @@ mucho contraste, una paleta corta y algo que siempre se mueve un poco.**
 pulsos— y el lienzo se sube a la placa una vez. **Todas en el mismo pulso, a
 propósito:** desfasarlas repartiría el dibujo entre cuadros, pero el lienzo se
 sube entero cada vez que algo cambia, y desfasado se subiría en casi todos los
-cuadros. Un pulso cuesta 1,9 ms de promedio y 5,2 en el peor, unos 0,4 ms por
-cuadro; medido en desarrollo con `window.__pantallasCosto`.
+cuadros. Un pulso cuesta 1,7 ms de promedio y 4,1 en el peor, unos 0,35 ms por
+cuadro; medido en desarrollo con `window.__pantallasCosto` (2026-12-18).
 
 | 2026-12-17, 1050 Ti, 1600 × 900, Blender abierto por otra sesión | antes | ahora |
 |---|---|---|
@@ -139,6 +153,18 @@ cuadro; medido en desarrollo con `window.__pantallasCosto`.
 | ms de render (CPU ×4), tres corridas | 3,2 · 4,0 · 4,7 | 3,9 · 3,9 · 6,3 |
 | memoria de video, la escena | 14,3 MB | 13,9 MB |
 | llamadas | 29 | 29 |
+
+| 2026-12-18, misma máquina, Blender abierto por otra sesión | `fabri` sin estas pantallas | con ellas |
+|---|---|---|
+| fps | — | 60,2 |
+| fps con la CPU 4 veces más lenta | 52,5 · 38,3 | 51,6 · 50,2 · 50,6 |
+| ms de render (CPU ×4) | 6,4 · 12,6 | 8,1 · 8,8 · 9,1 |
+| memoria de video, el estudio | — | 19,0 MB de 32 |
+| llamadas | 38 | 38 |
+
+Con la CPU frenada ya no se llega a 60, con las pantallas nuevas o sin ellas:
+es de lo que entró al estudio ese día (38 llamadas contra 29), no del lienzo, y
+con Blender abierto las corridas se mueven más que la diferencia.
 
 `?vida=no` deja las apps y apura el tecleo (16 pulsaciones por segundo contra 8)
 y el ecualizador, y la tele vuelve al Pong.
@@ -154,6 +180,16 @@ URL=http://localhost:5173/ node scripts/ver-pantallas.mjs --solo 99 --lienzo
 
 `ver-pantallas.mjs` no tiene tomas escritas: lee del `.glb` publicado dónde
 está cada azulejo y hacia dónde mira, y pone la cámara de `?ajustar` enfrente.
+
+**La pantalla va adelantada, por el ajuste de vértices PS1.** Fabri, el
+2026-12-18: "si te ponés en inicio y te ponés a ver las computadoras, aparecen
+en negro como un reloj moviéndose, tapando todos los píxeles". El plano de la
+pantalla está a 2 mm del vidrio negro del monitor; el look PS1 redondea la
+posición en pantalla de cada vértice sin tocar su profundidad, cada plano se
+tuerce por su lado y, de lejos —donde un píxel del búfer son 4 cm—, se cruzan:
+el vidrio ganaba en cuñas que giraban con el paralaje. Con `?sinps1` no pasaba.
+El material `pantallas` lleva `polygonOffset` (`Cuarto.tsx`), que lo acerca
+en proporción a su pendiente, que es justo de lo que depende el error.
 
 **Lo que queda:**
 - Desde la vista Gamer la pantalla del juego no se ve: la tapan quien juega y

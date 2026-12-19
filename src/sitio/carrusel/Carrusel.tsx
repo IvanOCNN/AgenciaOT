@@ -1,7 +1,7 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import type { Project } from '../../data/projects'
 import { haywebgl } from '../webgl'
-import { dibujarPortadas } from './portadas'
+import { PROPORCION, anchoTarjeta, dibujarPortadas, portadaCompleta } from './portadas'
 import type { Motor } from './motor'
 
 export interface ControlCarrusel {
@@ -58,25 +58,38 @@ export function Carrusel({ obras, onActivo, onElegir, quieto = false, ref }: Pro
     let vivo = true
     const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+    async function respaldar() {
+      // Las mismas medidas que en el motor: 80vw en el celular, un tercio del ancho en la compu.
+      const ancho = Math.round(anchoTarjeta(window.innerWidth) * Math.min(window.devicePixelRatio || 1, 2))
+      const portadas = await dibujarPortadas(obras, ancho, Math.round(ancho / PROPORCION))
+      // Sin WebGL no rota: va la primera captura.
+      if (vivo) setRespaldo(obras.map((_, i) => portadaCompleta(portadas, i).toDataURL('image/webp', 0.9)))
+    }
+
     async function arrancar() {
-      const portadas = await dibujarPortadas(obras)
-      if (!vivo) return
-      if (!haywebgl() || !lienzo.current) {
-        setRespaldo(portadas.map((p) => p.toDataURL('image/webp', 0.9)))
-        return
+      if (haywebgl() && lienzo.current) {
+        try {
+          const { crearMotor } = await import('./motor')
+          if (!vivo || !lienzo.current) return
+          // El motor pide las portadas al tamaño que la tarjeta ocupa en pantalla.
+          motor.current = crearMotor(lienzo.current, obras.length, {
+            pintar: (ancho, alto) => dibujarPortadas(obras, ancho, alto),
+            reducido,
+            onActivo: (i) => avisar.current(i),
+            onElegir: (i) => elegir.current(i),
+            onFallo: () => {
+              motor.current?.destruir()
+              motor.current = null
+              void respaldar()
+            },
+          })
+          motor.current.quieto(pausa.current)
+          return
+        } catch {
+          // Sigue al respaldo.
+        }
       }
-      try {
-        const { crearMotor } = await import('./motor')
-        if (!vivo || !lienzo.current) return
-        motor.current = crearMotor(lienzo.current, portadas, {
-          reducido,
-          onActivo: (i) => avisar.current(i),
-          onElegir: (i) => elegir.current(i),
-        })
-        motor.current.quieto(pausa.current)
-      } catch {
-        if (vivo) setRespaldo(portadas.map((p) => p.toDataURL('image/webp', 0.9)))
-      }
+      await respaldar()
     }
     arrancar()
 
@@ -91,14 +104,14 @@ export function Carrusel({ obras, onActivo, onElegir, quieto = false, ref }: Pro
     return (
       <div
         ref={tira}
-        className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-[18vw] py-6 sm:gap-3.5"
+        className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-[10vw] py-6 sm:gap-3.5 sm:px-[max(50vw_-_380px,33.4vw)]"
       >
         {respaldo.map((src, i) => (
           <button
             key={obras[i].id}
             type="button"
             onClick={() => elegir.current(i)}
-            className="block w-[64vw] flex-none snap-center sm:w-[min(20.5vw,470px)]"
+            className="block w-[80vw] flex-none snap-center sm:w-[min(33.3vw,760px)]"
           >
             <img src={src} alt={`Ver ${obras[i].name}`} className="block w-full" />
           </button>

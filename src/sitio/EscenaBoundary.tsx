@@ -1,4 +1,5 @@
-import { Component } from 'react'
+import { Component, useEffect } from 'react'
+import { publicarSinEscena } from './saltos'
 import type { ErrorInfo, ReactNode } from 'react'
 
 /**
@@ -12,6 +13,7 @@ import type { ErrorInfo, ReactNode } from 'react'
  * salió nada mal, y el sitio funciona igual.
  */
 export function PortadaPlana({ motivo }: { motivo?: string }) {
+  useEffect(publicarSinEscena, [])
   return (
     <section
       className="relative flex h-[100dvh] w-full flex-col justify-center overflow-hidden bg-brand-dark px-7"

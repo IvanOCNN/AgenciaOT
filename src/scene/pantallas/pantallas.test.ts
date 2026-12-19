@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { ARCHIVOS, costos, cursor, enLaFuente, resaltar } from './codigo'
-import { sonando } from './musica'
-import { renglonesTerminal } from './terminal'
+import { ARRANQUE, CICLO, sonando, TEMAS } from './musica'
+import { agente, CICLO as CICLO_AGENTE } from './terminal'
 import armarCuarto from '../../../scripts/armar-cuarto.py?raw'
 import { origen } from '../pantallasVivas'
+import { ICONOS } from './pincel'
 
 describe('el resaltador', () => {
   const fuente = "import { a } from './b'\n/** dos\n renglones */\nconst n = 42 // fin\nfunction f(x: Tipo) {\n  return 'hola'\n}"
@@ -52,22 +53,49 @@ describe('el cursor del editor', () => {
 
 describe('las pantallas', () => {
   it('el reproductor pasa de tema y vuelve a empezar', () => {
-    const vistos = new Set(Array.from({ length: 900 }, (_, s) => sonando(s).tema.titulo))
-    expect(vistos.size).toBe(4)
+    const vistos = new Set(Array.from({ length: CICLO }, (_, s) => sonando(s).tema.titulo))
+    expect(vistos.size).toBe(TEMAS.length)
     expect(sonando(0).va).toBeLessThan(sonando(0).tema.dura)
-    // A los 820 s de música (61 ya sonaron al arrancar) vuelve el primero, desde cero.
-    expect(sonando(820 - 61)).toMatchObject({ i: 0, va: 0 })
+    // Al terminar la lista (lo de ARRANQUE ya sonó al arrancar) vuelve el primero, desde cero.
+    expect(sonando(CICLO - ARRANQUE)).toMatchObject({ i: 0, va: 0 })
   })
 
-  it('la terminal escribe el comando antes de la salida', () => {
-    expect(renglonesTerminal(0.5)[0].partes.at(-1)?.[0]).toMatch(/^pn/)
-    expect(renglonesTerminal(20).length).toBeGreaterThan(5)
+  describe('el agente de la terminal', () => {
+    const escrito = (t: number) => agente(t).renglones.map((r) => r.partes.map(([texto]) => texto).join(''))
+
+    it('primero le escriben, y el pedido no está en la lista hasta el Enter', () => {
+      const { entrada, estado } = agente(1)
+      expect(entrada.length).toBeGreaterThan(3)
+      expect(estado).toBeNull()
+      expect(escrito(1).some((r) => r.startsWith('>'))).toBe(false)
+      expect(escrito(6)).toContain('> que la radio muestre seis temas')
+    })
+
+    it('lee antes de editar, muestra el diff y recién después corre los tests', () => {
+      const todo = escrito(22)
+      const lugar = (comienzo: string) => todo.findIndex((r) => r.startsWith(comienzo))
+      expect(lugar('● Leer(')).toBeGreaterThan(-1)
+      expect(lugar('● Editar(')).toBeGreaterThan(lugar('● Leer('))
+      expect(lugar('● Correr(pnpm test)')).toBeGreaterThan(lugar('● Editar('))
+      expect(todo.some((r) => /^\s+42 - /.test(r))).toBe(true)
+      expect(todo.some((r) => /^\s+42 \+ /.test(r))).toBe(true)
+      expect(todo.some((r) => r.includes('✓ 505 tests pasan'))).toBe(true)
+    })
+
+    it('mientras una herramienta corre dice qué hace, y su resultado todavía no está', () => {
+      // A los 6 s está leyendo el primer archivo.
+      expect(agente(6).estado).toBe('Leyendo')
+      expect(escrito(6).some((r) => r.includes('⎿'))).toBe(false)
+    })
+
+    it('vuelve a empezar', () => {
+      expect(escrito(CICLO_AGENTE + 6)).toEqual(escrito(6))
+    })
   })
 
-  it('en las pausas la terminal espera con el prompt', () => {
-    // A los 7,5 s el build terminó y falta para el comando que sigue.
-    const renglones = renglonesTerminal(7.5)
-    expect(renglones.at(-1)?.partes.map(([texto]) => texto).join('')).toBe('~/ot-web fabri $ ')
+  it('cada ícono tiene todas sus filas del mismo ancho', () => {
+    // Una fila corta corre el ícono y nadie avisa.
+    for (const [nombre, filas] of Object.entries(ICONOS)) expect(new Set(filas.map((f) => f.length)).size, nombre).toBe(1)
   })
 
   it('el lienzo tiene los azulejos que arma Blender', () => {

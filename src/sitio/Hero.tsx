@@ -9,22 +9,9 @@ export function Hero() {
   return (
     <section
       aria-labelledby="titular"
-      // El borde verde es el del párpado de arriba: los dos se encuentran al cerrar.
-      className="relative flex border-t border-brand-green-soft min-h-[100dvh] flex-col overflow-hidden bg-black px-[clamp(18px,4vw,48px)] pb-8 pt-5 sm:pt-7"
+      // La marca y Contacto están en la barra fija (`Barra.tsx`): arriba queda su alto libre.
+      className="relative flex min-h-[100dvh] flex-col overflow-hidden bg-black px-[clamp(18px,4vw,48px)] pb-8 pt-[var(--alto-barra)]"
     >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <img src="/img/marca.webp" alt="OT Web" className="block w-6 sm:w-[30px]" />
-          <span className="hidden tipo-rotulo sm:inline">OT Web</span>
-        </div>
-        <a
-          href="#contacto"
-          className="border border-brand-cream/20 px-3 py-2 tipo-cta text-brand-cream/70 transition-colors hover:border-brand-green-soft hover:text-brand-green-soft sm:px-4.5 sm:py-2.5"
-        >
-          Contacto
-        </a>
-      </div>
-
       <div className="relative mt-12 sm:mt-16">
         {/* Estirado a propósito, como en el diseño: por eso `preserveAspectRatio="none"`. */}
         <Marca

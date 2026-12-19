@@ -1,7 +1,7 @@
 import { ALTO, AZ, azar, circulo, marca, PAL, pastilla, rect, texto, type Lienzo } from './pincel'
 
 /**
- * La MacBook del escritorio vacío, bloqueada: el fondo de pantalla, la hora
+ * La MacBook de la isla, bloqueada: el fondo de pantalla, la hora
  * grande y quién la dejó. Es lo que tiene una computadora que nadie usa, y en
  * chico se lee de una: un número claro sobre un fondo oscuro.
  */
