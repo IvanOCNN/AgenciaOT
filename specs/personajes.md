@@ -2439,17 +2439,20 @@ en bucle:
    quedaba en el borde, como colgado delante de la rodilla), con la mano en el
    asa.
 2. Levanta el termo por el asa y lo inclina delante de la panza, como una
-   pava: el pico sobre el mate, el codo afuera. El mate, a 17 cm sobre la
-   cadera (`ALTO_CEBA`), y el termo, 72° (`VUELCO`). Acostado del todo (94°)
-   y con el mate a 23 cm, como en el video, el codo subía a la altura de la
-   cara: en *servicios*, que lo muestra de frente en el centro, el antebrazo
-   la tapaba y el termo era un rectángulo azul flotando sobre el pecho.
-   El mate, además, va 31 cm delante de la cadera y 7 cm hacia su izquierda
-   (`ADELANTE_CEBA`, `LADO_CEBA`), y el pico queda 7,5 cm sobre su boca
-   (`CHORRO`). Al medio y a 4,8 cm, el termo era una barra sobre la remera,
-   la mano tapaba el pico y el chorro no se veía. De frente el termo sigue
-   cruzando el pecho, porque la cámara lo mira por delante: adelantarlo
-   solo no lo saca de encima.
+   pava: el pico sobre el mate, el codo afuera. Dónde y cuánto va **por
+   quien** (`CEBADO` y `CEBADO_DE`, en `Mate`). Los de siempre son los del clip
+   de Fabricio (`poses/fabricio/pose-viendo.glb`), que no se rehizo: el mate
+   a 23 cm sobre la cadera, 27 cm adelante y al medio; el termo acostado del
+   todo (94°), como en el video, y el pico a 4,8 cm de la boca del mate.
+   **Joaquín**, el del sillón en el sitio, tiene los suyos: el mate a 17 cm
+   sobre la cadera, 31 cm adelante y 7 cm hacia su izquierda; el termo a
+   72°, y el pico a 7,5 cm. Con los de siempre, en *servicios*, que lo
+   muestra de frente en el centro, pasaba esto: el codo le subía a la cara y
+   el antebrazo se la tapaba; el termo era una barra azul sobre la remera; y
+   la mano tapaba el pico, así que el chorro no se veía. De frente el termo
+   sigue cruzando el pecho, porque la cámara lo mira por delante y
+   adelantarlo solo no lo saca de encima. Si se rehace el clip de Fabricio,
+   hay que mirar su cebado antes de darle los valores de Joaquín.
 3. Ceba (sale el chorro), endereza y lo vuelve a parar en el almohadón.
 4. Sube el mate y toma, con la bombilla en la boca. Lo baja.
 
