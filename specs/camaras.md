@@ -34,7 +34,7 @@ mantenerlas calibradas.
 | **Equipo** | la isla de frente, por sobre los monitores, con la cocina atrás | isla, 409 px/m |
 | **Gamer** | quien juega, de perfil, con el pool, el estar y la ciudad atrás | gamer, 451 px/m |
 | **Pool** | la mesa desde el lado del estar, con quien juega y la biblioteca al fondo | nadie: el pool está libre |
-| **Cocina** | desde arriba y por detrás de la barra, con lente largo; quien se hace el café | café, 243 px/m |
+| **Cocina** | desde arriba y por detrás de la barra, con lente largo; quien se hace el café | café, 323 px/m |
 
 Las tres primeras abren su sección del sitio. Los **rincones** abren la de
 Inicio (`seccion: 'inicio'`): el sitio esconde todo si le publican una sección
