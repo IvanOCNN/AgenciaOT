@@ -745,7 +745,7 @@ def posters(mats):
     colgados.poster('poster_bucle', (GAMER_X - 0.45, frente, 2.02), 0, 0.46, 'bucle', mats)
     colgados.poster('poster_funciona', (GAMER_X + 0.5, frente, 1.95), 0, 0.46, 'funciona', mats, marco='blanco')
     # Junto al pool, donde iba el cuadro.
-    colgados.poster('poster_king_of_pop', (6.35, frente, 1.92), 0, 0.72, 'king-of-pop', mats, marco='laton', perfil=0.028)
+    colgados.poster('poster_king_of_pop', (6.35, frente, 1.92), 0, 0.72, 'king-of-pop', mats, marco='laton', perfil=0.028, luz=5)
     # En los pilares del fondo, a los lados del ventanal del medio, cada uno con su luz.
     pilar = Y0 - 0.14
     colgados.poster('poster_nirvana', (-1.6, pilar, 1.95), math.pi, 0.37, 'nirvana', mats, perfil=0.016, luz=3)
