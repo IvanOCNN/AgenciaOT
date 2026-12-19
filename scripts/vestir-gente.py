@@ -441,13 +441,16 @@ def tejer_falda(bm, cuerpo, falda, costura):
         antes = fila
 
 
-def colgar(arboles, eje, z_top, z_fin, holgura, caida=1.0, lado=0, n=96, niveles=28, lejos=0.45):
+def colgar(arboles, eje, z_top, z_fin, holgura, caida=1.0, lado=0, n=96, niveles=28, lejos=0.45, pega=None, pega_holgura=None):
     """Devuelve cuelga(p): dónde queda un punto de tela que cuelga desde z_top.
 
     Se mide el radio del cuerpo alrededor de `eje(z)` en una grilla de ángulo por
     altura. La tela tensa no entra en los huecos: por ángulo se toma la
     envolvente convexa del perfil, y hacia abajo no se achica (cae recta, por
-    `caida` al llegar a z_fin). `lado` ±1 la deja de su lado del cuerpo."""
+    `caida` al llegar a z_fin). `lado` ±1 la deja de su lado del cuerpo.
+    `pega(a)`, de 0 a 1 por ángulo (radianes, desde +x hacia +y): cuánto vuelve
+    la tela al cuerpo en vez de caer recta; sin eso, sentado, lo que cuelga
+    queda como una tabla. Con `pega_holgura`, ahí va con esa holgura y no con la de siempre."""
     zs = np.linspace(z_fin, z_top, niveles)
     R = np.zeros((niveles, n))
     for k, z in enumerate(zs):
@@ -459,6 +462,7 @@ def colgar(arboles, eje, z_top, z_fin, holgura, caida=1.0, lado=0, n=96, niveles
                 hit = arb.ray_cast(c + d * lejos, -d, lejos)[0]
                 if hit is not None:
                     R[k, j] = max(R[k, j], (hit - c).length + holgura)
+    R0 = R.copy()
     for j in range(n):
         r = R[:, j]
         # Envolvente convexa por arriba del perfil r(z).
@@ -476,6 +480,13 @@ def colgar(arboles, eje, z_top, z_fin, holgura, caida=1.0, lado=0, n=96, niveles
         paso = caida ** (1.0 / (niveles - 1))
         for k in range(niveles - 2, -1, -1):
             r[k] = max(r[k], r[k + 1] * paso)
+    if pega:
+        for j in range(n):
+            k = pega(2 * math.pi * j / n)
+            if k > 0:
+                hay = R0[:, j] > 0
+                cuerpo = R0[hay, j] - holgura + (holgura if pega_holgura is None else pega_holgura)
+                R[hay, j] -= k * (R[hay, j] - cuerpo)
     # Y alrededor: tampoco entra en las hendiduras.
     for _ in range(10):
         R = np.maximum(R, (np.roll(R, 1, axis=1) + np.roll(R, -1, axis=1)) / 2)
@@ -538,7 +549,11 @@ def short(cuerpo):
             t = (z - a.z) / (b.z - a.z)
             return a.lerp(b, t)
         arb = arbol(cuerpo, lambda c, hs, lado=lado: c.x * lado > 0.004 and c.z < entrepierna + 0.02)
-        cuelgas.append(colgar([arb], eje, z_ref, s['ruedo'], s['holgura'], s['caida'], lado))
+        # Por adentro, la pierna sigue al muslo: si cae recta, una pisa a la otra.
+        adentro = s.get('adentro', 0.0)
+        cuelgas.append(colgar([arb], eje, z_ref, s['ruedo'], s['holgura'], s['caida'], lado,
+                              pega=lambda a, lado=lado: adentro * min(max(-math.cos(a) * lado * 2.0 + 0.3, 0.0), 1.0),
+                              pega_holgura=s.get('holgura_adentro')))
 
     def cuelga(p):
         for c in cuelgas:
@@ -554,7 +569,11 @@ def short(cuerpo):
         return min(p.z - s['ruedo'], s['cintura'] - p.z)
 
     def holgura(p):
-        return s['holgura'] * (0.35 + 0.65 * suave(s['cintura'], s['cintura'] - 0.08, p.z))
+        h = s['holgura'] * (0.35 + 0.65 * suave(s['cintura'], s['cintura'] - 0.08, p.z))
+        if 'holgura_adentro' in s and p.z < entrepierna + 0.05:
+            # La cara de adentro del muslo, junto a la entrepierna: ceñida.
+            h += (s['holgura_adentro'] - h) * suave(0.075, 0.035, abs(p.x))
+        return h
 
     return prenda(cuerpo, f'{QUIEN}_short', zona, campo, holgura, cuelga)
 
@@ -570,8 +589,11 @@ def musculosa(cuerpo, choca):
     tronco = arbol(cuerpo, lambda c, hs: not any(es_brazo(h) for h in hs))
     from mathutils.bvhtree import BVHTree
     dg = bpy.context.evaluated_depsgraph_get()
+    # Atrás y a los costados la tela vuelve a la espalda (`pegada`): colgando recta
+    # desde los omóplatos, sentado quedaba una tabla detrás de la cola.
+    pegada = m.get('pegada', 0.0)
     cuelga = colgar([tronco] + [BVHTree.FromObject(o, dg) for o in choca], eje, m['pecho'], m['ruedo'],
-                    m['holgura'], m['caida'])
+                    m['holgura'], m['caida'], pega=lambda a: pegada * min(max(math.sin(a) + 0.5, 0.0), 1.0))
     # El escote: un cilindro de base elíptica alrededor del cuello, del fondo de
     # adelante al de atrás. Al cortar el torso da la curva sola.
     y_f = tronco.ray_cast(Vector((0, -1, m['escote_frente'])), Vector((0, 1, 0)), 2)[0].y

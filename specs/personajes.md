@@ -2568,12 +2568,22 @@ hundido en un asiento de 4 cm no pasa de 2 y no dice cuánto falta subir.
   cuelgan 2 cm más afuera.
 - **El paso es más ancho**: 10,5 cm del medio a cada tobillo (`ANDANDO`), no
   8,8. La mano que cuelga se abre con el muslo sin estirar el brazo.
-- **Un muslo contra el otro se perdona hasta 2,5 cm**
-  (`TOLERANCIA_ENTRE_MUSLOS`, en `chequear-traspaso.py`; el resto del cuerpo
-  sigue en 1,2). Las dos piernas del short se pisan 2,3 cm al girar y 1,7 al
-  andar, a 17 cm de la ingle: abrir el paso 1,7 cm lo bajó 2 mm, porque a esa
-  altura el muslo casi no se corre. Es tela negra contra tela negra entre las
-  piernas, y en las capturas de cerca (a 1 m, de frente y de atrás) no se ve.
+- **Un muslo contra el otro se perdona lo mismo que el resto, 1,2 cm**
+  (`TOLERANCIA_ENTRE_MUSLOS`, en `chequear-traspaso.py`). Las dos piernas del
+  short se pisaban 2,3 cm al girar y se perdonaba hasta 2,5. Abrir el paso no
+  servía (1,7 cm lo bajó 2 mm: a 17 cm de la ingle el muslo casi no se corre),
+  y ceñir sólo lo que cuelga, tampoco (de 2,3 a 1,9): lo que se pisaba era la
+  holgura junto a la entrepierna. Ahora el short va ceñido por la cara de
+  adentro del muslo, arriba (`holgura_adentro`, 4 mm) y en lo que cuelga
+  (`adentro`), y nadie atraviesa nada con 1,2.
+- **Sentado, lo que cuelga derecho queda como una tabla.** La musculosa colgaba
+  recta desde los omóplatos; sentado, la espalda era una placa detrás de la
+  cola y el panel blanco del costado, un triángulo suelto. `colgar` acepta
+  `pega`: por ángulo, cuánto vuelve la tela al cuerpo en vez de caer recta. La
+  musculosa la pega atrás del todo y a los costados a medias (`pegada`); el
+  frente sigue cayendo derecho, como el de verdad. Con la tela sobre la cola,
+  además, toma los pesos de la cola y acompaña a los muslos al sentarse. El
+  short tiene 720 triángulos y no 420: con menos, cada pierna era un prisma.
   El arreglo de fondo es ceñir la cara de adentro del short en
   `vestir-gente.py` y volver a hornear a Fabricio; queda anotado abajo.
 
@@ -2768,10 +2778,8 @@ Trampas:
 
 ### Lo que queda
 
-- **El short de Fabricio es ancho por adentro**: al caminar, una pierna pisa
-  a la otra hasta 2,3 cm (ver el café). No se ve, y el chequeo lo perdona
-  (`TOLERANCIA_ENTRE_MUSLOS`); el arreglo es ceñir esa cara en
-  `vestir-gente.py` y volver a hornearlo.
+- **El short de Fabricio, sentado y visto de costado**, todavía se lee algo
+  como un bloque: la pierna cuelga recta del muslo más ancho.
 - **La lechera no está en el cuarto**: aparece con el clip del café. Con otro
   en la cocina (`?reparto=cafe:…`) no hay lechera en la bandeja.
 - **El desfase de las poses compartidas no anda**: `reset()` pisa el punto
