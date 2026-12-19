@@ -511,13 +511,16 @@ class Mate(Secuencia):
         e['termo_arriba'] = estado(boca + Vector((0.08, 0.0, 0.12)) - giro @ self.PICO, giro)
         return e
 
-    VUELCO = 72.0                   # cuánto se acuesta el termo al cebar: acostado del todo, el codo subía a la cara
-    ALTO_CEBA = 0.17                # el mate al cebar, sobre la cadera: a 23 cm el brazo del termo tapaba la cara
-    CHORRO = 0.075                  # del pico a la boca del mate: a 4,8 cm la mano tapaba el pico y el chorro no se veía
-    ADELANTE_CEBA = 0.31            # el mate al cebar, delante de la cadera
-    #: Y hacia su izquierda: al medio, de frente el termo quedaba entero sobre la remera y se leía como
-    #: una barra azul; corrido, su cuerpo sale del torso y se recorta contra el sillón.
-    LADO_CEBA = 0.07
+    #: Cómo ceba, por quien (las horas son aparte: CEBA es cuándo). VUELCO: cuánto se acuesta el termo; ALTO_CEBA, ADELANTE_CEBA y LADO_CEBA:
+    #: dónde va el mate, desde la cadera; CHORRO: del pico a la boca del mate. Los de siempre son los
+    #: del clip de Fabricio, que no se rehizo. Joaquín es el del sillón en el sitio: con los de
+    #: siempre, de frente el codo le tapaba la cara, el termo era una barra azul sobre la remera y la
+    #: mano tapaba el pico.
+    CEBADO = dict(VUELCO=94.0, ALTO_CEBA=0.23, ADELANTE_CEBA=0.27, LADO_CEBA=-0.03, CHORRO=0.048)
+    CEBADO_DE = {'joaquin': dict(VUELCO=72.0, ALTO_CEBA=0.17, ADELANTE_CEBA=0.31, LADO_CEBA=0.07, CHORRO=0.075)}
+    _ceba = {**CEBADO, **CEBADO_DE.get(QUIEN, {})}
+    VUELCO, ALTO_CEBA, ADELANTE_CEBA = _ceba['VUELCO'], _ceba['ALTO_CEBA'], _ceba['ADELANTE_CEBA']
+    LADO_CEBA, CHORRO = _ceba['LADO_CEBA'], _ceba['CHORRO']
     HACIA_CEBA = (0.0, -1.0, -0.25)  # el asa del lado del pecho y el termo adelante, como una pava
     HACIA_PARADO = (0.25, -1.0, 0.0)  # parado: la mano detrás del asa, el termo adelante
     TERMO_EN = (0.31, -0.19)        # el eje del termo parado, al lado de la cadera y no en el borde: x, y desde la cadera
