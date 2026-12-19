@@ -103,7 +103,14 @@ export const equipo: TeamMember[] = [
     modelPath: '/models/ivan-v3/ivan-idle.glb',
     clipPaths: POSES,
     texturePath: '/models/ivan-v3/ivan-textura.ktx2',
-    ps1: { modelPath: '/models/ivan-ps1/ivan-idle.glb', texturePath: '/models/ivan-ps1/ivan-textura.ktx2' },
+    // MPFB, como Fabricio: de la suela a la punta del pelo, 1,77 de cuerpo y 1,7 cm de suela.
+    ps1: {
+      modelPath: '/models/ivan-ps1/ivan-idle.glb',
+      texturePath: '/models/ivan-ps1/ivan-textura.ktx2',
+      altura: 1.801,
+      // El de la isla en el reparto fijo: tipea contra el escritorio de 74 cm.
+      clips: { trabajar: '/models/poses/ivan/pose-trabajar.glb' },
+    },
     photo: '/team/ivan.webp',
     socials: {
       github: 'https://github.com/IvanOCNN',
@@ -131,8 +138,9 @@ export const equipo: TeamMember[] = [
       modelPath: '/models/fabricio-ps1/fabricio-idle.glb',
       texturePath: '/models/fabricio-ps1/fabricio-textura.ktx2',
       altura: 1.799,
-      // En el sillón se ceba un mate: trae el mate, el termo y el chorro.
-      clips: { viendo: '/models/poses/fabricio/pose-viendo.glb' },
+      // En el sillón se ceba un mate: trae el mate, el termo y el chorro. En la cocina se hace
+      // un cortado, rodea la isla y lo toma sentado: trae el portafiltro, el pocillo y la lechera.
+      clips: { viendo: '/models/poses/fabricio/pose-viendo.glb', cafe: '/models/poses/fabricio/pose-cafe.glb' },
     },
     photo: '/team/fabricio.webp',
     socials: {
@@ -156,7 +164,14 @@ export const equipo: TeamMember[] = [
     modelPath: '/models/joaquin-v3/joaquin-idle.glb',
     clipPaths: POSES,
     texturePath: '/models/joaquin-v3/joaquin-textura.ktx2',
-    ps1: { modelPath: '/models/joaquin-ps1/joaquin-idle.glb', texturePath: '/models/joaquin-ps1/joaquin-textura.ktx2' },
+    // MPFB, como Fabricio: de la suela a la punta del pelo, 1,80 de cuerpo y 1,5 cm de ojota.
+    ps1: {
+      modelPath: '/models/joaquin-ps1/joaquin-idle.glb',
+      texturePath: '/models/joaquin-ps1/joaquin-textura.ktx2',
+      altura: 1.837,
+      // El del sillón en el reparto fijo: ceba y toma mate, como Fabricio.
+      clips: { viendo: '/models/poses/joaquin/pose-viendo.glb' },
+    },
     photo: '/team/joaquin.webp',
     socials: {
       github: 'https://github.com/JoaBrocal',
@@ -179,7 +194,14 @@ export const equipo: TeamMember[] = [
     modelPath: '/models/nilo-v3/nilo-idle.glb',
     clipPaths: POSES,
     texturePath: '/models/nilo-v3/nilo-textura.ktx2',
-    ps1: { modelPath: '/models/nilo-ps1/nilo-idle.glb', texturePath: '/models/nilo-ps1/nilo-textura.ktx2' },
+    // MPFB, como Fabricio: de la suela a la punta del pelo, 1,73 de cuerpo y 1,7 cm de suela.
+    ps1: {
+      modelPath: '/models/nilo-ps1/nilo-idle.glb',
+      texturePath: '/models/nilo-ps1/nilo-textura.ktx2',
+      altura: 1.768,
+      // El de la PC gamer en el reparto fijo: la mano en el mouse, que viaja con el clip.
+      clips: { jugando: '/models/poses/nilo/pose-jugando.glb' },
+    },
     photo: '/team/nilo.webp',
     socials: {
       github: 'https://github.com/DaniloAgustinBenitez',

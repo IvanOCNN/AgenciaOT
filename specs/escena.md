@@ -693,6 +693,28 @@ que decir lo mismo.
 | `puesto_gamer` | `jugando` | la silla gamer va a su escala real, así que la persona sube a la silla (asiento a 52,3 cm) y la mesa (81,1 cm), el teclado del set y un apoyapiés (21,6 cm) se hacen a esa altura; detrás de las teclas el set sube hacia el monitor, así que se aleja de las manos lo que pida el chequeo, y si contra la pared no le queda lugar, el que se corre es el puesto y la mesa sale más honda. Con el set propio no hace falta ninguna de las dos cosas (0,0 cm y 0,0 cm) y su fondo queda 0,9 cm delante del ladrillo: el informe lo dice |
 | `puesto_cafe` | `cafe` | de pie frente a la espresso, a la mitad de la máquina y con las manos 3 cm antes |
 
+**Desde el 2026-12-19 los muebles tienen medidas reales y fijas**, y cada
+clip propio se hace contra ellos (ver [el reparto fijo](personajes.md#el-reparto-fijo-cada-uno-en-su-puesto-con-su-clip)).
+Lo de la tabla de arriba queda para las poses compartidas.
+
+| puesto | medidas |
+|---|---|
+| `puesto_isla` | escritorio de 74 cm, asiento a 46; la cadera 22 cm detrás del borde (`medida_del_puesto`) |
+| `puesto_gamer` | mesa de 75 × 60; la silla 2 cm atrás y 5 cm más baja por el pistón (asiento a 47); apoyabrazos 6 cm más bajos; apoyapiés de 10 cm, 52 cm adelante; mouse inalámbrico, sin cable |
+| `puesto_sillon` y `puesto_cafe` | en su lugar fijo, sin medirse contra la pose |
+| `banqueta_1`, la del medio de la isla de la cocina | corrida 40 cm de la tapa (`BANQUETA_CORRIDA`, en `cocina.py`) y girada para que una pata quede al frente: ahí se sienta quien hizo el café, de espaldas a la isla |
+
+**El chequeo de traspasos cuenta el reparto fijo.** `armar-cuarto.py` sigue
+probando a los cuatro en los cuatro puestos, pero sólo suma como `MAL` a quien
+le toca ese puesto (`REPARTO`, espejo de `REPARTO_FIJO` en `reparto.ts`), con
+su clip propio. Los demás pares salen con `--` y *fuera del reparto*: usan la
+pose compartida, hecha contra los muebles de antes, y sólo se ven con
+`?reparto=`, que es de desarrollo. Entre puestos se mide con quien le toca a
+cada uno. Sin reparto (`ot_puesto`), todo cuenta como antes.
+
+El pistón de `silla_gamer.py` (`baja`) baja todo menos la estrella y las
+ruedas: el caño entra en la base.
+
 Desde el 2026-12-18 `cafe` y `jugando` son poses propias, hechas contra estos
 muebles: en la espresso la derecha agarra el portafiltro y la izquierda tiene la
 taza bajo el pico; en la PC gamer, la derecha en el mouse y la izquierda en
@@ -740,7 +762,8 @@ pintadas porque en el atlas un píxel es un centímetro.
   512 × 512: cada uno toma su rectángulo (`POSTERS`, en `texturas.py`) y no se
   repite. Cada uno va en su marco a inglete —nogal, grafito, blanco o latón—
   con el papel hundido 14 mm. Los de los pilares y el del machón llevan una luz
-  de cuadro de latón: sin ella quedaban a oscuras entre dos ventanales.
+  de cuadro de latón: sin ella quedaban a oscuras entre dos ventanales. El de
+  Michael Jackson también la lleva.
   - **Siete son propios, de programación**, con Taragüí, la letra pixel del
     estudio: "Hola, mundo", "404, café no encontrado", el certificado de
     "Funciona en mi máquina", el bucle de todos los días, un mapa de atajos, un
@@ -755,7 +778,9 @@ pintadas porque en el atlas un píxel es un centímetro.
     había ido el 2026-12-17 con el resto de lo que nombraba a terceros, y
     volvió por este pedido. Van recortados a 128 × 192 y en 24 colores con
     trama, con el negro levantado a 0,16: un póster de fondo negro en un rincón
-    se leía como un agujero en la pared.
+    se leía como un agujero en la pared. El de Michael Jackson, con fondo azul
+    marino casi negro, se veía oscuro igual: va con el negro a 0,26 y con su luz
+    de cuadro, como los de los pilares (pedido de Fabri del 2026-12-19).
   - Dónde van: los de programación, en el paño de ladrillo entre la biblioteca
     y la PC gamer (cuatro) y sobre la mesa gamer (dos); Michael Jackson junto
     al pool, donde iba un cuadro; Nirvana, The Beatles y el binario en los

@@ -397,7 +397,8 @@ igual con `?sinps1`, `?ps1=0` y `?bandas=0`:
 - **Grietas de un píxel entre piezas que se tocan.** La más visible es la cruz
   donde se juntan las cuatro mesas de la isla, que desde *equipo* es una fila
   de puntos en diagonal. Es geometría del cuarto: entre dos tapas que apoyan
-  borde con borde se ve lo de abajo.
+  borde con borde se ve lo de abajo. Desde el 2026-12-19 las cuatro mesas
+  llevan una sola tapa (`mesa_tapa_1`, en `oficina()`): esa cruz ya no existe.
 - **Rayas oscuras de textura leídas sin filtro** (las juntas de los tablones,
   algunas gotas del vidrio): de lejos cada píxel agarra un téxel y la raya sale
   salteada.

@@ -121,7 +121,7 @@ def pelo(cuerpo, med):
         return max(yo - ad, 0.005), max(c[1] - yo, 0.005)
 
     # El ancho de cada lado: la silueta de frente, tomada desde abajo.
-    inc = math.radians(P['textura']['foto'].get('inclinacion', 0.0))
+    inc = math.radians(s.get('inclinacion', P['textura']['foto'].get('inclinacion', 0.0)))
     frente = np.array(s['frente'])
     anchos = {}
     for lado in (1, -1):
@@ -269,9 +269,15 @@ def arbol(cuerpo, quiere):
     return BVHTree.FromPolygons(vs, caras)
 
 
-def cortar(bm, f):
-    """Se queda con lo que tiene f ≥ 0: parte las aristas donde f cambia de signo."""
-    val = {v: f(v.co) for v in bm.verts}
+def cortar(bm, f, con_pesos=False):
+    """Se queda con lo que tiene f ≥ 0: parte las aristas donde f cambia de signo.
+    `con_pesos`: f recibe también los pesos del vértice (grupo: peso)."""
+    if con_pesos:
+        dl = bm.verts.layers.deform.verify()
+        g = lambda v: f(v.co, v[dl])
+    else:
+        g = lambda v: f(v.co)
+    val = {v: g(v) for v in bm.verts}
     nuevos = set()
     for e in list(bm.edges):
         a, b = e.verts
@@ -287,13 +293,13 @@ def cortar(bm, f):
                 bmesh.ops.connect_verts(bm, verts=en)
             except Exception:
                 pass
-    fuera = [c for c in bm.faces if sum(val.get(v, f(v.co)) for v in c.verts) / len(c.verts) < 0]
+    fuera = [c for c in bm.faces if sum(val[v] if v in val else g(v) for v in c.verts) / len(c.verts) < 0]
     bmesh.ops.delete(bm, geom=fuera, context='FACES')
     for v in [v for v in bm.verts if not v.link_faces]:
         bm.verts.remove(v)
 
 
-def prenda(cuerpo, nombre, zona, campo, holgura, cuelga=None, choca=(), vueltas=12, falda=None):
+def prenda(cuerpo, nombre, zona, campo, holgura, cuelga=None, choca=(), vueltas=12, falda=None, con_pesos=False):
     """Una prenda sacada de la piel: se copia la `zona` del cuerpo, se recorta
     por `campo` (≥ 0 queda), se despega `holgura(p)` y se deja caer: `cuelga(p)`
     devuelve dónde tiene que quedar un punto que cuelga (o None). Después se
@@ -310,10 +316,12 @@ def prenda(cuerpo, nombre, zona, campo, holgura, cuelga=None, choca=(), vueltas=
     bmesh.ops.subdivide_edges(bm, edges=list(bm.edges), cuts=1, use_grid_fill=True, smooth=1.0)
     # En triángulos, cada cara cruza el corte por dos aristas: el borde sale limpio.
     bmesh.ops.triangulate(bm, faces=list(bm.faces))
-    cortar(bm, campo)
+    cortar(bm, campo, con_pesos)
     # El corte deja astillas: se sueldan, y el borde se alisa como una curva.
     bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=0.0025)
     bmesh.ops.dissolve_degenerate(bm, edges=list(bm.edges), dist=0.0005)
+    # Y algún agujerito de una o dos caras, que después se cosería como un ruedo.
+    bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=8)
     for _ in range(6):
         nuevas = {}
         for v in bm.verts:
@@ -343,7 +351,10 @@ def prenda(cuerpo, nombre, zona, campo, holgura, cuelga=None, choca=(), vueltas=
         return q
 
     borde = {v for v in bm.verts if v.is_boundary}
-    costura = {v for v in borde if falda and abs(v.co.z - falda['z']) < 2e-3}
+    # Una falda o varias (las piernas de un pantalón): cada una, su anillo de costura.
+    faldas = falda if isinstance(falda, (list, tuple)) else ([falda] if falda else [])
+    anillos = [{v for v in borde if abs(v.co.z - f['z']) < 2e-3 and f.get('donde', lambda q: True)(v.co)} for f in faldas]
+    costura = set().union(*anillos) if anillos else set()
     for v in bm.verts:
         v.co = v.co + v.normal * holgura(v.co)
     for _ in range(vueltas):
@@ -375,8 +386,8 @@ def prenda(cuerpo, nombre, zona, campo, holgura, cuelga=None, choca=(), vueltas=
                 v.co = afuera(q, holgura(q))
                 if v in costura:
                     v.co.z = z
-    if falda:
-        tejer_falda(bm, cuerpo, falda, costura)
+    for f, anillo in zip(faldas, anillos):
+        tejer_falda(bm, cuerpo, f, anillo)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new(nombre)
     bm.to_mesh(me)
@@ -416,6 +427,9 @@ def tejer_falda(bm, cuerpo, falda, costura):
             r = radio(a, z)
             r = r0 + (r - r0) * suave(z0, z0 - 0.04, z) if r0 > r else r
             nv = bm.verts.new((ce.x + math.cos(a) * r, ce.y + math.sin(a) * r, z))
+            # Las piernas de un pantalón no pasan del medio.
+            if falda.get('lado') and nv.co.x * falda['lado'] < 0.004:
+                nv.co.x = 0.004 * falda['lado']
             for g in cuerpo.data.vertices[kd.find(nv.co)[1]].groups:
                 nv[dl][g.group] = g.weight
             fila.append(nv)
@@ -581,6 +595,319 @@ def musculosa(cuerpo, choca):
                   falda=dict(z=m['costura'], ruedo=m['ruedo'], eje=eje, radio=cuelga.radio))
 
 
+def remera(cuerpo, choca, cual='remera'):
+    """La remera: como la musculosa, con mangas y cuello redondo. Cuelga recta
+    del pecho al ruedo; la manga se corta a `manga` metros del hombro, a lo
+    largo del brazo, y cuelga por debajo. Con `cual='camisa'` lee esas medidas:
+    el escote en V y, después, el cuello (`cuello_camisa`)."""
+    from mathutils.bvhtree import BVHTree
+    m = P[cual]
+    brazos = {g.index for g in cuerpo.vertex_groups if es_brazo(g.name)}
+
+    def eje(z):
+        return Vector((0.0, m['centro_y'], z))
+    tronco = arbol(cuerpo, lambda c, hs: not any(es_brazo(h) for h in hs))
+    dg = bpy.context.evaluated_depsgraph_get()
+    cuelga = colgar([tronco] + [BVHTree.FromObject(o, dg) for o in choca], eje, m['pecho'], m['ruedo'],
+                    m['holgura'], m['caida'])
+    y_f = tronco.ray_cast(Vector((0, -1, m['escote_frente'])), Vector((0, 1, 0)), 2)[0].y
+    y_b = tronco.ray_cast(Vector((0, 1, m['escote_espalda'])), Vector((0, -1, 0)), 2)[0].y
+    yc, b = (y_f + y_b) / 2, (y_b - y_f) / 2
+    y_g = tronco.ray_cast(Vector((0, -1, m['escote_frente'] + 0.07)), Vector((0, 1, 0)), 2)[0].y
+    echado = min(0.0, (y_g - y_f) / 0.07)
+    forma = m.get('escote_forma', 2.6)
+    hombro = {}
+    for lado, L in ((1, 'Left'), (-1, 'Right')):
+        a = hueso(cuerpo, f'{L}Arm')
+        hombro[lado] = (a, (hueso(cuerpo, f'{L}ForeArm') - a).normalized())
+
+    def zona(c, hs):
+        return (m['costura'] - 0.04 < c.z < m['tope'] + 0.04
+                and not any('Hand' in h or 'Head' in h for h in hs))
+
+    def campo(p, pesos):
+        if sum(w for g, w in pesos.items() if g in brazos) > 0.5:
+            a, d = hombro[1 if p.x > 0 else -1]
+            return m['manga'] - (p - a).dot(d)
+        if p.z <= m['pecho']:
+            escote = 1.0
+        else:
+            # El frente del escote se inclina con el cuello: si no, un cuello
+            # echado hacia adelante queda por delante de la elipse y se lleva tela.
+            corre = echado * max(0.0, p.z - m['escote_frente']) / 2
+            escote = ((abs(p.x) / m['escote_ancho']) ** forma + (abs(p.y - yc - corre) / (b - corre)) ** forma - 1) * 0.03
+        return min(p.z - m['costura'], m['tope'] - p.z, escote)
+
+    def holgura(p):
+        k = m.get('ajuste', 0.3)
+        h = m['holgura'] * (k + (1 - k) * suave(m['pecho'] + 0.15, m['pecho'], p.z))
+        a, d = hombro[1 if p.x > 0 else -1]
+        if abs(p.x) > abs(a.x) - 0.01:
+            # La manga: apoyada arriba y suelta abajo; el puño doblado, más grueso.
+            t = (p - a).dot(d)
+            r = (p - a) - d * t
+            abajo = max(0.0, -r.z / max(r.length, 1e-4))
+            hm = m.get('manga_holgura', 0.006) + m.get('manga_cae', 0.02) * abajo
+            if m.get('puno') and t > m['manga'] - m['puno'][0]:
+                hm += m['puno'][1]
+            h += (hm - h) * suave(-0.02, 0.06, t)
+        return h
+
+    o = prenda(cuerpo, f'{QUIEN}_{cual}', zona, campo, holgura, cuelga, choca, con_pesos=True,
+               falda=dict(z=m['costura'], ruedo=m['ruedo'], eje=eje, radio=cuelga.radio,
+                          donde=lambda q: abs(q.x) < m.get('costura_x', 0.25)))
+    if m.get('cuello'):
+        cuello_camisa(o, cuerpo, m, yc)
+    return o
+
+
+def cuello_camisa(o, cuerpo, m, yc):
+    """El cuello de la camisa, abierto: del borde del escote sube el pie y dobla
+    la pala hacia afuera. Hacia el fondo de la V se va a nada, y termina en punta."""
+    from mathutils.bvhtree import BVHTree
+    c = m['cuello']
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    dl = bm.verts.layers.deform.verify()
+    borde = [v for v in bm.verts if v.is_boundary and v.co.z > m['pecho'] and abs(v.co.x) < m['escote_ancho'] + 0.05]
+    # El borde, en orden: de vecino en vecino por las aristas del borde.
+    sig = {}
+    for e in bm.edges:
+        if e.is_boundary and all(v in set(borde) for v in e.verts):
+            a, b_ = e.verts
+            sig.setdefault(a, []).append(b_)
+            sig.setdefault(b_, []).append(a)
+    inicio = min(sig, key=lambda v: v.co.z)          # el fondo de la V
+    lazo, antes = [inicio], None
+    while True:
+        cand = [w for w in sig[lazo[-1]] if w is not antes]
+        if not cand or cand[0] is inicio:
+            break
+        antes = lazo[-1]
+        lazo.append(cand[0])
+    piel = BVHTree.FromObject(cuerpo, bpy.context.evaluated_depsgraph_get())
+    z0 = inicio.co.z
+    pie, pala = [], []
+    for v in lazo:
+        p = v.co
+        d = Vector((p.x, p.y - yc, 0)).normalized()
+        # Cuánto cuello hay acá: nada en la V, entero desde la clavícula.
+        k = suave(z0 + c.get('desde', 0.05), z0 + c.get('desde', 0.05) + 0.035, p.z)
+        # Las puntas: más pala adelante que atrás.
+        adelante = suave(0.2, 0.9, -d.y)
+        arriba = p + Vector((0, 0, c['pie'] * k)) - d * 0.004 * k
+        cerca = piel.find_nearest(arriba, 0.05)
+        if cerca[0] is not None and (arriba - cerca[0]).dot(cerca[1]) < 0.003:
+            arriba = cerca[0] + cerca[1] * 0.003
+        ancho = c['pala'] * (1 + c.get('punta', 0.5) * adelante) * k
+        abajo = arriba + d * (0.012 + ancho * 0.45) * k - Vector((0, 0, ancho))
+        # La pala apoya sobre la camisa, no adentro.
+        for _ in range(2):
+            cerca = piel.find_nearest(abajo, 0.06)
+            if cerca[0] is not None and (abajo - cerca[0]).dot(cerca[1]) < m['holgura'] + 0.006:
+                abajo = cerca[0] + cerca[1] * (m['holgura'] + 0.006)
+        va, vb = bm.verts.new(arriba), bm.verts.new(abajo)
+        for nv in (va, vb):
+            for g, w in v[dl].items():
+                nv[dl][g] = w
+        pie.append(va)
+        pala.append(vb)
+    n = len(lazo)
+    for i in range(n):
+        j = (i + 1) % n
+        for a, b_ in ((lazo, pie), (pie, pala)):
+            try:
+                bm.faces.new((a[i], a[j], b_[j], b_[i]))
+            except ValueError:
+                pass
+    bmesh.ops.remove_doubles(bm, verts=pie + pala, dist=0.0015)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(o.data)
+    bm.free()
+
+
+def pantalon(cuerpo, cual='jean'):
+    """El jean ancho: de la cintura al empeine. La cadera sale de la piel; cada
+    pierna cae en grilla desde arriba del muslo, recta desde lo más ancho, con
+    pliegues suaves a lo largo y amontonada sobre el zapato."""
+    s = P[cual]
+    co = np.array([v.co for v in cuerpo.data.vertices])
+    medio = co[(abs(co[:, 0]) < 0.012) & (co[:, 2] > 0.5) & (co[:, 2] < 1.0)]
+    entrepierna = float(medio[:, 2].min())
+    z_ref = entrepierna - 0.03
+    z_cost = entrepierna - s.get('costura_bajo', 0.09)
+    cuelgas, faldas = [], []
+    for lado, L in ((1, 'Left'), (-1, 'Right')):
+        a, b, c = hueso(cuerpo, f'{L}UpLeg'), hueso(cuerpo, f'{L}Leg'), hueso(cuerpo, f'{L}Foot')
+
+        def eje(z, a=a, b=b, c=c):
+            if z >= b.z:
+                return a.lerp(b, (z - a.z) / (b.z - a.z))
+            return b.lerp(c, (z - b.z) / (c.z - b.z))
+        arb = arbol(cuerpo, lambda p, hs, lado=lado: p.x * lado > 0.004 and p.z < entrepierna + 0.02
+                    and not any('Toe' in h for h in hs))
+        cuelga = colgar([arb], eje, z_ref, s['ruedo'], s['holgura'], s['caida'], lado, niveles=44)
+        cuelgas.append(cuelga)
+
+        def radio(ang, z, cuelga=cuelga, lado=lado):
+            r = cuelga.radio(ang, z)
+            pl = s.get('pliegues', 0.03) * suave(z_cost, z_cost - 0.2, z)
+            r *= 1 + pl * math.sin(3 * ang + 2.2 * math.sin(z * 8 + lado)) * math.sin(z * 5 + lado * 0.7)
+            # Sobre el zapato la tela se amontona.
+            r *= 1 + s.get('monton', 0.035) * math.sin((z - s['ruedo']) * 75 + ang) * suave(s['ruedo'] + 0.14, s['ruedo'] + 0.01, z)
+            return r
+        faldas.append(dict(z=z_cost, ruedo=s['ruedo'], eje=eje, radio=radio, lado=lado, paso=0.014,
+                           donde=lambda q, lado=lado: q.x * lado > 0))
+
+    def cuelga_(p):
+        for c_ in cuelgas:
+            q = c_(p)
+            if q is not None:
+                return q
+        return None
+
+    def zona(c, hs):
+        return z_cost - 0.04 < c.z < s['cintura'] + 0.04 and not any(es_brazo(h) for h in hs)
+
+    def campo(p):
+        return min(p.z - z_cost, s['cintura'] - p.z)
+
+    def holgura(p):
+        return s['holgura'] * (0.35 + 0.65 * suave(s['cintura'], s['cintura'] - 0.08, p.z))
+
+    return prenda(cuerpo, f'{QUIEN}_{cual}', zona, campo, holgura, cuelga_, falda=faldas)
+
+
+def tubo(verts, caras, camino, cerrado, ancho=0.003, alto=0.004, arriba=None):
+    """Un tubo de sección rectangular por los puntos del camino: `ancho` de
+    costado y `alto` hacia `arriba` (por omisión, z)."""
+    anillos = []
+    m = len(camino)
+    for i, p in enumerate(camino):
+        q = camino[(i + 1) % m] if cerrado or i + 1 < m else p + (p - camino[i - 1])
+        r = camino[i - 1] if cerrado or i > 0 else p - (q - p)
+        t = (q - r).normalized()
+        up = arriba[i] if arriba else (Vector((0, 0, 1)) if abs(t.z) < 0.9 else Vector((0, 1, 0)))
+        u = t.cross(up).normalized()
+        w = u.cross(t).normalized()
+        anillo = []
+        for du, dw in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            anillo.append(len(verts))
+            verts.append(p + u * du * ancho / 2 + w * dw * alto / 2)
+        anillos.append(anillo)
+    for an, bn in zip(anillos, anillos[1:] + (anillos[:1] if cerrado else [])):
+        for i in range(4):
+            j = (i + 1) % 4
+            caras.append((an[i], an[j], bn[j], bn[i]))
+    if not cerrado:
+        caras.append(tuple(reversed(anillos[0])))
+        caras.append(tuple(anillos[-1]))
+
+
+def casco(pts):
+    """El casco convexo de puntos (x, y), en orden contra el reloj."""
+    pts = sorted(set(map(tuple, pts)))
+
+    def medio(ps):
+        h = []
+        for p in ps:
+            while len(h) >= 2 and ((h[-1][0] - h[-2][0]) * (p[1] - h[-2][1]) - (h[-1][1] - h[-2][1]) * (p[0] - h[-2][0])) <= 0:
+                h.pop()
+            h.append(p)
+        return h
+    a, b = medio(pts), medio(reversed(pts))
+    return a[:-1] + b[:-1]
+
+
+def ojotas(cuerpo):
+    """Las ojotas: la suela con la forma de la planta y la tira en Y, del
+    dedo gordo a los dos costados, apoyada sobre el empeine."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils.kdtree import KDTree
+    c = P['ojotas']
+    dom = dominante(cuerpo)
+    co = np.array([v.co for v in cuerpo.data.vertices])
+    piso = float(co[:, 2].min())
+    piel = BVHTree.FromObject(cuerpo, bpy.context.evaluated_depsgraph_get())
+    verts, caras = [], []
+
+    def arriba_del_pie(x, y):
+        hit = piel.ray_cast(Vector((x, y, piso + 0.2)), Vector((0, 0, -1)), 0.25)[0]
+        return hit.z if hit is not None else None
+    for lado, L in ((1, 'Left'), (-1, 'Right')):
+        pie = co[[i for i, h in enumerate(dom) if h.startswith(L) and ('Foot' in h or 'Toe' in h)]]
+        planta = pie[pie[:, 2] < piso + 0.03]
+        # El contorno: el casco de la planta, parejo y un poco más ancho que el pie.
+        h = np.array(casco(planta[:, :2]))
+        lados = np.linalg.norm(np.roll(h, -1, axis=0) - h, axis=1)
+        s_ = np.concatenate([[0], np.cumsum(lados)])
+        N = c.get('lados', 22)
+        cierre = np.vstack([h, h[:1]])
+        ring = np.array([[np.interp(t, s_, cierre[:, k]) for k in (0, 1)] for t in np.linspace(0, s_[-1], N, endpoint=False)])
+        for _ in range(3):
+            ring = (np.roll(ring, 1, axis=0) + ring * 2 + np.roll(ring, -1, axis=0)) / 4
+        centro = ring.mean(axis=0)
+        fuera = ring - centro
+        ring = centro + fuera * (1 + (c.get('margen', 0.006) + 0.004) / np.linalg.norm(fuera, axis=1))[:, None]
+        z1, z0 = piso + 0.002, 0.0
+        base = len(verts)
+        for z in (z1, z0):
+            for x, y in ring:
+                verts.append(Vector((x, y, z)))
+        ca, cb = len(verts), len(verts) + 1
+        verts += [Vector((centro[0], centro[1], z1)), Vector((centro[0], centro[1], z0))]
+        for i in range(N):
+            j = (i + 1) % N
+            caras.append((base + i, base + j, base + N + j, base + N + i))
+            caras.append((ca, base + j, base + i))
+            caras.append((cb, base + N + i, base + N + j))
+        # La tira. El pie apunta a -y: el largo, del talón a la punta.
+        y_talon, y_punta = float(planta[:, 1].max()), float(planta[:, 1].min())
+        largo = y_talon - y_punta
+        yd = y_punta + c.get('dedos', 0.05)             # donde nacen los dedos
+        franja = planta[np.abs(planta[:, 1] - yd) < 0.012]
+        x_in, x_out = (franja[:, 0].min(), franja[:, 0].max()) if lado > 0 else (franja[:, 0].max(), franja[:, 0].min())
+        # El hueco entre el gordo y el segundo: lo más bajo del lomo de los dedos, del lado de adentro.
+        cand = [x_in + (x_out - x_in) * t for t in np.linspace(0.22, 0.45, 12)]
+        altos = [arriba_del_pie(x, yd - 0.02) or 9 for x in cand]
+        x_p = cand[int(np.argmin(altos))]
+        poste = Vector((x_p, yd - 0.006, z1))
+        nudo = Vector((x_p, yd + 0.008, (arriba_del_pie(x_p, yd + 0.008) or z1 + 0.02) + 0.004))
+        tubo(verts, caras, [poste, nudo], False, 0.006, 0.006, arriba=[Vector((0, 1, 0))] * 2)
+        ancla_y = y_talon - largo * c.get('ancla', 0.45)
+        for x_borde in (x_in, x_out):
+            banda = ring[np.abs(ring[:, 1] - ancla_y).argsort()[:6]]
+            xb = banda[(banda[:, 0] - centro[0]) * (x_borde - centro[0]) > 0][:, 0]
+            fin = Vector((float(xb[np.abs(xb - centro[0]).argmax()]), ancla_y, z1))
+            camino, ups = [nudo], [Vector((0, 0, 1))]
+            for k in range(1, 6):
+                t = k / 6
+                x, y = nudo.x + (fin.x - nudo.x) * t, nudo.y + (fin.y - nudo.y) * t
+                z = arriba_del_pie(x, y)
+                p = Vector((x, y, (z if z is not None else z1) + 0.004))
+                n_ = piel.find_nearest(p, 0.03)[1]
+                camino.append(p)
+                ups.append(n_ if n_ is not None and n_.z > 0.2 else Vector((0, 0, 1)))
+            camino.append(fin)
+            ups.append(Vector((fin.x - centro[0], 0, 0.4)).normalized())
+            tubo(verts, caras, camino, False, c.get('tira', 0.013), 0.004, arriba=ups)
+    me = bpy.data.meshes.new(f'{QUIEN}_ojotas')
+    me.from_pydata([tuple(v) for v in verts], [], caras)
+    me.validate()
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    o = hija(f'{QUIEN}_ojotas', me, cuerpo)
+    kd = KDTree(len(cuerpo.data.vertices))
+    for v in cuerpo.data.vertices:
+        kd.insert(v.co, v.index)
+    kd.balance()
+    copiar_pesos(cuerpo, o, [kd.find(v.co)[1] for v in o.data.vertices])
+    return o
+
+
 # ── Los anteojos ───────────────────────────────────────────────────────────
 
 def anteojos(cuerpo, med):
@@ -702,8 +1029,16 @@ def main():
         hechas.append(anteojos(cuerpo, med))
     if 'short' in P:
         hechas.append(short(cuerpo))
+    if 'jean' in P:
+        hechas.append(pantalon(cuerpo))
+    abajo = [o for o in hechas if o.name.endswith(('_short', '_jean'))]
     if 'musculosa' in P:
-        hechas.append(musculosa(cuerpo, [o for o in hechas if o.name.endswith('_short')]))
+        hechas.append(musculosa(cuerpo, abajo))
+    for cual in ('remera', 'camisa'):
+        if cual in P:
+            hechas.append(remera(cuerpo, abajo, cual))
+    if 'ojotas' in P:
+        hechas.append(ojotas(cuerpo))
     for o in hechas:
         print(f'[vestir] {o.name}: {len(o.data.polygons)} caras')
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(GENTE, f'{QUIEN}-vestido.blend'))

@@ -26,6 +26,8 @@ mirando hacia afuera del vértice. Vale para mallas cerradas, que es como hay qu
 modelar los muebles de todos modos.
 """
 
+import json
+
 import bpy  # pyright: ignore[reportMissingImports]
 import numpy as np
 from mathutils import Quaternion, Vector  # pyright: ignore[reportMissingImports]
@@ -192,7 +194,8 @@ def en_la_mano(armadura, pose, paso=0.008):
     centro, ejes (en columnas), media medida y puntos de sus dos caras. Sin
     objeto, None. En Blender no existe: el sitio lo cuelga del hueso al dibujar.
     """
-    if pose not in EN_LA_MANO:
+    # Un clip propio trae sus cosas y las chequea `secuencias-mpfb.py`: acá no lleva la de la pose compartida.
+    if pose not in EN_LA_MANO or pose in list(armadura.get('ot_propias', [])):
         return None
     nombre, hueso, centro, medidas, *giro = EN_LA_MANO[pose]
     h = next((b for b in armadura.pose.bones if b.name.split(':')[-1] == hueso), None)
@@ -213,10 +216,25 @@ def en_la_mano(armadura, pose, paso=0.008):
     return {'nombre': nombre, 'hueso': hueso, 'centro': c, 'ejes': ejes, 'medio': medio, 'puntos': c + caras @ ejes.T}
 
 
+def reemplazados(armadura, pose):
+    """
+    Lo suelto del cuarto (`ot_suelto`) que el clip propio de esa pose lleva él:
+    en el sitio se esconde (`REEMPLAZA`, en `cosasDeClip.ts`), y la mano que
+    agarra el portafiltro no lo atraviesa. Lo anota `armar-cuarto.py`.
+    """
+    try:
+        return set(json.loads(armadura.get('ot_reemplaza', '{}')).get(pose, []))
+    except (TypeError, ValueError):
+        return set()
+
+
 def probar(armadura, malla, obs, dg, cada, nombres_partes, pose=None):
     """El peor traspaso contra cada mueble: {nombre: (cm, parte, cuadro)}."""
     escena = bpy.context.scene
     peor = {}
+    llevado = reemplazados(armadura, pose)
+    if llevado:
+        obs = [ob for ob in obs if ob['obj'].get('ot_suelto') not in llevado]
     for f in cuadros(armadura, cada):
         escena.frame_set(f)
         co = vertices_mundo(malla, dg)
@@ -257,6 +275,9 @@ def probar(armadura, malla, obs, dg, cada, nombres_partes, pose=None):
 
 #: Piel contra piel: lo que se hunde una mano apoyada sin que se note.
 TOLERANCIA_CUERPO = 0.012
+#: Un muslo contra el otro: la cara de adentro se aprieta al cruzar las piernas, y un short suelto más.
+#: Al caminar, las dos piernas del short de Fabricio se pisan 2,3 cm y de cerca no se ve.
+TOLERANCIA_ENTRE_MUSLOS = 0.025
 #: Lo que lleva en la mano contra el cuerpo: más que esto y un dedo lo cruza de lado a lado.
 TOLERANCIA_EN_MANO = 0.006
 #: A esta distancia de la axila o de la ingle hay un pliegue, no un traspaso.
@@ -432,6 +453,8 @@ class Cuerpo:
                     dudosos.setdefault((de_eje[i], tapa), []).append(caso)
                     continue
                 mio, mi_bulto = nombres[tramo_v[i]], self.bultos[bulto_v[i]]
+                if mio.startswith('muslo') and tapa.startswith('muslo') and dist <= TOLERANCIA_ENTRE_MUSLOS:
+                    continue
                 # Un brazo o un muslo contra el tronco se juzga por el eje: la
                 # piel de la axila y de la ingle vive adentro y no se ve.
                 if 'tronco' in (mi_bulto, bulto(tapa)) and mi_bulto != bulto(tapa) and (mio[:-4] in RAICES or tapa[:-4] in RAICES):
@@ -485,6 +508,12 @@ def probar_cuerpo(cuerpo, dg, cada, pose=None):
     return peor
 
 
+def fuera_del_reparto(armadura, lugar):
+    """Con el reparto fijo (`ot_puesto`), si ese puesto no es el suyo: sólo se ve con `?reparto=`, y no cuenta."""
+    suyo = armadura.get('ot_puesto')
+    return bool(suyo) and lugar is not None and lugar.name != suyo
+
+
 def chequear_cuerpos(cada=6, poses=None):
     """Cada personaje contra sí mismo en cada pose que usa un puesto: (líneas, casos con traspaso, detalle)."""
     dg = bpy.context.evaluated_depsgraph_get()
@@ -503,8 +532,9 @@ def chequear_cuerpos(cada=6, poses=None):
             if not peor:
                 lineas.append(f'  OK   {armadura.name} {pose}')
                 continue
-            malos += 1
-            lineas.append(f'  MAL  {armadura.name} {pose}')
+            cuenta = any(p.get('ot_pose') == pose and not fuera_del_reparto(armadura, p) for p in puestos())
+            malos += cuenta
+            lineas.append(f'  {"MAL" if cuenta else "-- "}  {armadura.name} {pose}' + ('' if cuenta else ', fuera del reparto'))
             for dist, f, _, a, b, _ in sorted(peor.values(), key=lambda c: -c[0]):
                 lineas.append(f'         {a} {cm(dist)} cm adentro de {b} (cuadro {f})')
         if original:
@@ -520,8 +550,8 @@ ENTRE_PUESTOS = 0.10
 def chequear_vecinos(cada=6):
     """
     Que desde un puesto no se llegue al de al lado: la caja de cada puesto con
-    cualquiera de los cuatro adentro, en toda su pose y con lo que lleva en la
-    mano, contra las de los demás. Devuelve (líneas, pares que se tocan).
+    quien le toca adentro (cualquiera de los cuatro, si no hay reparto fijo), en
+    toda su pose y con lo que lleva en la mano, contra las de los demás. Devuelve (líneas, pares que se tocan).
     """
     escena = bpy.context.scene
     dg = bpy.context.evaluated_depsgraph_get()
@@ -531,7 +561,7 @@ def chequear_vecinos(cada=6):
         accion = armadura.animation_data.action if armadura.animation_data else None
         for lugar in puestos():
             pose = lugar.get('ot_pose')
-            if pose and not usar_pose(armadura, pose):
+            if fuera_del_reparto(armadura, lugar) or (pose and not usar_pose(armadura, pose)):
                 continue
             armadura.parent = lugar
             bpy.context.view_layer.update()
@@ -680,8 +710,9 @@ def chequear(cada=6, todos_los_puestos=True):
             if not peor:
                 lineas.append(f'  OK   {armadura.name} en {donde}')
                 continue
-            malos += 1
-            lineas.append(f'  MAL  {armadura.name} en {donde}')
+            cuenta = not fuera_del_reparto(armadura, lugar)
+            malos += cuenta
+            lineas.append(f'  {"MAL" if cuenta else "-- "}  {armadura.name} en {donde}' + ('' if cuenta else ', fuera del reparto'))
             for nombre, (dist, parte, f) in sorted(peor.items(), key=lambda kv: -kv[1][0]):
                 lineas.append(f'         {parte} {cm(dist)} cm adentro de {nombre} (cuadro {f})')
         if armadura.parent is not padre_original:

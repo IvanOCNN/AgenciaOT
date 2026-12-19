@@ -42,7 +42,14 @@ export function repartir(gente: readonly TeamMember[], lugares: readonly Puesto[
 }
 
 /**
- * Quién está en cada lugar, sorteado.
+ * Quién hace qué, fijo: cada uno tiene su secuencia hecha a la medida de su
+ * cuerpo en ese puesto (`clips` en `team.ts`). Con el sorteo de antes, las
+ * poses eran compartidas y en otro cuerpo traspasaban muebles o no llegaban.
+ */
+export const REPARTO_FIJO = 'cafe:fabricio,gamer:nilo,sillon:joaquin,isla:ivan'
+
+/**
+ * Quién está en cada lugar: `REPARTO_FIJO`, y sorteado lo que quede libre.
  *
  * **Se sortea una sola vez por carga de página, y vive afuera de React a
  * propósito.** En desarrollo StrictMode monta, desmonta y vuelve a montar el
@@ -50,18 +57,19 @@ export function repartir(gente: readonly TeamMember[], lugares: readonly Puesto[
  * en el remonte y parecía un error de posicionamiento. Es el mismo motivo por
  * el que `entrada.terminado` vive fuera de React.
  *
- * Que cualquiera pueda estar en cualquier puesto es posible porque las cuatro
- * poses son archivos compartidos sobre el mismo esqueleto: ver `POSES` en
- * `data/team.ts`. Quien tiene un clip propio para su puesto usa ése.
+ * Con el reparto fijo cada uno está donde tiene su clip propio. Lo que pida
+ * `?reparto=` se arma con las poses compartidas de `POSES`, en
+ * `data/team.ts`: cualquiera entra en cualquier puesto, aunque no a su medida.
  *
  * Mientras falten modelos hay más lugares que gente, así que se ocupan los que
  * alcancen y los demás quedan vacíos. Un estudio con dos personas y dos
  * rincones libres se lee bien; lo que no se leería es alguien plantado sin modelo.
  *
- * `?reparto=sillon:fabricio` fija a alguien en un puesto, para las capturas.
+ * `?reparto=sillon:fabricio` cambia a alguien de puesto, para las capturas.
  */
 export const reparto = repartir(
   team.filter((m) => m.modelPath && !m.modelPending),
   puestos,
-  typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('reparto'),
+  // Lo que pida la URL va primero y gana; el resto, como siempre.
+  [typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('reparto'), REPARTO_FIJO].filter(Boolean).join(','),
 )

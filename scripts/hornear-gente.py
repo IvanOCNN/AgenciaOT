@@ -10,6 +10,9 @@ Lee `blender/salida/gente/<quien>-vestido.blend` y deja
 `publicar-ps1.py`. La cara sale de la foto de frente, en
 `blender/fotos/<quien>/` (no se versiona). Ver specs/personajes.md, «Los cuatro
 sobre MPFB».
+
+Con `--orientar` no hornea: abre el `origen/personajes/<quien>.blend` que ya
+hay y sólo da vuelta las caras de la ropa que miran para adentro.
 """
 import importlib.util
 import json
@@ -21,6 +24,7 @@ import bmesh  # pyright: ignore[reportMissingImports]
 import bpy  # pyright: ignore[reportMissingImports]
 import numpy as np
 from mathutils import Vector  # pyright: ignore[reportMissingImports]
+from mathutils.bvhtree import BVHTree  # pyright: ignore[reportMissingImports]
 from mathutils.kdtree import KDTree  # pyright: ignore[reportMissingImports]
 
 from bl_ext.user_default.mpfb.services.locationservice import LocationService  # pyright: ignore
@@ -29,6 +33,7 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARGS = sys.argv[sys.argv.index('--') + 1:]
 QUIEN = ARGS[0]
 SOLO_ALTA = '--alta' in ARGS
+SOLO_ORIENTAR = '--orientar' in ARGS
 GENTE = os.path.join(RAIZ, 'blender', 'salida', 'gente')
 FOTOS = os.path.join(RAIZ, 'blender', 'fotos', QUIEN)
 ORIGEN = os.path.join(RAIZ, 'origen', 'personajes')
@@ -49,6 +54,18 @@ def rgb(h):
 
 def pieza(n):
     return bpy.data.objects.get(f'{QUIEN}_{n}')
+
+
+def ruta_foto(nombre):
+    """Una foto: en `blender/fotos/<quien>/` de este árbol o del repo de arriba
+    (un worktree no las tiene: no se versionan), o una ruta desde la raíz."""
+    carpeta = RAIZ
+    for _ in range(6):
+        for r in (os.path.join(carpeta, 'blender', 'fotos', QUIEN, nombre), os.path.join(carpeta, nombre)):
+            if os.path.exists(r):
+                return r
+        carpeta = os.path.dirname(carpeta)
+    raise SystemExit(f'[horno] falta la foto {nombre}')
 
 
 # ── Los materiales de la alta ──────────────────────────────────────────────
@@ -241,8 +258,12 @@ def mat_piel(cuerpo, med):
     f['tamano'] = tuple(foto.size)
     px = pixeles(foto)
     # El tono: los brazos de la foto (o la mejilla) contra la piel de MakeHuman en el mismo lugar.
+    # Con `tono`, de otra foto: la del cuerpo, cuando la de la cara es un retrato.
     cajas = f.get('brazos') or [f['mejilla']]
-    tono_foto = np.mean([lineal(px[y0:y1, x0:x1, :3].reshape(-1, 3).mean(axis=0)) for x0, y0, x1, y1 in cajas], axis=0)
+    if f.get('tono'):
+        tono_foto = tono_de(f['tono']) * f['tono'].get('cuerpo', 1.0)
+    else:
+        tono_foto = np.mean([lineal(px[y0:y1, x0:x1, :3].reshape(-1, 3).mean(axis=0)) for x0, y0, x1, y1 in cajas], axis=0)
     pp = pixeles(piel.image)
     tenida = n.nodo('ShaderNodeMix', data_type='RGBA', blend_type='MULTIPLY')
     tenida.inputs[0].default_value = 1.0
@@ -330,7 +351,7 @@ def mat_piel(cuerpo, med):
     # El tinte: el tono de la piel de MakeHuman donde cae la mejilla, al de la foto.
     uv = me.uv_layers[0].data
     ph, pw = pp.shape[:2]
-    if 'brazos' in f:
+    if 'brazos' in f or 'tono' in f:
         aca = np.array([h in ('LeftArm', 'RightArm') for h in dom])
     else:
         aca = (peso > 0.9) & (dz > -0.07) & (dz < -0.02)
@@ -354,9 +375,11 @@ def foto_limpia():
     lo que brilla o tira a verde o azul (la piel es más roja) se rellena con lo
     de al lado. Queda en blender/salida/gente/, que no se versiona."""
     f = T['foto']
-    img = bpy.data.images.load(os.path.join(FOTOS, f['archivo']), check_existing=True)
+    img = bpy.data.images.load(ruta_foto(f['archivo']), check_existing=True)
     W, H = img.size
     a = pixeles(img).copy()
+    if f.get('gris'):
+        a[..., :3] = colorear(a[..., :3], f['gris'], tono_de(f['tono']))
     for x0, y0, x1, y1 in f.get('vidrios', []):
         c = a[y0:y1, x0:x1, :3]
         r, g, b = c[..., 0], c[..., 1], c[..., 2]
@@ -389,6 +412,61 @@ def foto_limpia():
     limpia.file_format = 'PNG'
     limpia.save()
     return limpia
+
+
+def tono_de(t):
+    """El tono de la piel en una foto a color: la mediana de lo que es piel en
+    las cajas, con el blanco de esa foto llevado a neutro (`blanco`: la caja de
+    algo blanco o gris). Cada foto tiene su luz; así los cuatro quedan parejos."""
+    px = pixeles(bpy.data.images.load(ruta_foto(t['archivo']), check_existing=True))
+    muestras = []
+    for x0, y0, x1, y1 in t['cajas']:
+        c = px[y0:y1, x0:x1, :3].reshape(-1, 3)
+        piel = c[(c[:, 0] > c[:, 1] * 1.05) & (c[:, 1] > c[:, 2] * 0.98) & (c[:, 0] > 0.3)]
+        muestras.append(piel if len(piel) > 8 else c)
+    tono = lineal(np.median(np.vstack(muestras), axis=0))
+    if t.get('blanco'):
+        x0, y0, x1, y1 = t['blanco']
+        b = lineal(np.median(px[y0:y1, x0:x1, :3].reshape(-1, 3), axis=0))
+        # `blanco_cuanto`: si lo «blanco» de la foto no lo es del todo (una remera crema), a medias.
+        print(f'[horno] tono de la piel, sin llevar a neutro: {np.round(tono, 3)}')
+        tono = tono * (b.mean() / b) ** t.get('blanco_cuanto', 1.0)
+    # Un solo tono sobre un retrato en gris queda más subido que la piel de verdad: `saturacion` lo baja.
+    tono = tono.mean() + (tono - tono.mean()) * t.get('saturacion', 1.0)
+    print(f'[horno] tono de la piel: {np.round(tono, 3)}')
+    return tono
+
+
+def colorear(a, g, tono):
+    """Un retrato en blanco y negro, a color: cada píxel toma el tono de la
+    piel (de la foto del cuerpo) con la luz del retrato, medida contra las
+    mejillas (`mejilla`). Lo oscuro tira a rojo, como la piel en sombra; los
+    labios se tiñen y el blanco de los ojos queda blanco."""
+    H, W = a.shape[:2]
+    luz = lineal(a.mean(axis=2))
+    ref = float(np.mean([luz[y0:y1, x0:x1].mean() for x0, y0, x1, y1 in g['mejilla']]))
+    tono = tono * g.get('brillo', 1.0)
+    k = (luz / ref)[..., None]
+    # Un retrato de estudio trae las sombras duras: `sombras` < 1 las levanta.
+    k = np.where(k < 1, k ** g.get('sombras', 1.0), k)
+    c = tono[None, None, :] * k
+    # En sombra, más rojo; en lo más claro, sin quemar.
+    c[..., 1:] *= np.clip(k, 0.05, 1.0) ** g.get('sombra_roja', 0.18)
+    c = np.where(c > 0.6, 0.6 + (c - 0.6) / (1 + (c - 0.6) * 2.5), c)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+
+    def mancha(cx, cy, rx, ry):
+        d = ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2
+        return np.clip(1.6 - d * 1.6, 0, 1)[..., None]
+    if g.get('boca'):
+        m = mancha(*g['boca']) * g.get('labios_cuanto', 0.45)
+        c = c * (1 - m) + c * np.array(g.get('labios', (1.0, 0.62, 0.66)))[None, None, :] * m
+    for ojo in g.get('ojos', []):
+        m = mancha(*ojo) * np.clip((k - 0.75) / 0.35, 0, 1)
+        gris_ = np.repeat(luz[..., None] * 0.92, 3, axis=2)
+        c = c * (1 - m) + gris_ * m
+    c = np.clip(c, 0, 1)
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055).astype(np.float32)
 
 
 def mat_ojos(o):
@@ -471,6 +549,107 @@ def mat_musculosa(o):
     atributo(o, 'vivo', [kd.find(v.co)[2] for v in o.data.vertices])
 
 
+def mat_remera(o, cual):
+    """Lisa, con la trama de la tela, el cuello y los ruedos cosidos, y el
+    estampado propio si lleva. La camisa suma el puño doblado, más claro."""
+    c, m = T[cual], P[cual]
+    n = Nodos(f'{QUIEN}_alta_{cual}')
+    x, y, z = n.xyz()
+    ruido = n.nodo('ShaderNodeTexNoise')
+    ruido.inputs['Scale'].default_value = c.get('grano', 45.0)
+    ruido.inputs['Detail'].default_value = 3.0
+    b = np.array(rgb(c['base'])[:3])
+    g = c.get('grano_cuanto', 0.10)
+    base = n.mezcla(ruido.outputs[0], tuple(b * (1 - g)) + (1.0,), tuple(np.minimum(b * (1 + g), 1.0)) + (1.0,))
+    for lado, signo in (('frente', 1), ('espalda', -1)):
+        e = c.get(lado)
+        if not e:
+            continue
+        ancho, (z0, z1) = e['ancho'], e['z']
+        u = n.mate('ADD', n.mate('MULTIPLY', x, signo / ancho), 0.5)
+        v = n.mate('DIVIDE', n.mate('SUBTRACT', z, z0), z1 - z0)
+        img = n.imagen(os.path.join(ORIGEN, e['imagen']), n.uv_plano(u, v))
+        de_este_lado = n.mate('LESS_THAN' if lado == 'frente' else 'GREATER_THAN', y, m['centro_y'])
+        base = n.mezcla(n.mate('MULTIPLY', img.outputs['Alpha'], de_este_lado), base, img.outputs[0])
+    # Cada borde, por su distancia: el cuello, las mangas y el ruedo.
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bordes = {'cuello': [], 'manga': [], 'ruedo': []}
+    # Sólo los bordes de verdad: un agujerito suelto de la malla no es un ruedo.
+    grupo = {}
+    for v in bm.verts:
+        if v.is_boundary and v not in grupo:
+            cola, isla = [v], [v]
+            grupo[v] = isla
+            while cola:
+                for e in cola.pop().link_edges:
+                    w = e.verts[0] if e.verts[0] not in grupo else e.verts[1]
+                    if e.is_boundary and w not in grupo:
+                        grupo[w] = isla
+                        isla.append(w)
+                        cola.append(w)
+    for v in bm.verts:
+        if v.is_boundary and len(grupo[v]) >= 16:
+            p = v.co
+            cual_ = ('ruedo' if p.z < m['ruedo'] + 0.02 else
+                     'cuello' if abs(p.x) < m['escote_ancho'] + 0.06 and p.z > m['pecho'] else 'manga')
+            bordes[cual_].append(p.copy())
+    bm.free()
+    oscuro = tuple(b * c.get('costura_cuanto', 0.72)) + (1.0,)
+    for nombre, pts in bordes.items():
+        if not pts:
+            continue
+        kd = KDTree(len(pts))
+        for i, p in enumerate(pts):
+            kd.insert(p, i)
+        kd.balance()
+        atributo(o, f'borde_{nombre}', [kd.find(v.co)[2] for v in o.data.vertices])
+        d = n.nodo('ShaderNodeAttribute', attribute_name=f'borde_{nombre}').outputs['Fac']
+        if nombre == 'cuello' and c.get('cuello'):
+            base = n.mezcla(n.mate('LESS_THAN', d, c.get('cuello_ancho', 0.018)), base, rgb(c['cuello']))
+            base = n.mezcla(n.entre(d, c.get('cuello_ancho', 0.018), c.get('cuello_ancho', 0.018) + 0.005), base, oscuro)
+        elif nombre == 'manga' and c.get('puno'):
+            base = n.mezcla(n.mate('LESS_THAN', d, m['puno'][0]), base, rgb(c['puno']))
+            base = n.mezcla(n.entre(d, m['puno'][0], m['puno'][0] + 0.006), base, oscuro)
+        elif nombre != 'cuello':
+            base = n.mezcla(n.entre(d, c.get('dobladillo', 0.016), c.get('dobladillo', 0.016) + 0.005), base, oscuro)
+    n.color(base)
+    poner(o, n)
+
+
+def mat_jean(o):
+    """El jean gastado: dos tonos en manchas largas, el ruedo doblado más claro
+    y las costuras de los costados."""
+    c, s = T['jean'], P['jean']
+    n = Nodos(f'{QUIEN}_alta_jean')
+    x, y, z = n.xyz()
+    v = n.nodo('ShaderNodeCombineXYZ')
+    n.une(n.mate('MULTIPLY', x, 26.0), v.inputs[0])
+    n.une(n.mate('MULTIPLY', y, 26.0), v.inputs[1])
+    n.une(n.mate('MULTIPLY', z, 5.0), v.inputs[2])
+    ruido = n.nodo('ShaderNodeTexNoise')
+    ruido.inputs['Scale'].default_value = 1.0
+    ruido.inputs['Detail'].default_value = 4.0
+    n.une(v.outputs[0], ruido.inputs['Vector'])
+    f = n.mate('MULTIPLY', n.mate('SUBTRACT', ruido.outputs[0], 0.3), 2.2, use_clamp=True)
+    base = n.mezcla(f, rgb(c['oscuro']), rgb(c['claro']))
+    # La costura de afuera de cada pierna: una raya fina, a lo largo.
+    co = np.array([p.co for p in o.data.vertices])
+    eje = np.where(co[:, 0] > 0, co[(co[:, 0] > 0) & (co[:, 2] < 0.5), 0].mean(), co[(co[:, 0] < 0) & (co[:, 2] < 0.5), 0].mean())
+    ang = np.arctan2(co[:, 1] - co[co[:, 2] < 0.5, 1].mean(), np.abs(co[:, 0]) - np.abs(eje))
+    atributo(o, 'costado', np.abs(ang))
+    lat = n.nodo('ShaderNodeAttribute', attribute_name='costado').outputs['Fac']
+    base = n.mezcla(n.mate('MULTIPLY', n.mate('LESS_THAN', lat, 0.07), n.mate('LESS_THAN', z, s['cintura'] - 0.12)),
+                    base, rgb(c['costura']))
+    # El ruedo doblado.
+    if c.get('ruedo'):
+        alto = c.get('ruedo_alto', 0.05)
+        base = n.mezcla(n.mate('LESS_THAN', z, s['ruedo'] + alto), base, rgb(c['ruedo']))
+        base = n.mezcla(n.entre(z, s['ruedo'] + alto, s['ruedo'] + alto + 0.006), base, rgb(c['costura']))
+    n.color(base)
+    poner(o, n)
+
+
 def mat_zapatillas(o):
     """Los colores son propios (la textura del modelo CC0 trae una marca): la
     media por arriba del tobillo, la suela por abajo y la capellada entre las
@@ -516,6 +695,13 @@ def pintar(med):
         mat_liso(pieza('short'), 'short', T['short'])
     if pieza('musculosa'):
         mat_musculosa(pieza('musculosa'))
+    for cual in ('remera', 'camisa'):
+        if pieza(cual):
+            mat_remera(pieza(cual), cual)
+    if pieza('jean'):
+        mat_jean(pieza('jean'))
+    if pieza('ojotas'):
+        mat_liso(pieza('ojotas'), 'ojotas', T['ojotas'])
     if pieza('zapatillas'):
         mat_zapatillas(pieza('zapatillas'))
 
@@ -609,6 +795,50 @@ def reducir(o, cuantos, zona=None, de_todo=False):
 
 B = P['baja']
 
+#: La ropa que se pega al cuerpo: lo que tapa de cerca no se dibuja.
+PEGADA = ('remera', 'camisa', 'musculosa', 'short', 'jean')
+
+
+def bajo_la_ropa(o, encima=PEGADA):
+    """
+    Los vértices del cuerpo que la ropa tapa de cerca: un rayo hacia afuera la
+    encuentra a menos de 3 cm, a más de 1,5 de sus bordes. Con el brazo arriba la piel
+    del hombro y del muslo atravesaba la manga y el short; sin esa piel no hay
+    qué asome. Cerca del borde (puños, ruedo) queda, o se vería el hueco.
+    """
+    dg = bpy.context.evaluated_depsgraph_get()
+    arboles, bordes = [], []
+    for n in encima:
+        p = pieza(n)
+        if p is None:
+            continue
+        me = p.evaluated_get(dg).to_mesh()
+        mw = p.matrix_world
+        vs = [mw @ v.co for v in me.vertices]
+        arboles.append(BVHTree.FromPolygons(vs, [tuple(c.vertices) for c in me.polygons]))
+        caras = {}
+        for c in me.polygons:
+            for k in c.edge_keys:
+                caras[k] = caras.get(k, 0) + 1
+        bordes += [vs[i] for k, c in caras.items() if c == 1 for i in k]
+        p.evaluated_get(dg).to_mesh_clear()
+    if not arboles:
+        return set()
+    kd = KDTree(max(len(bordes), 1))
+    for i, v in enumerate(bordes):
+        kd.insert(v, i)
+    kd.balance()
+    mw, m3 = o.matrix_world, o.matrix_world.to_3x3()
+    tapados = set()
+    for v in o.data.vertices:
+        p, n = mw @ v.co, (m3 @ v.normal).normalized()
+        for a in arboles:
+            hit = a.ray_cast(p - n * 0.002, n, 0.03)
+            if hit[0] is not None and (not bordes or kd.find(hit[0])[2] > 0.015):
+                tapados.add(v.index)
+                break
+    return tapados
+
 
 def cuerpo_bajo(alto):
     """El cuerpo sin lo que la ropa tapa del todo, reducido cuidando cara y manos."""
@@ -620,14 +850,21 @@ def cuerpo_bajo(alto):
     bm = bmesh.new()
     bm.from_mesh(o.data)
     bm.verts.ensure_lookup_table()
+    ropa = bajo_la_ropa(o)
     fuera = []
     for c in bm.faces:
         p = c.calc_center_median()
         hs = [dom[v.index] for v in c.verts]
-        if any('Arm' in h or 'Hand' in h for h in hs):
+        if any('Hand' in h or h in ('Head', 'Neck') for h in hs):
+            continue
+        if all(v.index in ropa for v in c.verts):
+            fuera.append(c)
+            continue
+        if any('Arm' in h for h in hs):
             continue
         if any(z0 < p.z < z1 for z0, z1 in tapado):
             fuera.append(c)
+    print(f'[cuerpo] {len(ropa)} vértices bajo la ropa; salen {len(fuera)} caras')
     # Ni el cuero que el pelo tapa: lo que queda bien adentro del borde.
     if pieza('pelo'):
         med = json.loads(alto['medidas'])
@@ -651,20 +888,82 @@ def cuerpo_bajo(alto):
     return o
 
 
+def sin_lo_tapado(o, encima):
+    """Saca de una prenda lo que otra tapa de cerca: el pantalón bajo la camisa.
+    Sentado, la cintura del jean atravesaba la espalda de la camisa de Nilo."""
+    tapados = bajo_la_ropa(o, encima)
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    fuera = [c for c in bm.faces if all(v.index in tapados for v in c.verts)]
+    bmesh.ops.delete(bm, geom=fuera, context='FACES')
+    bm.to_mesh(o.data)
+    bm.free()
+    print(f'[{o.name}] salen {len(fuera)} caras tapadas')
+
+
+def orientar(o, piel):
+    """
+    Da vuelta las caras de una prenda que miran hacia el cuerpo. El sitio no
+    dibuja la cara de atrás: una camisa con la espalda al revés se veía rota.
+    Vota por paño —lo que queda entre dobleces, con el mismo sentido— porque
+    cara por cara el borde de un ruedo cae para cualquier lado; el doblez de
+    un cuello queda así con las dos caras a la vista. `piel` es la piel entera.
+    """
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bm.faces.ensure_lookup_table()
+    mw, m3 = o.matrix_world, o.matrix_world.to_3x3()
+    voto = {}
+    for c in bm.faces:
+        p = mw @ c.calc_center_median()
+        cerca = piel.find_nearest(p)
+        d = p - cerca[0] if cerca[0] is not None else Vector()
+        voto[c] = (m3 @ c.normal).dot(d.normalized()) * c.calc_area() if d.length > 1e-4 else 0.0
+    visto, vuelta = set(), []
+    for semilla in bm.faces:
+        if semilla in visto:
+            continue
+        pano, cola = [], [semilla]
+        visto.add(semilla)
+        while cola:
+            c = cola.pop()
+            pano.append(c)
+            for e in c.edges:
+                # Sigue por la arista si del otro lado el sentido es el mismo y no hay doblez.
+                if not e.is_contiguous or e.calc_face_angle(0.0) > math.radians(120):
+                    continue
+                for v in e.link_faces:
+                    if v not in visto:
+                        visto.add(v)
+                        cola.append(v)
+        if sum(voto[c] for c in pano) < 0:
+            vuelta += pano
+    bmesh.ops.reverse_faces(bm, faces=vuelta)
+    bm.to_mesh(o.data)
+    bm.free()
+    print(f'[{o.name}] {len(vuelta)} caras miraban para adentro')
+    return len(vuelta)
+
+
 def bajar():
     """Una copia reducida de cada pieza. Devuelve [(baja, alta)]."""
+    piel = BVHTree.FromObject(pieza('alto'), bpy.context.evaluated_depsgraph_get())
     pares = [(cuerpo_bajo(pieza('alto')), pieza('alto'))]
-    for n in ('pelo', 'anteojos', 'ojos', 'short', 'musculosa', 'zapatillas'):
+    for n in ('pelo', 'anteojos', 'ojos', 'short', 'jean', 'musculosa', 'remera', 'camisa', 'zapatillas', 'ojotas'):
         alta = pieza(n)
         if alta is None:
             continue
         baja = copia(alta, f'{QUIEN}_{n}_baja')
+        if n in ('short', 'jean'):
+            sin_lo_tapado(baja, ('remera', 'camisa', 'musculosa'))
         if B.get(n) and tris(baja) > B[n]:
             # Las zapatillas cuidan el borde de la media: reducido, queda en serrucho.
             if n == 'zapatillas':
                 reducir(baja, B[n], sin_borde, de_todo=True)
             else:
                 reducir(baja, B[n])
+        if n in PEGADA:
+            orientar(baja, piel)
         pares.append((baja, alta))
     return pares
 
@@ -855,7 +1154,33 @@ def rellenar(img):
     return faltan
 
 
+def solo_orientar():
+    """Las prendas del archivo de origen, contra la piel entera del vestido en alta."""
+    bpy.ops.wm.open_mainfile(filepath=os.path.join(ORIGEN, f'{QUIEN}.blend'))
+    clases = ('objects', 'meshes', 'armatures', 'materials', 'images', 'node_groups', 'actions', 'collections')
+    habia = {c: set(getattr(bpy.data, c).keys()) for c in clases}
+    with bpy.data.libraries.load(os.path.join(GENTE, f'{QUIEN}-vestido.blend')) as (de, a):
+        a.objects = [n for n in de.objects if n == f'{QUIEN}_alto']
+    alto = a.objects[0]
+    bpy.context.scene.collection.objects.link(alto)
+    bpy.context.view_layer.update()
+    piel = BVHTree.FromObject(alto, bpy.context.evaluated_depsgraph_get())
+    for n in PEGADA:
+        if pieza(n):
+            orientar(pieza(n), piel)
+    # Lo que vino con la piel se va: el archivo de origen queda como estaba.
+    for c in clases:
+        for dato in [d for d in getattr(bpy.data, c) if d.name not in habia[c]]:
+            getattr(bpy.data, c).remove(dato)
+    bpy.ops.wm.save_mainfile()
+    sobra = os.path.join(ORIGEN, f'{QUIEN}.blend1')
+    if os.path.exists(sobra):
+        os.remove(sobra)
+
+
 def main():
+    if SOLO_ORIENTAR:
+        return solo_orientar()
     bpy.ops.wm.open_mainfile(filepath=os.path.join(GENTE, f'{QUIEN}-vestido.blend'))
     med = json.loads(pieza('alto')['medidas'])
     global P, T, B, CRUDO
@@ -886,7 +1211,7 @@ def main():
         if b.name.endswith('_baja'):
             b.name = b.data.name = b.name[:-5]
         for a in list(b.data.attributes):
-            if a.name in ('cara', 'vivo', 'empeine', 'media', 'rapado') or a.name.startswith('tatuaje'):
+            if a.name in ('cara', 'vivo', 'empeine', 'media', 'rapado', 'costado') or a.name.startswith(('tatuaje', 'borde_')):
                 b.data.attributes.remove(a)
     arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
     arm.name = f'{QUIEN}_rig'

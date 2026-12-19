@@ -650,12 +650,10 @@ def _perfil_torneado(perfil, lados):
 
 def _cables(p, m, teclado):
     kx, ky = teclado[0], teclado[1]
-    # Los dos van a la torre por detrás del teclado y por fuera del pie del monitor.
+    # El del teclado va a la torre por detrás del teclado y por fuera del pie del monitor.
     p.tubo('cable_teclado', [(kx, ky - 0.066, 0.02), (kx + 0.02, ky - 0.13, 0.0065), (0.42, -0.02, 0.0035), (0.465, -0.12, 0.0035),
                              (TORRE_X0 - 0.002, -0.2, 0.012)], 0.0028, m['gabinete'], lados=4, definicion=4)
-    p.tubo('cable_mouse', [(-0.098, 0.126, 0.012), (-0.09, 0.07, 0.0075), (-0.04, -0.03, 0.0035), (0.2, -0.045, 0.0035),
-                           (0.45, -0.05, 0.0035), (0.48, -0.15, 0.0035), (TORRE_X0 - 0.002, -0.215, 0.012)], 0.0022, m['gabinete'],
-           lados=4, definicion=4)
+    # El mouse es inalámbrico: en el sitio lo mueve la mano, y un cable quedaría tirado donde estaba.
 
 
 def construir(nombre='setup', lugar=(0, 0, 0), giro=0.0, col=None, luces=True, look=None, **props):

@@ -2325,9 +2325,11 @@ y `poses-mpfb.py` lo toma de ahí.
 
 - **Se iluminan como quien los lleva.** En un PS1, parte de su color no
   depende de la luz (`LUZ_PROPIA_PS1`), igual que en el cuerpo.
-- **Se precargan con la gente** (`COSAS_DE_MANO` en `precarga.ts`). Usan el
-  cargador tolerante: si un archivo falla, la mano queda vacía y la persona
-  igual se ve.
+- **Se precargan con la gente** (`COSAS_DE_MANO` en `precarga.ts`), pero
+  sólo las de quien usa la pose compartida de su puesto (`conCompartidas`).
+  Quien tiene un clip propio no baja la taza ni el mate de la pose compartida:
+  trae los suyos en el clip. Usan el cargador tolerante: si un archivo falla, la
+  mano queda vacía y la persona igual se ve.
 
 La tableta de `telefono` se fue con esa pose.
 
@@ -2352,12 +2354,27 @@ chorro se mueven con las dos manos, y cada cuerpo los agarra a su medida.
   `public/models/objetos/prop-<nombre>.glb`. El chorro se esconde con escala
   casi cero.
 - **Lo del cuarto que reemplazan se esconde** mientras alguien las usa
-  (`REEMPLAZA`, en `cosasDeClip.ts`): si no, se verían dos termos.
+  (`REEMPLAZA`, en `cosasDeClip.ts`): si no, se verían dos termos. Se anota
+  recién cuando la cosa está montada (`CosaDeClip`): si su `.glb` falla, el
+  termo del cuarto sigue a la vista y no se queda sin ninguno.
+- **Arranca en el segundo 0.** `acomodarPose` sortea un punto del clip, pero
+  el `reset()` que viene después vuelve el tiempo a cero: cada visita ve la
+  secuencia desde el principio. A las poses compartidas les pasa lo mismo, y
+  sólo las desfasa la velocidad, que sí se sortea. Las cosas viajan en el
+  mismo clip, así que nunca se desfasan.
 - **Blender ve lo mismo que el sitio**: `preparar-cuarto.mjs` pone el clip
   propio en lugar de la pose compartida (`copiarPosePropia`), y el chequeo
   del cuarto lo mide así.
+- **La precarga los pide sola**: baja el clip y, apenas llega, los modelos de
+  las cosas que mueve (`bajarConSusCosas`, en `precarga.ts`). Los nombres
+  salen de los nodos del clip, sin lista a mano.
 - **Para mirarlo**: `?reparto=sillon:fabricio` fija quién va dónde, y
   `ver-cerca.mjs --solo sillon,sillon-costado --reparto sillon:fabricio`.
+  `?clip=12.6` clava los clips propios en ese segundo, sin avanzar: la captura
+  se compara con el render de Blender del mismo momento
+  (`ver-cerca.mjs --solo cafe-manos --extra clip=12.6`).
+  `--toma nombre=x,y,z:x,y,z` saca una toma suelta, desde y hacia, sin
+  sumarla a la lista.
 
 **Trampa:** el `.glb` de una cosa salía con su lugar del cuarto adentro, y el
 clip lo corría otra vez: quedaba 7 m afuera, sin un error. Poner la identidad
@@ -2394,6 +2411,196 @@ en bucle:
 
 El clip pesa 60 KB con las tres cosas. El mate tiene 284 triángulos, el termo
 1.288 y el chorro 8.
+
+### El reparto fijo: cada uno en su puesto, con su clip
+
+Desde el 2026-12-19 nadie se sortea: **el café es de Fabricio, la PC gamer de
+Nilo, el sillón de Joaquín y la isla de Iván** (`REPARTO_FIJO`, en
+`reparto.ts`). Cada uno tiene un clip hecho contra ese cuerpo y esos muebles,
+así que se ve bien desde cualquier cámara. Las poses compartidas siguen para
+`?reparto=`, que va primero y gana, y para `?gente=v3`.
+
+| quién | puesto | clip | segundos | cosas | lo más hundido |
+|---|---|---|---|---|---|
+| Fabricio | café | `poses/fabricio/pose-cafe.glb`, 188 KB | 55 | portafiltro, pocillo, lechera, café, cortado y dos chorros | 2,0 mm, la mano en el mango del portafiltro |
+| Nilo | gamer | `poses/nilo/pose-jugando.glb`, 51 KB | 5 | el mouse | 1,0 mm, el muslo en la tela del asiento |
+| Joaquín | sillón | `poses/joaquin/pose-viendo.glb` | 14 | mate, termo, chorro | 0,0 mm |
+| Iván | isla | `poses/ivan/pose-trabajar.glb` | 5 | — | 0,0 mm |
+
+*2026-12-19, GTX 1050 Ti, 1600 × 900, contra el sitio compilado y con Blender
+cerrado, todavía con el cuarto publicado de antes.* **60 fps**, 39 llamadas y
+159.791 triángulos por cuadro. VRAM del estudio: 13,5 MB de texturas y 5,5 de
+búferes, **19,0 de 32 MB**.
+
+Fabricio conserva su clip del sillón para `?reparto=sillon:fabricio`.
+
+#### Fabricio en la cocina: el cortado
+
+Las manos y el pocillo, mirando un video de alguien haciendo un café en una
+máquina de dos grupos (no se versiona; de ahí salen sólo posturas). 55 s en
+bucle, contra la máquina y la isla de verdad:
+
+1. **Traba el portafiltro** (0 a 2,1 s). Lo trae de frente con la derecha, lo
+   sube al grupo del medio y lo gira 38° hasta trabarlo. El mango, por arriba
+   y al sesgo.
+2. **Pone el pocillo** bajo el pico con la izquierda, del asa (hasta 4,2 s), y
+   aprieta el botón con el índice derecho (4,5 a 4,8 s).
+3. **Cae el café** (5,2 a 10,4 s): dos hilos del pico al pocillo, y el café
+   sube adentro. Espera con los brazos colgando, mirando.
+4. **Saca el pocillo** y lo sostiene delante (11,7 a 13,3 s).
+5. **Le pone leche** (10,9 a 18,3 s). La derecha toma la lechera del asa, en
+   el puño, la lleva sobre el pocillo, la vuelca 58° y corta el café: un hilo
+   blanco, y la mancha clara se abre sobre el café. La devuelve a la bandeja.
+6. **Rodea la isla** (17,2 a 25,4 s) con el pocillo adelante, los codos
+   pegados para pasar entre la isla y la heladera, con dos giros.
+7. **Se sienta en `banqueta_1`** (26 a 29 s), de espaldas a la isla y de cara
+   al estudio, con los pies en el aro.
+8. **Toma dos sorbos** (30,1 y 35,1 s), con el codo abajo y adelante; entre
+   uno y otro lo baja delante del pecho, con la derecha sobre el muslo.
+9. Se para (39,1 s), vuelve (42,3 s), **saca el portafiltro** (50,6 a 53,8 s)
+   y empieza de nuevo.
+
+- **La lechera tiene asa, y el asa mira hacia él.** Sin asa no había por dónde
+  tomarla: entre los mangos de los grupos quedan 26 cm, y una mano de costado
+  metía el antebrazo en el mango vecino (14 mm) y los dedos en la bandeja
+  (13 mm); por arriba, el pulgar quedaba adentro de la boca. Con el asa
+  adelante la mano entra de frente, en puño, y no cruza nada.
+- **Por dónde llega la mano al asa se busca** (`llegar_al_asa`): una grilla de
+  corridas y de formas de los dedos, y queda la que pasa más lejos de la
+  lechera y de la máquina. Va a `agarres-<quien>.json` como `lechera_llega`;
+  si cambia la lechera, el asa o el lugar, hay que borrarla junto con
+  `lechera`.
+- **De colgar, la mano sube primero delante suyo** y recién ahí va al asa.
+  Derecho cortaba el borde de la bandeja (11,6 mm).
+- **La lechera se gira 40° al volcar** (`rumbo_jarra`): se prueba de 0° a 90° y
+  queda el giro que menos dobla la muñeca, 43°. De frente eran 73°.
+- **El pocillo se recibe a 9 cm a su izquierda** del grupo (`RECIBE_EN`): sobre
+  el eje, la mano que vuelca pegaba en el mango trabado (16,8 mm).
+- **Mide 5,2 cm de alto**: bajo el pico quedan 6,2.
+- **El portafiltro del clip reemplaza al del grupo del medio**
+  (`portafiltro: ['suelto_portafiltro_1']`, en `REEMPLAZA`). Los otros dos
+  siguen en el cuarto.
+- **Sentarse**: la pelvis se echa adelante hasta 13° a mitad de camino y
+  termina 6° atrás; la espalda acompaña y se endereza con cada sorbo.
+
+| chequeo | |
+|---|---|
+| contra los muebles | 0,0 mm |
+| las cosas en el cuerpo | 0,0 mm |
+| la mano adentro de lo que agarra | 2,0 mm, en el mango del portafiltro, a los 51,6 s |
+| una cosa en otra | 0,0 mm |
+| contra sí mismo | 0,6 mm, un muslo contra el otro al salir caminando |
+| con la ropa puesta (`[vestido]`) | nada atraviesa nada |
+| el informe del cuarto (`armar-cuarto.py`) | *Nadie atraviesa nada* |
+
+Lo peor de cada articulación: codos 135° y 147°; muñecas 57° (la izquierda,
+con el pocillo en la boca) y 47° (la derecha, volcando); rodillas 118° sentado;
+cuello 26° y cabeza 39°.
+
+Con el clip puesto, 60 cuadros por segundo (dos pasadas de 20 s, 1.201
+cuadros cada una, 30 llamadas y 151.303 triángulos por cuadro) y 19,4 MB de
+los 32 en la placa, con Blender cerrado.
+
+**La ropa abulta, y las secuencias miden el cuerpo desnudo.** El primer clip
+pasaba su chequeo con 2,0 mm y el del cuarto, que mide el modelo publicado
+con la ropa, lo dio `MAL`: el short colgaba 4,5 cm bajo el muslo y cruzaba el
+asiento, el antebrazo derecho entraba 3,1 cm en la musculosa con la mano en
+el muslo y 2,3 con el codo pegado en el mango. Desde ahí `secuencias-mpfb.py`
+termina con `chequear_vestido`: cuelga del mismo esqueleto el cuerpo
+publicado (`blender/salida/cuarto/personajes/<quien>.glb`, que hay que tener
+al día con `preparar-cuarto.mjs`), lo corre lo que mide la suela y lo mide
+contra los muebles y contra sí mismo con las tolerancias del cuarto. Dice
+cada par con sus segundos, y contra una tabla, cuánto queda bajo la tapa: lo
+hundido en un asiento de 4 cm no pasa de 2 y no dice cuánto falta subir.
+`--sin-vestido` lo saltea. Lo que cambió en el café:
+
+- **Sentado, la cadera va 4,5 cm más arriba** (`TELA`): lo que apoya en la
+  banqueta es el short. La mano derecha descansa a 8 mm del short y no de la
+  piel (`TELA_ARRIBA`, 1,5 cm), más cerca de la rodilla y con el codo abierto.
+- **El codo derecho en el mango se abre 16 cm** en vez de 10, y los dos codos
+  cuelgan 2 cm más afuera.
+- **El paso es más ancho**: 10,5 cm del medio a cada tobillo (`ANDANDO`), no
+  8,8. La mano que cuelga se abre con el muslo sin estirar el brazo.
+- **Un muslo contra el otro se perdona hasta 2,5 cm**
+  (`TOLERANCIA_ENTRE_MUSLOS`, en `chequear-traspaso.py`; el resto del cuerpo
+  sigue en 1,2). Las dos piernas del short se pisan 2,3 cm al girar y 1,7 al
+  andar, a 17 cm de la ingle: abrir el paso 1,7 cm lo bajó 2 mm, porque a esa
+  altura el muslo casi no se corre. Es tela negra contra tela negra entre las
+  piernas, y en las capturas de cerca (a 1 m, de frente y de atrás) no se ve.
+  El arreglo de fondo es ceñir la cara de adentro del short en
+  `vestir-gente.py` y volver a hornear a Fabricio; queda anotado abajo.
+
+**El chequeo del cuarto no cuenta lo que el clip lleva en la mano.** El
+portafiltro del grupo del medio sigue en el cuarto de Blender, y la mano que
+lo agarra daba 1,4 cm adentro de `sanremo_mango_1`. `preparar-cuarto.mjs`
+lee de cada clip propio sus cosas y anota en `personajes/reemplaza.json` lo
+que `REEMPLAZA` esconde; `armar-cuarto.py` se lo cuelga a cada uno
+(`ot_reemplaza`) y `probar`, en `chequear-traspaso.py`, saca esos sueltos
+(`ot_suelto`) de los muebles de esa pose.
+
+El clip pesa 188 KB con sus siete cosas: 1.651 cuadros de 156 pistas. El
+portafiltro tiene 282 triángulos, el pocillo 296, la lechera 212, y entre el
+café, la mancha de leche y los chorros, 120.
+
+**El chequeo del cuarto mide lo que se ve.** `preparar-cuarto.mjs` le pasa a
+Blender el clip propio en lugar de la pose compartida de su acción —el
+`trabajar` de Iván reemplaza a `tipeando`: antes, por el nombre del archivo,
+no la reemplazaba y el chequeo medía la compartida— y anota cuáles son
+propios en `personajes/propios.json`. A un clip propio el chequeo no le
+cuelga la cosa de la pose compartida (`EN_LA_MANO`): el mate de Joaquín va en
+la derecha y la caja de la compartida, en la izquierda, le entraba en el
+torso. Y sólo cuenta como `MAL` el par del reparto fijo; el resto sale con
+`--`. Con eso el informe del 2026-12-19 pasó de 8 casos a *Nadie atraviesa
+nada*; los 8 eran poses compartidas contra los muebles nuevos (la silla de la
+isla a 46 cm, la gamer a 47) y el mate de la compartida.
+
+**Los muebles tienen medidas reales y fijas**, y las poses se hacen contra
+ellos (ver [el estudio](escena.md#la-segunda-vuelta-cada-uno-en-lo-suyo)). Antes era al revés: el mueble
+salía de la pose compartida, y la isla quedaba con una mesa de 52 cm y un
+asiento de 31.
+
+#### Nilo en la PC gamer
+
+Sentado hacia el borde de la silla, derecho, metido en el juego. La derecha en
+el mouse y la izquierda en WASD.
+
+- **La mesa es de 75 × 60** y la silla baja 5 cm por el pistón (asiento a
+  47 cm). A 52 las rodillas pasaban la tapa.
+- **Un apoyapiés bajo, de 10 cm, adelante.** Más alto no arreglaba nada: el
+  traspaso era la corva contra el frente del asiento. Lo que lo arregla es
+  correr la cadera hacia adelante hasta que las pantorrillas libran el asiento,
+  y volver a sentarlo (`asentar_todo`, en `Jugar`).
+- **La panza libra la mesa por 11,6 mm** echando el tronco 4° atrás. Se busca
+  de a 1° hasta dejar 10 mm.
+- **El mouse va en la mano.** Es un `prop_mouse` que viaja en el clip, y el
+  del cuarto lleva `ot_suelto='mouse'`. El mouse es inalámbrico: el cable
+  quedaba tirado donde estaba y la mano lo tocaba.
+- **La mano agarra el mouse con la palma**: los nudillos a 5,5 cm del frente y
+  los dedos curvados de la punta.
+- Codos entre 108° y 138°; muñecas entre 8° y 23°.
+
+**El mouse no va en `REEMPLAZA`.** El cuarto horneado no lo trae: lo que lleva
+una mano (`ot_suelto_mano`) sale sólo en `sueltos.glb`, de donde lo toma
+`poses-mpfb.py`, así que en la mesa hay un solo mouse, el del clip. Con otro
+en el puesto (`?reparto=gamer:…`) la pose compartida trae el suyo.
+
+#### Joaquín con el mate
+
+La misma secuencia que la de Fabricio, a su medida: ceba, toma y vuelve a
+cebar. Al cebar la muñeca izquierda se dobla hasta 99° para acostar el termo,
+como en el video. Bajar el mate a las rodillas la llevó a 105°, así que quedó
+a la altura de la panza.
+
+#### Iván en la isla
+
+Tipea en el escritorio de 74 cm, sentado a 46, con la espalda contra el
+respaldo. Codos de 115° a 129°; muñecas de 15° a 23°.
+
+- **Las corvas libran el asiento por 4,1 mm.** La silla de la isla tiene el
+  frente redondeado; se corre la cadera atrás y se vuelve a sentar, igual que
+  en la gamer.
+- **No lleva nada en la mano**: es el único clip propio sin `prop_`. Los tests
+  de `cosasDeClip` y `clipsDePose` lo saben (`SIN_COSAS`).
 
 ### El rincón gamer, a la medida de Fabricio
 
@@ -2448,8 +2655,87 @@ cerrado.* **60,2 fps**, 33 llamadas y 158.947 triángulos por cuadro. VRAM:
 13,5 MB de texturas y 5,5 de búferes, **19,0 de 32 MB** en el contexto de la
 escena.
 
+### Iván, Joaquín y Nilo sobre MPFB
+
+El mismo recorrido que Fabricio. Las medidas de cada uno están en
+`gente_mpfb.py`.
+
+| quién | triángulos | `.glb` | KTX2 | `altura` | descalzo | calzado |
+|---|---|---|---|---|---|---|
+| Iván | 7.014 | 102 KB | 1.131 KB | 1,801 | 1,77 | zapatillas grises y medias, suela de 1,7 cm |
+| Joaquín | 7.068 | 105 KB | 1.112 KB | 1,837 | 1,80 | ojotas negras, 1,5 cm |
+| Nilo | 7.343 | 107 KB | 997 KB | 1,768 | 1,73 | zapatillas oscuras, 1,7 cm |
+
+Los 52 huesos se llaman igual que los de Fabricio. Cada uno es una malla con un
+material.
+
+La ropa es toda propia y sin marcas:
+
+- **Iván**: remera gris de cuello redondo y short azul.
+- **Joaquín**: remera blanca con una carita propia (`joaquin-frente.png`),
+  short negro, ojotas y un tatuaje genérico en el antebrazo.
+- **Nilo**: camisa azul marino con cuello, botones y mangas arremangadas; jean
+  claro ancho; anteojos de marco fino.
+
+Prendas nuevas en `vestir-gente.py`: `remera` (que también hace la camisa),
+`cuello_camisa`, `pantalon` y `ojotas`.
+
+**La cara sale del retrato del sitio.** `public/team/<quien>.webp` está en gris:
+se proyecta y se colorea con el tono de piel medido en una foto de cuerpo.
+Las fotos se leen de `blender/fotos/` y no se copian a ningún lado.
+
+**La piel que la ropa tapa de cerca no se dibuja** (`bajo_la_ropa`, en
+`hornear-gente.py`). Un rayo hacia afuera de cada vértice busca la remera, la
+camisa, la musculosa, el short o el jean a menos de 3 cm, a más de 1,5 cm de sus
+bordes.
+Con el brazo levantado para cebar, la piel del hombro atravesaba la manga de
+Joaquín y se veían manchas de piel sobre la remera; en la gamer, con los
+hombros hacia adelante, la espalda de Nilo tapaba la camisa entera. Cerca
+de un puño o de un ruedo la piel queda, o se vería el hueco.
+
+Lo mismo con el pantalón bajo la camisa o la remera (`sin_lo_tapado`): la
+cintura del jean no se dibuja donde la tapa la camisa.
+
+**Cada cara de la ropa mira para afuera** (`orientar`, en `hornear-gente.py`).
+El sitio no dibuja la cara de atrás de un triángulo, y Blender sí: la camisa de
+Nilo tenía 1.098 caras al revés —la espalda entera— y en Blender se veía
+perfecta. En la gamer salía hecha jirones, con la botonera a la vista desde
+atrás. `recalc_face_normals` no alcanza: el cuello doblado es el mismo paño
+dado vuelta, y con un solo sentido para toda la prenda o el cuello o la camisa
+quedan al revés. `orientar` separa la prenda en paños —lo que queda entre
+dobleces de más de 120°— y da vuelta el que mira hacia la piel.
+`hornear-gente.py -- <quien> --orientar` lo hace sobre el archivo de origen que
+ya hay, sin volver a hornear. Para verlo como el sitio, el render de Blender va
+con `show_backface_culling`.
+
+Trampas:
+
+- **El retrato está sacado de cerca.** Las orejas y la coronilla salen chicas,
+  y agrandarlas por las marcas daba caras anchas. Se corrigió a mano.
+- **El calce estira lo que no puede explicar.** A Joaquín la frente le llegaba
+  a un cráneo de 13,3 cm: se topó.
+- **Agrandar el casco de pelo por un factor da un hongo.** El pelo es el cráneo
+  más un espesor, no el cráneo por un número.
+- **El escote subía por la garganta.** Sólo el frente del escote se inclina con
+  el cuello.
+
 ### Lo que queda
 
+- **El short de Fabricio es ancho por adentro**: al caminar, una pierna pisa
+  a la otra hasta 2,3 cm (ver el café). No se ve, y el chequeo lo perdona
+  (`TOLERANCIA_ENTRE_MUSLOS`); el arreglo es ceñir esa cara en
+  `vestir-gente.py` y volver a hornearlo.
+- **La lechera no está en el cuarto**: aparece con el clip del café. Con otro
+  en la cocina (`?reparto=cafe:…`) no hay lechera en la bandeja.
+- **El desfase de las poses compartidas no anda**: `reset()` pisa el punto
+  sorteado (ver *Los clips propios*). Hoy no se nota, porque con el reparto
+  fijo cada uno tiene su clip.
+- **El pelo de Iván, Joaquín y Nilo es un casco liso.** Con 912 triángulos se
+  lee como pelo oscuro abultado, no como rulos.
+- **Los perfiles de Nilo y de Iván** salen más blandos que en las fotos, y sus
+  pupilas quedan 4,5 mm altas.
+- El jean de Nilo no tiene pierna adentro: si una pose levanta mucho el ruedo,
+  se vería el hueco.
 - **El cuarto se rearmó para esta gente**: de 15 casos quedan 2, de Joaquín y
   Nilo (ver *El rincón gamer*). Las poses del café, el sillón y la isla
   siguen siendo las de antes del rearmado.
@@ -2470,5 +2756,5 @@ escena.
   del espacio.
 - La taza mide 5 cm de alto, y la mano del mouse lo agarra en garra y no lo
   mueve.
-- Los portafiltros siguen en el cuarto. El termo ya lo reemplaza el del clip
-  del sillón (ver *Los clips propios*).
+- Los portafiltros de los costados siguen en el cuarto; el del medio y el
+  termo los reemplazan los de los clips (ver *Los clips propios*).

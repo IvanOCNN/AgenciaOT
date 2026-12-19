@@ -5,7 +5,7 @@ import { useAnimations, useTexture } from '@react-three/drei'
 import { revelarMateriales } from './revelado'
 import { CLIP_ALIASES, clipNameFromPath } from './clips'
 import { clipDePose, clipPropio, sinHuesosDeMas, stripRootMotion } from './clipsDePose'
-import { PREFIJO_DE_COSA, cosasDeLasPistas, usarCosas } from './cosasDeClip'
+import { PREFIJO_DE_COSA, cosasDeLasPistas } from './cosasDeClip'
 import { CosaDeClip } from './DeMano'
 import { ModelBoundary } from './ModelBoundary'
 import { HUESO_DE_MANO } from './enLaMano'
@@ -369,11 +369,24 @@ const VELOCIDAD_POR_POSE: Partial<Record<CharacterAction, number>> = {
  * `actions` viene de `useAnimations`—. Acá adentro la acción es un parámetro
  * cualquiera y la regla no aplica.
  */
+/** `?clip=12.6` clava los clips propios en ese segundo: una captura se compara con el render de Blender. */
+const CLIP_FIJO = (() => {
+  const s = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('clip')
+  return s !== null && s !== '' && Number.isFinite(Number(s)) ? Number(s) : null
+})()
+
 function acomodarPose(accion: AnimationAction, pose: CharacterAction, propio: boolean) {
   const velocidad = propio ? VELOCIDAD_PROPIA : (VELOCIDAD_POR_POSE[pose] ?? VELOCIDAD_POSE)
   // Un clip propio va a su velocidad: el agua y el mate están medidos a ese ritmo.
   accion.setEffectiveTimeScale(propio ? velocidad : velocidad * (0.9 + Math.random() * 0.2))
   accion.time = Math.random() * accion.getClip().duration
+}
+
+/** Va después del `reset()`, que vuelve el tiempo a cero. En una función suelta por lo mismo que `acomodarPose`. */
+function clavarClip(accion: AnimationAction) {
+  if (CLIP_FIJO === null) return
+  accion.setEffectiveTimeScale(0)
+  accion.time = Math.min(CLIP_FIJO, accion.getClip().duration)
 }
 
 /** Las que la gente del estudio tiene en bucle, y las únicas que se frenan. */
@@ -484,9 +497,6 @@ function Rig({
     })
     return { scene, nodos, delCuerpo }
   }, [source, cosas])
-
-  // Lo del cuarto que estas cosas reemplazan se esconde mientras estén (`Cuarto.tsx`).
-  useEffect(() => usarCosas(cosas), [cosas])
 
   // Rodin mete los cinco LOD en el mismo archivo y nada elige uno: se dibujan
   // superpuestos, y en las manos eso se lee como dedos de más. Queda LOD0.
@@ -764,12 +774,14 @@ function Rig({
 
     if (yaEntro.current) {
       current?.reset().fadeIn(0.25).play()
+      if (current && propio) clavarClip(current)
     } else {
       // La primera: sin fundido y aplicada ya, para que no exista el cuadro en
       // pose de reposo. `update(0)` corre el mixer sin avanzar el tiempo, que
       // es lo que escribe la pose sobre los huesos.
       yaEntro.current = true
       current?.reset().play()
+      if (current && propio) clavarClip(current)
       mixer.update(0)
     }
 

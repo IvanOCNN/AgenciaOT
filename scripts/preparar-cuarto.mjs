@@ -31,6 +31,8 @@ import draco3d from 'draco3d'
 import { MeshoptDecoder } from 'meshoptimizer'
 import sharp from 'sharp'
 import { ALTURA, conGente, equipo as base, todasLasVersiones } from '../src/data/team.ts'
+import { CLIP_ALIASES } from '../src/scene/clips.ts'
+import { REEMPLAZA, cosasDelGlb } from '../src/scene/cosasDeClip.ts'
 import { copiarPose, copiarPosePropia } from '../src/scene/poseParaBlender.ts'
 
 const SALIDA = 'blender/salida/cuarto'
@@ -101,6 +103,15 @@ const pose = async (ruta) => {
 const nombreDe = (ruta) => basename(ruta, '.glb').replace(/^pose-/, '')
 
 const equipo = conGente(base, process.argv.includes('--v3') ? 'v3' : null)
+/** Las poses propias de cada uno, por el nombre con que llegan a Blender. */
+const propiosDe = {}
+/** Lo suelto del cuarto que cada clip propio lleva él (`REEMPLAZA`), sin el `suelto_`: el chequeo no lo cuenta como mueble. */
+const reemplazaDe = {}
+const loQueReemplaza = (ruta) => {
+  const b = readFileSync(`public${ruta}`)
+  const cosas = cosasDelGlb(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength))
+  return cosas.flatMap((c) => REEMPLAZA[c] ?? []).map((n) => n.replace(/^suelto_/, ''))
+}
 for (const m of equipo.filter((m) => m.modelPath && !m.modelPending)) {
   for (const { carpeta, ajustada, cruda } of SALIDAS) {
     const doc = await io.read(`public${m.modelPath}`)
@@ -112,8 +123,16 @@ for (const m of equipo.filter((m) => m.modelPath && !m.modelPending)) {
       const tex = doc.createTexture(`${m.id}-textura`).setImage(png).setMimeType('image/png')
       for (const mat of doc.getRoot().listMaterials()) mat.setBaseColorTexture(tex).setBaseColorFactor([1, 1, 1, 1])
     }
-    // Un clip propio va en lugar de la pose compartida de su nombre, y sin ajuste, en las tres salidas.
-    const propios = new Map(Object.values(m.clips ?? {}).map((ruta) => [nombreDe(ruta), ruta]))
+    // Un clip propio va en lugar de la pose compartida de su acción (`trabajar` es `tipeando`), y sin ajuste, en las tres salidas.
+    const compartidas = (m.clipPaths ?? []).map(nombreDe)
+    const propios = new Map(
+      Object.entries(m.clips ?? {}).map(([accion, ruta]) => [
+        compartidas.find((n) => n === accion || CLIP_ALIASES[accion]?.some((alias) => n.includes(alias))) ?? nombreDe(ruta),
+        ruta,
+      ]),
+    )
+    propiosDe[m.id] = [...propios.keys()]
+    reemplazaDe[m.id] = Object.fromEntries([...propios].map(([nombre, ruta]) => [nombre, loQueReemplaza(ruta)]))
     for (const ruta of m.clipPaths ?? []) {
       const nombre = nombreDe(ruta)
       if (propios.has(nombre)) continue
@@ -128,6 +147,9 @@ for (const m of equipo.filter((m) => m.modelPath && !m.modelPending)) {
 // `ajustar-poses.py` guarda el ajuste por modelo: un cuerpo rehecho no hereda el del anterior.
 const modelos = Object.fromEntries(equipo.filter((m) => m.modelPath && !m.modelPending).map((m) => [m.id, m.modelPath]))
 writeFileSync(join(SALIDA, 'personajes', 'modelos.json'), JSON.stringify(modelos, null, 2))
+// Qué poses son clips propios: el chequeo no les cuelga la cosa de la pose compartida.
+writeFileSync(join(SALIDA, 'personajes', 'propios.json'), JSON.stringify(propiosDe, null, 2))
+writeFileSync(join(SALIDA, 'personajes', 'reemplaza.json'), JSON.stringify(reemplazaDe, null, 2))
 // Y lo que mide cada uno: Blender los para a la misma altura que el sitio.
 const alturas = Object.fromEntries(equipo.filter((m) => m.modelPath && !m.modelPending).map((m) => [m.id, m.altura ?? ALTURA]))
 writeFileSync(join(SALIDA, 'personajes', 'alturas.json'), JSON.stringify(alturas, null, 2))
