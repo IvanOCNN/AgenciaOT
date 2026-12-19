@@ -89,7 +89,8 @@ export function inyectarLuzPs1(shader: { fragmentShader: string }, opciones = LU
     .replace(
       'void main() {',
       `vec4 luzPs1(vec4 t) {
-\tvec3 l = t.rgb * ${ESCALA_LUZ.toFixed(1)};
+\t// Sin negativos: la luz de vértice, interpolada en un borde, da apenas menos que cero y la raíz es NaN.
+\tvec3 l = max(t.rgb, 0.0) * ${ESCALA_LUZ.toFixed(1)};
 \tfloat m = max(l.r, max(l.g, l.b));
 \tvec3 tinte = l / max(m, 1e-4);
 \ttinte = max(mix(vec3(dot(tinte, vec3(0.2126, 0.7152, 0.0722))), tinte, ${opciones.saturacion.toFixed(3)}), 0.0);

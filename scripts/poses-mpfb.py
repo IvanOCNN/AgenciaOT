@@ -69,6 +69,7 @@ spec.loader.exec_module(chequeo)
 # Acá no se perdona nada: lo que pasa de cero se cuenta.
 chequeo.TOLERANCIA_CUERPO = 0.0
 chequeo.TOLERANCIA_EN_MANO = 0.0
+chequeo.TOLERANCIA_ENTRE_MUSLOS = 0.0
 chequeo.EN_LA_MANO = {}
 
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
@@ -1286,13 +1287,15 @@ def envolver(pose, lado, dedos, contra, hueco=APOYO, forma=(1.0, 1.0, 0.7)):
     return {k: (list(pose.ajuste[('falanges', lado, k)]), float(np.min(contra(co[desde[k][0]])))) for k in dedos}
 
 
-def agarrar(pose, lado, hacia, alto_cosa=0.070, largos=(-0.028, -0.018, -0.008), altos=(0.020, 0.027, 0.034)):
+def agarrar(pose, lado, hacia, alto_cosa=0.070, largos=(-0.028, -0.018, -0.008), altos=(0.020, 0.027, 0.034), sesgo=0.0):
     """
     Un objeto de torno en el puño, con su eje a lo ancho de la palma (del meñique
     al índice): la palma apoyada a 1 mm y cada dedo envuelto falange por
     falange. El pulgar cierra del otro lado, por debajo del borde. Prueba
     lugares a lo largo de los dedos y del eje y se queda con el que más abraza.
-    `hacia` es para dónde mira su +x. Devuelve la matriz del objeto, en el mundo.
+    `hacia` es para dónde mira su +x. Con `sesgo`, el eje cruza la palma en diagonal,
+    esos grados hacia los dedos: un mango tomado al sesgo. Devuelve la matriz del
+    objeto, en el mundo.
     """
     rig, cosa = pose.rig, pose.cosa
     contra = contra_cosa(cosa)
@@ -1308,11 +1311,12 @@ def agarrar(pose, lado, hacia, alto_cosa=0.070, largos=(-0.028, -0.018, -0.008),
 
     def matriz(a_lo_largo, alto, separa):
         d, n, t, nudillos = marco()
-        x = (hacia - hacia.dot(t) * t).normalized()
-        M = Matrix((x, t.cross(x), t)).transposed().to_4x4()
+        eje = (t * math.cos(math.radians(sesgo)) + d * math.sin(math.radians(sesgo))).normalized()
+        x = (hacia - hacia.dot(eje) * eje).normalized()
+        M = Matrix((x, eje.cross(x), eje)).transposed().to_4x4()
         centro = nudillos + d * a_lo_largo + n * separa
-        M.translation = centro - t * alto
-        return M, centro, t, n
+        M.translation = centro - eje * alto
+        return M, centro, eje, n
 
     def vuelta(centro, eje, n, co, k):
         """Cuántos grados da la yema de `k` alrededor del eje, desde la palma; y a qué altura queda."""

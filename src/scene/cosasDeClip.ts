@@ -55,6 +55,8 @@ export function cosasDelGlb(bytes: ArrayBuffer): string[] {
  */
 export const REEMPLAZA: Record<string, string[]> = {
   termo: ['suelto_termo'],
+  // El del grupo del medio: el clip del café lo calza y lo saca.
+  portafiltro: ['suelto_portafiltro_1'],
 }
 
 /** Cuánta gente lleva cada cosa ahora. Fuera de React: lo lee el cuarto en su cuadro. */
