@@ -2331,6 +2331,70 @@ y `poses-mpfb.py` lo toma de ahí.
 
 La tableta de `telefono` se fue con esa pose.
 
+### Los clips propios: una secuencia por cuerpo y por puesto
+
+Una pose compartida no alcanza para cebar un mate: el termo, el mate y el
+chorro se mueven con las dos manos, y cada cuerpo los agarra a su medida.
+`scripts/secuencias-mpfb.py` arma una secuencia contra el cuarto de verdad
+(`blender/salida/cuarto/cuarto.blend`) y la deja en
+`public/models/poses/<quien>/pose-<accion>.glb`.
+
+- **Se declara por acción**, en `ps1.clips` de `team.ts`
+  (`viendo: '/models/poses/fabricio/pose-viendo.glb'`). Quien tiene uno no
+  baja la pose compartida de esa acción, ni su ajuste, ni lo que ella lleva en
+  la mano.
+- **Va tal cual**: velocidad 1, sin recorte, sin cadera quieta y sin
+  `ajustes-de-pose`. El clip ya está hecho contra ese cuerpo.
+- **Las cosas viajan en el clip.** Cada una es un nodo `prop_<nombre>` con
+  lugar, giro y escala por cuadro, en los ejes del modelo
+  (`scripts/pistas-de-props.mjs`). `CharacterModel` crea el nodo antes de que
+  el mixer enlace —si no, la pista queda muerta sin un error— y le cuelga
+  `public/models/objetos/prop-<nombre>.glb`. El chorro se esconde con escala
+  casi cero.
+- **Lo del cuarto que reemplazan se esconde** mientras alguien las usa
+  (`REEMPLAZA`, en `cosasDeClip.ts`): si no, se verían dos termos.
+- **Blender ve lo mismo que el sitio**: `preparar-cuarto.mjs` pone el clip
+  propio en lugar de la pose compartida (`copiarPosePropia`), y el chequeo
+  del cuarto lo mide así.
+- **Para mirarlo**: `?reparto=sillon:fabricio` fija quién va dónde, y
+  `ver-cerca.mjs --solo sillon,sillon-costado --reparto sillon:fabricio`.
+
+**Trampa:** el `.glb` de una cosa salía con su lugar del cuarto adentro, y el
+clip lo corría otra vez: quedaba 7 m afuera, sin un error. Poner la identidad
+en `matrix_world` no alcanza, porque el exportador lee lo evaluado. Se exporta
+una copia suelta del objeto (`exportar_prop`).
+
+#### El mate en el sillón
+
+Hecho mirando un video de alguien cebando en un sillón (no se versiona). 14 s
+en bucle:
+
+1. Sentado derecho, sin apoyar la espalda, las rodillas abiertas. El mate en
+   la derecha, a la altura del pecho; el termo parado en el almohadón, a su
+   izquierda, con la mano en el asa.
+2. Levanta el termo por el asa y lo acuesta delante del pecho, como una pava:
+   el pico sobre el mate, el codo afuera.
+3. Ceba (sale el chorro), endereza y lo vuelve a parar en el almohadón.
+4. Sube el mate y toma, con la bombilla en la boca. Lo baja.
+
+- **El asa del termo es un agarre de gancho**: los dedos la rodean sin entrar
+  en el cuerpo del termo. Se busca en una grilla de ganchos y corrimientos
+  (`agarrar_asa`), y queda en `agarres-<quien>.json`.
+- **El mate es un 20% más grande** que el de `poses-mpfb.py`
+  (`ESCALA_MATE`): con 7 cm la mano lo tapaba entero y en el sitio sólo se
+  veía la bombilla.
+
+| chequeo | |
+|---|---|
+| contra los muebles | 0,0 mm |
+| las cosas en el cuerpo | 0,0 mm |
+| la mano adentro de lo que agarra | 0,0 mm |
+| una cosa en otra (mate y termo) | 0,0 mm |
+| contra sí mismo | 0,0 mm |
+
+El clip pesa 60 KB con las tres cosas. El mate tiene 284 triángulos, el termo
+1.288 y el chorro 8.
+
 ### El rincón gamer, a la medida de Fabricio
 
 **Quien posa está descalzo.** `fabricio_alto` (`fabricio-cuerpo.blend`) es el
@@ -2406,6 +2470,5 @@ escena.
   del espacio.
 - La taza mide 5 cm de alto, y la mano del mouse lo agarra en garra y no lo
   mueve.
-- El termo, el mate del living, el mouse gamer y los portafiltros están
-  horneados en el cuarto. Para moverlos con una mano hay que sacarlos del
-  horneado, o se ven dos.
+- Los portafiltros siguen en el cuarto. El termo ya lo reemplaza el del clip
+  del sillón (ver *Los clips propios*).

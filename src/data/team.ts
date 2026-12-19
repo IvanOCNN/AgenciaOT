@@ -1,3 +1,13 @@
+import type { CharacterAction } from '../scene/CharacterModel'
+
+/**
+ * Los clips hechos a medida de un cuerpo, por acción de puesto: los escribe
+ * `scripts/secuencias-mpfb.py`. Quien tiene uno no usa la pose compartida de
+ * esa acción, ni su ajuste, ni lo que ella lleva en la mano: el clip trae sus
+ * cosas (`cosasDeClip.ts`). Ver specs/personajes.md.
+ */
+export type ClipsPropios = Partial<Record<CharacterAction, string>>
+
 export interface TeamMember {
   id: string
   name: string
@@ -13,6 +23,8 @@ export interface TeamMember {
   modelPath: string
   /** Animaciones sueltas (FBX de Mixamo bajados "Without Skin"). */
   clipPaths?: string[]
+  /** Los clips que son sólo de este cuerpo. Los v3 no tienen. */
+  clips?: ClipsPropios
   /**
    * Textura de color, en KTX2 para que llegue comprimida a la placa. Sale del
    * WebP de al lado con `scripts/texturas-gente-ktx2.mjs`.
@@ -31,7 +43,7 @@ export interface TeamMember {
    * La versión PS1, rehecha a mano en Blender, la que se ve siempre; `?gente=v3` muestra la de antes.
    * Ver specs/personajes.md, "El estilo PS1".
    */
-  ps1?: { modelPath: string; texturePath: string; altura?: number }
+  ps1?: { modelPath: string; texturePath: string; altura?: number; clips?: ClipsPropios }
   /**
    * Cuánto mide parado y calzado, en metros; sin dato, `ALTURA`. Los v3 van
    * todos a 1,75; los de MPFB, a lo que mide cada uno más la suela.
@@ -115,7 +127,13 @@ export const equipo: TeamMember[] = [
     texturePath: '/models/fabricio-v2/fabricio-textura.ktx2',
     // De la suela a la punta del pelo, como sale de Blender: 1,75 de cuerpo, 1,7 cm de
     // suela y el pelo. Así el sitio no lo escala y las poses le quedan a medida.
-    ps1: { modelPath: '/models/fabricio-ps1/fabricio-idle.glb', texturePath: '/models/fabricio-ps1/fabricio-textura.ktx2', altura: 1.799 },
+    ps1: {
+      modelPath: '/models/fabricio-ps1/fabricio-idle.glb',
+      texturePath: '/models/fabricio-ps1/fabricio-textura.ktx2',
+      altura: 1.799,
+      // En el sillón se ceba un mate: trae el mate, el termo y el chorro.
+      clips: { viendo: '/models/poses/fabricio/pose-viendo.glb' },
+    },
     photo: '/team/fabricio.webp',
     socials: {
       github: 'https://github.com/fabrithompson',

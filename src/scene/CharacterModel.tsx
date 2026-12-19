@@ -1,10 +1,13 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { useAnimations, useTexture } from '@react-three/drei'
 import { revelarMateriales } from './revelado'
 import { CLIP_ALIASES, clipNameFromPath } from './clips'
-import { clipDePose, stripRootMotion } from './clipsDePose'
+import { clipDePose, clipPropio, sinHuesosDeMas, stripRootMotion } from './clipsDePose'
+import { PREFIJO_DE_COSA, cosasDeLasPistas, usarCosas } from './cosasDeClip'
+import { CosaDeClip } from './DeMano'
+import { ModelBoundary } from './ModelBoundary'
 import { HUESO_DE_MANO } from './enLaMano'
 import type { Mano } from './enLaMano'
 import type { AjustesDePose } from './poses'
@@ -71,6 +74,12 @@ export interface CharacterModelProps {
    * archivo: `ivan-walk.fbx` queda registrado como `walk`.
    */
   clipPaths?: string[]
+  /**
+   * El clip de esta persona para esta acción (`clips`, en `team.ts`). Con él no
+   * se bajan los de `clipPaths`: va solo, sin ajuste, y trae sus cosas
+   * (`cosasDeClip.ts`).
+   */
+  clipPropio?: string
   action?: CharacterAction
   /**
    * Segundos de reposo entre gesto y gesto del idle. Las animaciones de idle
@@ -257,7 +266,8 @@ function PlaceholderCharacter({
  * compartidas**, que se bajan una vez y sirven para los cuatro.
  */
 function GlbCharacter(props: CharacterModelProps) {
-  const clipPaths = useMemo(() => props.clipPaths ?? [], [props.clipPaths])
+  const { clipPropio: propio } = props
+  const clipPaths = useMemo(() => (propio ? [propio] : (props.clipPaths ?? [])), [propio, props.clipPaths])
 
   // El modelo base sí debe fallar fuerte: sin malla no hay personaje, y el
   // ModelBoundary de arriba se encarga de dibujar la silueta.
@@ -267,23 +277,11 @@ function GlbCharacter(props: CharacterModelProps) {
   const clipSources = useLoader(OptionalGLTFLoader, clipPaths)
 
   const animations = useMemo(
-    () => sinHuesosDeMas(armarClips(base.animations, props.modelPath, clipSources, clipPaths), base.scene),
-    [base, clipPaths, clipSources, props.modelPath],
+    () => sinHuesosDeMas(armarClips(base.animations, props.modelPath, clipSources, clipPaths, Boolean(propio)), base.scene),
+    [base, clipPaths, clipSources, props.modelPath, propio],
   )
 
   return <Rig {...props} source={base.scene} animations={animations} />
-}
-
-/**
- * Saca las pistas de huesos que este cuerpo no tiene. Las poses traen los 65
- * de Mixamo y a Joaquín y Nilo el auto-rig les dio 33, sin dedos: three avisaba
- * por consola de cada pista sin dueño, cientos de líneas por pose.
- */
-function sinHuesosDeMas(clips: AnimationClip[], cuerpo: Object3D): AnimationClip[] {
-  const huesos = new Set<string>()
-  cuerpo.traverse((o) => huesos.add(o.name))
-  for (const clip of clips) clip.tracks = clip.tracks.filter((t) => huesos.has(t.name.split('.')[0]))
-  return clips
 }
 
 /**
@@ -299,6 +297,7 @@ function armarClips(
   modelPath: string,
   fuentes: { animations: AnimationClip[] }[],
   clipPaths: string[],
+  propio = false,
 ): AnimationClip[] {
   const clips: AnimationClip[] = propias.map((clip) => {
     const named = clip.clone()
@@ -312,7 +311,8 @@ function armarClips(
     fuente.animations.forEach((clip) => {
       const named = clip.clone()
       if (name) named.name = name
-      clips.push(clipDePose(named, ajustes?.[named.name]))
+      // El propio ya es de este cuerpo: ni ajuste ni recorte.
+      clips.push(propio ? clipPropio(named) : clipDePose(named, ajustes?.[named.name]))
     })
   })
 
@@ -336,6 +336,9 @@ interface RigProps extends CharacterModelProps {
  * velocidad: unos 10 s por vuelta.
  */
 const VELOCIDAD_POSE = 0.55
+
+/** Un clip propio trae sus tiempos puestos, a velocidad real: no se frena. */
+const VELOCIDAD_PROPIA = 1
 
 /**
  * Las poses que necesitan otra velocidad que la de todos, y por qué.
@@ -366,9 +369,10 @@ const VELOCIDAD_POR_POSE: Partial<Record<CharacterAction, number>> = {
  * `actions` viene de `useAnimations`—. Acá adentro la acción es un parámetro
  * cualquiera y la regla no aplica.
  */
-function acomodarPose(accion: AnimationAction, pose: CharacterAction) {
-  const velocidad = VELOCIDAD_POR_POSE[pose] ?? VELOCIDAD_POSE
-  accion.setEffectiveTimeScale(velocidad * (0.9 + Math.random() * 0.2))
+function acomodarPose(accion: AnimationAction, pose: CharacterAction, propio: boolean) {
+  const velocidad = propio ? VELOCIDAD_PROPIA : (VELOCIDAD_POR_POSE[pose] ?? VELOCIDAD_POSE)
+  // Un clip propio va a su velocidad: el agua y el mate están medidos a ese ritmo.
+  accion.setEffectiveTimeScale(propio ? velocidad : velocidad * (0.9 + Math.random() * 0.2))
   accion.time = Math.random() * accion.getClip().duration
 }
 
@@ -451,6 +455,7 @@ function Rig({
   sprinting = false,
   onActionComplete,
   enLaMano,
+  clipPropio: propio,
 }: RigProps) {
   const groupRef = useRef<Group>(null)
   const innerRef = useRef<Group>(null)
@@ -459,8 +464,29 @@ function Rig({
   /** Si ya entró alguna vez: la primera pose va sin fundido. */
   const yaEntro = useRef(false)
 
+  // Las cosas del clip: una por cada `prop_*` de sus pistas.
+  const cosas = useMemo(() => cosasDeLasPistas(animations.flatMap((c) => c.tracks.map((t) => t.name))), [animations])
+
   // SkeletonUtils.clone preserva el binding de huesos; Object3D.clone no.
-  const scene = useMemo(() => cloneSkinned(source) as Object3D, [source])
+  // Cada cosa, con su nodo ya puesto: el mixer lo busca por nombre al enlazar, y
+  // si no está la pista queda muerta sin un error. Va al lado del esqueleto, en
+  // los ejes del modelo.
+  const { scene, nodos, delCuerpo } = useMemo(() => {
+    const scene = cloneSkinned(source) as Object3D
+    // Las mallas del cuerpo, antes de colgarle nada: sólo a ellas se les cambia el material.
+    const delCuerpo = new Set<Object3D>()
+    scene.traverse((o) => void delCuerpo.add(o))
+    const nodos = cosas.map((nombre) => {
+      const nodo = new Group()
+      nodo.name = PREFIJO_DE_COSA + nombre
+      scene.add(nodo)
+      return { nombre, nodo }
+    })
+    return { scene, nodos, delCuerpo }
+  }, [source, cosas])
+
+  // Lo del cuarto que estas cosas reemplazan se esconde mientras estén (`Cuarto.tsx`).
+  useEffect(() => usarCosas(cosas), [cosas])
 
   // Rodin mete los cinco LOD en el mismo archivo y nada elige uno: se dibujan
   // superpuestos, y en las manos eso se lee como dedos de más. Queda LOD0.
@@ -565,7 +591,8 @@ function Rig({
     const applied: Array<{ mesh: Mesh; original: Material | Material[] }> = []
     const ps1 = esCuerpoPs1(texturePath)
     scene.traverse((child) => {
-      if (child instanceof Mesh) {
+      // Lo que cuelga del cuerpo —la taza, las cosas del clip— trae su material.
+      if (child instanceof Mesh && delCuerpo.has(child)) {
         applied.push({ mesh: child, original: child.material })
 
         // Recibe la luz de la cabaña. Antes era `MeshBasicMaterial` —unlit— y
@@ -617,6 +644,7 @@ function Rig({
     }
   }, [
     scene,
+    delCuerpo,
     colorMap,
     normalMap,
     roughnessMap,
@@ -635,7 +663,7 @@ function Rig({
 
     const applied: Array<{ mesh: Mesh; original: Material | Material[] }> = []
     scene.traverse((child) => {
-      if (child instanceof Mesh) {
+      if (child instanceof Mesh && delCuerpo.has(child)) {
         applied.push({ mesh: child, original: child.material })
         child.material =
           ghost !== undefined
@@ -670,7 +698,7 @@ function Rig({
         else current.dispose()
       }
     }
-  }, [scene, silhouette, ghost, accentColor])
+  }, [scene, delCuerpo, silhouette, ghost, accentColor])
 
   /**
    * El caso que no toca ninguno de los dos efectos de arriba: sin textura, sin
@@ -732,7 +760,7 @@ function Rig({
       del selector de personaje, donde responde a una tecla y tiene que ir a
       tiempo.
     */
-    if (current && POSES_DE_PUESTO.includes(action)) acomodarPose(current, action)
+    if (current && POSES_DE_PUESTO.includes(action)) acomodarPose(current, action, Boolean(propio))
 
     if (yaEntro.current) {
       current?.reset().fadeIn(0.25).play()
@@ -749,7 +777,7 @@ function Rig({
       current?.fadeOut(0.25)
       if (activeAction.current === current) activeAction.current = null
     }
-  }, [actions, names, hasClips, action, mixer])
+  }, [actions, names, hasClips, action, mixer, propio])
 
   // Avisa cuando termina una animación de un solo uso, para que quien la
   // disparó no tenga que adivinar cuánto dura.
@@ -855,6 +883,17 @@ function Rig({
         {huesoMano && enLaMano
           ? createPortal(<Sostenido hueso={huesoMano}>{enLaMano.nodo}</Sostenido>, huesoMano)
           : null}
+        {/* Las cosas del clip, cada una en su nodo. Si su `.glb` falla, la persona sigue. */}
+        {nodos.map(({ nombre, nodo }) => (
+          <Fragment key={nombre}>
+            {createPortal(
+              <ModelBoundary label={nombre} fallback={null}>
+                <CosaDeClip nombre={nombre} ps1={esCuerpoPs1(texturePath)} />
+              </ModelBoundary>,
+              nodo,
+            )}
+          </Fragment>
+        ))}
       </group>
     </group>
   )

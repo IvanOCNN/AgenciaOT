@@ -10,6 +10,7 @@ import {
   AnimationUtils,
   InterpolateDiscrete,
   InterpolateLinear,
+  Object3D,
   PropertyBinding,
   Quaternion,
   QuaternionKeyframeTrack,
@@ -20,8 +21,9 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import ajustesDePose from '../data/ajustes-de-pose.json'
 import { todasLasVersiones } from '../data/team'
 import { clipNameFromPath } from './clips'
-import { clipDePose } from './clipsDePose'
-import { copiarPose } from './poseParaBlender'
+import { clipDePose, clipPropio, sinHuesosDeMas } from './clipsDePose'
+import { esDeCosa } from './cosasDeClip'
+import { copiarPose, copiarPosePropia } from './poseParaBlender'
 import { CUADROS_POR_SEGUNDO, RECORTES } from './poses'
 import type { AjusteDePose, AjustesDePose, Recorte, Recortes } from './poses'
 
@@ -114,8 +116,35 @@ function enBlender(
   cruda = false,
   recortes?: Recortes,
 ): Pistas {
+  return loQueCopia(cuerpo, nombre, () => copiarPose(pose, cuerpo, nombre, ajuste, cruda, recortes))
+}
+
+/** Lo mismo con un clip propio: `copiarPosePropia`. */
+const propioEnBlender = (pose: Document, cuerpo: Document, nombre: string) =>
+  loQueCopia(cuerpo, nombre, () => copiarPosePropia(pose, cuerpo, nombre))
+
+/** Como lo arma el sitio con un clip propio: `armarClips` con `propio`, y `sinHuesosDeMas`. */
+function propioEnElSitio(clip: AnimationClip, cuerpo: Document): Pistas {
+  const raiz = new Object3D()
+  for (const nodo of cuerpo.getRoot().listNodes()) {
+    const hueso = new Object3D()
+    hueso.name = deThree(nodo.getName())
+    raiz.add(hueso)
+  }
+  const [listo] = sinHuesosDeMas([clipPropio(clip.clone())], raiz)
+  const fin = Math.max(0, ...listo.tracks.map((p) => p.times[p.times.length - 1]))
+  if (Math.abs(listo.duration - fin) > 1e-6) throw new Error(`${clip.name}: el clip dice durar ${listo.duration} s y su última clave está en ${fin}`)
+  return pistasDeClip(listo)
+}
+
+/** Las pistas de los huesos, sin las de las cosas (`prop_*`), que a Blender no viajan. */
+const sinCosas = (pistas: Pistas): Pistas => new Map([...pistas].filter(([nombre]) => !esDeCosa(nombre.split('.')[0])))
+const deCosas = (pistas: Pistas) => [...pistas.keys()].filter((nombre) => esDeCosa(nombre.split('.')[0])).sort()
+
+/** Las animaciones que `copiar` le suma al cuerpo; se sacan después de leerlas. */
+function loQueCopia(cuerpo: Document, nombre: string, copiar: () => void): Pistas {
   const antes = new Set(cuerpo.getRoot().listAnimations())
-  copiarPose(pose, cuerpo, nombre, ajuste, cruda, recortes)
+  copiar()
   const nuevas = cuerpo.getRoot().listAnimations().filter((a) => !antes.has(a))
   const pistas: Pistas = new Map()
   for (const animacion of nuevas) {
@@ -877,5 +906,121 @@ describe('las poses de public/models, en cada cuerpo', () => {
     // Los giros, y la cadera, son los del armado sin ajuste.
     const sin = blender(c)
     for (const [nombre, p] of sin) expect(diferencias(new Map([[nombre, p]]), new Map([[nombre, pista(cruda, nombre)]])), nombre).toEqual([])
+  })
+})
+
+/* ── Los clips propios ──────────────────────────────────────────────────── */
+
+/** La pose de juguete con dos cosas al lado del esqueleto, como las deja `pistas-de-props.mjs`. */
+function propioDeJuguete(): Document {
+  const doc = poseDeJuguete()
+  const buffer = doc.getRoot().listBuffers()[0]
+  const [animacion] = doc.getRoot().listAnimations()
+  const escena = doc.createScene()
+  const cuadros = Array.from({ length: CUADROS }, (_, i) => i)
+  // Las cosas arrancan en cero; los huesos de juguete, medio cuadro después.
+  const tiempos = doc.createAccessor().setType('SCALAR').setArray(Float32Array.from(cuadros, (i) => i / CUADROS_POR_SEGUNDO)).setBuffer(buffer)
+  const canal = (nombre: string, ruta: 'translation' | 'rotation' | 'scale', valor: (i: number) => number[]) => {
+    const nodo = doc.getRoot().listNodes().find((n) => n.getName() === nombre) ?? doc.createNode(nombre)
+    if (!escena.listChildren().includes(nodo)) escena.addChild(nodo)
+    const salida = doc.createAccessor().setType(ruta === 'rotation' ? 'VEC4' : 'VEC3').setArray(new Float32Array(cuadros.flatMap(valor))).setBuffer(buffer)
+    const sampler = doc.createAnimationSampler().setInput(tiempos).setOutput(salida).setInterpolation('LINEAR')
+    animacion.addSampler(sampler).addChannel(doc.createAnimationChannel().setTargetNode(nodo).setTargetPath(ruta).setSampler(sampler))
+  }
+  canal('prop_mate', 'translation', COSA.lugar)
+  canal('prop_mate', 'rotation', JUGUETE.brazo)
+  canal('prop_chorro', 'translation', COSA.lugar)
+  canal('prop_chorro', 'rotation', JUGUETE.giroDeCadera)
+  canal('prop_chorro', 'scale', COSA.escala)
+  return doc
+}
+
+const COSA = {
+  lugar: (i: number) => [0.1 + 0.001 * i, 0.9, 0.3 - 0.002 * i],
+  // El chorro se esconde achicándose.
+  escala: (i: number) => (i % 20 < 10 ? [1, 1, 0.2 + 0.01 * i] : [0.001, 0.001, 0.001]),
+}
+
+describe('un clip propio de juguete', () => {
+  const pose = propioDeJuguete()
+  const cuerpo = cuerpoDeJuguete()
+  // Con el nombre de un recorte de juguete: a un clip propio no le toca ninguno.
+  const sitio = propioEnElSitio(clipDeThree(pose, CON_RECORTE), cuerpo)
+  const blender = propioEnBlender(pose, cuerpo, CON_RECORTE)
+
+  it('el sitio y Blender arman lo mismo en los huesos', () => {
+    expect(diferencias(sinCosas(sitio), blender)).toEqual([])
+    expect(deCosas(blender)).toEqual([])
+  })
+
+  it('las pistas de las cosas sobreviven enteras: lugar, giro y escala', () => {
+    expect(deCosas(sitio)).toEqual(['prop_chorro.position', 'prop_chorro.quaternion', 'prop_chorro.scale', 'prop_mate.position', 'prop_mate.quaternion'])
+    const cuadros = Array.from({ length: CUADROS }, (_, i) => i)
+    cerca(pista(sitio, 'prop_mate.position').valores, cuadros.flatMap(COSA.lugar))
+    cerca(pista(sitio, 'prop_chorro.scale').valores, cuadros.flatMap(COSA.escala))
+    cerca(pista(sitio, 'prop_chorro.quaternion').valores, cuadros.flatMap(JUGUETE.giroDeCadera))
+  })
+
+  it('de los huesos quedan los giros y el lugar de la cadera, como en una pose compartida', () => {
+    expect(deLugar(sinCosas(sitio))).toEqual([`${HIPS}.position`])
+    expect(deEscala(sinCosas(sitio))).toEqual([])
+    expect([...sinCosas(sitio).keys()].some((n) => n.startsWith('mixamorigLeftHandIndex1'))).toBe(false)
+  })
+
+  it('va entero y sin tocar: ni recorte, ni cadera quieta, ni ajuste', () => {
+    const cuadros = Array.from({ length: CUADROS }, (_, i) => i)
+    // La cadera camina, como en el archivo: acá no se congela.
+    cerca(pista(sitio, `${HIPS}.position`).valores, cuadros.flatMap(JUGUETE.cadera))
+    cerca(pista(sitio, `${ARM}.quaternion`).valores, cuadros.flatMap(JUGUETE.brazo))
+    expect(pista(sitio, `${HIPS}.position`).tiempos.length).toBe(CUADROS)
+  })
+
+  it('los huesos y las cosas siguen con el mismo reloj que en el archivo', () => {
+    // Las cosas arrancan en cero y los huesos medio cuadro después: nadie se corre.
+    expect(pista(sitio, 'prop_mate.position').tiempos[0]).toBe(0)
+    expect(pista(sitio, `${HIPS}.position`).tiempos[0]).toBeCloseTo(0.5 / CUADROS_POR_SEGUNDO, 6)
+  })
+})
+
+/** Cada clip propio que declara `team.ts`, con su cuerpo. */
+const PROPIOS = EQUIPO.flatMap((m) =>
+  Object.entries(m.clips ?? {}).map(([accion, ruta]) => ({ id: m.id, modelo: m.modelPath, accion, ruta, pose: nombreEnBlender(ruta) })),
+)
+
+describe.skipIf(PROPIOS.length === 0)('los clips propios de public/models', () => {
+  let io: NodeIO
+
+  beforeAll(async () => {
+    await MeshoptDecoder.ready
+    io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
+      'meshopt.decoder': MeshoptDecoder,
+      'draco3d.decoder': await draco3d.createDecoderModule(),
+    })
+  }, 60_000)
+
+  it.each(PROPIOS)('$id $pose: el sitio y Blender arman lo mismo, y las cosas quedan en el sitio', async (c) => {
+    const pose = await io.read(`public${c.ruta}`)
+    const cuerpo = await io.read(`public${c.modelo}`)
+    expect(pose.getRoot().listAnimations().length).toBe(1)
+    const sitio = propioEnElSitio(clipDeThree(pose, clipNameFromPath(c.ruta) ?? ''), cuerpo)
+    expect(diferencias(sinCosas(sitio), propioEnBlender(pose, cuerpo, c.pose))).toEqual([])
+    // Cada cosa del archivo llega con su lugar y su giro.
+    const cosas = pose.getRoot().listNodes().map((n) => deThree(n.getName())).filter(esDeCosa)
+    for (const cosa of cosas) for (const p of ['position', 'quaternion']) expect(deCosas(sitio), cosa).toContain(`${cosa}.${p}`)
+  })
+
+  it.each(PROPIOS)('$id $pose: los huesos y las cosas arrancan y terminan juntos', async (c) => {
+    // Un cuadro de diferencia entre la mano y el mate se ve: los escriben dos programas.
+    const pose = await io.read(`public${c.ruta}`)
+    const cuerpo = await io.read(`public${c.modelo}`)
+    const sitio = propioEnElSitio(clipDeThree(pose, clipNameFromPath(c.ruta) ?? ''), cuerpo)
+    const puntas = (pistas: Pistas) => {
+      const densas = [...pistas.values()].filter((p) => p.tiempos.length > 2)
+      return [Math.min(...densas.map((p) => p.tiempos[0])), Math.max(...densas.map((p) => p.tiempos[p.tiempos.length - 1]))]
+    }
+    const [huesos, cosas] = [puntas(sinCosas(sitio)), puntas(new Map([...sitio].filter(([n]) => esDeCosa(n.split('.')[0]))))]
+    expect(huesos[0]).toBeCloseTo(cosas[0], 4)
+    expect(huesos[1]).toBeCloseTo(cosas[1], 4)
+    expect(huesos[0]).toBeCloseTo(0, 4)
   })
 })
