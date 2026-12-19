@@ -276,8 +276,8 @@ def probar(armadura, malla, obs, dg, cada, nombres_partes, pose=None):
 #: Piel contra piel: lo que se hunde una mano apoyada sin que se note.
 TOLERANCIA_CUERPO = 0.012
 #: Un muslo contra el otro: la cara de adentro se aprieta al cruzar las piernas, y un short suelto más.
-#: Al caminar, las dos piernas del short de Fabricio se pisan 2,3 cm y de cerca no se ve.
-TOLERANCIA_ENTRE_MUSLOS = 0.025
+#: Lo mismo que el resto desde que el short de Fabricio va ceñido por adentro (antes, 2,5 cm).
+TOLERANCIA_ENTRE_MUSLOS = 0.012
 #: Lo que lleva en la mano contra el cuerpo: más que esto y un dedo lo cruza de lado a lado.
 TOLERANCIA_EN_MANO = 0.006
 #: A esta distancia de la axila o de la ingle hay un pliegue, no un traspaso.

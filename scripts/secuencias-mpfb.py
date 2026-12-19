@@ -2171,7 +2171,7 @@ def gltf(v):
 #: Tela contra tela y contra la piel, lo que perdona el chequeo del cuarto (`TOLERANCIA_CUERPO`, en `chequear-traspaso.py`).
 TOLERANCIA_VESTIDO = 0.012
 #: Y un muslo contra el otro (`TOLERANCIA_ENTRE_MUSLOS`): las dos piernas del short.
-ENTRE_MUSLOS_VESTIDO = 0.025
+ENTRE_MUSLOS_VESTIDO = 0.012
 
 
 def chequear_vestido(pose, arm, malla, cada=5):
