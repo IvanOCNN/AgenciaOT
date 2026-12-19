@@ -14,39 +14,69 @@ GENTE = {
         altura=1.75,
         macros=dict(gender=1.0, age=0.46, muscle=0.62, weight=0.42, proportions=0.7,
                     race=dict(caucasian=0.85, african=0.05, asian=0.10)),
-        # La cara: calce de puntos contra las fotos de frente y de perfil (calce-cara),
-        # con la de frente tomada 18° desde abajo y tope de ±0,45 por target (la
-        # boca, hasta 0,9).
+        # La cara: lo de frente sale de `calce-cara.py` contra la selfie (2,4 mm de
+        # error medio; con la cara de MakeHuman sin tocar, 7,6); lo de perfil —la
+        # profundidad de la nariz, de la boca y del mentón— es del calce de antes,
+        # contra las fotos de perfil.
         targets={
-            'head-scale-horiz-incr': 0.13, 'nose-trans-backward': 0.13, 'nose-scale-depth-decr': 0.28,
-            'mouth-trans-down': 0.09, 'mouth-trans-backward': 0.35, 'mouth-scale-horiz-decr': 0.9,
-            'mouth-scale-vert-incr': 0.14, 'chin-height-incr': 0.19, 'chin-prominent-decr': 0.08,
-            'chin-prognathism-decr': 0.05, 'l-cheek-bones-incr': 0.04, 'r-cheek-bones-incr': 0.04,
-            'l-eye-trans-out': 0.19, 'r-eye-trans-out': 0.19, 'l-eye-trans-down': 0.34, 'r-eye-trans-down': 0.34,
-            'mouth-upperlip-height-decr': 0.08, 'mouth-lowerlip-height-incr': 0.4, 'head-round': 0.16,
-            'l-cheek-volume-incr': 0.45, 'r-cheek-volume-incr': 0.45, 'mouth-lowerlip-volume-decr': 0.04,
-            'mouth-upperlip-volume-decr': 0.13, 'l-ear-wing-decr': 0.45, 'r-ear-wing-decr': 0.45,
-            'l-ear-trans-down': 0.05, 'r-ear-trans-down': 0.05, 'head-scale-vert-decr': 0.21,
-            'l-ear-scale-decr': 0.45, 'r-ear-scale-decr': 0.45, 'neck-scale-depth-incr': 0.39,
-            'neck-double-decr': 0.04, 'measure-neck-circ-decr': 0.04, 'head-scale-depth-incr': 0.45,
-            'neck-scale-horiz-incr': 0.08,
+            # De perfil.
+            'nose-trans-backward': 0.13, 'nose-scale-depth-decr': 0.28, 'mouth-trans-backward': 0.35,
+            'chin-prominent-decr': 0.08, 'chin-prognathism-decr': 0.05, 'mouth-lowerlip-volume-decr': 0.04,
+            'mouth-upperlip-volume-decr': 0.13, 'head-scale-depth-incr': 0.45,
+            'l-ear-wing-decr': 0.45, 'r-ear-wing-decr': 0.45, 'l-ear-trans-down': 0.05, 'r-ear-trans-down': 0.05,
+            'l-ear-scale-decr': 0.45, 'r-ear-scale-decr': 0.45, 'neck-scale-depth-incr': 0.39, 'neck-double-decr': 0.04,
+            'measure-neck-circ-decr': 0.04, 'neck-scale-horiz-incr': 0.08,
+            # De frente, calzado contra la selfie.
+            'head-scale-horiz-decr': 0.01, 'head-scale-vert-decr': 0.58, 'head-fat-incr': 0.08, 'head-round': 0.14,
+            'head-oval': 0.16, 'head-diamond': 0.12, 'l-cheek-volume-incr': 0.07, 'r-cheek-volume-incr': 0.07,
+            'l-cheek-bones-incr': 0.05, 'r-cheek-bones-incr': 0.05, 'l-cheek-inner-incr': 0.06, 'r-cheek-inner-incr': 0.06,
+            'chin-height-incr': 0.08, 'mouth-scale-vert-incr': 0.49, 'mouth-trans-up': 0.45,
+            'mouth-upperlip-height-incr': 0.3, 'mouth-lowerlip-height-incr': 0.14, 'nose-trans-up': 0.76,
+            'nose-scale-horiz-decr': 0.13, 'nose-scale-vert-decr': 0.21, 'l-eye-trans-out': 0.26, 'r-eye-trans-out': 0.26,
+            'l-eye-trans-down': 0.34, 'r-eye-trans-down': 0.34,
+            # Los párpados, más abiertos: en la selfie el ojo abre 9 mm.
+            'l-eye-height1-incr': 0.25, 'r-eye-height1-incr': 0.25, 'l-eye-height2-incr': 0.5,
+            'r-eye-height2-incr': 0.5, 'l-eye-height3-incr': 0.25, 'r-eye-height3-incr': 0.25,
         },
+        # Lo que mira `calce-cara.py`, en píxeles de la selfie de frente: las pupilas
+        # (de su derecha a su izquierda), los rasgos y el contorno de la cara, de
+        # cada lado, sin las orejas. La selfie sale espejada: `fabri-10-derecha.png`
+        # es la misma dada vuelta, con el flequillo hacia su derecha como en las
+        # fotos de cuerpo entero.
+        calce=dict(foto='fabri-10-derecha.png', pupilas=[(536, 294.3), (649.3, 286)],
+                   puntos=dict(comisura_d=(545, 404.7), comisura_i=(650, 405.7), labio_arriba=(601, 394.7), labio_abajo=(598.3, 428), subnasal=(599, 362), aleta_d=(563.3, 358), aleta_i=(628.3, 358)),
+                   menton=(597.3, 496.7),
+                   contorno=dict(d=[(482, 388), (488, 396), (491, 404), (493, 412), (496, 420), (499, 428), (503, 436), (508, 444), (514, 452), (521, 460)],
+                                 i=[(710, 364), (708, 372), (708, 380), (706, 388), (704, 396), (695, 420), (693, 428), (690, 436), (686, 444), (681, 452), (673, 460)]),
+                   # Los ojos no se corren más que esto: con la distancia entre pupilas como
+                   # vara, correrlos achica todo lo demás, y las cejas pintadas quedan lejos.
+                   topes={'ojos afuera': 0.35, 'ojos arriba': 0.35},
+                   # La pose de la selfie, ya buscada en una grilla más ancha
+                   # (cabeceo -20..8°, giro ±4°, de 0,35 a 0,8 m): 15° desde abajo, a 45 cm.
+                   distancias=(0.45,), cabeceos=(-15,), giros=(2,)),
         # El pelo: el borde (alto sobre los ojos, m) por ángulo desde adelante, +90 a
         # su izquierda; volumen arriba, filo en el borde y largo de las puntas, por
         # ángulo sin signo. Medido en las fotos: costados y nuca cortos (rebajados),
         # arriba con volumen, flequillo hasta las cejas peinado a su derecha.
+        # El frente, medido en la selfie columna por columna: donde empieza lo oscuro.
+        # La frente se ve hasta 5,5 cm sobre los ojos; un mechón baja a 3 cm sobre
+        # su ceja derecha. Si el pelo nace más arriba que en la foto, el pelo de la
+        # foto queda pintado en la frente.
         pelo=dict(borde=[(-180, -0.072), (-170, -0.062), (-158, -0.045), (-140, -0.02), (-122, 0.012), (-106, 0.028),
-                         (-92, 0.03), (-82, 0.026), (-72, 0.012), (-62, 0.0), (-50, 0.002), (-30, 0.012), (-15, 0.026),
-                         (0, 0.042), (10, 0.048), (18, 0.045), (27, 0.035), (36, 0.02), (48, 0.008), (60, 0.002), (72, 0.0), (82, 0.012),
+                         (-92, 0.03), (-82, 0.026), (-72, 0.002), (-62, 0.014), (-55, 0.034), (-49, 0.045),
+                         (-43, 0.051), (-38, 0.054), (-33, 0.056), (-28, 0.04), (-23, 0.035), (-18, 0.038),
+                         (-14, 0.04), (-10, 0.043), (-5, 0.049), (0, 0.059), (3, 0.062), (7, 0.06), (12, 0.057),
+                         (16, 0.056), (20, 0.056), (25, 0.054), (30, 0.05), (35, 0.045), (40, 0.028), (46, 0.016),
+                         (52, 0.009), (60, 0.004), (67, 0.003), (74, 0.002), (82, 0.012),
                          (92, 0.02), (106, 0.022), (122, 0.012), (140, -0.02), (158, -0.045), (170, -0.062),
                          (180, -0.072)],
-                  puntas=[(0, 0.018), (30, 0.016), (50, 0.008), (70, 0.008), (90, 0.016), (120, 0.022), (160, 0.018), (180, 0.008)],
+                  puntas=[(0, 0.01), (30, 0.01), (50, 0.008), (70, 0.008), (90, 0.016), (120, 0.022), (160, 0.018), (180, 0.008)],
                   parejo=0.0,
                   # En grilla gruesa y sin reducir: cada columna es un mechón, de a uno o dos.
                   columnas=48, filas=10, mechon=(1, 2),
                   volumen=[(0, 0.03), (30, 0.03), (60, 0.022), (90, 0.014), (120, 0.02), (150, 0.03), (180, 0.032)],
                   filo=[(0, 0.007), (60, 0.006), (80, 0.003), (180, 0.003)],
-                  subida=0.05, rampa=(0.03, 0.10), mechas=0.08,
+                  subida=0.05, rampa=(0.03, 0.10), mechas=0.16, mechas_arriba=0.5,
                   # Las siluetas, medidas en las fotos y en metros desde la pupila: «perfil»
                   # (atrás, alto), de la nuca al flequillo por arriba, promedio de los dos
                   # perfiles; «frente» (a su izquierda, alto), en la foto de frente.
@@ -81,35 +111,44 @@ GENTE = {
                        sisa=[(1.21, 0.26), (1.235, 0.19), (1.27, 0.158), (1.33, 0.138), (1.40, 0.128), (1.50, 0.128)]),
         # Los anteojos, medidos en la foto de frente: de dónde a dónde va cada
         # vidrio desde el medio, y el alto desde los ojos.
-        # En píxeles de esa foto, desde el medio de los ojos: se pasan a metros con
-        # la misma escala que la cara, y el marco cae sobre el de la foto.
-        # El marco es grueso, de acetato: `grosor`, y la patilla y el puente, su alto.
-        anteojos=dict(px=dict(x=(10.2, 49.2), z=(-18.2, 12.8), sesgo=5.5), color='#363b3a', grosor=0.0048, ceja=0.0075, patilla_alto=0.0065,
-                      puente=0.005),
+        # En píxeles de esa foto, desde el medio de los ojos y con la línea de las
+        # pupilas derecha: se pasan a metros con la misma escala que la cara, y el
+        # marco cae sobre el de la foto. Grandes y de marco fino, gris oscuro.
+        anteojos=dict(px=dict(x=(15, 130), z=(-62, 11), sesgo=14), color='#3c3f42', grosor=0.0042, ceja=0.006,
+                      patilla_alto=0.005, puente=0.005),
         # La textura. La piel CC0 de MakeHuman, teñida al tono de la mejilla de la
         # foto; la cara, de la foto de frente: el medio de los ojos y la distancia
         # entre pupilas en píxeles, y la zona (arriba y abajo de los ojos, y medio
         # ancho, en metros).
         textura=dict(
             piel=('young_caucasian_male', 'young_lightskinned_male_diffuse.png'), brillo_piel=1.0, ojos='brown',
-            # `inclinacion`: la foto está tomada desde abajo, tantos grados. `brazos`:
-            # las cajas de piel de donde sale el tono. `marco`: lo oscuro de esa caja (el
-            # marco de los anteojos, que va modelado) se borra, salvo ojos y nariz.
-            foto=dict(archivo='fabri-2.jpeg', ojos=(587.25, 429.2), dip=47.1, inclinacion=18.0,
-                      mejilla=(548, 455, 568, 472), brazos=[(400, 590, 440, 610), (730, 590, 780, 610)],
-                      zona=(0.05, -0.105, 0.068), cuanto=1.0,
-                      marco=dict(caja=(520, 405, 660, 462), grosor=4.2, reflejo=435.5,
-                                  lentes=[[(540, 420), (576, 420), (582, 448), (548, 448)],
-                                          [(599, 420), (636, 420), (630, 447), (593, 447)]],
-                                  cajas=[(575, 416, 600, 428), (527, 415, 542, 431), (634, 415, 652, 431)]),
-                      # Los reflejos de los vidrios se borran: cajas (x0, y0, x1, y1) de cada uno.
-                      vidrios=[(542, 418, 576, 449), (597, 418, 638, 449)]),
-            pelo=('#080605', '#241a13'), vetas=(7.0, 9.0), short='#141417',
+            # La selfie de frente, dada vuelta (ver `calce`). `inclinacion`, `distancia`
+            # y `giro`: tomada 15° desde abajo, a 45 cm, con la línea de los ojos
+            # bajando 4,2° hacia su derecha (lo mide `calce-cara.py`). `mejilla`: la caja
+            # de piel de donde sale el tono de todo el cuerpo, así cara y cuello
+            # empalman. `marco`: el dibujo del marco de los anteojos (va modelado) se borra.
+            foto=dict(archivo='fabri-10-derecha.png', ojos=(592.65, 290.15), dip=113.6, inclinacion=15.0,
+                      distancia=0.45, giro=-4.2, mejilla=(655, 425, 680, 445),
+                      zona=(0.05, -0.112, 0.068), cuanto=1.0,
+                      # `tinte`: el vidrio oscurece la piel; se aclara lo de adentro de cada
+                      # lente con la razón entre dos cajas de mejilla, adentro y afuera.
+                      marco=dict(caja=(440, 256, 744, 370), grosor=4.5, tinte=((650, 322, 690, 340), (650, 358, 690, 372)),
+                                  lentes=[[(458, 288), (580, 279), (568, 354), (530, 359), (492, 360), (472, 351)],
+                                          [(612, 279), (711, 268), (709, 338), (670, 347), (636, 347)]],
+                                  # El puente, las patillas, las almohadillas de la nariz y los
+                                  # reflejos de los vidrios: se rellenan con la piel de al lado.
+                                  cajas=[(576, 272, 616, 290), (442, 282, 466, 314), (708, 262, 740, 332),
+                                         (574, 292, 586, 334), (606, 292, 620, 338), (524, 302, 572, 326),
+                                         (609, 295, 648, 322), (696, 318, 716, 335), (474, 306, 516, 338)])),
+            pelo=('#070504', '#1b130d'), vetas=(16.0, 9.0),
+            # El frente del pelo toma los mechones de la selfie: lo oscuro y lo claro
+            # (`luz`, de gris lineal a cada tono) hasta `alto` sobre los ojos.
+            pelo_foto=dict(luz=(0.01, 0.09), alto=0.10, ancho=0.075), short='#141417',
             luz_abajo=0.5, luz_arriba=1.15,
             # El rapado de los costados y la nuca, pintado en la piel bajo el borde del
             # pelo: el ancho de la franja (m) por ángulo sin signo.
             rapado=dict(color='#211d1c', cuanto=0.9, caida=1.0, degrade=0.7,
-                        ancho=[(0, 0.004), (45, 0.004), (60, 0.045), (75, 0.075), (110, 0.085), (150, 0.08), (180, 0.06)]),
+                        ancho=[(0, 0.0), (40, 0.0), (60, 0.045), (75, 0.075), (110, 0.085), (150, 0.08), (180, 0.06)]),
             # El cordón del cuello: de la nuca al pecho, en (y, z) desde la base del cuello.
             collar=dict(atras=(0.06, 0.03), frente=(-0.09, -0.10), ancho=0.005, color='#0c0c0d', x=0.085),
             # Los tatuajes (estampados-ps1.mjs), vistos de costado: el centro en (y, z)

@@ -2101,6 +2101,7 @@ son fotos de personas.
 ### El recorrido
 
 ```
+blender --background --python scripts/calce-cara.py -- fabricio      (lo que imprime va a gente_mpfb.py)
 blender --background --python scripts/armar-gente.py -- fabricio fabricio-cara.blend
 blender --background --python scripts/vestir-gente.py -- fabricio
 blender --background --python scripts/hornear-gente.py -- fabricio
@@ -2122,28 +2123,74 @@ de ahí y no tienen números propios de nadie.
    alta, para revisar.
 4. **`publicar-ps1.py`, al sitio.** El mismo de siempre.
 
-### La cara: un calce contra las fotos
+### La cara se calza contra la foto
 
-Los targets de la cara salen de un calce por cuadrados mínimos. Se marcan los
-mismos puntos en la foto de frente y en las dos de perfil (pupilas, nariz,
-boca, mentón, orejas) y se busca la mezcla de targets que más los acerca, con
-un tope de ±0,45 por target (la boca, hasta 0,9).
+`calce-cara.py` busca los targets de la cara que llevan los rasgos de MakeHuman
+al lugar donde están en una foto de frente:
 
-**La escala de la foto se fija y no se calza.** Si el calce también la ajusta,
-achica la cabeza para cerrar los residuos. La escala sale de la distancia entre
-pupilas: 47,1 px en la foto de frente para 63 mm. Con la escala fija, el
-error bajó de 0,00144 a 0,00066.
+```
+blender --background --python scripts/calce-cara.py -- fabricio [--json puntos.json]
+```
 
-**La foto de frente está sacada desde abajo**, unos 18°. Sin corregirlo, la
-nariz sale larga y la frente, corta.
+En la foto se marcan a mano las pupilas, las comisuras, el borde de los labios,
+el fondo y las aletas de la nariz y el mentón, y el contorno de la cara se lee
+fila por fila, de la piel al fondo (`calce` en `gente_mpfb.py`). En el modelo,
+los mismos puntos salen de la malla: los labios y las orejas son grupos de
+MakeHuman; la nariz, lo que mueve su target de subir. Todo se mide en
+distancias entre pupilas, desde el medio de los ojos y con su línea derecha:
+así no importa el tamaño de la foto ni lo inclinada que esté la cabeza.
 
-Con el modelo encima de cada foto, los residuos quedan en ≤5 px de perfil; el
-peor es el subnasal en el perfil derecho, con 6,4 px.
+Cada target es lineal en los vértices: se lee una vez cuánto mueve cada uno y
+el calce es por cuadrados mínimos con topes, de 0 a 0,8 por target (los ojos,
+0,35: con las pupilas como vara, correrlos achica todo lo demás). Lo de perfil
+—la profundidad de la nariz, de la boca y del mentón— la foto de frente no lo
+ve, y queda del calce de antes, contra las fotos de perfil.
 
-El color de la cara es la foto de frente proyectada. Antes se borra de la foto
-el marco de los anteojos, que va modelado, y el hueco se rellena con la piel
-de al lado. El resto de la piel es la textura CC0 de MakeHuman, teñida al tono
-de la mejilla.
+Fabricio, contra una selfie de 1280 × 720 con 113,6 px entre pupilas: 2,4 mm
+de error medio; la cara de MakeHuman sin tocar daba 7,6. La de antes salía de
+una foto de cuerpo entero con 47 px entre pupilas, y le daba los cachetes
+inflados y una boca chica (`mouth-scale-horiz-decr` 0,9): la boca de la selfie
+mide 0,93 distancias entre pupilas.
+
+Trampas:
+
+- **Una selfie es de cerca.** A 45 cm, el contorno de la cara, unos 7 cm detrás
+  de los ojos, sale un 13% más chico que ellos. Sin perspectiva el calce
+  achicaba la cara para cerrar los bordes. El calce prueba distancias, y la
+  misma perspectiva va en la proyección de la foto sobre la cara (`distancia`
+  en `en_la_foto`).
+- **Y desde abajo.** La de Fabricio, 15°: lo de adelante sube. Lo mismo que
+  `inclinacion` en la foto de cuerpo entero de antes.
+- **Una selfie puede salir espejada.** La de Fabricio tenía el flequillo hacia
+  el otro lado que en las fotos de cuerpo entero. Se usa dada vuelta; la
+  original no se toca.
+- **La línea de los ojos no está derecha.** `giro` la endereza en la proyección
+  de la foto.
+
+El color de la cara es la foto proyectada. Antes se borra el marco de los
+anteojos, que va modelado, y los reflejos de los vidrios, y el hueco se rellena
+con la piel de al lado. El resto de la piel es la textura CC0 de MakeHuman,
+teñida al tono de la mejilla de la misma foto: así cara y cuello empalman.
+
+**El marco se borra por su dibujo, medido columna por columna.** Los bordes de
+cada vidrio son la fila más oscura de cada columna de la foto, y los polígonos
+de `marco.lentes` pasan por ahí: con 5 px de error el borde de abajo quedaba
+pintado en la cara. Probar a buscarlo por color no sirvió: el gris del marco es
+el mismo que el pelo de las sienes y el de la sombra de la nariz, y se llevaba
+media cara. El vidrio, además, oscurece la piel de atrás y quedaban ojeras
+grises: `tinte` aclara lo de adentro de cada lente con la razón de luz entre
+una mejilla adentro y otra afuera, pareja en los tres canales (por canal se iba
+al rojo). Los reflejos y las almohadillas de la nariz van en `cajas`, que se
+rellenan con la piel de al lado y se alisan.
+
+**El pelo nace donde nace en la foto.** Si el modelo lo hace nacer más arriba,
+el pelo de la foto queda pintado en la frente, como una sombra bajo el
+flequillo. El borde del frente (`pelo.borde`, de −62° a +46°) se midió en la
+selfie: en cada columna, la primera fila oscura arriba de las cejas, pasada a
+metros y a ángulo. Un mechón baja a 3 cm sobre su ceja derecha; en el medio la
+frente llega a 5,5 cm. El frente del pelo toma además lo claro y lo oscuro de
+la foto (`pelo_foto`), en los dos tonos de siempre; lo claro de la foto (la
+pared, la frente) no cuenta como pelo, o el costado salía con rayas claras.
 
 ### El pelo: la silueta de las fotos, en mechones
 
@@ -2730,6 +2777,10 @@ Trampas:
 - **El desfase de las poses compartidas no anda**: `reset()` pisa el punto
   sorteado (ver *Los clips propios*). Hoy no se nota, porque con el reparto
   fijo cada uno tiene su clip.
+- **El pelo de Fabricio, de costado y de 3/4, sigue leyéndose como un casco**:
+  de frente la silueta está despeinada (`mechas_arriba`), pero de costado es
+  una cúpula con el borde parejo. Lo que falta es volumen asimétrico y un borde
+  de frente menos recto.
 - **El pelo de Iván, Joaquín y Nilo es un casco liso.** Con 912 triángulos se
   lee como pelo oscuro abultado, no como rulos.
 - **Los perfiles de Nilo y de Iván** salen más blandos que en las fotos, y sus
