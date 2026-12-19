@@ -58,10 +58,10 @@ monitor de adelante le tapaba medio cuerpo. Ahora va 95 cm arriba y mira 10 cm
 más abajo, y se le ven los antebrazos y las manos sobre el teclado. La cocina
 de fondo sigue entrando.
 
-*Una nota sobre el celular:* el 2026-12-19, en 390 × 844, todos los lugares
-salían en una franja apaisada con negro arriba y abajo, también en producción.
-Las medidas "parado" de ese día (80 a 92 px/m) son de esa franja; la tabla
-conserva las de antes.
+*Una nota sobre el celular:* en 390 × 844 el estudio va en una franja
+apaisada, a propósito (ver "Con la pantalla parada"). Las medidas "parado" que
+da `ver-camaras.mjs` sobre esa franja (80 a 92 px/m el 2026-12-19) no se
+comparan con las de la tabla, que son de antes de la franja.
 
 ### La cocina se alcanza viajando
 
