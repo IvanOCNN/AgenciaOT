@@ -115,7 +115,7 @@ export function medir(g: Lienzo, s: string, escala = 1) {
 }
 
 /** Íconos de 5 a 7 píxeles, dibujados a mano. */
-const ICONOS = {
+export const ICONOS = {
   tilde: ['.....', '....#', '...#.', '#.#..', '.#...'],
   punto: ['.###.', '#####', '#####', '#####', '.###.'],
   flecha: ['..#..', '...#.', '#####', '...#.', '..#..'],
@@ -131,8 +131,25 @@ const ICONOS = {
   corazon: ['.#.#.', '#####', '#####', '.###.', '..#..'],
   bloque: ['#####', '#####', '#####', '#####', '#####', '#####', '#####'],
   triangulo: ['..#..', '.###.', '#####'],
+  // El codo de lo que devuelve una herramienta, y las tres caras del que piensa.
+  codo: ['#....', '#....', '#....', '#....', '####.'],
+  chispa1: ['..#..', '#.#.#', '.###.', '#.#.#', '..#..'],
+  chispa2: ['.....', '..#..', '.###.', '..#..', '.....'],
+  chispa3: ['#...#', '.#.#.', '..#..', '.#.#.', '#...#'],
+  abierta: ['.....', '#####', '.###.', '..#..', '.....'],
+  cerrada: ['.#...', '.##..', '.###.', '.##..', '.#...'],
+  error: ['.###.', '#.#.#', '##.##', '#.#.#', '.###.'],
+  aviso: ['..#..', '.#.#.', '.#.#.', '#...#', '#####'],
+  casa: ['..#..', '.###.', '#####', '.###.', '.#.#.'],
+  estante: ['#.#.#', '#.#.#', '#.#.#', '#.#.#', '#.#.#'],
+  // Los de la barra de actividad del editor, de 7.
+  hojas: ['.####..', '.#..##.', '##...#.', '##...#.', '##...#.', '##.###.', '####...'],
+  ramas: ['.#...#.', '###.###', '.#...#.', '.#..#..', '.###...', '.#.....', '###....'],
+  bicho: ['.#...#.', '..###..', '#######', '..###..', '#######', '..###..', '.#...#.'],
+  piezas: ['###.###', '###.###', '###....', '....###', '###.###', '###.###', '###.###'],
+  engranaje: ['.#.#.#.', '#######', '.##.##.', '###.###', '.##.##.', '#######', '.#.#.#.'],
 } as const
-type Icono = keyof typeof ICONOS
+export type Icono = keyof typeof ICONOS
 
 const ICONO_DE: Record<string, Icono> = {
   '✓': 'tilde',
@@ -146,6 +163,17 @@ const ICONO_DE: Record<string, Icono> = {
   '⌕': 'lupa',
   '♥': 'corazon',
   '▲': 'triangulo',
+  '⎿': 'codo',
+  '✻': 'chispa1',
+  '✢': 'chispa2',
+  '✶': 'chispa3',
+  '▾': 'abierta',
+  '▸': 'cerrada',
+  '⊗': 'error',
+  '⚠': 'aviso',
+  '⌂': 'casa',
+  '▤': 'estante',
+  '▷': 'play',
 }
 
 export function dibujarIcono(g: Lienzo, icono: Icono, x: number, y: number, color: string, escala = 1) {

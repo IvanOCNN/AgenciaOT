@@ -93,9 +93,10 @@ const p = await (await nav.newContext({ viewport: { width: 1600, height: 900 }, 
 
 for (const [tile, { centro, normal, ancho }] of Object.entries(tiles)) {
   if (SOLO.length && !SOLO.includes(Number(tile))) continue
-  const lejos = Math.max(0.45, ancho * 1.7)
-  // Un poco arriba y al costado: por encima del hombro de quien la usa.
-  const desde = centro.map((c, j) => c + normal[j] * lejos + (j === 2 ? 0.22 : 0) + (j === 0 ? normal[1] * 0.12 : 0) - (j === 1 ? normal[0] * 0.12 : 0))
+  // Cerca: entre la pantalla y la cara de quien la usa, que está a medio metro.
+  const lejos = Math.max(0.3, ancho * 0.85)
+  // Un poco arriba y al costado, para no mirarla de frente como un plano.
+  const desde = centro.map((c, j) => c + normal[j] * lejos + (j === 2 ? lejos * 0.25 : 0) + (j === 0 ? normal[1] * lejos * 0.14 : 0) - (j === 1 ? normal[0] * lejos * 0.14 : 0))
   const fmt = (v) => v.map((x) => x.toFixed(3)).join(',')
   const extra = CONSULTA ? `&${CONSULTA}` : ''
   await p.goto(`${URL}?ajustar&desde=${fmt(desde)}&hacia=${fmt(centro)}${extra}`, { waitUntil: 'domcontentloaded' })

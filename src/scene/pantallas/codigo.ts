@@ -3,7 +3,7 @@ import vida from '../vida.ts?raw'
 import lugares from '../lugares.ts?raw'
 
 /**
- * El código que se escribe en la iMac de la isla: archivos de verdad del
+ * El código que se escribe en el editor: archivos de verdad del
  * sitio, coloreados con un resaltador chico de TypeScript. Cambia el archivo y
  * cambia lo que se ve, sin tocar nada acá.
  */
