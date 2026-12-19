@@ -2537,6 +2537,10 @@ bucle, contra la máquina y la isla de verdad:
   izquierda (17,7 mm).
   - **El medio, el anular y el meñique van sueltos, en abanico** (`BASE_I`).
     Cerrados del todo, el revisor leía un puño bajo la taza.
+  - **Sentado, el asa va adelante y a su izquierda**, del lado que mira al
+    living (`girar_taza` con `rumbos`). A su izquierda, que es lo más cómodo
+    para la muñeca, desde el living se veía la mano arriba de la boca, como un
+    pellizco.
   - **El giro del asa en la espera se elige mirando también la vuelta**
     (`girar_taza` con varias horas): mirado sólo al llegar, al volver caminando
     la muñeca doblaba 161° y el antebrazo entraba en el pecho.
@@ -2838,12 +2842,11 @@ Trampas:
   sombreado, pero la silueta sigue siendo un tubo recto (el revisor: "Casi").
   Haría falta afinar la pierna hacia el ruedo en `vestir-gente.py` y volver a
   chequear los clips con la ropa puesta.
-- **El agarre del pocillo todavía no se lee claro en el sitio**: el revisor
-  dio "Casi". El asa queda del lado de la taza que no mira al living, así que
-  sentado se ve la mano arriba y atrás de la boca, como un pellizco. Y en
-  Blender la mano todavía se lee algo cerrada. Pendiente: girar el asa hacia
-  la cámara mientras descansa, y que el índice pase por el agujero (hoy queda
-  a 9 mm) sin girar la mano.
+- **El agarre del pocillo, sentado, se lee mejor pero no del todo** (el
+  revisor: "Casi"). Con el asa hacia el living la mano queda al costado de la
+  taza; el asa, blanca contra la loza blanca, se ve como un aro chico. El
+  índice queda a 9 mm del centro del agujero: más rodea el asa que pasa por
+  ella.
 - **La lechera no está en el cuarto**: aparece con el clip del café. Con otro
   en la cocina (`?reparto=cafe:…`) no hay lechera en la bandeja.
 - **El desfase de las poses compartidas no anda**: `reset()` pisa el punto
