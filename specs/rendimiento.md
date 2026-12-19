@@ -77,6 +77,11 @@ suelta (`suelto_taza_barra`) para que el clip del café la esconda:
 taza. En Inicio no cambia nada: 60,1 fps, 0,6 ms de render, 30 llamadas y
 19,4 + 10,0 MB. "Nadie atraviesa nada", 35 OK.
 
+Y otra vez por la tira LED roja de la mesa gamer, que en el canto cruzaba la
+panza de Nilo y con el halo se leía como un tajo: pasó bajo el vidrio, metida
+8 cm y mirando al piso. `cuarto.e33a64c48d.glb`, 4,68 MB. En Inicio: 60 fps,
+0,7 ms, 30 llamadas, 19,4 + 10,0 MB. "Nadie atraviesa nada", 35 OK.
+
 ### El neón del logo y los pósters (2026-12-18)
 
 El logo en neón en lugar del cartel "OT WEB", once pósters enmarcados y el

@@ -420,6 +420,27 @@ def armar_uv(copias, tamanos):
         bpy.ops.uv.pack_islands(rotate=True, rotate_method='ANY', scale=True, shape_method='CONCAVE',
                                 margin_method='FRACTION', margin=MARGEN / lado)
         bpy.ops.object.mode_set(mode='OBJECT')
+        meter_en_el_atlas(objs, zona)
+
+
+def meter_en_el_atlas(objs, zona):
+    """`pack_islands` con CONCAVE a veces deja una isla un poco afuera del
+    cuadrado (el 2026-12-19, una alfombra hasta u = 1,026) y `publicar-cuarto.mjs`
+    la rechaza. Si pasa, la zona entera se achica hasta entrar."""
+    capas = [o.data.uv_layers[UV].data for o in objs]
+    uvs = []
+    for capa in capas:
+        uv = np.empty(len(capa) * 2, np.float32)
+        capa.foreach_get('uv', uv)
+        uvs.append(uv.reshape(-1, 2))
+    todo = np.concatenate(uvs)
+    bajo, alto = todo.min(axis=0), todo.max(axis=0)
+    if bajo.min() >= 0 and alto.max() <= 1:
+        return
+    k = 1.0 / float((alto - bajo).max())
+    print(f'[zonas] {zona}: el empacado salía de {bajo.round(3)} a {alto.round(3)}; se achica a {k:.3f}')
+    for capa, uv in zip(capas, uvs):
+        capa.foreach_set('uv', ((uv - bajo) * min(k, 1.0)).ravel())
 
 
 def informe_de_zonas(copias, tamanos):
