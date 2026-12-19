@@ -639,7 +639,9 @@ def rincon_gamer(mats, medidas):
     T.caja('gamer_mesa', (1.6, fondo, VIDRIO), (gx, -Y0 + fondo / 2, tapa - VIDRIO / 2), negro)
     T.cajas('gamer_patas', [((0.04, fondo - 0.05, tapa - VIDRIO), (gx + lado * 0.76, -Y0 + fondo / 2, (tapa - VIDRIO) / 2)) for lado in (-1, 1)],
             mats['acero'], b=0.003)
-    T.brillar(T.caja('gamer_led', (1.5, 0.01, 0.012), (gx, -Y0 + fondo - 0.01, tapa - 0.04), negro), 'rojo')
+    # La tira va bajo el vidrio, metida 8 cm y mirando al piso: en el canto cruzaba
+    # la panza de quien juega, y con el halo se leía como un tajo rojo.
+    T.brillar(T.caja('gamer_led', (1.4, 0.015, 0.004), (gx, -Y0 + fondo - 0.08, tapa - VIDRIO - 0.003), negro), 'rojo')
     T.luz('gamer_luz', 'POINT', (gx, -Y0 + 0.6, 0.62), 12, (1.0, 0.2, 0.12), shadow_soft_size=0.3)
 
     # Un apoyapiés bajo, adelante: los pies van estirados hacia la mesa, con la pantorrilla lejos del asiento.
