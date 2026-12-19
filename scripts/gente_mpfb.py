@@ -102,12 +102,12 @@ GENTE = {
         # La ropa, en metros del modelo (alturas desde el piso), medida en las fotos.
         # Short: cintura, ruedo (apenas arriba de la rodilla), cuánto despega y
         # cuánto se abre al caer.
-        short=dict(cintura=0.99, ruedo=0.535, holgura=0.014, caida=1.0),
+        short=dict(cintura=0.99, ruedo=0.535, holgura=0.014, caida=0.95, adentro=1.0, holgura_adentro=0.004),
         # Musculosa: el ruedo, el pecho (de donde cuelga), el tope de los tirantes,
         # el fondo y el medio ancho del escote, y la sisa: hasta qué |x| llega la
         # tela a cada altura. Bajo la costura (debajo de la sisa) cuelga en grilla.
         musculosa=dict(ruedo=0.835, costura=1.20, pecho=1.27, tope=1.56, centro_y=-0.03, holgura=0.014, ajuste=0.5, caida=0.99,
-                       escote_frente=1.385, escote_espalda=1.44, escote_ancho=0.066,
+                       pegada=0.75, escote_frente=1.385, escote_espalda=1.44, escote_ancho=0.066,
                        sisa=[(1.21, 0.26), (1.235, 0.19), (1.27, 0.158), (1.33, 0.138), (1.40, 0.128), (1.50, 0.128)]),
         # Los anteojos, medidos en la foto de frente: de dónde a dónde va cada
         # vidrio desde el medio, y el alto desde los ojos.
@@ -172,7 +172,7 @@ GENTE = {
         ),
         # La baja: triángulos por pieza, lo que la ropa tapa del todo (alturas),
         # cuánto más grande va cada cosa en el atlas y hasta dónde busca el rayo.
-        baja=dict(cuerpo=dict(cabeza=1400, manos=900, resto=1500), pelo=1000, anteojos=0, ojos=0, short=420,
+        baja=dict(cuerpo=dict(cabeza=1400, manos=900, resto=1500), pelo=1000, anteojos=0, ojos=0, short=720,
                   musculosa=700, zapatillas=700,
                   tapado=[(0.78, 1.16), (0.0, 0.19)],
                   texel=dict(cara=1.8, cabeza=1.6, manos=1.3, cuerpo=1.0, pelo=0.9, anteojos=0.5, ojos=1.5, short=0.6,
