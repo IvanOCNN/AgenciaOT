@@ -237,6 +237,10 @@ def _torre_y_heladera(X, mats, e):
             mats['plastico'], e)
 
 
+#: Cuánto se aleja de la isla la banqueta del medio: medida fija, el clip del café se hace contra ella.
+BANQUETA_CORRIDA = 0.40
+
+
 def _isla(H, mats, e, puesta):
     """La isla: frente de varillas de roble, tapa de roble macizo, tres banquetas y tres globos."""
     ix, iy = ISLA
@@ -249,7 +253,9 @@ def _isla(H, mats, e, puesta):
     tapa = T.caja('isla_tapa', (2.3, 1.0, 0.05), (ix, iy - 0.06, 0.87 + 0.025), roble, e, veta=0, ot_resolucion=1.3)
     T.bisel(tapa, 0.006, 2)
     for k, dx in enumerate((-0.66, 0.0, 0.66)):
-        mobiliario.banqueta(f'banqueta_{k}', (ix + dx, iy - 0.74, 0), 0.3 * k, mats)
+        # La del medio, corrida 40 cm y con una pata al frente: ahí se sienta quien hizo el café.
+        fuera, giro = (BANQUETA_CORRIDA, math.pi / 4) if k == 1 else (0.0, 0.3 * k)
+        mobiliario.banqueta(f'banqueta_{k}', (ix + dx, iy - 0.74 - fuera, 0), giro, mats)
         mobiliario.colgante(f'globo_isla_{k}', (ix + dx, iy - 0.03, 1.74), H, mats, estilo='globo', energia=26, color=mobiliario.CALIDA)
 
     # Sobre la tapa: fruta y un florero.
