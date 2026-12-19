@@ -27,6 +27,8 @@ chequear que nadie atraviese un mueble están en
 [`specs/escena.md`](specs/escena.md#el-estudio-es-la-portada). Todos sus
 muebles son propios —los once que eran de terceros se rehicieron en
 `scripts/propios/`—; desde el 2026-12-15 no hay modelos ni créditos de terceros.
+La única excepción son cuatro pósters de artistas que eligió Fabri el
+2026-12-18: son imágenes de terceros (`origen/posters/`).
 
 La referencia de calidad es [basement.studio](https://basement.studio). No para
 copiarla — el espacio es completamente distinto — sino como vara de qué nivel de

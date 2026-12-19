@@ -59,6 +59,33 @@ en vez de 4 y medio.
 Los triángulos por cuadro dependen de quién cae en cada puesto; el del espacio
 es el mismo, 136.136.
 
+### El neón del logo y los pósters (2026-12-18)
+
+El logo en neón en lugar del cartel "OT WEB", once pósters enmarcados y el
+Inicio sin la cocina. Ver
+[`escena.md`](escena.md#el-estudio-es-la-portada) y [`camaras.md`](camaras.md).
+Build de producción, GTX 1050 Ti, 1600 × 900, con Blender cerrado, en Inicio:
+
+| | fps | ms de render | llamadas | triángulos | texturas | contextos | `.glb` |
+|---|---|---|---|---|---|---|---|
+| antes | 60,1 | 0,9 | 38 | 157.813 | 13,5 MB | 19,0 + 9,2 MB | 4,52 MB |
+| después | **60,1** | 1,0 | **31** | 149.893 | 13,9 MB | **19,4 + 9,2 MB** | **4,68 MB** |
+
+Los once pósters son una sola textura, `posters`, de 512 × 512 en UASTC: 154 KB
+en el `.glb`, 0,35 MB en la placa y una llamada más, `sup_posters` (22
+triángulos). Las llamadas y los triángulos de Inicio bajan porque el encuadre
+nuevo deja la cocina afuera, no porque el cuarto tenga menos: el `.glb` trae
+123.670 triángulos. Lo casi negro no cambia en ningún lugar (0,0 a 0,1%).
+
+**Los traspasos no cambian**: 40 OK y los dos de antes, de la silla gamer
+(Joaquín 0,7 cm en el apoyabrazos, Nilo 0,9 cm en el asiento), que ya venían de
+`fabri`. Lo colgado va marcado `ot_sin_choque`.
+
+Ojo al armar después de juntar una rama: `armar-cuarto.py` toma a la gente de
+`blender/salida/cuarto/personajes/`, que no se versiona. Con la de antes, el
+informe decía "no tiene la pose cafe" dieciséis veces. Primero
+`node scripts/preparar-cuarto.mjs`.
+
 ### Las manchas negras (2026-12-18)
 
 La luz PS1 con piso en el escalón de abajo, el grado con pie, los materiales
