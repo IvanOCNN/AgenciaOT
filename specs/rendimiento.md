@@ -71,6 +71,12 @@ memoria de video. Traspasos: "Nadie atraviesa nada", 36 OK; los pares fuera
 del reparto salen con `--`. Lo casi negro, de 0,0 a 0,1% en cada lugar. El
 contorno de la carga sale igual: la tapa de la mesa está en `OBRA` pero no en el plano.
 
+Se volvió a hornear el mismo día por la taza roja de la mesada, que ahora va
+suelta (`suelto_taza_barra`) para que el clip del café la esconda:
+`cuarto.42fdb0bd1f.glb`, 4,69 MB y 26 llamadas en el archivo, una más por la
+taza. En Inicio no cambia nada: 60,1 fps, 0,6 ms de render, 30 llamadas y
+19,4 + 10,0 MB. "Nadie atraviesa nada", 35 OK.
+
 ### El neón del logo y los pósters (2026-12-18)
 
 El logo en neón en lugar del cartel "OT WEB", once pósters enmarcados y el

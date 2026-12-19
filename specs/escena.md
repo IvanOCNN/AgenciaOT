@@ -990,7 +990,10 @@ denoiser sobre las dos juntas borroneaba las texturas de los muebles.
 los portafiltros de la Sanremo y el mouse gamer llevan `ot_suelto`. Si
 entraran al atlas, la luz quedaría pintada donde estaban, y una pose que los
 levanta dejaría su sombra en la mesada. El mate del living ya no está: lo
-tiene en la mano quien mira la tele.
+tiene en la mano quien mira la tele. La taza roja de la mesada (`taza_barra`)
+no la mueve nadie, pero va suelta para poder esconderla: el clip del café trae
+su propia taza, y quedaban dos a 40 cm en la misma mesada: `REEMPLAZA` la
+esconde mientras el clip la lleva.
 
 `hornear-cuarto.py` los saca del atlas y los esconde mientras hornea el
 cuarto, así no dejan sombra. Después hornea cada uno en sus vértices, con el

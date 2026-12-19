@@ -2798,9 +2798,6 @@ Trampas:
   taza y los dedos bajan hasta el borde. Hay que rehacer el agarre y el clip
   del café, que recalculado desde el cuerpo de hoy mete la mano 2,1 cm en la
   máquina (a los 49,7 s).
-- **Dos tazas en la mesada de la máquina**: la roja del cuarto (`taza_barra`)
-  queda a 40 cm de la del clip. Para esconderla con `REEMPLAZA` tiene que ser
-  suelta (`ot_suelto` en `cocina.py`), y eso pide hornear el cuarto.
 - **La lechera no está en el cuarto**: aparece con el clip del café. Con otro
   en la cocina (`?reparto=cafe:…`) no hay lechera en la bandeja.
 - **El desfase de las poses compartidas no anda**: `reset()` pisa el punto
