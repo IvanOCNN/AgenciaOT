@@ -10,7 +10,7 @@ import { PREFIJO_DE_COSA, REEMPLAZA, cosaEnUso, cosasDeLasPistas, cosasDelGlb, m
 import publicado from './cuarto-publicado.json'
 import { COSAS_DE_MANO } from './enLaMano'
 import { puestosCuarto } from './estudio'
-import { repartir } from './reparto'
+import { REPARTO_FIJO, repartir } from './reparto'
 
 /**
  * Las cosas de un clip propio. Nada de esto falla con un error: una pista sin
@@ -139,6 +139,9 @@ describe('lo del cuarto que una cosa reemplaza', () => {
 const OBJETOS = new Set(Object.keys(import.meta.glob('/public/models/objetos/*')).map((k) => k.slice(7)))
 
 /** Cada clip propio que declara `team.ts`. */
+/** Los puestos donde no se lleva nada en la mano: se tipea. */
+const SIN_COSAS = new Set(['trabajar'])
+
 const PROPIOS = todasLasVersiones().flatMap((m) =>
   Object.entries(m.clips ?? {}).map(([accion, ruta]) => ({ id: m.id, accion: accion as keyof typeof CLIP_ALIASES, ruta })),
 )
@@ -160,12 +163,13 @@ describe('los clips propios que declara el equipo', () => {
     expect(PROPIOS.length).toBeGreaterThan(0)
   })
 
-  it.each(PROPIOS)('$id $accion: sus cosas cuelgan de la escena, cada una con su modelo', async ({ ruta }) => {
+  it.each(PROPIOS)('$id $accion: sus cosas cuelgan de la escena, cada una con su modelo', async ({ accion, ruta }) => {
     const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder })
     const doc = await io.read(`public${ruta}`)
     const [escena] = doc.getRoot().listScenes()
     const cosas = doc.getRoot().listNodes().filter((n) => n.getName().startsWith(PREFIJO_DE_COSA))
-    expect(cosas.length).toBeGreaterThan(0)
+    if (SIN_COSAS.has(accion)) expect(cosas).toEqual([])
+    else expect(cosas.length).toBeGreaterThan(0)
     for (const nodo of cosas) {
       const nombre = nodo.getName().slice(PREFIJO_DE_COSA.length)
       // En los ejes del modelo: hija de la escena, no de un hueso.
@@ -204,5 +208,21 @@ describe('`?reparto=`', () => {
       expect(new Set(lista.map((r) => r.puesto.id)).size, String(pedido)).toBe(4)
     }
     expect(donde(pedir('sillon:fabricio,sillon:nilo,gamer:fabricio'), 'fabricio')).toBe('puesto_sillon')
+  })
+
+  it('el reparto fijo nombra a los cuatro, uno por puesto, y todos existen', () => {
+    const lista = pedir(REPARTO_FIJO)
+    for (const par of REPARTO_FIJO.split(',')) {
+      const [lugar, quien] = par.split(':')
+      expect(donde(lista, quien), par).toBe(`puesto_${lugar}`)
+    }
+    expect(REPARTO_FIJO.split(',')).toHaveLength(puestosCuarto.length)
+  })
+
+  it('lo que pide la URL le gana al reparto fijo', () => {
+    const lista = pedir(`sillon:fabricio,${REPARTO_FIJO}`)
+    expect(donde(lista, 'fabricio')).toBe('puesto_sillon')
+    expect(new Set(lista.map((r) => r.datos.id)).size).toBe(4)
+    expect(new Set(lista.map((r) => r.puesto.id)).size).toBe(4)
   })
 })

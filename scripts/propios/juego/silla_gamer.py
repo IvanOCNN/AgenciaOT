@@ -537,25 +537,29 @@ def _bisagras(p, m):
     _pintar(p.malla('bisagras', *_juntar(*partes), [m['esmalte'], m['plastico'], m['cromo']], cerrada=True), pintura)
 
 
-def _apoyabrazos(p, m):
-    """Regulables: la ménsula que sale de abajo del asiento, la funda, la caña que sube y la almohadilla."""
+def _apoyabrazos(p, m, sube=0.0):
+    """
+    Regulables: la ménsula que sale de abajo del asiento, la funda, la caña que
+    sube y la almohadilla. `sube` corre la caña y lo de arriba (negativo, baja).
+    """
     duros, pintura, blandos = [], [], []
+    z = lambda h: h + sube if h > 0.635 else h  # noqa: E731
     y = -0.205
     for lado in (1, -1):
         x = lado * 0.338
         mensula = _bloque([(0.428, 0.20, 0.066, 0.006), (0.440, 0.20, 0.066, 0.006)], (lado * 0.262, y))
         funda = _bloque([(0.424, 0.052, 0.082, 0.012), (0.618, 0.045, 0.068, 0.010), (0.620, 0.050, 0.073, 0.012),
                          (0.634, 0.050, 0.073, 0.012), (0.637, 0.044, 0.066, 0.010)], (x, y))
-        cana = _bloque([(0.630, 0.036, 0.056, 0.008), (0.760, 0.036, 0.056, 0.008)], (x, y))
+        cana = _bloque([(0.630, 0.036, 0.056, 0.008), (z(0.760), 0.036, 0.056, 0.008)], (x, y))
         boton = _bloque([(0.622, 0.010, 0.026, 0.004), (0.632, 0.010, 0.026, 0.004)], (x + lado * 0.027, y))
-        platina = _bloque([(0.754, 0.070, 0.220, 0.020), (0.766, 0.086, 0.250, 0.026)], (x, y))
+        platina = _bloque([(z(0.754), 0.070, 0.220, 0.020), (z(0.766), 0.086, 0.250, 0.026)], (x, y))
         for parte, material in ((mensula, 1), (funda, 0), (cana, 1), (boton, 1), (platina, 0)):
             duros.append(parte)
             pintura += [material] * len(parte[1])
         # La almohadilla, más ancha adelante.
         contorno = rect_redondo(0.094, 0.272, 0.030, 2)
         blandos.append(piel([[(x + dx * k * (0.97 - 0.5 * dy), y + dy * k, z) for dx, dy in contorno]
-                             for z, k in ((0.764, 0.93), (0.771, 1.0), (0.783, 1.0), (0.790, 0.88))]))
+                             for h, k in ((0.764, 0.93), (0.771, 1.0), (0.783, 1.0), (0.790, 0.88)) for z in [h + sube]]))
     _pintar(p.malla('brazos', *_juntar(*duros), [m['plastico'], m['esmalte']], cerrada=True), pintura)
     T.alisar(p.malla('brazos_almohadillas', *_juntar(*blandos), m['goma'], cerrada=True), 50)
 
@@ -563,10 +567,16 @@ def _apoyabrazos(p, m):
 # ---------------------------------------------------------------------------
 
 
-def construir(nombre='silla_gamer', lugar=(0, 0, 0), giro=0.0, col=None, **props):
+#: Lo que no baja con el pistón: la estrella y las ruedas.
+PISO = ('base', 'ruedas', 'ruedas_horquillas')
+
+
+def construir(nombre='silla_gamer', lugar=(0, 0, 0), giro=0.0, col=None, brazos=0.0, baja=0.0, **props):
     """
     La silla, colgada de un Empty en `lugar`. La cadera de quien se sienta queda
-    en (0, CADERA) y el asiento en z = ASIENTO. `props` se anota en cada malla.
+    en (0, CADERA) y el asiento en z = ASIENTO - `baja`: el pistón se mete en la
+    estrella, como en una de verdad. `brazos` sube o baja los apoyabrazos.
+    `props` se anota en cada malla.
     """
     p = Pieza(nombre, lugar, giro, col)
     m = materiales()
@@ -574,9 +584,11 @@ def construir(nombre='silla_gamer', lugar=(0, 0, 0), giro=0.0, col=None, **props
     _mecanismo(p, m)
     _asiento(p, m)
     _bisagras(p, m)
-    _apoyabrazos(p, m)
+    _apoyabrazos(p, m, brazos)
     _respaldo(p, m)
     for o in p.objetos:
+        if baja and o.type == 'MESH' and o.name not in {f'{nombre}_{k}' for k in PISO}:
+            o.location.z -= baja
         if o.type == 'MESH':
             o['ot_resolucion'] = RESOLUCION
             for k, v in props.items():

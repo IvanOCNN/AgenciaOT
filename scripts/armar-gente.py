@@ -145,6 +145,15 @@ def main():
             o.select_set(True)
         bpy.context.view_layer.objects.active = rig
         bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
+    elif P.get('suela'):
+        # Calzado propio (ojotas): el cuerpo sube lo que mide su suela.
+        rig.location.z += P['suela']
+        bpy.context.view_layer.update()
+        bpy.ops.object.select_all(action='DESELECT')
+        for o in [rig, h, *extras.values()]:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = rig
+        bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
     medir(h)
     sin_ayudantes(h)
     h.name = f'{QUIEN}_alto'

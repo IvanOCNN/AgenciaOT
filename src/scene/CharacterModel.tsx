@@ -5,7 +5,7 @@ import { useAnimations, useTexture } from '@react-three/drei'
 import { revelarMateriales } from './revelado'
 import { CLIP_ALIASES, clipNameFromPath } from './clips'
 import { clipDePose, clipPropio, sinHuesosDeMas, stripRootMotion } from './clipsDePose'
-import { PREFIJO_DE_COSA, cosasDeLasPistas, usarCosas } from './cosasDeClip'
+import { PREFIJO_DE_COSA, cosasDeLasPistas } from './cosasDeClip'
 import { CosaDeClip } from './DeMano'
 import { ModelBoundary } from './ModelBoundary'
 import { HUESO_DE_MANO } from './enLaMano'
@@ -484,9 +484,6 @@ function Rig({
     })
     return { scene, nodos, delCuerpo }
   }, [source, cosas])
-
-  // Lo del cuarto que estas cosas reemplazan se esconde mientras estén (`Cuarto.tsx`).
-  useEffect(() => usarCosas(cosas), [cosas])
 
   // Rodin mete los cinco LOD en el mismo archivo y nada elige uno: se dibujan
   // superpuestos, y en las manos eso se lee como dedos de más. Queda LOD0.
