@@ -1270,6 +1270,8 @@ class Cafe(Secuencia):
     MEDIO = 0.12                    # a medio sentar: la cola ya sobre el asiento
     FONDO = 0.025                   # sentado: la cadera, desde el eje de la banqueta
     ESTIRA = 0.972                  # cuánto llega a estirar la pierna al caminar
+    PIVOTA = 0.4                    # cuánto gira el pie sobre la planta, al despegar, hacia su pisada siguiente
+    FRENA = 0.35                    # cuánto más despacio dobla una esquina de 50 cm (ver `caminar.Camino`)
     PASOS = 16                      # los de cada paseo; el último cierra 0,3 s después de llegar
     ABIERTO = 0.11                  # de parado, cada tobillo desde el medio
     ANDANDO = 0.105                 # y al andar: con 8,8 cm las piernas del short se cruzaban
@@ -1382,7 +1384,7 @@ class Cafe(Secuencia):
         xc = m['isla_hi'].x + 0.345      # entre la isla y las manijas de la heladera hay 68 cm, y él con los brazos mide 62: por el medio
         A = self.C + Vector((0.0, self.DELANTE))
         puntos = [self.P0, (self.P0.x + 0.45, pasillo), (xc, pasillo), (xc, A.y), A]
-        ida = caminar.Camino(puntos, [0, 0.30, 0.50, 0.50, 0])
+        ida = caminar.Camino(puntos, [0, 0.30, 0.50, 0.50, 0], frena=self.FRENA)
         self.ida = caminar.Paseo(ida, self.SALE, self.CAMINA, 0.0, math.pi, gira=1.5, pivote0=self.PIVOTES[0], pivote1=self.PIVOTES[1])
         self.gs = self.ida.giro1
         print(f'  camino: {ida.largo:.2f} m en {self.CAMINA} s; llega mirando a {math.degrees(self.gs):.0f}°')
@@ -1589,9 +1591,14 @@ class Cafe(Secuencia):
         sale, entra1 = 28.0 * min(1.0, va / 0.5), -12.0 * min(1.0, va / 0.5)
         if info['vuelo'] is None:
             punta = entra * (1 - caminar.suave(info['cayo'] / 0.14))
+            giro = g0
             if info['despega'] < self.TALON:
-                punta = max(punta, 0.0) + sale * caminar.suave(1 - info['despega'] / self.TALON)
-            return dict(tobillo=self.tobillo(lado, p0, g0, punta), giro=g0, punta=punta)
+                k = caminar.suave(1 - info['despega'] / self.TALON)
+                punta = max(punta, 0.0) + sale * k
+                # Con el talón arriba gira sobre la planta hacia donde va: en una esquina, el pie que se
+                # queda apoyado medio paso apuntaba 30° hacia donde venía.
+                giro = g0 + (g1 - g0) * self.PIVOTA * k
+            return dict(tobillo=self.tobillo(lado, p0, giro, punta), giro=giro, punta=punta)
         k = info['vuelo']
         k2 = k * k * (3 - 2 * k)
         punta = sale + (entra1 - sale) * caminar.suave(k * 1.15)

@@ -2740,6 +2740,17 @@ repite sólo el tramo sentado, de los 27 s al final (`BUCLE`, `REPITE`).
   adelante, y la mano hacía una C; ahora a 4. Al andar la mano cuelga a 9 cm
   del hombro y no a 7,5, que la hacía rozar el muslo como agarrándolo. Sentado
   (`EN_EL_MUSLO`), anular y meñique siguen la curva del medio.
+- **En las esquinas frena.** En las rectas iba derecho (cuerpo ±4°, pies ±3°
+  contra el rumbo), pero doblaba las esquinas a 0,91 m/s, en un radio de 50 cm:
+  90° en un paso y medio, y el pie apoyado quedaba 25 a 44° cruzado contra el
+  rumbo; de arriba, las piernas se montaban. El radio no puede crecer: la
+  esquina de la isla queda a 28 cm. Ahora `caminar.Camino` va más despacio en
+  las curvas (`FRENA`, 0,35: 0,76 m/s en la esquina y 1,18 en las rectas) y el
+  pie, con el talón arriba, gira sobre la planta hacia su pisada siguiente
+  (`PIVOTA`, 0,4). Frenar más (0,55) bajaba el cruce sólo a 25° y dejaba las
+  rectas a 1,5 m/s, apurado. Lo que falta: el tronco no se inclina hacia
+  adentro de la curva, y el pie que apoya justo antes de doblar apunta ya hacia
+  la salida (34°).
 
 - **La lechera tiene asa, y el asa mira hacia él.** Sin asa no había por dónde
   tomarla: entre los mangos de los grupos quedan 26 cm, y una mano de costado

@@ -35,7 +35,7 @@ def vuelta_corta(a):
 class Camino:
     """Una quebrada con las esquinas redondeadas (`radios`, uno por punto), recorrida por su largo."""
 
-    def __init__(self, puntos, radios=None, paso=0.01):
+    def __init__(self, puntos, radios=None, paso=0.01, frena=0.0, antes=0.45):
         pts = [Vector(p) for p in puntos]
         radios = radios or [0.0] * len(pts)
         tramos, previo = [], pts[0]
@@ -77,6 +77,27 @@ class Camino:
             if self.rumbos:
                 g = self.rumbos[-1] + vuelta_corta(g - self.rumbos[-1])
             self.rumbos.append(g)
+        # En las curvas va más despacio: hasta `frena` menos en un radio de 50 cm, y frena y retoma `antes`
+        # metros antes y después. Parejo, doblaba 90° en un paso y medio y los pies apoyados quedaban
+        # 25 a 44° cruzados contra el rumbo.
+        n = len(self.pts)
+        curva = [min(1.0, 0.5 * abs(self.rumbos[min(i + 1, n - 1)] - self.rumbos[max(i - 1, 0)])
+                     / max(self.s[min(i + 1, n - 1)] - self.s[max(i - 1, 0)], 1e-6)) for i in range(n)]
+        lejos = max(1, round(antes / paso))
+        cerca = [max(curva[j] * (1.0 - suave(abs(j - i) / lejos)) for j in range(max(0, i - lejos), min(n, i + lejos + 1))) for i in range(n)]
+        lento = [1.0 / (1.0 - frena * c) for c in cerca]
+        self.tiempo = [0.0]
+        for i in range(1, n):
+            self.tiempo.append(self.tiempo[-1] + (self.s[i] - self.s[i - 1]) * (lento[i] + lento[i - 1]) / 2)
+        self.tiempo = [x / self.tiempo[-1] for x in self.tiempo] if self.tiempo[-1] > 0 else self.tiempo
+
+    def a_los(self, u):
+        """Los metros recorridos cuando va por la fracción `u` del tiempo de andar."""
+        u = min(max(u, 0.0), 1.0)
+        i = min(max(bisect.bisect_right(self.tiempo, u), 1), len(self.tiempo) - 1)
+        a, b = self.tiempo[i - 1], self.tiempo[i]
+        k = 0.0 if b - a < 1e-12 else (u - a) / (b - a)
+        return self.s[i - 1] + (self.s[i] - self.s[i - 1]) * k
 
     def en(self, s):
         """Dónde está y hacia dónde va (el giro del cuerpo que lo camina de frente), a `s` metros del arranque."""
@@ -127,7 +148,7 @@ class Paseo:
     def en(self, T):
         """La cadera en planta y el giro del cuerpo."""
         t = min(max(T - self.t0, 0.0), self.dura)
-        p, g = self.camino.en(self.camino.largo * avance(t - self.sale, self.anda_s, self.arranca))
+        p, g = self.camino.en(self.camino.a_los(avance(t - self.sale, self.anda_s, self.arranca)))
         g0, g1 = self.pivote0 or self.gira, self.pivote1 or self.gira
         g += self.corrido + self.d0 * (1 - suave(t / g0)) + self.d1 * suave((t - (self.dura - g1)) / g1)
         return p, g
