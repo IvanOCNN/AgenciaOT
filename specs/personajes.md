@@ -2535,7 +2535,7 @@ en bucle:
 | contra sí mismo | 0,0 mm |
 
 El clip pesa 60 KB con las tres cosas. El mate tiene 380 triángulos, el termo
-1.288 y el chorro 8.
+1.992 (las bandas de acero suman cortes a 1,5 mm) y el chorro 8.
 
 ### El reparto fijo: cada uno en su puesto, con su clip
 
