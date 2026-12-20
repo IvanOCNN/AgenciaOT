@@ -802,6 +802,26 @@ teclado suelto, que no se movió.
     abstracto que el pilar tapaba desde el pool. Fabri los sacó el 2026-12-20:
     eran "cuatro cuadros juntos sin motivo".
 
+**Los libros y las tapas de disco**, el mismo día. Los libros son de tela gastada,
+en tonos apagados, y el lomo viene de tres maneras: dos filetes dorados, una
+etiqueta oscura o una faja clara. Las tapas inventadas se imprimen a cuatro
+tintas de una paleta, con una composición —un sol suizo, bandas, un retrato a dos
+tintas o anillos—, el título en renglones y el círculo gastado del disco. Antes
+eran un degradé al azar con una figura y se leían como relleno (`libros`, en
+`mobiliario.py`; `tapa_de_disco`, en `utileria.py`).
+
+**Los objetos de la biblioteca, sueltos** (2026-12-20, para la inspección). El
+tocadiscos, el pato, la consola, la cámara, Suzanne y el rubik salen además como
+`.glb` propios en `public/models/objetos/estante-<id>.glb`, cada uno con su
+`.json` de caja y triángulos. Se hacen con `scripts/objetos-estante.py`, que usa
+los mismos constructores y nombres que `biblioteca()`, y se empacan con
+`empacar-objeto.mjs`. Cada uno lleva una textura de 512² con color, oclusión y
+una luz suave de arriba; el metal va a 0. Están en metros, apoyados en y 0, y el
+frente mira a +Z, como la espresso. Al sacarlos aparecieron dos errores de los
+constructores, que valían también para el estudio: la pantalla de la consola
+estaba hundida en el cuerpo inclinado, y la lente de la cámara era un disco
+gris sin vidrio.
+
 Los dos pósters de antes, `poster_ot` y el `poster_hola` de letras en relieve
 sobre un degradé casi negro, se fueron.
 

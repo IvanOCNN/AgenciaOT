@@ -236,25 +236,43 @@ def estanteria(nombre, lugar, giro, ancho, alto, fondo, columnas, filas, mats, z
 
 
 def libros(nombre, lugar, giro, padre, cantidad, semilla, acostados=False):
-    """Un grupo de libros: parados lomo al frente, o apilados."""
+    """Un grupo de libros: parados lomo al frente, o apilados.
+
+    Tapas de tela gastada, en tonos apagados, y el lomo de tres maneras: dos
+    filetes dorados, una etiqueta oscura con el título o una faja clara."""
     e = T.vacio(nombre, lugar, giro, padre)
     rng = np.random.default_rng(semilla)
-    tonos = [(0.42, 0.1, 0.08), (0.08, 0.14, 0.3), (0.62, 0.5, 0.22), (0.1, 0.25, 0.2), (0.5, 0.48, 0.44),
-             (0.05, 0.05, 0.06), (0.7, 0.35, 0.12), (0.55, 0.6, 0.62)]
-    faja = T.mat('libro_faja', (0.85, 0.8, 0.7), 0.8)
+    tonos = [(0.30, 0.07, 0.06), (0.07, 0.11, 0.22), (0.40, 0.30, 0.12), (0.09, 0.18, 0.13), (0.42, 0.38, 0.32),
+             (0.05, 0.05, 0.055), (0.45, 0.22, 0.09), (0.30, 0.33, 0.36), (0.62, 0.56, 0.45)]
+    faja = T.mat('libro_faja', (0.80, 0.75, 0.64), 0.8)
+    oro = T.mat('libro_oro', (0.55, 0.42, 0.18), 0.5)
+    etiqueta = T.mat('libro_etiqueta', (0.04, 0.04, 0.045), 0.7)
     x = z = 0.0
     for k in range(cantidad):
-        grueso, alto, fondo = float(rng.uniform(0.022, 0.05)), float(rng.uniform(0.19, 0.27)), float(rng.uniform(0.14, 0.19))
+        grueso, alto = float(rng.uniform(0.02, 0.05)), float(rng.uniform(0.19, 0.27))
+        fondo = 0.10 + alto * 0.32 + float(rng.uniform(-0.01, 0.01))
         i = int(rng.integers(len(tonos)))
         tapa = T.mat(f'libro_tapa_{i}', tonos[i], 0.75)
+        estilo = int(rng.integers(3))
         if acostados:
             corrido = float(rng.uniform(-0.012, 0.012))
             T.caja(f'{nombre}_{k}', (alto, fondo, grueso), (corrido, -fondo / 2, z + grueso / 2), tapa, e, b=0.0015)
-            T.caja(f'{nombre}_faja_{k}', (0.05, 0.002, grueso * 0.6), (corrido + alto * 0.25, 0.0005, z + grueso / 2), faja, e)
+            if estilo == 0:
+                for j, u in enumerate((-0.4, 0.4)):
+                    T.caja(f'{nombre}_faja{"" if j == 0 else "2"}_{k}', (0.004, 0.002, grueso * 0.8), (corrido + alto * u, 0.0005, z + grueso / 2), oro, e)
+            else:
+                T.caja(f'{nombre}_faja_{k}', (0.06, 0.002, grueso * 0.55), (corrido + alto * 0.12, 0.0005, z + grueso / 2),
+                       etiqueta if estilo == 1 else faja, e)
             z += grueso
         else:
             T.caja(f'{nombre}_{k}', (grueso, fondo, alto), (x + grueso / 2, -fondo / 2, alto / 2), tapa, e, b=0.0015)
-            T.caja(f'{nombre}_faja_{k}', (grueso * 0.7, 0.002, 0.035), (x + grueso / 2, 0.0005, alto * 0.72), faja, e)
+            if estilo == 0:
+                for j, v in enumerate((0.1, 0.88)):
+                    T.caja(f'{nombre}_faja{"" if j == 0 else "2"}_{k}', (grueso * 0.85, 0.002, 0.004), (x + grueso / 2, 0.0005, alto * v), oro, e)
+            elif estilo == 1:
+                T.caja(f'{nombre}_faja_{k}', (grueso * 0.62, 0.002, 0.05), (x + grueso / 2, 0.0005, alto * 0.7), etiqueta, e)
+            else:
+                T.caja(f'{nombre}_faja_{k}', (grueso * 0.7, 0.002, 0.03), (x + grueso / 2, 0.0005, alto * 0.75), faja, e)
             x += grueso + 0.001
     return e
 
@@ -280,6 +298,8 @@ def camara(nombre, lugar, giro, padre, mats):
     T.caja(f'{nombre}_tapa', (0.137, 0.042, 0.018), (0, -0.02, 0.082), metal, e, b=0.003)
     T.cilindro(f'{nombre}_lente', 0.03, 0.045, (0.01, 0.022, 0.04), cuero, e, lados=18, rot=(math.pi / 2, 0, 0))
     T.cilindro(f'{nombre}_aro', 0.032, 0.008, (0.01, 0.044, 0.04), metal, e, lados=18, rot=(math.pi / 2, 0, 0))
+    T.cilindro(f'{nombre}_vidrio', 0.022, 0.002, (0.01, 0.0485, 0.04), T.mat('camara_vidrio', (0.02, 0.03, 0.05), 0.15), e, lados=18,
+               rot=(math.pi / 2, 0, 0))
     T.cilindro(f'{nombre}_dial', 0.011, 0.012, (-0.045, -0.02, 0.097), metal, e, lados=12)
     return e
 

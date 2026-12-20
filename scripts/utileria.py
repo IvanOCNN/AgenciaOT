@@ -53,26 +53,54 @@ def imagen(nombre, px):
     return img
 
 
+#: Paletas de imprenta para las tapas: fondo, figura, tinta y acento.
+PALETAS_DE_TAPA = [
+    [(0.90, 0.85, 0.74), (0.74, 0.23, 0.14), (0.10, 0.11, 0.14), (0.90, 0.64, 0.18)],
+    [(0.12, 0.19, 0.29), (0.88, 0.82, 0.70), (0.82, 0.42, 0.22), (0.38, 0.57, 0.58)],
+    [(0.19, 0.28, 0.21), (0.90, 0.78, 0.52), (0.72, 0.28, 0.18), (0.07, 0.07, 0.07)],
+    [(0.84, 0.52, 0.23), (0.29, 0.14, 0.19), (0.93, 0.88, 0.77), (0.18, 0.42, 0.47)],
+    [(0.08, 0.08, 0.10), (0.84, 0.80, 0.72), (0.78, 0.19, 0.23), (0.58, 0.58, 0.56)],
+    [(0.68, 0.72, 0.69), (0.14, 0.23, 0.38), (0.93, 0.72, 0.28), (0.84, 0.83, 0.78)],
+]
+
+
 def tapa_de_disco(semilla, lado=128):
-    """Una tapa de disco inventada: degradé, una figura y una franja. Ninguna es real."""
+    """Una tapa de disco inventada, como impresa: cuatro tintas, una composición —el sol
+    suizo, las bandas, un retrato a dos tintas o los anillos—, el título en renglones y el
+    círculo gastado que deja el disco adentro. Ninguna es real."""
     rng = np.random.default_rng(semilla)
     y, x = np.mgrid[0:lado, 0:lado] / lado
-    a, b = rng.random(3), rng.random(3)
+    fondo, figura, tinta, acento = (np.array(c, np.float32) for c in PALETAS_DE_TAPA[semilla % len(PALETAS_DE_TAPA)])
     px = np.ones((lado, lado, 4), np.float32)
-    t = (x * rng.uniform(0.3, 1) + y * rng.uniform(0.3, 1)) / 2
-    px[..., :3] = a * (1 - t[..., None]) + b * t[..., None]
-    tipo = semilla % 3
-    cx, cy, r = rng.uniform(0.3, 0.7), rng.uniform(0.3, 0.7), rng.uniform(0.15, 0.3)
-    if tipo == 0:
-        disco = (x - cx) ** 2 + (y - cy) ** 2 < r * r
-        px[disco, :3] = rng.random(3)
-    elif tipo == 1:
-        franjas = ((x * 8).astype(int) % 2 == 0) & (y > 0.6)
-        px[franjas, :3] = rng.random(3) * 0.3
-    else:
-        cuadro = (abs(x - cx) < r) & (abs(y - cy) < r)
-        px[cuadro, :3] = 1 - px[cuadro, :3]
-    return px
+    px[..., :3] = fondo
+    tipo = (semilla // len(PALETAS_DE_TAPA) + semilla) % 4
+    if tipo == 0:  # un sol que se sale del cuadro y dos filetes
+        cx, cy, r = rng.uniform(0.45, 0.8), rng.uniform(0.45, 0.8), rng.uniform(0.3, 0.42)
+        px[(x - cx) ** 2 + (y - cy) ** 2 < r * r, :3] = figura
+        px[(abs(y - 0.3) < 0.012) | (abs(y - 0.34) < 0.005), :3] = tinta
+    elif tipo == 1:  # bandas en diagonal, de las de los setenta
+        d = (x + y * rng.uniform(0.6, 1.4)) * 4
+        banda = d.astype(int) % 4
+        for k, c in enumerate((figura, acento, tinta)):
+            px[(banda == k + 1) & (y > 0.35), :3] = c
+    elif tipo == 2:  # un retrato a dos tintas: cabeza y hombros sobre un degradé
+        px[..., :3] = fondo * (0.55 + y[..., None] * 0.45) + figura * (0.45 - y[..., None] * 0.45)
+        cabeza = (x - 0.5) ** 2 / 0.025 + (y - 0.5) ** 2 / 0.04 < 1
+        hombros = (y < 0.32) & (abs(x - 0.5) < 0.12 + (0.32 - y) * 1.6)  # la fila 0 es la de abajo
+        px[cabeza | hombros, :3] = tinta
+    else:  # anillos concéntricos, corridos
+        cx, cy = rng.uniform(0.35, 0.65), rng.uniform(0.5, 0.7)
+        r = np.hypot(x - cx, y - cy)
+        px[(r * 14).astype(int) % 2 == 0, :3] = figura
+        px[r < 0.08, :3] = acento
+    # El título y el artista, en renglones de tinta sobre una faja.
+    alto_t = 0.05
+    px[(y > 0.06) & (y < 0.06 + alto_t) & (x > 0.07) & (x < 0.07 + rng.uniform(0.35, 0.7)), :3] = tinta
+    px[(y > 0.14) & (y < 0.165) & (x > 0.07) & (x < 0.07 + rng.uniform(0.2, 0.4)), :3] = acento if tipo != 0 else tinta
+    # El círculo gastado del disco adentro, y el grano del papel.
+    r = np.hypot(x - 0.5, y - 0.5)
+    px[..., :3] = px[..., :3] * (1 + 0.08 * (abs(r - 0.43) < 0.012)[..., None]) * (1 + 0.04 * (rng.random((lado, lado, 1)) - 0.5))
+    return np.clip(px, 0, 1)
 
 
 # ---------------------------------------------------------------------------
@@ -447,8 +475,9 @@ def consola_portatil(nombre, lugar, giro, padre, col):
     marco = mat('portatil_marco', (0.25, 0.25, 0.3), 0.4)
     boton = mat('portatil_boton', (0.6, 0.1, 0.35), 0.4)
     placa(f'{nombre}_cuerpo', 0.09, 0.148, 0.03, 0.01, (0, 0, 0.074), cuerpo, e, col, rot=(math.radians(-12), 0, 0))
-    placa(f'{nombre}_marco', 0.074, 0.06, 0.003, 0.006, (0, 0.012, 0.105), marco, e, col, rot=(math.radians(-12), 0, 0))
-    caja(f'{nombre}_pantalla', (0.045, 0.002, 0.04), (0, 0.014, 0.106), pantalla, e, col, rot=(math.radians(-12), 0, 0))
+    # El cuerpo está inclinado: a la altura de la pantalla su frente cae en y 0,021.
+    placa(f'{nombre}_marco', 0.074, 0.06, 0.003, 0.006, (0, 0.0225, 0.105), marco, e, col, rot=(math.radians(-12), 0, 0))
+    caja(f'{nombre}_pantalla', (0.045, 0.002, 0.04), (0, 0.0245, 0.106), pantalla, e, col, rot=(math.radians(-12), 0, 0))
     for k, x in enumerate((0.012, 0.03)):
         cilindro(f'{nombre}_boton_{k}', 0.007, 0.004, (x, 0.02, 0.045 - k * 0.006), boton, e, col, lados=12,
                  rot=(math.radians(78), 0, 0))
