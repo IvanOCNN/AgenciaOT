@@ -1,4 +1,4 @@
-import { Color, MeshBasicMaterial } from 'three'
+import { Color, MeshBasicMaterial, ShaderChunk } from 'three'
 import type { MeshBasicMaterialParameters, Texture, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three'
 import type { Object3D } from 'three'
 import { PS1 } from './ps1'
@@ -13,6 +13,22 @@ export const ESCALA_LUZ = 4
  * vez. Cada vértice dice en qué atlas leer (`_ZONA_LUZ`, de `publicar-cuarto.mjs`)
  * y el shader elige. Ver `specs/rendimiento.md`, "El horneado por zonas".
  */
+
+/**
+ * Con PS1, cuánto más grueso que el píxel se elige el mipmap del piso. Con el
+ * téxel más cercano y el nivel redondeado, la raya de un téxel de sus juntas
+ * caía más fina que un píxel y salía salteada: puntos que se leían como píxeles
+ * muertos. Sólo el piso: a los pósters les borraba el dibujo. `?sesgo=` lo prueba.
+ * Ver specs/imagen.md, "Los píxeles muertos".
+ */
+const pedidoSesgo = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('sesgo')
+export const SESGO_MIP = PS1.activo ? Math.min(2, Math.max(0, Number(pedidoSesgo ?? 0.5) || 0)) : 0
+const CON_SESGO = new Set(['sup_piso'])
+
+function inyectarSesgo(shader: { fragmentShader: string }) {
+  const leer = ShaderChunk.map_fragment.replace(/texture2D\( map, (.+) \);/, `texture2D( map, $1, ${SESGO_MIP.toFixed(2)} );`)
+  shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', leer)
+}
 
 /** El atributo que pone el GLTFLoader: el `_ZONA_LUZ` del archivo, en minúscula. */
 export const ATRIBUTO_ZONA = '_zona_luz'
@@ -132,11 +148,13 @@ export class MaterialPorZonas extends MeshBasicMaterial {
     super(parametros)
     this.atlas = atlas
     let ajeno: AlCompilar = () => {}
+    const sesgo = () => (this.map && CON_SESGO.has(this.name) ? SESGO_MIP : 0)
     // Como three: sin llave propia, la de `onBeforeCompile` es su código.
     let llaveAjena = () => ajeno.toString()
     Object.defineProperty(this, 'onBeforeCompile', {
       configurable: true,
       get: (): AlCompilar => (shader, renderer) => {
+        if (sesgo() > 0) inyectarSesgo(shader)
         if (this.lightMap && this.atlas.length) inyectarZonas(shader, this.atlas)
         if (this.lightMap && CON_LUZ_PS1) inyectarLuzPs1(shader)
         else if (this.vertexColors && CON_LUZ_PS1) inyectarLuzPs1(shader, LUZ_PS1, true)
@@ -148,7 +166,7 @@ export class MaterialPorZonas extends MeshBasicMaterial {
     })
     Object.defineProperty(this, 'customProgramCacheKey', {
       configurable: true,
-      get: () => () => `zonas${this.atlas.length}${CON_LUZ_PS1 ? 'ps1' : ''}${this.vertexColors ? 'v' : ''}:${llaveAjena()}`,
+      get: () => () => `zonas${this.atlas.length}${CON_LUZ_PS1 ? 'ps1' : ''}${this.vertexColors ? 'v' : ''}${sesgo() || ''}:${llaveAjena()}`,
       set: (f: () => string) => {
         llaveAjena = f
       },
