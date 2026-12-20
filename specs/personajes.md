@@ -170,6 +170,23 @@ El proyecto deduce el nombre del clip del sufijo: `fabricio-idle.fbx` registra
 el clip como `idle`. Los alias aceptados están en `CLIP_ALIASES`, en
 `CharacterModel.tsx`.
 
+### Lo que no se marca en un relevamiento
+
+Lo decidió Fabri el 2026-12-20, después de cuatro rondas de relevamiento en
+las que volvía a salir: se deja como se ve hoy y no se arregla.
+
+- **El flequillo de Iván va como en sus fotos**, aunque desde la cámara del
+  equipo le caiga sobre los ojos. Se mantiene la forma de
+  [El pelo](#el-pelo-la-silueta-de-las-fotos-en-mechones): los mechones en
+  ola (`ondas=0.5`) y la raya a su derecha, con el flequillo en diagonal.
+- **La piel y la ropa de los cuatro, como salen hoy.** La piel del cuerpo va
+  lisa, sin vello ni poros. La ropa va de color parejo, sin trama de tela,
+  con los estampados que lleva cada uno (ver
+  [La ropa y las zapatillas](#la-ropa-y-las-zapatillas-medidas)). Con PS1 se
+  leen con el téxel más cercano, como el resto del estudio (`texturaPs1`, en
+  `CharacterModel.tsx`). La decisión es no tocar eso: ni sumarles detalle ni
+  pixelarlas más que al resto.
+
 ---
 
 ## Medido
@@ -1543,7 +1560,8 @@ lado, de 4 u 8 bits con paleta— **sin filtrar**: se ve el téxel. Sin normal
 maps ni brillo: el volumen y las sombras van pintados en el color. Las caras,
 pintadas en la textura, a veces con dos o tres versiones. Los vértices
 saltaban al píxel entero y la textura se deformaba con la perspectiva; eso ya
-lo hace `?ps1` para todo el sitio (`src/scene/ps1.ts`).
+lo hace el look PS1 para todo el sitio (`src/scene/ps1.ts`), que viene
+prendido: `?sinps1` lo saca.
 
 ### El estilo, en números
 
@@ -1551,7 +1569,7 @@ lo hace `?ps1` para todo el sitio (`src/scene/ps1.ts`).
 |---|---|
 | triángulos | **6.000 a 8.000** desde el 2026-12-17 (Iván, 7.134; Joaquín, 6.220; Nilo, 6.101; Fabricio, de sus fotos, unos 7.300); los primeros PS1, armados con anillos, tenían 1.500 a 2.000 |
 | textura | **una de 1024²**, color solo, con la luz pintada: la cabeza se lleva un tercio |
-| filtrado | lineal, como basement; con `?ps1`, el más cercano, como todo el sitio |
+| filtrado | el téxel más cercano, como todo el sitio, con el PS1 que viene prendido; con `?sinps1`, lineal, como basement |
 | material | uno: una llamada de dibujo por persona, como hoy |
 | mapas | sin normal ni roughness |
 | huesos | el esqueleto Mixamo de su v3, mismos nombres: sirven las poses y los ajustes |
@@ -1575,11 +1593,13 @@ brazos y piernas son piel lisa. **Salvo los pies**: el v3 está descalzo, y en e
 zapatillas bajas oscuras con medias blancas, que se leen mejor y no piden
 modelar dedos de pie.
 
-### Cómo se ve con la pasada de hoy y con `?ps1`
+### Cómo se ve con PS1 y con `?sinps1`
 
-Sin `?ps1`, filtrada como en basement: la foto de la cara se lee sin
-escalones. Con `?ps1` se suma lo de siempre —búfer de 240, vértices al píxel,
-el téxel más cercano— y la cara se vuelve de consola. El material recibe la luz
+El PS1 viene prendido y suma lo de siempre: el búfer apunta a 540 de alto
+(`ALTO_PS1`, redondeado a un entero de pantalla: a 900 de alto queda en 450),
+los vértices van al píxel y la textura se lee con el téxel más cercano. La cara
+se vuelve de consola. Con `?sinps1` va filtrada, como en basement, y la foto
+de la cara se lee sin escalones. El material recibe la luz
 del cuarto, pero una parte de su color se ve igual con cualquier luz: ver "La
 cara es la foto".
 
@@ -1651,7 +1671,8 @@ foto**. Se rehizo así:
   brazos y piernas, piel pareja (el v3 traía vello en manchas).
 - **El flequillo, cuatro mechones anchos** que caen a un costado, del tono del
   pelo de la cabeza. Seis finos iguales se leían como una fila de dientes.
-- **Filtrada**, como basement; `?ps1` la pixela igual que al resto.
+- **Con el téxel más cercano**, como el resto del estudio con el PS1 que viene
+  prendido; con `?sinps1`, filtrada como basement.
 - **Menos sombreado.** El material de un PS1 lleva su color como emisión:
   `LUZ_PROPIA_PS1` (`?propia=` lo prueba) se ve igual con cualquier luz y el
   resto la recibe del cuarto, así que no se suma brillo. Hasta el 2026-12-17
@@ -1665,8 +1686,8 @@ rasgos (sin luz propia da más "contraste" porque media cara está oscura) y en
 la isla la caja se iba al fondo. El nivel se eligió mirando las capturas.
 
 **La cara mide unos 50 px de alto** en el sillón (352 px/m) y en la isla
-(409 px/m): la de basement, en planos parecidos, también. Con `?ps1` son
-unos 12 téxeles del búfer.
+(409 px/m): la de basement, en planos parecidos, también. Con PS1, a 900 de
+alto, son unos 25 píxeles del búfer (de 450).
 
 ### Joaquín y Nilo
 
@@ -1963,7 +1984,7 @@ once mechones, el resto.
 |---|---|---|---|---|
 | v3 (hoy `?gente=v3`) | 60,1 | 28 | 261.976 | 29,0 MB |
 | Iván PS1 | 60,2 | 28 | 232.499 | 30,0 MB |
-| Iván PS1 con `?ps1` | 60,1 | 28 | 232.499 | — |
+| Iván PS1 con el look PS1 (entonces `?ps1`; hoy la omisión) | 60,1 | 28 | 232.499 | — |
 
 **Con tres en 1024² no entra.** La textura de Iván sube 1 MB contra su v3 de
 512; con Joaquín y Nilo igual, los tres PS1 medían **32,0 MB de 32**. Ellos dos van
@@ -1985,7 +2006,7 @@ aprobó.
 |---|---|---|---|---|
 | v3 (hoy `?gente=v3`) | 60,2 | 28 | 261.976 | 29,0 MB |
 | los tres PS1 (hoy la omisión) | 60,1 | 28 | 173.541 | **30,7 MB** |
-| los tres PS1 con `?ps1` | 60 | 28 | 173.541 | — |
+| los tres PS1 con el look PS1 (entonces `?ps1`; hoy la omisión) | 60 | 28 | 173.541 | — |
 
 Fabricio seguía v2 en los dos casos.
 
@@ -2005,7 +2026,7 @@ Nilo, 396): hay más detalle que comprimir. En la placa miden lo mismo.
 |---|---|---|---|---|
 | v3 (`?gente=v3`) | 60,1 | 28 | 261.976 | 29,0 MB |
 | los cuatro PS1 (la omisión) | 60,1 | 28 | 142.639 | **31,0 MB** |
-| los cuatro PS1 con `?ps1` | 60 | 28 | 142.639 | — |
+| los cuatro PS1 con el look PS1 (entonces `?ps1`; hoy la omisión) | 60 | 28 | 142.639 | — |
 
 Entra con 1 MB de aire. Un quinto cuerpo, o Iván en 1024² con otra textura más,
 ya no: el próximo que suba va a 1024 × 512, o baja Iván. (Fabricio subió a
@@ -3081,17 +3102,11 @@ Trampas:
 - **El escote subía por la garganta.** Sólo el frente del escote se inclina con
   el cuello.
 
-### Decidido por Fabri: no se marca en un relevamiento
-
-Las decidió Fabri el 2026-12-20, después de cuatro rondas de relevamiento en
-las que volvían a salir. No son defectos y no se arreglan:
-
-- **El flequillo de Iván va como en sus fotos**, aunque desde la cámara del
-  equipo le caiga sobre los ojos.
-- **La piel y la ropa de los cuatro van lisas, sin pixelar.** Contra el
-  estudio, que sí tiene píxel PS1, se ven más suaves, y queda así.
-
 ### Lo que queda
+
+Lo de acá sigue abierto. Los perfiles y la mandíbula, que salen más blandos que
+en las fotos, son de forma: no entran en lo que Fabri decidió dejar (ver
+[Lo que no se marca en un relevamiento](#lo-que-no-se-marca-en-un-relevamiento)).
 
 - **El short de Fabricio, sentado y visto de costado**, ya tiene forma por el
   sombreado, pero la silueta sigue siendo un tubo recto (el revisor: "Casi").
