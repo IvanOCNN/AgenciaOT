@@ -2775,6 +2775,12 @@ hundido en un asiento de 4 cm no pasa de 2 y no dice cuánto falta subir.
   el relevamiento lo leyó como un maniquí. Apoyarse en la mesada no se puede:
   delante de la máquina quedan 1,1 cm. La muñeca va 27 cm afuera del medio
   (`CINTURA`), sobre la musculosa: a 24, los dedos se metían 3 cm en la tela.
+- **Y mira por encima del hombro, hacia la isla** (`vistazo`, de 6,5 a 9,9 s):
+  el pecho se vuelve 26° (`VUELVE_PECHO`) y la cabeza va a la banqueta donde
+  después se sienta. En la segunda ronda, de espaldas a la cámara de la cocina
+  y mirando la taza los cinco segundos, se leía "parado e inmóvil, no se
+  entiende qué hace". Que no se vea la máquina es del encuadre: la tapan él y
+  las lámparas.
 - **Un muslo contra el otro se perdona lo mismo que el resto, 1,2 cm**
   (`TOLERANCIA_ENTRE_MUSLOS`, en `chequear-traspaso.py`). Las dos piernas del
   short se pisaban 2,3 cm al girar y se perdonaba hasta 2,5. Abrir el paso no

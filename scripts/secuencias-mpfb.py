@@ -1439,15 +1439,31 @@ class Cafe(Secuencia):
         rig.girar('Spine', lat, e[0])
         rig.girar('Spine1', lat, e[1] + 0.5 * c['aire'])
         rig.girar('Spine2', lat, e[2] - 0.5 * c['aire'])
-        # Los hombros van contra la cadera: lo que ella tuerce, el pecho lo devuelve.
-        rig.girar('Spine1', Z, -0.6 * c['tuerce'])
-        rig.girar('Spine2', Z, -0.7 * c['tuerce'])
+        # Los hombros van contra la cadera: lo que ella tuerce, el pecho lo devuelve. Mientras cae
+        # el café, el pecho se vuelve hacia la isla (`vistazo`).
+        v, s = self.vistazo(T, c)
+        rig.girar('Spine1', Z, -0.6 * c['tuerce'] + s * self.VUELVE_PECHO[0] * v)
+        rig.girar('Spine2', Z, -0.7 * c['tuerce'] + s * self.VUELVE_PECHO[1] * v)
         atras = -c['f']
         rig.girar('LeftShoulder', atras, 1.2 - 0.4 * c['aire'])
         rig.girar('RightShoulder', atras, -1.2 + 0.4 * c['aire'])
         self.mirar(self.mira_ahora(c), c)
 
     CUELLO = math.radians(62)
+    #: Mientras cae el café mira por encima del hombro hacia la isla: cuánto vuelve el pecho (Spine1 y Spine2).
+    VUELVE_PECHO = (12.0, 14.0)
+    VISTAZO = (6.5, 7.1, 9.3, 9.9)
+
+    def vistazo(self, T, c):
+        """
+        De 0 a 1, cuánto se vuelve hacia la isla mientras cae el café, y para qué lado. De
+        espaldas a la cámara de la cocina, mirando la taza los cinco segundos, un revisor
+        lo vio "parado e inmóvil, no se entiende qué hace".
+        """
+        a, b, d, e = self.VISTAZO
+        v = rampa(T, a, b) - rampa(T, d, e)
+        hacia = Vector((self.C.x - c['xy'].x, self.C.y - c['xy'].y, 0.0))
+        return v, (1.0 if hacia.dot(c['l']) > 0 else -1.0)
 
     def mirar(self, objetivo, c):
         """La cabeza hacia `objetivo`, sin girar el cuello más de lo que gira."""
@@ -1480,7 +1496,8 @@ class Cafe(Secuencia):
         frente = lambda: a(Vector((c['xy'].x, c['xy'].y, 1.42)) + c['f'] * 3.0)
         grupo = a(Vector((m['grupo_x'], m['grupo_frente'], m['grupo_abajo'])))
         pasos = [(taza, self.TAZA_VA, self.TAZA_VA + 0.6), (a(m['boton']), self.BOTON - 0.35, self.BOTON - 0.05),
-                 (taza, self.APRETADO + 0.1, self.CAE), (a(self.jarra0 + Z * 0.05), self.BUSCA_L, self.BUSCA_L + 0.5), (taza, self.SOBRE_L - 0.6, self.SOBRE_L),
+                 (taza, self.APRETADO + 0.1, self.CAE), (a(Vector((self.C.x, self.C.y, 1.15))), self.VISTAZO[0], self.VISTAZO[1]),
+                 (taza, self.VISTAZO[2], self.VISTAZO[3]), (a(self.jarra0 + Z * 0.05), self.BUSCA_L, self.BUSCA_L + 0.5), (taza, self.SOBRE_L - 0.6, self.SOBRE_L),
                  (a(self.jarra0 + Z * 0.05), self.VUELVE_L + 0.2, self.VUELVE_L + 0.8), (camino(self.ida), self.SALE, self.SALE + 0.7),
                  (a(Vector((self.C.x, self.C.y, m['banqueta'].z))), self.ida.t1 - 0.5, self.ida.t1 + 0.2),
                  (estudio, self.SIENTA + 1.4, self.SIENTA + 2.6)]
