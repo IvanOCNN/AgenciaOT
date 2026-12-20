@@ -95,7 +95,7 @@ Con la CPU ×4, 47 fps en los dos casos: el cuello eran las 185 llamadas de
 dibujo, no los píxeles.
 
 **La perilla es `ALTO_PS1`, en `ps1.ts`**: el alto al que apunta el búfer. Para
-probar sin tocar código, `?ps1=240`; `?sinps1` o `?ps1=0` lo apagan. Lo que
+probar sin tocar código, `?ps1=360`; `?sinps1` o `?ps1=0` lo apagan. Lo que
 hacía el efecto antes del 2026-12-17:
 
 *Decidido el 2026-09-25 y vigente hasta el 2026-10-13.* PlayStation, en

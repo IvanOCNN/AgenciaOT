@@ -243,7 +243,7 @@ Salen de la auditoría del 2026-09-03, salvo la primera, que la abrió el paso a
 resolución completa del 2026-10-13. Todo lo que se podía cerrar sin decidir ya
 está cerrado; esto no, porque la respuesta no está en el código.
 
-- **Las texturas, ahora que el PS1 es más nítido.** *Escrito sin PS1; desde el
+- **Las texturas, con PS1 a 540.** *Escrito sin PS1; desde el
   2026-12-17 vuelve a venir prendido, con el búfer cerca de 540: la pregunta
   sigue, con menos peso.* Se achicaron para 240 px de alto —la
   cabaña a 512 y los objetos a 256— y los normal maps dejaron de publicarse. A
