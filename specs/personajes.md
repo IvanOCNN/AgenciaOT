@@ -2210,6 +2210,11 @@ pared, la frente) no cuenta como pelo, o el costado salía con rayas claras.
   que la cara de entre ellas mira para adentro, el sitio no la dibuja y queda una
   rendija oscura en la coronilla o en la sien. Joaquín va con 0,24 e Iván con
   0,26.
+- **La raya va a su derecha** (a -26° y -28° en `borde`): ahí el borde sube a
+  5–5,6 cm sobre los ojos y del otro lado baja a 2,2–2,8, así que el flequillo
+  cae en diagonal y no corta la frente en una línea. **La nuca cuelga más y más
+  despareja**: puntas de hasta 3,8 cm entre 150° y 180°. Todavía es una sola
+  cáscara; capas de verdad pedirían un segundo manto debajo.
 - **El rapado de los costados y la nuca está pintado en la piel.** Es una
   franja oscura bajo el borde, con un degradé. Al principio no se veía con el
   pelo puesto, y no era culpa de la textura: las puntas de los mechones bajan
