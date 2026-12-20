@@ -2489,6 +2489,10 @@ chorro se mueven con las dos manos, y cada cuerpo los agarra a su medida.
   `?clip=12.6` clava los clips propios en ese segundo, sin avanzar: la captura
   se compara con el render de Blender del mismo momento
   (`ver-cerca.mjs --solo cafe-manos --extra clip=12.6`).
+  Ojo: un segundo más largo que el clip se queda en su último cuadro
+  (`Math.min`). Los clips de la isla y de la gamer duran 5 s y el del sillón
+  14: un relevamiento con `?clip` 7, 11 y 30 veía a Iván y a Nilo idénticos
+  y los dio por congelados. Hay que elegir momentos dentro de cada clip.
   `--toma nombre=x,y,z:x,y,z` saca una toma suelta, desde y hacia, sin
   sumarla a la lista.
 
@@ -2575,9 +2579,14 @@ en bucle:
   (`?reparto=sillon:fabricio`): `prop-mate.glb` es uno solo y lleva la escala
   en el nodo, así que el clip que no se rehace queda con el mate de otro
   tamaño y la mano adentro.
-- **Joaquín ceba con el mate adelante y en el medio** (`ALTO_CEBA` 0,20,
-  `ADELANTE_CEBA` 0,36, `LADO_CEBA` 0). Más abajo y a su izquierda, contra la
-  panza, el torso lo tapaba y no se veía dónde caía el agua.
+- **Joaquín ceba con el mate adelante y en el medio** (`ALTO_CEBA` 0,15,
+  `ADELANTE_CEBA` 0,38, `LADO_CEBA` 0). Más abajo y a su izquierda, contra la
+  panza, el torso lo tapaba y no se veía dónde caía el agua. A 20 cm de alto,
+  el termo acostado y el antebrazo le tapaban la cara desde el living, y en
+  la tercera ronda se leyó "toma del termo". Así de abajo, el brazo no llega
+  sentado contra el respaldo: se inclina hacia el mate 2,2 veces lo de
+  siempre (`SE_INCLINA`, unos 13°), y recién se endereza cuando el mate sube
+  a la boca.
 - **Mientras chupa, el mentón sube y el mate se empina** (`bebe`, `EMPINA`
   20° de más): con la bombilla en la boca la pose era la misma que bajando el
   mate, y desde el living un revisor en frío no distinguía el sorbo.
