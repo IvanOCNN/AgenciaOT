@@ -1,10 +1,10 @@
 {
- "id": "pato",
+ "id": "estante-pato",
  "caja": [
   0.1069,
   0.1261,
   0.1649
  ],
- "triangulos": 3068,
+ "triangulos": 3684,
  "textura": 512
 }

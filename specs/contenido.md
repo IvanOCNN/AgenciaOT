@@ -35,6 +35,11 @@ hero arriba y, el mismo día, abrir parado en el hero con el estudio encima: a
 Fabri no le gustó ninguna.
 
 La cabaña queda `sticky` y el panel sube encima y se queda ahí mientras se lee.
+El panel se clava hasta el final de `<main>`; el `<footer>` va afuera, para que
+un lector de pantalla lo tome como pie del sitio, y `main` termina con una copia
+invisible del pie, que mide lo mismo aunque el texto se parta (43 px, 58 en 360 px
+de ancho). El pie va encima, pegado abajo de `#estudio`. Sin la copia el panel se
+despega antes y, como Contacto mide menos que una pantalla, se ve.
 **Lo que el scroll no hace es mover la cámara**: la vista la elegís vos, y lo
 que aparece al bajar es el contenido de *ese* lugar. Se probó al revés —que el
 scroll fuera llevando la cámara de una vista a la otra— y no era lo pedido: la

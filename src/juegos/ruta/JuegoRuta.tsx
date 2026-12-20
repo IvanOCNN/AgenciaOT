@@ -8,6 +8,7 @@ import { dibujar } from './dibujo'
 import { Partida, type Mando } from './partida'
 import { apagar, sonar, zumbar } from './sonido'
 import { calcularVista, type Vista } from './vista'
+import { devolverFoco } from '../foco'
 
 /** La carrera sigue aunque se cierre: al volver al monitor, está en pausa donde quedó. */
 let guardada: Partida | null = null
@@ -105,14 +106,13 @@ export default function JuegoRuta() {
     html.style.overflow = 'hidden'
     const sitio = document.getElementById('root')
     if (sitio) sitio.inert = true
-    const volverA = document.activeElement instanceof HTMLElement ? document.activeElement : null
     ;(raiz.current?.querySelector<HTMLButtonElement>('[data-primero]') ?? raiz.current)?.focus({ preventScroll: true })
     return () => {
       html.style.overflow = antes
       if (sitio) sitio.inert = false
       guardada?.pausar()
       guardada?.soltarTodo()
-      volverA?.focus({ preventScroll: true })
+      devolverFoco('ruta-oferta')
     }
   }, [])
 
@@ -256,7 +256,7 @@ export default function JuegoRuta() {
       <button
         type="button"
         onClick={cerrarRuta}
-        className="absolute left-1/2 top-3 -translate-x-1/2 font-mono text-[11px] uppercase tracking-[0.22em] text-brand-cream/80 [text-shadow:0_1px_2px_rgba(0,0,0,0.8)] hover:text-brand-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-green-soft"
+        className="absolute left-1/2 top-3 z-10 -translate-x-1/2 font-mono text-[11px] uppercase tracking-[0.22em] text-brand-cream/80 [text-shadow:0_1px_2px_rgba(0,0,0,0.8)] hover:text-brand-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-green-soft"
         // Debajo del título del tablero, en el medio.
         style={{ top: Math.max(8, (window.innerHeight - vista.altoCss) / 2) + 15 * escalaCss }}
       >
