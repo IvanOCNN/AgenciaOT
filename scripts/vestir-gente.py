@@ -627,9 +627,10 @@ def musculosa(cuerpo, choca):
     dg = bpy.context.evaluated_depsgraph_get()
     # Atrás y a los costados la tela vuelve a la espalda (`pegada`): colgando recta
     # desde los omóplatos, sentado quedaba una tabla detrás de la cola.
-    pegada = m.get('pegada', 0.0)
+    # `costado`: cuánto, a los costados (de 0 a 1 de `pegada`); el frente cae siempre derecho.
+    pegada, costado = m.get('pegada', 0.0), m.get('pegada_costado', 0.5)
     cuelga = colgar([tronco] + [BVHTree.FromObject(o, dg) for o in choca], eje, m['pecho'], m['ruedo'],
-                    m['holgura'], m['caida'], pega=lambda a: pegada * min(max(math.sin(a) + 0.5, 0.0), 1.0))
+                    m['holgura'], m['caida'], pega=lambda a: pegada * min(max(math.sin(a) + costado, 0.0), 1.0))
     # El escote: un cilindro de base elíptica alrededor del cuello, del fondo de
     # adelante al de atrás. Al cortar el torso da la curva sola.
     y_f = tronco.ray_cast(Vector((0, -1, m['escote_frente'])), Vector((0, 1, 0)), 2)[0].y
