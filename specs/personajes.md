@@ -2853,6 +2853,13 @@ el mouse y la izquierda en WASD.
 - **La mano agarra el mouse con la palma**: los nudillos a 5,5 cm del frente y
   los dedos curvados de la punta.
 - Codos entre 108° y 138°; muñecas entre 8° y 23°.
+- **La jugada tiene ritmo** (`ritmo` y `METE`, en `Jugar`): en lo tenso, con
+  el pico a 1,75 s, se mete en la pantalla (Spine1 8°, Spine2 5°, y los
+  hombros suben); después se suelta y cae un poco atrás. En la segunda ronda
+  de relevamiento, sin esto, estaba igual en cualquier momento y desde la
+  cámara de la gamer se leía como una estatua. Y en la pantalla corre un
+  juego de autos: el cuerpo se ladea con las curvas, una por lado en la vuelta
+  (`CURVA`, 4° en Spine2 y la mitad en Spine1). La panza sigue a 11,5 mm.
 
 **El mouse no va en `REEMPLAZA`.** El cuarto horneado no lo trae: lo que lleva
 una mano (`ot_suelto_mano`) sale sólo en `sueltos.glb`, de donde lo toma
