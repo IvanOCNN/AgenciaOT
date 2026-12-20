@@ -5,7 +5,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import { ShaderLib, Texture } from 'three'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import publicado from './cuarto-publicado.json'
-import { ATRIBUTO_ZONA, inyectarLuzPs1, inyectarZonas, MaterialPorZonas } from './luzPorZonas'
+import { ATRIBUTO_ZONA, inyectarLuzPs1, inyectarSesgo, inyectarZonas, MaterialPorZonas, SESGO_MIP } from './luzPorZonas'
 import { PS1 } from './ps1'
 import type { ManifiestoLuz } from './luzPorZonas'
 
@@ -73,6 +73,14 @@ describe('el shader', () => {
     inyectarLuzPs1(suelto, { bandas: 0, saturacion: 1, sombra: false })
     expect(suelto.fragmentShader).toContain('luzPs1( texture2D( lightMap, vLightMapUv ) )')
     expect(suelto.fragmentShader).not.toContain('fract(x)')
+  })
+
+  it('el sesgo del piso encuentra la lectura de la textura de three', () => {
+    // Si three cambia el texto de `map_fragment`, el reemplazo no encuentra nada y el sesgo se apaga sin un error.
+    const s = shader()
+    inyectarSesgo(s)
+    expect(s.fragmentShader).not.toContain('#include <map_fragment>')
+    expect(s.fragmentShader).toContain(`texture2D( map, vMapUv, ${SESGO_MIP.toFixed(2)} )`)
   })
 
   it('el clon lleva los mismos atlas', () => {

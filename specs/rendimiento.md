@@ -95,6 +95,9 @@ un gancho bajo el vidrio, a su izquierda, y desde esa cámara no se ven.
 La notebook de Iván, girada para darle la cara (2026-12-20): `cuarto.94bfebc5ff.glb`,
 4,69 MB. En Inicio: 60 fps, 1,3 ms, 32 llamadas, 19,4 + 10,0 MB. "Nadie atraviesa nada".
 
+El cuadro de la biblioteca, con moldura en vez de caja: `cuarto.3ac3a426b1.glb`, 4,69 MB.
+En Inicio: 60 fps, 1 ms, 32 llamadas, 19,4 MB. "Nadie atraviesa nada".
+
 ### El neón del logo y los pósters (2026-12-18)
 
 El logo en neón en lugar del cartel "OT WEB", once pósters enmarcados y el

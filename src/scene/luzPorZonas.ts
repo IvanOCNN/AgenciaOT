@@ -1,7 +1,7 @@
 import { Color, MeshBasicMaterial, ShaderChunk } from 'three'
 import type { MeshBasicMaterialParameters, Texture, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three'
 import type { Object3D } from 'three'
-import { PS1 } from './ps1'
+import { numero, PS1 } from './ps1'
 import { LUZ_PS1 } from './luz'
 
 /** Por cuánto se dividió la luz al hornear: `ESCALA_LUZ` en `hornear-cuarto.py`. */
@@ -22,10 +22,10 @@ export const ESCALA_LUZ = 4
  * Ver specs/imagen.md, "Los píxeles muertos".
  */
 const pedidoSesgo = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('sesgo')
-export const SESGO_MIP = PS1.activo ? Math.min(2, Math.max(0, Number(pedidoSesgo ?? 0.5) || 0)) : 0
+export const SESGO_MIP = PS1.activo ? numero(pedidoSesgo, 0.5, 0, 2) : 0
 const CON_SESGO = new Set(['sup_piso'])
 
-function inyectarSesgo(shader: { fragmentShader: string }) {
+export function inyectarSesgo(shader: { fragmentShader: string }) {
   const leer = ShaderChunk.map_fragment.replace(/texture2D\( map, (.+) \);/, `texture2D( map, $1, ${SESGO_MIP.toFixed(2)} );`)
   shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', leer)
 }
