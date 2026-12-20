@@ -10,7 +10,8 @@ import type { AnimationAction } from 'three'
  */
 export function bucleDe(accion: AnimationAction): number | null {
   const bucle: unknown = accion.getClip().userData.bucle
-  return typeof bucle === 'number' ? bucle : null
+  // Fuera del clip no es un bucle: se ignora y da la vuelta entera.
+  return typeof bucle === 'number' && bucle >= 0 && bucle < accion.getClip().duration ? bucle : null
 }
 
 /** Antes de `play()`: que frene en el último cuadro en vez de volver a cero. */
@@ -31,7 +32,7 @@ export function volverAlBucle(accion: AnimationAction) {
 /** Dónde empieza un clip propio: en `arranca`, si lo trae, o en cero. */
 export function arrancaDe(accion: AnimationAction): number {
   const arranca: unknown = accion.getClip().userData.arranca
-  return typeof arranca === 'number' ? arranca : 0
+  return typeof arranca === 'number' && arranca >= 0 && arranca < accion.getClip().duration ? arranca : 0
 }
 
 /** Vuelve a empezar: del principio, aunque ya esté repitiendo el tramo de `bucle`. */

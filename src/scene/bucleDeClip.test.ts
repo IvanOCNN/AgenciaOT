@@ -58,3 +58,14 @@ describe('volver a empezar', () => {
     expect(recibidos).toEqual(['cafe'])
   })
 })
+
+describe('fuera del clip', () => {
+  it('un `bucle` o un `arranca` fuera de la duración se ignoran', async () => {
+    const { arrancaDe, bucleDe } = await import('./bucleDeClip')
+    expect(bucleDe(armar(10).accion)).toBeNull()
+    expect(bucleDe(armar(-1).accion)).toBeNull()
+    const { accion } = armar(7)
+    accion.getClip().userData.arranca = 12
+    expect(arrancaDe(accion)).toBe(0)
+  })
+})
