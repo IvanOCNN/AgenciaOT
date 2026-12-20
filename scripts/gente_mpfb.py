@@ -107,7 +107,9 @@ GENTE = {
         # el fondo y el medio ancho del escote, y la sisa: hasta qué |x| llega la
         # tela a cada altura. Bajo la costura (debajo de la sisa) cuelga en grilla.
         musculosa=dict(ruedo=0.835, costura=1.20, pecho=1.27, tope=1.56, centro_y=-0.03, holgura=0.014, ajuste=0.5, caida=0.99,
-                       pegada=0.75, escote_frente=1.385, escote_espalda=1.44, escote_ancho=0.066,
+                       # A los costados, pegada entera: a medias, sentado, el paño blanco se despegaba
+                       # detrás de la cola como una aleta y lo hacía ver echado atrás.
+                       pegada=0.75, pegada_costado=1.0, escote_frente=1.385, escote_espalda=1.44, escote_ancho=0.066,
                        sisa=[(1.21, 0.26), (1.235, 0.19), (1.27, 0.158), (1.33, 0.138), (1.40, 0.128), (1.50, 0.128)]),
         # Los anteojos, medidos en la foto de frente: de dónde a dónde va cada
         # vidrio desde el medio, y el alto desde los ojos.
