@@ -137,7 +137,7 @@ for (const id of [...ids.slice(1), ids[0]]) {
   await p.waitForTimeout(3000)
 }
 console.log(`lugares recorridos: ${ids.join(', ')}`)
-// Con `?inspeccion`: lo que suma abrir cada objeto; el tope se mide con él abierto.
+// Con la inspección: lo que suma abrir la espresso, y después el estante con todo pedido.
 const abiertos = await p.evaluate(async () => {
   const ins = window.__inspeccion
   if (!ins) return null
@@ -147,10 +147,32 @@ const abiertos = await p.evaluate(async () => {
   await new Promise((listo) => setTimeout(listo, 6000))
   return window.__vram.texturas - antes
 })
+// El peor caso del estante: los seis pedidos (el cursor pasó por todos) y uno abierto. El tope se mide así.
+let estante = null
+const senal = p.getByRole('button', { name: /Ir al estante/ })
+if (abiertos !== null) {
+  await p.evaluate(() => window.__inspeccion.cerrar())
+  await p.waitForTimeout(2000)
+  await lugares.and(p.locator('[data-lugar="pool"]')).click()
+  await p.waitForTimeout(4000)
+  if (await senal.count()) {
+    const antes = await p.evaluate(() => window.__vram.texturas)
+    // Se mueven con el paralaje: Playwright nunca las ve quietas.
+    await senal.click({ force: true })
+    await p.waitForTimeout(5000)
+    const marcas = p.locator('button[aria-label^="Mirar de cerca"]:visible')
+    const n = await marcas.count()
+    for (let i = 0; i < n; i++) await marcas.nth(i).hover({ force: true })
+    if (n) await marcas.nth(n - 1).click({ force: true })
+    await p.waitForTimeout(8000)
+    estante = { n, suma: (await p.evaluate(() => window.__vram.texturas)) - antes }
+  }
+}
 const v = await p.evaluate(() => ({ ...window.__vram, desconocidos: [...window.__vram.desconocidos] }))
 await nav.close()
 const mb = (b) => (b / 1048576).toFixed(1)
 if (abiertos !== null) console.log(`la espresso abierta suma ${(abiertos / 1048576).toFixed(2)} MB de texturas`)
+if (estante) console.log(`el estante con ${estante.n} pedidos y uno abierto, contra la espresso abierta: ${(estante.suma / 1048576).toFixed(2)} MB`)
 console.log(`texturas en la placa   ${mb(v.texturas)} MB  (${v.llamadas} reservas)`)
 console.log(`render targets        ${mb(v.bufers)} MB`)
 // El tope es por contexto: cada uno tiene su memoria y su Context Lost.

@@ -46,6 +46,8 @@ export interface Lugar {
   miraHorneada?: [number, number, number]
   /** El clip de quien se ve acá, que vuelve a empezar al elegir el lugar: en la cocina, el café. */
   reinicia?: CharacterAction
+  /** Fuera del menú: se llega desde otro lugar, y a ese se vuelve. Ver `specs/inspeccion.md`. */
+  volverA?: string
 }
 
 /** Las del estudio, salvo con `?camaras=antes`: las de antes del 2026-12-17. */

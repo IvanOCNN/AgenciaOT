@@ -27,6 +27,8 @@ import { lugares, lugarInicial, type Lugar } from './lugares'
 import { usePausarFueraDeVista } from './usePausarFueraDeVista'
 import { Inspeccion } from './inspeccion/Inspeccion'
 import { FichaInspeccion } from './inspeccion/Ficha'
+import { MarcasInspeccion } from './inspeccion/Marcas'
+import { lugarEstante } from './estudio'
 import { CONSULTA_ESCRITORIO, PEDIDA as INSPECCION } from './inspeccion/activa'
 import { useMedia } from './inspeccion/useMedia'
 import { ZonaPool } from '../juegos/pool/ZonaPool'
@@ -178,9 +180,6 @@ export function CabinScene() {
   const contenedor = useRef<HTMLDivElement>(null)
   const aLaVista = usePausarFueraDeVista(contenedor)
   const [lugar, setLugar] = useState<Lugar>(() => lugarDePlano(window.location.hash) ?? lugarInicial)
-  // Con la pantalla parada el lienzo es una franja apaisada (ver abajo) y se ve
-  // el mismo encuadre que en la PC: `lugar.parado` ya no se aplica.
-  const encuadre = lugar
   const [medidas, setMedidas] = useState('midiendo…')
 
   /** El estudio cargó. Sólo lo dice `Cuarto`: ver ESPERA_MAXIMA. */
@@ -260,9 +259,19 @@ export function CabinScene() {
   const jugando = useSyncExternalStore(suscribirPool, leerJugando)
   const dibujando = aLaVista && enElActo && !jugando
 
-  // `?inspeccion`, sólo en escritorio: ver specs/inspeccion.md.
+  // Sólo en escritorio, y `?inspeccion=no` la apaga: ver specs/inspeccion.md.
   const escritorio = useMedia(CONSULTA_ESCRITORIO)
   const inspeccionando = INSPECCION && escritorio && escenaLista && !sinPost
+  // El estante no está en el menú: se llega por la señal de Pool y se vuelve ahí.
+  const irAlEstante = useCallback(() => elegirLugar(lugarEstante), [elegirLugar])
+  const volver = useCallback(() => {
+    const atras = lugares.find((l) => l.id === lugar.volverA)
+    if (atras) elegirLugar(atras)
+  }, [lugar, elegirLugar])
+  // Con la pantalla parada el lienzo es una franja apaisada (ver abajo) y se ve
+  // el mismo encuadre que en la PC: `lugar.parado` ya no se aplica. Si deja de
+  // ser escritorio parado en el estante, se ve el lugar al que vuelve.
+  const encuadre = inspeccionando || !lugar.volverA ? lugar : (lugares.find((l) => l.id === lugar.volverA) ?? lugar)
 
   useEffect(() => {
     const reloj = setTimeout(() => setRendido(true), ESPERA_MAXIMA)
@@ -404,7 +413,7 @@ export function CabinScene() {
         )}
 
         {/* Los objetos que se miran de cerca. `Post` dibuja su escena aparte. */}
-        {inspeccionando && <Inspeccion />}
+        {inspeccionando && <Inspeccion lugar={lugar} onIrAlEstante={irAlEstante} />}
         {/* La mesa de pool: tocarla ofrece jugar. */}
         {POOL_ACTIVO && escenaLista && !ajustando && <ZonaPool />}
 
@@ -434,6 +443,12 @@ export function CabinScene() {
             escena, hay una imagen. */}
         {!sinPost && <Post />}
       </Canvas>
+      {/* Pegadas al estudio: las ubica `Inspeccion` en cada cuadro. Sobre el lienzo, del mismo tamaño. */}
+      {inspeccionando && !ajustando && (
+        <div className="pointer-events-none absolute inset-0">
+          <MarcasInspeccion lugar={lugar} onIr={irAlEstante} onVolver={volver} />
+        </div>
+      )}
       </div>
 
       {/* La cortina se queda hasta que haya algo que mirar: un hueco en negro sin
@@ -441,9 +456,9 @@ export function CabinScene() {
       <Cortina abierta={cuartoListo || planoListo || rendido} />
 
       {/* Va en la barra fija del sitio y entra cuando la escena ya se ve. */}
-      <MenuLugares lugares={lugares} actual={lugar} onElegir={elegirLugar} visible={escenaLista} />
+      <MenuLugares lugares={lugares} actual={encuadre} onElegir={elegirLugar} visible={escenaLista} />
 
-      {inspeccionando && <FichaInspeccion />}
+      {inspeccionando && <FichaInspeccion lugar={lugar} />}
 
       {POOL_ACTIVO && escenaLista && !ajustando && <OfertaPool />}
       {jugando && (

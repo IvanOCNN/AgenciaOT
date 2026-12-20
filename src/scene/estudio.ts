@@ -121,3 +121,38 @@ export const lugaresCuarto: Lugar[] = [
     parado: { fov: 30 },
   },
 ]
+
+/*
+  La biblioteca entera, de frente y a la altura del pecho. No está en el menú:
+  se llega desde Pool, por la señal, y se vuelve ahí. El ancla es
+  `vista_inicio` corrida hasta el frente de la biblioteca —x −7,58, z 2—, que
+  en `armar-cuarto.py` no tiene vacío propio. Ver `specs/inspeccion.md`.
+*/
+export const lugarEstante: Lugar = {
+  id: 'estante',
+  nombre: 'Estante',
+  detalle: 'La biblioteca, con lo que guardamos',
+  seccion: 'inicio',
+  volverA: 'pool',
+  ancla: { objeto: 'vista_inicio', offset: [-9.08, 0.65, 3.5] },
+  distancia: 4.0,
+  altura: 0.3,
+  giro: Math.PI / 2,
+  fov: 46,
+}
+
+/**
+ * La señal que lleva al estante, desde Pool: un contorno rayado sobre todo el
+ * frente de la biblioteca (x −7,58, de z −0,6 a 4,6 y del piso a 3 m) y el
+ * texto sobre la punta que se ve, porque la otra queda fuera de cuadro.
+ */
+export const senalEstante = {
+  desde: 'pool',
+  punto: [-7.58, 1.6, 3.4] as [number, number, number],
+  esquinas: [
+    [-7.58, 3.0, 4.6],
+    [-7.58, 3.0, -0.6],
+    [-7.58, 0, -0.6],
+    [-7.58, 0, 4.6],
+  ] as [number, number, number][],
+}

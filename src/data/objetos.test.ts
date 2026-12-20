@@ -4,7 +4,8 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import { dequantize } from '@gltf-transform/functions'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import publicado from '../scene/cuarto-publicado.json'
-import { objetoPorId, objetos } from './objetos'
+import { disponible, objetoPorId, objetos } from './objetos'
+import { lugarEstante, lugaresCuarto } from '../scene/estudio'
 
 /**
  * Que el lugar de cada objeto en `objetos.ts` sea el del estudio. Hasta que
@@ -29,6 +30,29 @@ describe('el lugar de los objetos', () => {
     // Y la máquina queda entre la persona y la pared del fondo (z -5).
     expect(espresso!.lugar[2]).toBeLessThan(puesto![2])
     expect(espresso!.lugar[2] - espresso!.caja[2] / 2).toBeGreaterThan(-5)
+  })
+
+  it('lo del estante está adentro de la biblioteca, apoyado en un piso de nicho', () => {
+    // `armar-cuarto.py`: el frente en x −7,58 y el fondo en −8; 5,2 m de ancho alrededor de z 2.
+    const pisos = [0.836, 1.558, 2.279]
+    for (const o of objetos.filter((x) => x.donde === lugarEstante.id)) {
+      expect(o.lugar[0], o.id).toBeGreaterThan(-8)
+      expect(o.lugar[0], o.id).toBeLessThan(-7.58)
+      expect(Math.abs(o.lugar[2] - 2), o.id).toBeLessThan(2.6)
+      expect(pisos.some((p) => Math.abs(p - o.lugar[1]) < 0.002), o.id).toBe(true)
+    }
+  })
+
+  it('cada `donde` es un lugar fuera del menú', () => {
+    const fuera = [lugarEstante.id]
+    for (const o of objetos) if (o.donde) expect(fuera, o.id).toContain(o.donde)
+  })
+
+  it('en el estante sólo lo del estante; en el menú, el resto', () => {
+    const enEstante = objetos.filter((o) => disponible(o, lugarEstante)).map((o) => o.id)
+    expect(enEstante).toHaveLength(6)
+    expect(enEstante).not.toContain('espresso')
+    for (const l of lugaresCuarto) expect(objetos.filter((o) => disponible(o, l)).map((o) => o.id)).toEqual(['espresso'])
   })
 
   it('si el .glb ya trae el ancla, coincide con el número', () => {

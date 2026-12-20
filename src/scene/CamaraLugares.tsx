@@ -4,6 +4,7 @@ import { Vector3 } from 'three'
 import { useAncla } from './useAncla'
 import { aplicarFov, BALANCEO, controlDelViaje, duracionDelViaje, FOV, hayCorte, movimiento, suavizar } from './encuadres'
 import type { Lugar } from './lugares'
+import { llegada } from './llegada'
 
 /*
   **Por qué un viaje con duración y en arco.** Antes era un `lerp` exponencial
@@ -118,6 +119,8 @@ export function CamaraLugares({ lugar, activo = true }: { lugar: Lugar; activo?:
       }
     }
     ultimo.current = lugar
+    llegada.lugar = lugar.id
+    llegada.quieta = viajando.current >= duracion.current
 
     // El paralaje se aplica perpendicular a la mirada, no en ejes del mundo:
     // así funciona igual desde cualquier ángulo de la escena.

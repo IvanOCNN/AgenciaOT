@@ -65,6 +65,17 @@ export function pedir(id: string) {
   avisar()
 }
 
+/**
+ * Suelta los modelos que no se quedan: su textura sale de la placa. Al cambiar
+ * de lugar, para que el estante y la espresso no sumen memoria juntos.
+ */
+export function soltarSalvo(quedan: (id: string) => boolean) {
+  const siguen = new Set([...inspeccion.pedidos].filter((id) => quedan(id) || id === inspeccion.abierto))
+  if (siguen.size === inspeccion.pedidos.size) return
+  inspeccion.pedidos = siguen
+  avisar()
+}
+
 export function girar(dy: number, dx: number) {
   inspeccion.giro.y += dy
   inspeccion.giro.x = Math.max(-TOPE_INCLINACION, Math.min(TOPE_INCLINACION, inspeccion.giro.x + dx))
