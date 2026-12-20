@@ -1,0 +1,19 @@
+{
+ "id": "poster-soda",
+ "caja": [
+  0.9,
+  0.9,
+  0.034
+ ],
+ "triangulos": 28,
+ "textura": [
+  1088,
+  1024
+ ],
+ "posicion": [
+  -3.2125,
+  1.41,
+  4.983
+ ],
+ "rotacionY": 3.1416
+}
