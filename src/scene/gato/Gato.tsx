@@ -82,7 +82,7 @@ function Cuerpo() {
     }
   }, [escena, textura])
 
-  // Arranca en cualquier parte de su vuelta: cada visita lo encuentra en otra cosa.
+  // El reloj del gato, con su tope de paso.
   const reloj = useMemo(() => relojTopado(), [])
   // Cada visita arranca en la parada de Inicio, que es la vista con que abre el sitio.
   const desde = horario.llegadas[ARRANQUE] ?? 0
