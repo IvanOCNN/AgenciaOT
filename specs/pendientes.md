@@ -18,15 +18,11 @@ borró de acá; lo que se decidió ese día está en
 
 ## En curso
 
-Pedidos de Fabri del 2026-12-20, cada uno en su sesión:
+Pedido de Fabri del 2026-12-20, en su sesión:
 
-- **Fabricio, en el clip del café:** la cabeza gira raro al ir a sentarse y la
-  muñeca no toma el pocillo como se toma.
 - **Tres encuadres que tapan a la gente:** las lámparas de la cocina a
   Fabricio en la cafetera, la trama del cono de luz a la cara de Iván desde
   *equipo*, y el respaldo de la silla gamer al brazo de Nilo.
-- **La notebook de Iván, torcida respecto de él.** Si se endereza, el cuarto se
-  rehornea y la pose de tipear se vuelve a ajustar antes de publicar.
 
 ---
 
@@ -40,14 +36,16 @@ Pedidos de Fabri del 2026-12-20, cada uno en su sesión:
   - en el teléfono, la lluvia, que es el shader más pesado, y la luz en
     charcos con los dos búferes del halo;
   - lo que llevan en la mano —taza, mate, termo—: si algo queda torcido o
-    metido entre los dedos, se corrige en `DeMano.tsx` y `enLaMano.ts`.
+    metido entre los dedos, se corrige en `DeMano.tsx` y `enLaMano.ts`;
+  - el café de Fabricio, el mate de Joaquín y el gato, que se ajustaron en
+    cuadros sueltos.
 - **La placa en un teléfono de verdad.** El tope es de 32 MB (Fabri,
   2026-12-14) y el estudio va en 19,4 a 1600×900 y dpr 1, con los seis lugares
   recorridos (`medir-vram.mjs`). A dpr 2 los búferes se cuadruplican. Ver
   [`rendimiento.md`](rendimiento.md#la-memoria-de-video-con-los-búferes-2026-12-14).
 - **Jugar el pool** y decir cuánto error le quiere a la compu (`errorAngulo`,
   en `ia.ts`).
-- **Correr RUTA 12** y decir si es fácil o difícil: lo ajustan `BASES` y
+- **Jugar RUTA 12** y decir si es fácil o difícil: lo ajustan `BASES` y
   `CENTRIFUGA`, en `ruta/carrera.ts` ([`ruta.md`](ruta.md)).
 - **El dominio.** Mientras no haya uno, la tarjeta de compartir no sale en
   WhatsApp ni LinkedIn: necesita una URL absoluta. Qué tocar cuando exista, en
@@ -61,26 +59,26 @@ Pedidos de Fabri del 2026-12-20, cada uno en su sesión:
 - **El filete claro bajo las vigas del techo de inicio.** Se fue con el
   horneado por zonas del 2026-12-16; Fabri decide si vuelve, como luz de
   verdad.
-- **La ficha de la espresso** (`?inspeccion`, ver
-  [`inspeccion.md`](inspeccion.md)): que Fabri revise los textos y decida si
-  la perilla se va.
+- **La ficha de la espresso** (ver [`inspeccion.md`](inspeccion.md)): que Fabri
+  revise los textos y decida si la perilla se va.
+
+**Decidido:** el reloj gótico casi no se lee desde Pool. Fabri decidió dejarlo
+así (2026-12-20).
 
 ---
 
 ## Abierto, sin decisión de por medio
 
-1. **La inspección, fase 2.** Hoy sólo la espresso, detrás de `?inspeccion`:
-   - un `ancla_espresso` vacío en `cuarto.glb`, en la base de la máquina
-     (three `[-5.62, 0.92, -4.67]`, giro 0), para no depender del número de
-     `objetos.ts`, y un `ancla_*` por cada objeto que se sume;
-   - la espresso horneada como nodo propio, para esconderla mientras vuela
-     (hoy queda debajo);
+1. **La inspección, lo que falta**
+   ([`inspeccion.md`](inspeccion.md#lo-que-no-está-resuelto)):
+   - que la espresso y los objetos del estante salgan del horneado como nodo
+     propio, con un `ancla_*` cada uno, para que no se vea el de abajo mientras
+     el suelto vuela;
    - que la gente tape la caja del hover;
-   - más objetos: monitores y teclados, el pool, los pósters, una planta, una
-     taza.
+   - más objetos: monitores y teclados, una planta.
 2. **Las zonas señalables del estudio.** Hoy a cada lugar se llega por el menú;
-   tocar una zona del cuarto no lleva a ningún lado, salvo la mesa de pool y el
-   monitor de la PC gamer.
+   tocar una zona del cuarto no lleva a ningún lado, salvo la mesa de pool, el
+   monitor de la PC gamer y el estante de Pool.
 3. **Sin JS hay un resumen, no el sitio.** El `<noscript>` de `index.html`
    repite a mano lo que dicen `services.ts` y `team.ts`. Lo de verdad es
    prerenderizar el HTML en el build.
@@ -89,6 +87,11 @@ Pedidos de Fabri del 2026-12-20, cada uno en su sesión:
    para que cada uno vea sólo sus partidas, CORS sin `*`, límite de pedidos y
    nada de datos personales. Hoy el sitio no tiene backend, y no se arranca
    sin el dominio ([`pool.md`](pool.md)).
+5. **El estudio no tiene horneados los arreglos de constructores** del
+   tocadiscos, el Rubik y el pato. Ya están en los modelos sueltos; el cuarto
+   los toma en el próximo horneado.
+6. **Reservas menores del gato:** la pata fina al lamerse de costado, y que en
+   la vista de inicio se ve chico ([`gato.md`](gato.md)).
 
 `sfx.ts` no es código muerto: espera la decisión del sonido (ver
 [`contenido.md`](contenido.md)).

@@ -333,10 +333,19 @@ class Mate(Secuencia):
     #: baja el mate a la falda y espera, el segundo más largo (2,4 s con la bombilla en la boca), y
     #: 8,8 s quieto antes de volver a cebar.
     SORBOS_MATE = {'joaquin': ((6.4, 7.7, 9.3, 10.5), (12.8, 13.6, 16.0, 17.2))}.get(QUIEN, ((SUBE, TOMA, BAJA, YA),))
+    #: Cómo toma cada sorbo: (mentón, cuánto se inclina adelante en grados, cuánto vuelca el mate al
+    #: costado en grados). Joaquín toma el segundo con la cabeza y el pecho más abajo: a la misma altura
+    #: que el primero, los dos se leían iguales. Y el mate, volcado al costado sobre la punta de la
+    #: bombilla: de frente quedaba casi delante de la boca.
+    FORMA_SORBO = {'joaquin': ((-0.10, 0.0, 14.0), (-0.32, 5.0, 14.0))}
     #: En el sitio arranca acá (va a los extras del .glb): Joaquín, llevándose el mate a la boca.
     ARRANCA = {'joaquin': 6.4}.get(QUIEN)
     #: Respiraciones por vuelta.
     RESPIRA = {'joaquin': 6}.get(QUIEN, 3)
+
+    def forma_sorbo(self, i):
+        formas = self.FORMA_SORBO.get(QUIEN, ((self.MENTON, 0.0, 0.0),))
+        return formas[min(i or 0, len(formas) - 1)]
 
     def tomando(self, T):
         """De 0 a 1, cuánto tiene el mate arriba, y el sorbo en curso (su número y sus horas), o None."""
@@ -588,14 +597,15 @@ class Mate(Secuencia):
         rig, m, T = self.rig, self.m, self.T
         aire = math.sin(2 * math.pi * self.RESPIRA * t)
         mira_mate = rampa(T, self.AL_MEDIO, self.CEBA) - rampa(T, self.ENDEREZA, self.SUBE)
-        toma = self.tomando(T)[0]
+        toma, i, _ = self.tomando(T)
+        menton, adelante, _ = self.forma_sorbo(i)
         c = Vector((0.0, m['frente'] + self.FONDO, m['asiento'] + 0.10)) + self.ajuste.get('cadera', Vector())
         rig.poner_cadera(c, [(X, -self.PELVIS)])
         e = self.ESPINA
         # Lo que se inclina de más no vuelve con la mirada sino cuando el mate sube a la boca: antes, el brazo no llegaba.
         k = (self.SE_INCLINA - 1.0) * (rampa(T, self.AL_MEDIO, self.CEBA) - rampa(T, self.SUBE, self.TOMA))
         rig.girar('Spine', X, e[0] + 1.5 * (mira_mate + k))
-        rig.girar('Spine1', X, e[1] + 0.5 * aire + 2.5 * (mira_mate + k) + 1.0 * toma)
+        rig.girar('Spine1', X, e[1] + 0.5 * aire + 2.5 * (mira_mate + k) + (1.0 + adelante) * toma)
         bebe = self.bebe(T)
         rig.girar('Spine2', X, e[2] - 0.5 * aire + 2.0 * (mira_mate + k) + 1.5 * toma - self.ATRAS_SORBO * bebe)
         rig.girar('LeftShoulder', Y, 1.0 - 0.4 * aire)
@@ -606,10 +616,10 @@ class Mate(Secuencia):
         abajo = getattr(self, 'medio', ojos + Vector((0, -0.3, -0.5)))
         hacia = tele.lerp(ojos + (abajo + Vector((0, 0, 0.07)) - ojos).normalized() * 2.0, mira_mate)
         # Al tomar baja apenas la cara: la bombilla sube, no la cabeza a buscarla.
-        hacia = hacia.lerp(ojos + nv(0, -1, -0.22) * 2.0, toma)
+        hacia = hacia.lerp(ojos + nv(0, -1, -0.22 + menton - self.MENTON) * 2.0, toma)
         # Mientras chupa, el mentón sube y el mate se empina (`mate_ahora`): bajando el mate
         # la pose era la misma y desde el living no se distinguía el sorbo.
-        hacia = hacia.lerp(ojos + nv(0, -1, self.MENTON) * 2.0, bebe)
+        hacia = hacia.lerp(ojos + nv(0, -1, menton) * 2.0, bebe)
         rig.mirar(hacia)
 
     #: Cuánto se inclina hacia el mate al cebar, sobre los 6° de siempre. Joaquín ceba más abajo y
@@ -720,7 +730,7 @@ class Mate(Secuencia):
             # La bombilla a 5 mm de los labios, el mate volcado hacia la cara.
             cara = self.rig.pose_fk(H('Head'))
             labios = cara @ self.LABIOS + cara.to_3x3().normalized() @ Vector((0, 0, 0.005))
-            giro = marco((self.RUMBO_SORBO, 1.0), self.INCLINA_MATE + self.EMPINA * self.bebe(T))
+            giro = rot(Y, self.forma_sorbo(i)[2]) @ marco((self.RUMBO_SORBO, 1.0), self.INCLINA_MATE + self.EMPINA * self.bebe(T))
             sorbo = (labios - giro @ self.PUNTA, giro.to_quaternion())
             vuelve = rampa(T, ba, ya)
             # El primero sale de donde cebó; los otros, de la falda.
@@ -1294,10 +1304,11 @@ class Cafe(Secuencia):
     Y0 = -0.36                      # dónde se para frente a la máquina
     DELANTE = 0.42                  # de pie delante de la banqueta, de espaldas a ella
     PEGADO = 0.30                   # después del paso atrás, con las corvas casi en el asiento
-    MEDIO = 0.12                    # a medio sentar: la cola ya sobre el asiento
+    MEDIO = 0.06                    # a medio sentar: la cola ya sobre el asiento, en el medio
     FONDO = 0.025                   # sentado: la cadera, desde el eje de la banqueta
     ESTIRA = 0.972                  # cuánto llega a estirar la pierna al caminar
     PIVOTA = 0.4                    # cuánto gira el pie sobre la planta, al despegar, hacia su pisada siguiente
+    INCLINA_CURVA = 5.0             # lo más que se inclina el tronco hacia adentro de una curva (°)
     FRENA = 0.35                    # cuánto más despacio dobla una esquina de 50 cm (ver `caminar.Camino`)
     PASOS = 16                      # los de cada paseo; el último cierra 0,3 s después de llegar
     ABIERTO = 0.11                  # de parado, cada tobillo desde el medio
@@ -1470,6 +1481,11 @@ class Cafe(Secuencia):
             s = P.LADO[lado]
             c.update(anda=anda, balanceo=s * math.cos(math.pi * u) * anda, corre=s * 0.016 * math.sin(math.pi * u) * anda,
                      tuerce=-s * 4.0 * math.cos(math.pi * u) * anda, pelvis=1.0 + 1.5 * anda)
+            # En la curva el tronco se inclina hacia adentro, lo que pide la vuelta (v·ω contra g), con tope.
+            (xa, ga), (xb, gb) = paseo.en(T - 0.1), paseo.en(T + 0.1)
+            giro = (gb - ga + math.pi) % (2 * math.pi) - math.pi
+            vuelta = math.degrees(math.atan((xb - xa).length / 0.2 * giro / 0.2 / 9.81))
+            c['curva'] = max(-self.INCLINA_CURVA, min(self.INCLINA_CURVA, vuelta)) * anda
             z = zp - 0.010 * anda
             alc = self.alcanza_ahora(T)
             if alc > 0:
@@ -1485,8 +1501,11 @@ class Cafe(Secuencia):
             # con un pie todavía en el piso, el muslo de esa pierna cruzaba el borde del asiento.
             # Se corre al fondo desde que sube el segundo pie: esperando a que llegara, en medio segundo se iba
             # 9,5 cm atrás, y se leía encaramado en el borde y después un salto.
-            d = tramos(u, [(0.0, self.DELANTE), (0.22, self.PEGADO), (0.50, self.MEDIO), (0.66, self.MEDIO - 0.015), (0.97, fondo)])
-            z = tramos(u, [(0.22, zp), (0.50, sentado)])
+            # La cola cae ya en el medio (`MEDIO`): cayendo en el borde, a 12 cm, se leía encaramado y
+            # después deslizándose atrás. Para eso los pies suben al aro mientras apoya: con un pie en el
+            # piso y la cola en el medio, el muslo de esa pierna entraba 11 a 18 mm en el borde del asiento.
+            d = tramos(u, [(0.0, self.DELANTE), (0.22, self.PEGADO), (0.50, self.MEDIO), (0.75, fondo)])
+            z = tramos(u, [(0.22, zp), (0.46, sentado)])
             xy = self.C + caminar.adelante(g) * d
             toma, _ = self.sorbo_ahora(T)
             # Termina derecho: con la pelvis 6° atrás se leía echado contra un respaldo que no hay.
@@ -1512,6 +1531,8 @@ class Cafe(Secuencia):
         lugar = Vector((c['xy'].x, c['xy'].y, c['z'])) + c['l'] * c['corre'] + self.ajuste.get('cadera', Vector())
         rig.poner_cadera(lugar, [(X, c['pelvis']), (Y, c['ladea']), (Z, g + c['tuerce'])])
         lat, e = c['l'], c['espina']
+        for hueso, k in (('Spine', 0.4), ('Spine1', 0.35), ('Spine2', 0.25)):
+            rig.girar(hueso, c['f'], -k * c.get('curva', 0.0))
         rig.girar('Spine', lat, e[0])
         rig.girar('Spine1', lat, e[1] + 0.5 * c['aire'])
         rig.girar('Spine2', lat, e[2] - 0.5 * c['aire'])
@@ -1644,7 +1665,7 @@ class Cafe(Secuencia):
         tob = self.tobillo(lado, pA, gA, 0.0).lerp(self.tobillo(lado, pB, gA, 0.0), k)
         tob.z += 0.025 * math.sin(math.pi * k)
         giro, punta = gA, 6.0 * math.sin(math.pi * k)
-        a, b = (0.52, 0.66) if lado == 'Left' else (0.66, 0.80)
+        a, b = (0.38, 0.52) if lado == 'Left' else (0.34, 0.48)
         k = caminar.suave((u - a) / (b - a))
         if k > 0:
             # Los pies en el aro, a AL_ARO del frente, al ancho de la cadera y con las rodillas encima (ver
