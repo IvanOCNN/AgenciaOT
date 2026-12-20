@@ -1287,15 +1287,17 @@ def envolver(pose, lado, dedos, contra, hueco=APOYO, forma=(1.0, 1.0, 0.7)):
     return {k: (list(pose.ajuste[('falanges', lado, k)]), float(np.min(contra(co[desde[k][0]])))) for k in dedos}
 
 
-def agarrar(pose, lado, hacia, alto_cosa=0.070, largos=(-0.028, -0.018, -0.008), altos=(0.020, 0.027, 0.034), sesgo=0.0):
+def agarrar(pose, lado, hacia, alto_cosa=0.070, largos=(-0.028, -0.018, -0.008), altos=(0.020, 0.027, 0.034), sesgo=0.0,
+            cruces=(-10.0, 10.0, 30.0, 50.0)):
     """
     Un objeto de torno en el puño, con su eje a lo ancho de la palma (del meñique
     al índice): la palma apoyada a 1 mm y cada dedo envuelto falange por
     falange. El pulgar cierra del otro lado, por debajo del borde. Prueba
     lugares a lo largo de los dedos y del eje y se queda con el que más abraza.
     `hacia` es para dónde mira su +x. Con `sesgo`, el eje cruza la palma en diagonal,
-    esos grados hacia los dedos: un mango tomado al sesgo. Devuelve la matriz del
-    objeto, en el mundo.
+    esos grados hacia los dedos: un mango tomado al sesgo. `cruces`: cuánto se prueba
+    cruzar el pulgar; en algo ancho, abierto (negativo). Devuelve la matriz del objeto,
+    en el mundo.
     """
     rig, cosa = pose.rig, pose.cosa
     contra = contra_cosa(cosa)
@@ -1353,7 +1355,7 @@ def agarrar(pose, lado, hacia, alto_cosa=0.070, largos=(-0.028, -0.018, -0.008),
     # Después el pulgar, en los tres mejores: del otro lado y por debajo del borde.
     mejor = None
     for nota_d, a_lo_largo, alto, sep, r in lugares[:3]:
-        for cruce in (-10.0, 10.0, 30.0, 50.0):
+        for cruce in cruces:
             for giro in (0.0, 30.0, 60.0):
                 pose.ajuste[('cruce', lado)], pose.ajuste[('giro_pulgar', lado)] = cruce, giro
                 cosa.colocar(matriz(a_lo_largo, alto, sep)[0])
