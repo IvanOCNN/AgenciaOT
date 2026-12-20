@@ -667,7 +667,7 @@ class Mate(Secuencia):
     #: los dedos hacia adelante el asa quedaba de canto y el cuerpo del termo tapaba la mano.
     CEBADO_DE = {'joaquin': dict(VUELCO=72.0, ALTO_CEBA=0.15, ADELANTE_CEBA=0.38, LADO_CEBA=0.0, CHORRO=0.075,
                                  CODO_CEBA=(0.36, 0.05, -0.16), TERMO_EN=(0.33, -0.28), HACIA_PARADO=(0.0, -1.0, 0.0),
-                                 CODO_PARADO=(0.10, 0.0), HACIA_CEBA=(0.0, -1.0, 0.0), AGARRE='cuerpo')}
+                                 CODO_PARADO=(0.10, 0.0), HACIA_CEBA=(0.0, -1.0, 0.4), AGARRE='cuerpo')}
     _ceba = {**CEBADO, **CEBADO_DE.get(QUIEN, {})}
     VUELCO, ALTO_CEBA, ADELANTE_CEBA = _ceba['VUELCO'], _ceba['ALTO_CEBA'], _ceba['ADELANTE_CEBA']
     LADO_CEBA, CHORRO, CODO_CEBA = _ceba['LADO_CEBA'], _ceba['CHORRO'], _ceba['CODO_CEBA']
@@ -677,6 +677,10 @@ class Mate(Secuencia):
     #: lo deja al lado de la cadera con el codo alto: se leía la mano en la cintura. Joaquín, junto a la
     #: rodilla y con el codo abajo, pegado. Entre las piernas chocaba con el mate al subir a tomar.
     TERMO_EN, HACIA_PARADO, CODO_PARADO = _ceba['TERMO_EN'], _ceba['HACIA_PARADO'], _ceba['CODO_PARADO']
+    #: Al cebar, cuánto va el codo del termo detrás de la mano (como en el sorbo del café), cuánto más
+    #: abajo de esa línea y cuánto afuera. Con el codo sólo afuera, la muñeca se desviaba 62 a 67° hacia
+    #: el meñique; justo detrás de la mano, el antebrazo entraba 6 cm en el torso al subir y bajar el termo.
+    ALINEA_CEBA = (1.0, 0.0, 0.10)
     AGARRE_TERMO = _ceba['AGARRE']
 
     def mate_ahora(self):
@@ -738,7 +742,7 @@ class Mate(Secuencia):
         return {'Right': (Wd, self.polo_derecho('Right', Wd, Od, baja=0.08 + 0.10 * toma, afuera=0.06), Od),
                 'Left': (Wi, self.polo_derecho('Left', Wi, Oi, baja=self.CODO_PARADO[0] + (0.04 - self.CODO_PARADO[0]) * ceba,
                                                   afuera=self.CODO_PARADO[1]) * (1 - ceba)
-                         + (Wi + Vector(self.CODO_CEBA)) * ceba, Oi)}
+                         + (Wi + Vector(self.CODO_CEBA)).lerp(self.polo_derecho('Left', Wi, Oi, self.ALINEA_CEBA[1], self.ALINEA_CEBA[2]), self.ALINEA_CEBA[0]) * ceba, Oi)}
 
     def manos(self, t):
         suelta = {'Index': ((30, 40, 25), 0), 'Middle': ((35, 45, 25), 0), 'Ring': ((40, 50, 30), 2), 'Pinky': ((45, 55, 30), 4)}
@@ -1786,7 +1790,9 @@ class Cafe(Secuencia):
 
     #: La mano en la cintura, mientras cae el café: la muñeca sobre el hueso de la cadera,
     #: desde el medio, arriba de la articulación y atrás (m, en el marco del cuerpo).
-    CINTURA = dict(afuera=0.27, arriba=0.12, atras=0.05)
+    CINTURA = dict(afuera=0.27, arriba=0.20, atras=-0.04)
+    #: Cuánto siguen los dedos en la cintura al antebrazo, de 0 (adelante y abajo) a 1.
+    CINTURA_SIGUE = 1.0
 
     def en_cintura(self, lado, c):
         """La mano apoyada en la cintura: los dedos adelante y abajo, la palma contra la cadera y el codo afuera."""
@@ -1794,8 +1800,27 @@ class Cafe(Secuencia):
         cadera = Vector((c['xy'].x, c['xy'].y, c['z']))
         W = cadera + c['R'] @ Vector((s * k['afuera'], k['atras'], k['arriba']))
         hombro = rig.pose_fk(H(lado + 'Arm')).translation
-        O = rig.orientacion_mano(lado, c['R'] @ nv(0.0, -0.8, -0.6), c['R'] @ Vector((-s, 0.0, 0.0)))
-        return (W, hombro + c['R'] @ Vector((s * 0.32, 0.12, -0.22)), O.to_quaternion())
+        polo = hombro + c['R'] @ Vector((s * 0.32, 0.12, -0.22))
+        # Los dedos siguen al antebrazo, con la palma en la cadera: lo que queda es extensión, como
+        # quien apoya la mano en la cintura. Con los dedos fijos adelante y abajo, la muñeca se
+        # desviaba 75° hacia el pulgar.
+        palma, dedos = c['R'] @ Vector((-s, 0.0, 0.0)), c['R'] @ nv(0.0, -0.8, -0.6)
+        f = W - self.codo_ik(lado, hombro, W, polo)
+        sigue = f - f.dot(palma) * palma
+        if sigue.length > 1e-4 and sigue.normalized().dot(dedos) > 0:
+            dedos = dedos.lerp(sigue.normalized(), self.CINTURA_SIGUE).normalized()
+        O = rig.orientacion_mano(lado, dedos, palma)
+        return (W, polo, O.to_quaternion())
+
+    def codo_ik(self, lado, hombro, W, polo):
+        """Dónde queda el codo entre `hombro` y la muñeca `W`, del lado de `polo`."""
+        a, b = self.rig.largo[H(lado + 'Arm')], self.rig.largo[H(lado + 'ForeArm')]
+        u = W - hombro
+        d = max(1e-4, min(u.length, a + b - 1e-4))
+        u = u.normalized()
+        x = (a * a - b * b + d * d) / (2 * d)
+        v = (polo - hombro) - (polo - hombro).dot(u) * u
+        return hombro + u * x + v.normalized() * math.sqrt(max(0.0, a * a - x * x))
 
     def en_muslo(self, c):
         """La derecha, sentado: apoyada en el muslo, cerca de la rodilla."""
@@ -2301,16 +2326,12 @@ class Cafe(Secuencia):
         self.girar_taza('espera', (0.3, self.AL_MANGO - 2.0, self.AL_MANGO - 1.2), (0.08, 0.13, 0.18))
         # Más bajo, al volver de la leche pasaba por la bandeja.
         self.girar_taza('lleva', self.LLEVA + 2.0, (0.08, 0.13))
-        # Sentado mira al living: el asa va adelante y a su izquierda, del lado que se ve. Con el
-        # asa a su izquierda, desde el living la mano se leía como un pellizco sobre la boca.
+        # Sentado, entre sorbos, el asa también va donde menos dobla la muñeca, entre todos los rumbos.
         self.girar_taza('descansa', self.SIENTA + self.DURA_SENTARSE + 0.3, self.DESCANSA_ALTOS)
-        # En el sorbo, el asa a su izquierda o un poco atrás: adelante, desde la cámara de la
-        # cocina la mano quedaba delante de la taza y se leía como una mano en la cara.
-        # A 0° la mano tapaba el asa entera y el pocillo se leía como un cuenco: va un poco
-        # adelante (RUMBO_SORBO), para que el asa asome del lado de la cámara de la cocina.
+        # En el sorbo, el asa va donde menos dobla la muñeca, entre todos los rumbos (RUMBO_SORBO).
+        # Fija para que asomara hacia la cámara de la cocina, la muñeca doblaba 83°.
         self.girar_taza('sorbo', self.SORBOS[0][0] + self.SORBOS[0][1] + 0.3, rumbos=RUMBO_SORBO)
-        # El segundo, más volcado, sube más la mano y el antebrazo tapaba medio pocillo. Con el asa
-        # más atrás (60°) el antebrazo entraba 6 cm en el torso: va casi igual que el primero.
+        # El segundo, más volcado, tiene su propio rumbo: se elige mirando el final de la subida y el del trago.
         s = self.SORBOS[1]
         self.girar_taza('sorbo2', (s[0] + s[1] + 0.3, s[0] + s[1] + s[2]), rumbos=RUMBO_SORBO)
         # La jarrita sobre el pocillo: girada hacia donde menos dobla la muñeca, derecha y volcada.

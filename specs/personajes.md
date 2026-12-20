@@ -2826,6 +2826,23 @@ hundido en un asiento de 4 cm no pasa de 2 y no dice cuánto falta subir.
   el relevamiento lo leyó como un maniquí. Apoyarse en la mesada no se puede:
   delante de la máquina quedan 1,1 cm. La muñeca va 27 cm afuera del medio
   (`CINTURA`), sobre la musculosa: a 24, los dedos se metían 3 cm en la tela.
+  - **Los dedos siguen al antebrazo, con la palma en la cadera**
+    (`CINTURA_SIGUE`). Fabri veía la muñeca rara. Con los dedos fijos adelante
+    y abajo, la muñeca se desviaba 75° hacia el pulgar, fuera de lo que da una
+    muñeca. Ahora lo que queda es extensión: 32 a 39°, con 8° de desviación.
+  - **La mano va 20 cm sobre la articulación y 4 cm adelante.** Antes iba a
+    12 cm y 5 cm atrás. Sólo con los dedos siguiendo, la mano quedaba sobre la
+    cola. Con los dedos sin ir nunca hacia atrás, o con el codo adelante, la
+    desviación volvía a 44 a 59°. A 12 cm y al costado, el revisor la leía
+    colgando contra la cadera, "no una jarra". A 20 cm el codo se abre (121°)
+    y se lee apoyada en la cintura.
+- **Medimos las dos muñecas de los cuatro, en todo el clip**
+  (`scripts/medir-munecas.mjs`): flexión y desviación contra el reposo. Fuera de
+  rango, con más de unos 35° de desviación o 70° de flexión, sólo quedaban la
+  cintura de Fabricio y el termo de Joaquín. Lo que sigue arriba de 35° es un
+  instante: la derecha de Fabricio llega a 38° hacia el pulgar a los 17,8 s,
+  en las dos décimas en que suelta la jarrita y la mano baja; Joaquín llega a
+  40° hacia el meñique en la subida del termo.
 - **Sentado, entre sorbos, el pocillo va delante de la panza**
   (`DESCANSA_DELANTE` 28 cm y 24 cm sobre la cadera; elige el alto entre
   `DESCANSA_ALTOS`). Antes iba a 38 cm y 15 de alto, sobre la rodilla, y
@@ -2957,6 +2974,19 @@ una mano (`ot_suelto_mano`) sale sólo en `sueltos.glb`, de donde lo toma
 en el puesto (`?reparto=gamer:…`) la pose compartida trae el suyo.
 
 #### Joaquín con el mate
+
+**El termo, con la muñeca en rango.** Fabri veía las muñecas antinaturales.
+Al cebar, la izquierda se desviaba 62 a 67° hacia el meñique. Ahora va de 29°
+mientras vierte y llega a 40° en la subida. Son dos cambios:
+- La mano toma el termo 22° más arriba (`HACIA_CEBA` 0, -1, 0,4). Es lo que
+  más bajaba la muñeca: de los cuatro giros que se probaron, el único que la
+  llevaba por debajo de 25°.
+- El codo va detrás de la mano y 10 cm afuera (`ALINEA_CEBA`). Justo detrás
+  de la mano, el antebrazo entraba 6 cm en el torso al subir y al volver el
+  termo; a 6 cm afuera, 1,8 cm.
+
+El revisor dio "Casi": el codo más recogido le parece más creíble, y lo que
+falta es la inclinación del termo, que ya estaba así.
 
 La misma secuencia que la de Fabricio, a su medida: ceba, toma y vuelve a
 cebar. Al cebar la muñeca izquierda se dobla hasta 99° para inclinar el termo.
