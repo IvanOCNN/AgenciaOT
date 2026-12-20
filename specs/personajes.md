@@ -2741,18 +2741,19 @@ repite sólo el tramo sentado, de los 27 s al final (`BUCLE`, `REPITE`).
   va a `AL_ARO` (45°), al ancho de la cadera, y la rodilla queda encima: 30 y
   23 cm. La pelvis termina en `PELVIS_SENTADO` (-1°) y no en -6, que lo echaba
   contra un respaldo que no hay: los hombros quedan 2 cm delante de la cadera.
-  La cadera se corre al fondo desde que sube el segundo pie, en 0,9 s; antes
-  iba 9,5 cm en medio segundo.
+  Cómo llega la cadera al fondo, más abajo.
 - **La musculosa va pegada también a los costados** (`pegada_costado`, 1).
   A medias, sentado, el paño blanco se despegaba detrás de la cola como una
   aleta y lo hacía ver echado atrás.
-- **Todavía se lee encaramado en el borde antes de correrse al fondo.** La
-  cola cae a 12 cm del eje de la banqueta y se desliza 9,5 cm. Se probó que
-  cayera en el medio (a 6 y a 8 cm), con los pies subiendo antes y la cola
-  1,5 cm más alta al apoyar: el muslo del pie que sigue en el piso entra de 11
-  a 18 mm en el borde del asiento, y `despejar` no puede subir la cadera,
-  porque esa pierna ya no llega al piso. Hace falta otro orden: subir ese pie
-  al aro antes de apoyar la cola, o apoyarse de costado.
+- **Se sienta de una vez, en el medio del asiento.** La cola caía a 12 cm del
+  eje de la banqueta y se deslizaba 9,5 cm: se leía encaramado en el borde y
+  después corriéndose atrás. Ahora cae a 6 cm (`MEDIO`) y llega al fondo en
+  0,75 s. Para eso los dos pies suben al aro mientras apoya, el derecho
+  primero (de u 0,34 a 0,48, y el izquierdo de 0,38 a 0,52): con un pie en el
+  piso y la cola en el medio, el muslo de esa pierna entraba 11 a 18 mm en el
+  borde del asiento, y `despejar` no podía subir la cadera porque esa pierna
+  no llegaba al piso. Subir sólo el derecho pasaba el traspaso al muslo
+  izquierdo.
 - **La mano libre va suelta, no en garra.** El rig abre los dedos 32° del índice
   al meñique en reposo, y con 10 a 18° de doblez la derecha se leía tiesa y
   abierta al andar. `SUELTA` los dobla en cascada (del índice al meñique, cada
@@ -2769,9 +2770,11 @@ repite sólo el tramo sentado, de los 27 s al final (`BUCLE`, `REPITE`).
   las curvas (`FRENA`, 0,35: 0,76 m/s en la esquina y 1,18 en las rectas) y el
   pie, con el talón arriba, gira sobre la planta hacia su pisada siguiente
   (`PIVOTA`, 0,4). Frenar más (0,55) bajaba el cruce sólo a 25° y dejaba las
-  rectas a 1,5 m/s, apurado. Lo que falta: el tronco no se inclina hacia
-  adentro de la curva, y el pie que apoya justo antes de doblar apunta ya hacia
-  la salida (34°).
+  rectas a 1,5 m/s, apurado. El tronco se inclina hacia adentro de la curva lo
+  que pide la vuelta (la velocidad por el giro, contra la gravedad: unos 6° en
+  las esquinas), con tope en `INCLINA_CURVA` (5°), repartido en las tres
+  vértebras: la cabeza va unos 3 cm hacia adentro. Lo que falta: el pie que
+  apoya justo antes de doblar apunta ya hacia la salida (34°).
 
 - **La lechera tiene asa, y el asa mira hacia él.** Sin asa no había por dónde
   tomarla: entre los mangos de los grupos quedan 26 cm, y una mano de costado
