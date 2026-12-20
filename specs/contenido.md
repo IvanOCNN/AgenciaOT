@@ -2,7 +2,7 @@
 
 ## Qué queremos
 
-Que alguien entre, vea la cabaña, y al bajar entienda en treinta segundos qué
+Que alguien entre, vea el estudio, y al bajar entienda en treinta segundos qué
 hace OT Web y por qué contratarnos.
 
 La escena impresiona. El contenido convence.
@@ -18,11 +18,11 @@ La escena impresiona. El contenido convence.
      ↓ scroll
 [ el hero ]       "Agencia de desarrollo de software": sube y tapa el estudio
      ↓ scroll
-inicio     → la presentación del estudio
+inicio     → la presentación del estudio y Lo que hicimos
 servicios  → qué hacemos
 equipo     → quiénes somos
      ↓
-Lo que hicimos + Hablemos      cierran siempre
+Hablemos                      cierra siempre
 ```
 
 **El hero va después del estudio** (2026-12-18, `sitio/Hero.tsx`): al abrir se ve
@@ -34,7 +34,7 @@ en el hero ni en una barra del panel: están en la barra fija de arriba
 hero arriba y, el mismo día, abrir parado en el hero con el estudio encima: a
 Fabri no le gustó ninguna.
 
-La cabaña queda `sticky` y el panel sube encima y se queda ahí mientras se lee.
+El estudio queda `sticky` y el panel sube encima y se queda ahí mientras se lee.
 El panel se clava hasta el final de `<main>`; el `<footer>` va afuera, para que
 un lector de pantalla lo tome como pie del sitio, y `main` termina con una copia
 invisible del pie, que mide lo mismo aunque el texto se parta (43 px, 58 en 360 px
@@ -104,10 +104,13 @@ Todo el contenido vive en `src/data/`, sin lógica de presentación:
 | `projects.ts` | fichas: nombre, cliente, categoría, descripción, features, stack |
 | `caseStudies.ts` | el relato de cada proyecto: problema, solución, por qué |
 | `services.ts` | la oferta |
-| `creditos.ts` | los modelos 3D de terceros, para el pie de `?cabana`; el estudio es todo propio |
+| `objetos.ts` | lo que se puede inspeccionar en el estudio y su ficha ([`inspeccion.md`](inspeccion.md)) |
+| `maquetas/` | los datos inventados de las maquetas (hoy `requena.ts`) |
 
 `stack.ts` —tecnologías con íconos de simpleicons.org— se borró el 2026-09-25:
-no lo importaba nadie y obligaba a la CSP a permitir ese dominio.
+no lo importaba nadie y obligaba a la CSP a permitir ese dominio. Lo mismo
+`creditos.ts` —los modelos 3D de terceros del pie de `?cabana`—, que se fue el
+2026-12-15 con la cabaña: el estudio es todo propio.
 
 *Por qué:* el contenido lo escriben personas, la vista la escribe quien esté
 programando, y cambiar un texto no debería obligar a tocar un componente.

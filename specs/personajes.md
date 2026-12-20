@@ -3,6 +3,14 @@
 De una foto real a un personaje animado en la web. Todo el recorrido está
 verificado: se hizo entero para Fabricio y funcionó.
 
+> **Estado hoy (2026-12-20).** Los cuatro que se ven son PS1, hechos a mano en
+> Blender sobre MPFB: `public/models/<nombre>-ps1/` (`<nombre>-idle.glb`,
+> `-textura.ktx2` y `-textura.webp`). Ver [El estilo PS1](#el-estilo-ps1-los-cuatro-rehechos-a-mano)
+> y [Los cuatro sobre MPFB](#los-cuatro-sobre-mpfb). Los de antes —`ivan-v3/`,
+> `joaquin-v3/`, `nilo-v3/` y `fabricio-v2/`— quedan detrás de `?gente=v3`.
+> El recorrido de abajo, de las fotos a Rodin y Mixamo, es la historia de
+> cómo se llegó; ya no es el camino.
+
 **Ninguno de los pasos pide saber modelado 3D.** Son tres páginas web y copiar
 archivos a una carpeta.
 
@@ -126,7 +134,7 @@ es lo que sube a Mixamo.
 **Lo que ese tilde deja adentro del archivo:** cinco mallas del cuerpo entero,
 `model_LOD0` a `model_LOD4`, cada una la mitad de la anterior. **Nada elige una
 sola**: si se cargan y ya, three las dibuja a las cinco, superpuestas en el
-mismo lugar. Ver [las manos con dedos de más](#las-manos-tenian-dedos-de-mas).
+mismo lugar. Ver [las manos con dedos de más](#las-manos-tenían-dedos-de-más).
 
 ### Configuración de Mixamo
 
@@ -773,7 +781,7 @@ la mira de costado, que es justo como se ve a alguien sentado a una mesa.
 ## Cómo verificar un FBX antes de meterlo
 
 ```bash
-node scripts/medir-personaje.mjs public/models/fabricio-v2/fabricio-idle.fbx
+node scripts/medir-personaje.mjs origen/modelos/fabricio-v2/fabricio-idle.fbx
 ```
 
 Dice triángulos, altura, huesos, si el esqueleto trae los cinco dedos y qué
@@ -800,7 +808,7 @@ Si no se acomoda, las manos atraviesan la mesa.
 
 **El personaje no se puede mover para arreglarlo.** La altura de sus manos la fija
 la animación; levantarlo para que lleguen a la mesa lo deja flotando sobre la
-silla. **Se mueve el mueble**, desde `MOVER` en `Cabin.tsx`.
+silla. **Se mueve el mueble**, desde `MOVER` en `Cabin.tsx` (la cabaña se retiró el 2026-12-15; hoy el estudio se mueve en Blender).
 
 El paso previo es medir la pose:
 
@@ -841,7 +849,7 @@ manos tecleaban al aire, al lado del teclado.
 Faltaba la rotación. La laptop del modelo comprado viene girada **59° respecto
 de la mesa** —así queda linda en la foto de catálogo—, y `MOVER` sólo traslada.
 Girada, el teclado no mira a nadie: apunta a un costado, y ninguna posición la
-arregla. Va en `ROTAR`, en `Cabin.tsx`.
+arregla. Va en `ROTAR`, en `Cabin.tsx` (de la cabaña, ya retirada).
 
 El centro de la caja de la laptop coincide con su pivote, así que **girarla no
 la mueve**: el delta de `MOVER` es la resta entre dónde caen las manos y dónde
@@ -1259,7 +1267,7 @@ Lo que se averiguó, por si se vuelve:
 
 **Está instalado y es trial.** Character Creator v5.13 y Headshot v3.11, los dos
 en versión de prueba (`CC5TRIAL`, `HSP3CC5TRIAL`), registrados el 2026-09-20 a
-nombre de Fabricio. Un trial de Reallusion dura 30 días:
+nombre de Fabri. Un trial de Reallusion dura 30 días:
 el reloj corre hasta alrededor del 2026-10-20.
 
 **Se puede automatizar, pero no desde acá.** La API existe y es la que usa el
@@ -1514,7 +1522,7 @@ pasa por Mixamo. El chequeo de acá se hace sobre la malla sola.
 
 ## El estilo PS1: los cuatro rehechos a mano
 
-*2026-12-16. Piloto con Iván, detrás de `?gente=ps1`. Segunda vuelta el mismo
+*2026-12-16. Piloto con Iván, detrás de `?gente=ps1` (hoy son la omisión y ese parámetro ya no existe). Segunda vuelta el mismo
 día: la cara pasó de pintada a foto (ver "La cara es la foto"). El 2026-12-17,
 con el sí de Fabri, Joaquín y Nilo (ver "Joaquín y Nilo"); ese mismo día,
 Fabricio desde sus fotos y la luz pintada para los cuatro (ver "Fabricio, desde

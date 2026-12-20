@@ -64,6 +64,7 @@ suma fuentes a `script-src`, para ver qué destraba qué).
 - **X-Frame-Options: DENY** — junto con `frame-ancestors`, para navegadores viejos.
 - **Referrer-Policy: strict-origin-when-cross-origin** — no filtramos la ruta al salir.
 - **Permissions-Policy** — cámara, micrófono, ubicación y pagos apagados. No se usan.
+- **Cross-Origin-Opener-Policy: same-origin** — aísla la ventana del sitio de las que la abren o que ella abre.
 
 ---
 
@@ -78,7 +79,7 @@ se pueden tratar igual.
 | `/fonts/*` | 1 año, `immutable` | No cambian nunca. |
 | `/models/*-vN/*` | 1 año, `immutable` | **La versión está en la ruta.** Un personaje re-exportado va a la siguiente (`-v3`, `-v4`…), no pisa al anterior. Esa convención es lo que hace seguro el `immutable`. La regla toma cualquier número: un modelo rehecho no necesita tocar `vercel.json`. |
 | `/models/escena/cuarto.<hash>.glb` | 1 año, `immutable` | **El estudio lleva el hash de su contenido en el nombre** (`publicar-cuarto.mjs`): un horneado nuevo es un archivo nuevo. Antes se llamaba siempre `cuarto.glb` y quien volvía después de un horneado podía recibir el viejo con el JS nuevo. |
-| `/models/{escena,objetos,poses}/*`, `/models/<nombre>-ps1/*` | 1 día + `stale-while-revalidate` | **Estos no tienen versión en el nombre.** Los PS1 se rehacen en la misma ruta mientras se ajustan: con `immutable` un visitante se quedaría con el cuerpo viejo y los ajustes de pose nuevos. `cuarto-contorno.glb` re-exportado se llama igual, y con `immutable` un visitante se quedaría con el viejo hasta un año: sólo cambiarían las líneas de la carga. En `objetos/` queda la espresso de la inspección. |
+| `/models/(objetos\|poses\|gato-ps1\|fabricio-ps1\|ivan-ps1\|joaquin-ps1\|nilo-ps1)/*` y `/models/escena/cuarto-*` | 1 día + `stale-while-revalidate` | **Estos no tienen versión en el nombre.** Los PS1 se rehacen en la misma ruta mientras se ajustan: con `immutable` un visitante se quedaría con el cuerpo viejo y los ajustes de pose nuevos. `cuarto-contorno.glb` re-exportado se llama igual, y con `immutable` un visitante se quedaría con el viejo hasta un año: sólo cambiarían las líneas de la carga. En `objetos/` quedan los modelos de la inspección. `gato-ps1/` también: el gato se rehace en la misma ruta. |
 | `/basis/*`, `/draco/*` | 1 semana | Vienen de three y cambian cuando cambia three. El de Draco quedaba sin regla —se revalidaba en cada visita— y está en el camino de la gente. |
 | `/img,/team,/video` | 1 semana | |
 | `/index.html` | `must-revalidate` | Es lo que apunta a todo lo demás. Si se cachea, el deploy no se ve. |
@@ -116,10 +117,11 @@ abre el archivo que nombra el JSON: si no se publicó, falla.
   `Marca.tsx`; `contenido.test.ts` falla si `index.html` pide un archivo que no
   está), o la
   imagen sigue diciendo el nombre viejo mientras el título dice el nuevo—, y en
-  el sitio de abajo: la barra y el pie
-  de `Sitio.tsx`, la firma de `Contacto.tsx`, el título de `EscenaBoundary.tsx` y
-  el logo y el `alt` del hero en `Hero.tsx`.
+  el sitio de abajo: el logo y el nombre de
+  `Barra.tsx`, el pie de `Sitio.tsx`, la firma de `Contacto.tsx` (hoy dice
+  «OT Development») y el mensaje de `EscenaBoundary.tsx`; `Hero.tsx` sólo dibuja
+  el logo en vector, sin nombre.
 
   **Ojo al buscarlo:** en JSX el apóstrofo se escribe `&apos;`, así que buscar
-  `O'T` literal no encuentra esos seis. Pasó: el renombre los salteó y el pie
+  `O'T` literal no encuentra esos lugares. Pasó: el renombre los salteó y el pie
   siguió diciendo el nombre viejo una vuelta entera.

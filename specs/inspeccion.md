@@ -169,6 +169,10 @@ escritorio parada en el estante, se ve Pool.
 | `src/scene/inspeccion/estado.ts` | lo que comparten la escena, `Post` y la ficha, fuera de React; el tope del giro y de los pedidos |
 | `src/scene/inspeccion/Marcas.tsx` | la señal de Pool, las marcas de los objetos y la vuelta, en HTML |
 | `src/scene/inspeccion/proyeccion.ts` | dónde cae cada señal en el lienzo; `Inspeccion` las mueve en cada cuadro |
+| `src/scene/inspeccion/activa.ts` | si está prendida (`?inspeccion=no` la apaga), la consulta de escritorio y `ANCHO_FICHA` (400 px) |
+| `src/scene/inspeccion/filas.ts` | las filas de la ficha, a partir de los datos del objeto |
+| `src/scene/inspeccion/foco.ts` | devolver el foco a la marca o al botón cuando deja de estar `inert` |
+| `src/scene/inspeccion/useMedia.ts` | el hook que sigue una media query (escritorio, movimiento reducido) |
 | `src/scene/estudio.ts` | `lugarEstante` y `senalEstante` |
 | `src/scene/llegada.ts` | si la cámara ya llegó: lo escribe `CamaraLugares` |
 | `src/scene/Post.tsx` | el velo y la escena suelta, entre la escena y el halo |

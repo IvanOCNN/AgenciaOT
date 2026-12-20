@@ -160,7 +160,7 @@ Sobre un tono, para probar un ajuste sin recompilar: `&exposicion=1.8`,
 `&gamma=1.1`, `&vineta=0.3` (acotados a 0–8, 0,2–4 y 0–1).
 
 *Desde el 2026-12-17 todo esto es `?sinps1`: la omisión es el look PS1, más
-abajo.* **El look nuevo es del estudio, que es donde se calibró.** La cabaña (`?cabana`)
+abajo.* **El look nuevo es del estudio, que es donde se calibró.** La cabaña (`?cabana`, retirada el 2026-12-15)
 y el look PS1 (entonces `?ps1`, que vive de su trama de 4×4) quedaban como
 estaban, salvo que la URL pidiera otra cosa: medido, PS1 daba luma media 47,0
 contra 46,9 de antes. `?sinpost` saca la pasada entera: queda el ACES de three a exposición 1,
