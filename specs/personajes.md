@@ -2511,6 +2511,24 @@ en bucle:
 - **El asa del termo es un agarre de gancho**: los dedos la rodean sin entrar
   en el cuerpo del termo. Se busca en una grilla de ganchos y corrimientos
   (`agarrar_asa`), y queda en `agarres-<quien>.json`.
+- **Joaquín, el del sitio, lo toma del cuerpo** (`AGARRE='cuerpo'`,
+  `agarrar_cuerpo`). Con el agarre de gancho, desde la cámara del sillón el
+  asa o el termo tapaban los dedos y el revisor veía una mano apoyada, no
+  cerrada.
+  - Girar el asa hacia la cámara sólo la mostraba vacía, con el puño
+    flotando arriba.
+  - Con el termo parado y los dedos hacia afuera, el brazo se metía 10 cm en
+    el torso.
+  - Ahora la palma va contra el termo, a 23 cm de la base, y los dedos lo
+    envuelven del lado de la cámara: hacia adelante cuando está parado y por
+    arriba cuando ceba (`HACIA_PARADO` y `HACIA_CEBA`, los dos (0, -1, 0)).
+  - El asa queda del lado opuesto a la palma, donde no llegan los dedos, y el
+    pico hacia las yemas.
+  - Tomado más abajo, a 10 cm, el brazo no llegaba al termo en 287 de los
+    420 cuadros.
+  - El termo es más ancho que el mate, así que el pulgar se prueba también
+    abierto (`cruces` en `poses-mpfb.agarrar`) y queda a -60°. Con los cruces
+    de siempre quedaba 30 mm adentro.
 - **El mate es un 20% más grande** que el de `poses-mpfb.py`
   (`ESCALA_MATE`): con 7 cm la mano lo tapaba entero y en el sitio sólo se
   veía la bombilla.

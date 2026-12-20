@@ -248,15 +248,16 @@ class Secuencia(P.Pose):
         d = giro @ (self.rig.R[H(lado + 'Hand')].to_3x3().transposed() @ self.rig.marco_mano[lado][0])
         return muneca - d * self.rig.largo[H(lado + 'ForeArm')] + Vector((P.LADO[lado] * afuera, 0, -baja))
 
-    def agarrar(self, prop, hacia, **kw):
-        """El agarre de `prop`, buscado una vez por cuerpo y guardado en `agarres-<quien>.json`."""
+    def agarrar(self, prop, hacia, clave=None, **kw):
+        """El agarre de `prop`, buscado una vez por cuerpo y guardado en `agarres-<quien>.json` (con `clave`, o su nombre)."""
         guardados = {}
         if os.path.exists(AGARRES):
             with open(AGARRES, encoding='utf-8') as fh:
                 guardados = json.load(fh)
         lado = prop.lado
+        clave = clave or prop.nombre
         claves = [('falanges', lado, k) for k in P.DEDOS + ('Thumb',)] + [('cruce', lado), ('giro_pulgar', lado)]
-        g = guardados.get(prop.nombre)
+        g = guardados.get(clave)
         if g and '--reagarrar' not in ARGS:
             prop.G = Matrix(g['G'])
             for k, v in zip(claves, g['ajuste']):
@@ -266,7 +267,7 @@ class Secuencia(P.Pose):
         self.cosa = prop
         P.agarrar(self, lado, hacia=self.L.m.to_3x3() @ Vector(hacia), **kw)
         self.cosa = None
-        guardados[prop.nombre] = dict(G=[list(r) for r in prop.G], ajuste=[self.ajuste[k] for k in claves])
+        guardados[clave] = dict(G=[list(r) for r in prop.G], ajuste=[self.ajuste[k] for k in claves])
         with open(AGARRES, 'w', encoding='utf-8') as fh:
             json.dump(guardados, fh, indent=1)
 
@@ -420,6 +421,26 @@ class Mate(Secuencia):
             for v in me.vertices:
                 pintar(capa.data[v.index], en_banda(v.co))
 
+    #: Del cuerpo, a qué altura sobre la base: a la del asa, que queda del otro lado. Más abajo el
+    #: brazo no llegaba al termo parado en 287 de 420 cuadros.
+    ALTOS_CUERPO = (0.17, 0.20, 0.23)
+
+    def agarrar_cuerpo(self):
+        """
+        El termo del cuerpo, como se toma muchas veces: la palma contra el termo y los dedos
+        envolviéndolo, debajo del asa. El pico, del lado de la palma, como en `agarrar_asa`:
+        así los estados (`desde_el_asa`) valen igual, con los dedos alrededor del termo en vez
+        de por el hueco del asa. Desde la cámara del sillón el asa tapaba los dedos. El asa
+        va del lado opuesto a la palma, donde los dedos no llegan, y el pico hacia las yemas.
+        El termo es más ancho que el mate: el pulgar se prueba también abierto.
+        """
+        rig, lado = self.rig, 'Left'
+        self.evaluar(0.0)
+        m3 = (rig.arm.matrix_world @ rig.pb[H(lado + 'Hand')].matrix).to_3x3().normalized()
+        d = m3 @ (rig.R[H(lado + 'Hand')].to_3x3().transposed() @ rig.marco_mano[lado][0])
+        self.agarrar(self.props['termo'], hacia=self.L.inv.to_3x3() @ d, clave='termo_cuerpo', alto_cosa=self.termo_alto,
+                     altos=self.ALTOS_CUERPO, cruces=(-60.0, -40.0, -20.0, 0.0, 20.0))
+
     def agarrar_asa(self):
         """
         El termo, del asa: la barra cruzada sobre la base de los dedos, que la
@@ -566,19 +587,23 @@ class Mate(Secuencia):
     #: muñeca y 45 cm afuera, la manga se estiraba en una punta, como un ala.
     CEBADO = dict(VUELCO=94.0, ALTO_CEBA=0.23, ADELANTE_CEBA=0.27, LADO_CEBA=-0.03, CHORRO=0.048,
                   CODO_CEBA=(0.45, 0.05, 0.05), TERMO_EN=(0.31, -0.19), HACIA_PARADO=(0.25, -1.0, 0.0),
-                  CODO_PARADO=(-0.10, 0.06))
+                  CODO_PARADO=(-0.10, 0.06), HACIA_CEBA=(0.0, -1.0, -0.25), AGARRE='asa')
+    #: A Joaquín, el del sitio, el asa va de frente a la cámara del sillón: los dedos, desde el asa
+    #: hacia el cuerpo del termo, van afuera con el termo parado y abajo con el termo volcado. Con
+    #: los dedos hacia adelante el asa quedaba de canto y el cuerpo del termo tapaba la mano.
     CEBADO_DE = {'joaquin': dict(VUELCO=72.0, ALTO_CEBA=0.17, ADELANTE_CEBA=0.31, LADO_CEBA=0.07, CHORRO=0.075,
-                                 CODO_CEBA=(0.36, 0.05, -0.16), TERMO_EN=(0.33, -0.28), HACIA_PARADO=(0.25, -1.0, 0.0),
-                                 CODO_PARADO=(0.10, 0.0))}
+                                 CODO_CEBA=(0.36, 0.05, -0.16), TERMO_EN=(0.33, -0.28), HACIA_PARADO=(0.0, -1.0, 0.0),
+                                 CODO_PARADO=(0.10, 0.0), HACIA_CEBA=(0.0, -1.0, 0.0), AGARRE='cuerpo')}
     _ceba = {**CEBADO, **CEBADO_DE.get(QUIEN, {})}
     VUELCO, ALTO_CEBA, ADELANTE_CEBA = _ceba['VUELCO'], _ceba['ALTO_CEBA'], _ceba['ADELANTE_CEBA']
     LADO_CEBA, CHORRO, CODO_CEBA = _ceba['LADO_CEBA'], _ceba['CHORRO'], _ceba['CODO_CEBA']
-    HACIA_CEBA = (0.0, -1.0, -0.25)  # el asa del lado del pecho y el termo adelante, como una pava
+    HACIA_CEBA = _ceba['HACIA_CEBA']  # de siempre, el asa del lado del pecho y el termo adelante, como una pava
     #: El termo parado, entre una cebada y otra: TERMO_EN, el eje, en x e y desde la cadera; HACIA_PARADO,
     #: la mano detrás del asa y el termo adelante; CODO_PARADO, el codo bajo la muñeca y afuera. Fabricio
     #: lo deja al lado de la cadera con el codo alto: se leía la mano en la cintura. Joaquín, junto a la
     #: rodilla y con el codo abajo, pegado. Entre las piernas chocaba con el mate al subir a tomar.
     TERMO_EN, HACIA_PARADO, CODO_PARADO = _ceba['TERMO_EN'], _ceba['HACIA_PARADO'], _ceba['CODO_PARADO']
+    AGARRE_TERMO = _ceba['AGARRE']
 
     def mate_ahora(self):
         """Dónde va el mate en este instante: (lugar, giro)."""
@@ -688,7 +713,10 @@ class Mate(Secuencia):
               + f'; separadas {(rod["Left"]["codo"] - rod["Right"]["codo"]).length * 100:.0f} cm; alto {rod["Left"]["codo"].z:.3f}')
         # Los agarres: el mate con la bombilla hacia la palma; el termo, del cuerpo.
         self.agarrar(self.props['mate'], hacia=nv(0.80, 0.60, 0.0))
-        self.agarrar_asa()
+        if self.AGARRE_TERMO == 'cuerpo':
+            self.agarrar_cuerpo()
+        else:
+            self.agarrar_asa()
         self.listo = True
         self.e = self.estados()
         # El termo, apoyado en el almohadón.
