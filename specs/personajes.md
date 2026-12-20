@@ -2201,6 +2201,15 @@ pared, la frente) no cuenta como pelo, o el costado salía con rayas claras.
 - **Después, lo que lo hace pelo.** Sobre una grilla gruesa de 48 × 10, los
   mechones van de a uno o dos, cada uno de largo distinto y corrido un poco
   hacia afuera. Sin eso parecía un casco.
+- **Los mechones llegan a la coronilla** (`mechas_arriba`) y las puntas de
+  adelante cuelgan hasta 3,4–3,6 cm, así que el flequillo queda desparejo. Hasta
+  el 2026-12-19, Iván y Joaquín iban en grupos de tres que se apagaban arriba,
+  con puntas de 1–2 cm: un casco con el flequillo cortado a regla. Las vetas son
+  más finas (20 alrededor) y el tono claro, más claro. **El corrimiento tiene un
+  tope**: con `mechas` en 0,3 o más, dos columnas vecinas quedan tan desparejas
+  que la cara de entre ellas mira para adentro, el sitio no la dibuja y queda una
+  rendija oscura en la coronilla o en la sien. Joaquín va con 0,24 e Iván con
+  0,26.
 - **El rapado de los costados y la nuca está pintado en la piel.** Es una
   franja oscura bajo el borde, con un degradé. Al principio no se veía con el
   pelo puesto, y no era culpa de la textura: las puntas de los mechones bajan

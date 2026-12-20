@@ -207,8 +207,10 @@ GENTE = {
                          (-65, -0.02), (-52, -0.005), (-40, 0.028), (-20, 0.04), (0, 0.042), (20, 0.04),
                          (40, 0.028), (52, -0.005), (65, -0.02), (80, -0.005), (95, -0.015), (108, -0.06),
                          (125, -0.09), (150, -0.1), (180, -0.105)],
-                  puntas=[(0, 0.02), (40, 0.018), (70, 0.014), (90, 0.01), (120, 0.022), (180, 0.022)],
-                  parejo=0.0, columnas=48, filas=10, mechon=(2, 3), mechas=0.22,
+                  # Mechones de a uno o dos que llegan a la coronilla y puntas más largas adelante:
+                  # con grupos de tres que se apagaban arriba, era un casco con el flequillo a regla.
+                  puntas=[(0, 0.036), (40, 0.03), (70, 0.018), (90, 0.012), (120, 0.026), (180, 0.026)],
+                  parejo=0.0, columnas=48, filas=10, mechon=(1, 2), mechas=0.26, mechas_arriba=0.7,
                   filo=[(0, 0.012), (60, 0.01), (90, 0.01), (180, 0.012)],
                   silueta=dict(
                       # El cráneo, más el espesor del pelo a cada ángulo (lo que dan las fotos).
@@ -248,7 +250,7 @@ GENTE = {
                       gris=dict(mejilla=[(240, 350, 270, 380), (350, 350, 380, 380)], sombras=0.8, boca=(311.7, 431, 52, 15),
                                 ojos=[(256.7, 317, 20, 9), (368.3, 318, 20, 9)]),
                       zona=(0.025, -0.115, 0.062), cuanto=1.0),
-            pelo=('#0f0a08', '#33251b'), vetas=(7.0, 45.0), short='#27314f',
+            pelo=('#0f0a08', '#3d2c20'), vetas=(20.0, 30.0), short='#27314f',
             luz_abajo=0.5, luz_arriba=1.15,
             remera=dict(base='#a4a7ae', cuello='#969aa2', cuello_ancho=0.016),
             zapatillas=dict(capellada='#7d8088', puntera='#8e9199', puntera_largo=0.05, cordon='#e4e2dc',
@@ -284,8 +286,9 @@ GENTE = {
                          (-68, -0.02), (-55, 0.012), (-40, 0.036), (-20, 0.042), (0, 0.044), (20, 0.042),
                          (40, 0.036), (55, 0.012), (68, -0.02), (80, -0.015), (95, -0.025), (108, -0.06),
                          (125, -0.1), (150, -0.12), (180, -0.125)],
-                  puntas=[(0, 0.012), (40, 0.01), (70, 0.01), (90, 0.008), (120, 0.022), (180, 0.025)],
-                  parejo=0.0, columnas=48, filas=10, mechon=(2, 3), mechas=0.2,
+                  # Como Iván: mechones hasta la coronilla y el flequillo desparejo.
+                  puntas=[(0, 0.034), (40, 0.028), (70, 0.017), (90, 0.012), (120, 0.026), (180, 0.03)],
+                  parejo=0.0, columnas=48, filas=10, mechon=(1, 2), mechas=0.24, mechas_arriba=0.7,
                   filo=[(0, 0.01), (60, 0.008), (90, 0.008), (180, 0.012)],
                   silueta=dict(
                       # El cráneo, más el espesor del pelo a cada ángulo (lo que dan las fotos).
@@ -320,7 +323,7 @@ GENTE = {
                       gris=dict(mejilla=[(235, 360, 265, 390), (365, 360, 395, 390)], sombras=0.8, boca=(316.7, 441, 62, 15),
                                 ojos=[(257.7, 326, 20, 9), (368.3, 324, 20, 9)]),
                       zona=(0.045, -0.125, 0.066), cuanto=1.0),
-            pelo=('#0a0807', '#231913'), vetas=(7.0, 40.0), short='#151517',
+            pelo=('#0a0807', '#2e2118'), vetas=(20.0, 28.0), short='#151517',
             luz_abajo=0.5, luz_arriba=1.15,
             # Sin el dibujo ni el texto de la de verdad: la carita propia (estampados-ps1.mjs).
             remera=dict(base='#e7e4db', cuello='#dcd9cf', cuello_ancho=0.016,
