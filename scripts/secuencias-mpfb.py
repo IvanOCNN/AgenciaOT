@@ -575,10 +575,12 @@ class Mate(Secuencia):
         c = Vector((0.0, m['frente'] + self.FONDO, m['asiento'] + 0.10)) + self.ajuste.get('cadera', Vector())
         rig.poner_cadera(c, [(X, -self.PELVIS)])
         e = self.ESPINA
-        rig.girar('Spine', X, e[0] + 1.5 * mira_mate)
-        rig.girar('Spine1', X, e[1] + 0.5 * aire + 2.5 * mira_mate + 1.0 * toma)
+        # Lo que se inclina de más no vuelve con la mirada sino cuando el mate sube a la boca: antes, el brazo no llegaba.
+        k = (self.SE_INCLINA - 1.0) * (rampa(T, self.AL_MEDIO, self.CEBA) - rampa(T, self.SUBE, self.TOMA))
+        rig.girar('Spine', X, e[0] + 1.5 * (mira_mate + k))
+        rig.girar('Spine1', X, e[1] + 0.5 * aire + 2.5 * (mira_mate + k) + 1.0 * toma)
         bebe = self.bebe(T)
-        rig.girar('Spine2', X, e[2] - 0.5 * aire + 2.0 * mira_mate + 1.5 * toma - 2.5 * bebe)
+        rig.girar('Spine2', X, e[2] - 0.5 * aire + 2.0 * (mira_mate + k) + 1.5 * toma - 2.5 * bebe)
         rig.girar('LeftShoulder', Y, 1.0 - 0.4 * aire)
         rig.girar('RightShoulder', Y, -1.0 + 0.4 * aire)
         quieto = 1.0 - max(mira_mate, toma)
@@ -592,6 +594,10 @@ class Mate(Secuencia):
         # la pose era la misma y desde el living no se distinguía el sorbo.
         hacia = hacia.lerp(ojos + nv(0, -1, 0.12) * 2.0, bebe)
         rig.mirar(hacia)
+
+    #: Cuánto se inclina hacia el mate al cebar, sobre los 6° de siempre. Joaquín ceba más abajo y
+    #: adelante (`CEBADO_DE`): con el mate a la altura del pecho el termo y el brazo le tapaban la cara.
+    SE_INCLINA = {'joaquin': 2.2}.get(QUIEN, 1.0)
 
     #: Cuánto se empina el mate, de más, mientras chupa.
     EMPINA = 20.0
@@ -659,7 +665,7 @@ class Mate(Secuencia):
     #: A Joaquín, el del sitio, el asa va de frente a la cámara del sillón: los dedos, desde el asa
     #: hacia el cuerpo del termo, van afuera con el termo parado y abajo con el termo volcado. Con
     #: los dedos hacia adelante el asa quedaba de canto y el cuerpo del termo tapaba la mano.
-    CEBADO_DE = {'joaquin': dict(VUELCO=72.0, ALTO_CEBA=0.20, ADELANTE_CEBA=0.36, LADO_CEBA=0.0, CHORRO=0.075,
+    CEBADO_DE = {'joaquin': dict(VUELCO=72.0, ALTO_CEBA=0.15, ADELANTE_CEBA=0.38, LADO_CEBA=0.0, CHORRO=0.075,
                                  CODO_CEBA=(0.36, 0.05, -0.16), TERMO_EN=(0.33, -0.28), HACIA_PARADO=(0.0, -1.0, 0.0),
                                  CODO_PARADO=(0.10, 0.0), HACIA_CEBA=(0.0, -1.0, 0.0), AGARRE='cuerpo')}
     _ceba = {**CEBADO, **CEBADO_DE.get(QUIEN, {})}
