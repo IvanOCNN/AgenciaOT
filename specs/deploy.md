@@ -28,6 +28,10 @@ máquinas del equipo.
 GitHub ni dominio: se sube a mano con `vercel deploy --prod` desde una copia
 limpia de `main` (`git archive`), así no viaja nada que no esté commiteado.
 
+La carpeta de trabajo se vincula con `vercel link --scope otarg --project ot-web`.
+La configuración local de Vercel y las variables de entorno quedan fuera
+de Git. La copia limpia para producción debe apuntar al mismo proyecto.
+
 ---
 
 ## Los headers de seguridad

@@ -762,6 +762,10 @@ def ajustar(id_, manos, modelo='', pies_comunes=None):
 
 def comprobar(id_, tabla_del_modelo):
     """Lo más que se aparta el personaje como lo arma el sitio de lo que la tabla promete, en metros."""
+    # preparar-cuarto usa el clip propio sin ajuste en sus tres salidas.
+    # La tabla corresponde sólo a las poses compartidas.
+    with open(os.path.join(PERSONAJES, 'propios.json'), encoding='utf-8') as f:
+        propios = json.load(f)[id_]
     final = traer(os.path.join(PERSONAJES, f'{id_}.glb'), f'{id_}_final')
     hay = {pose: muestras(final[0], pose) for pose in POSES}
     sacar(*final)
@@ -773,7 +777,7 @@ def comprobar(id_, tabla_del_modelo):
     palanca = np.array([[0, 0, 0, 1], [m, 0, 0, 1], [0, m, 0, 1], [0, 0, m, 1]], dtype=float).T
     peor = 0.0
     for pose in POSES:
-        de_la_pose = tabla_del_modelo.get(pose, {})
+        de_la_pose = {} if pose in propios else tabla_del_modelo.get(pose, {})
         ajuste = {h: Quaternion((w, x, y, z)) for h, (x, y, z, w) in de_la_pose.get('giros', {}).items()}
         Giros(acciones[pose]).poner(ajuste)
         x, y, z = de_la_pose.get('cadera', (0.0, 0.0, 0.0))

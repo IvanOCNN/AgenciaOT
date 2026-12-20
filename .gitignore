@@ -60,3 +60,6 @@ origen/laminas/
 
 # Horneados de prueba (publicar-cuarto.mjs --variante b): no se versionan
 public/models/escena/cuarto-?.glb
+
+.vercel
+.env*
