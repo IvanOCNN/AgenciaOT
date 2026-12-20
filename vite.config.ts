@@ -29,7 +29,10 @@ const sinJs = (): Plugin => {
     transformIndexHtml: {
       order: 'pre',
       handler: async (html) => {
-        modulo ??= runnerImport<{ conSinJs: (html: string) => string }>('./src/sitio/sinJs.ts', { configFile: false }).then((r) => r.module)
+        modulo ??= runnerImport<{ conSinJs: (html: string) => string }>('./src/sitio/sinJs.ts', { configFile: false }).then((r) => r.module).catch((e: unknown) => {
+          modulo = undefined // que el próximo pedido lo vuelva a intentar
+          throw e
+        })
         return (await modulo).conSinJs(html)
       },
     },

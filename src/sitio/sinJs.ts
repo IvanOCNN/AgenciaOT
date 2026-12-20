@@ -10,6 +10,8 @@ import { equipo } from '../data/team'
  */
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+/** Sólo enlaces web: un `javascript:` en los datos no llega al href. */
+const enlace = (url: string) => (/^https?:\/\//i.test(url) ? esc(url) : '#')
 
 const ESTILO = `
 .sin-js{position:relative;z-index:1;max-width:46rem;margin:0 auto;padding:3rem 1.25rem 4rem;color:#f2f2f0;background:#050505;font:15px/1.7 var(--font-mono,ui-monospace,monospace)}
@@ -33,7 +35,7 @@ export function htmlSinJs(intro: string): string {
   const pasos = proceso.map((p) => `<li><strong>${esc(p.titulo)}.</strong> ${esc(p.texto)}</li>`).join('')
   const obras = projects
     .map((p) => {
-      const nombre = p.url ? `<a href="${esc(p.url)}" rel="noopener">${esc(p.name)}</a>` : esc(p.name)
+      const nombre = p.url ? `<a href="${enlace(p.url)}" rel="noopener">${esc(p.name)}</a>` : esc(p.name)
       return `<h3>${nombre}</h3><small>${esc(p.category)}</small><p>${esc(p.description)}</p><p>${esc(p.stack.join(' · '))}</p>`
     })
     .join('')
@@ -48,7 +50,7 @@ export function htmlSinJs(intro: string): string {
     `<h2>Lo que hicimos</h2>${obras}`,
     `<h2>Quiénes somos</h2>${gente}`,
     `<h2>Hablemos</h2><p>Contanos qué necesitás: <a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a></p>`,
-    `<p><a href="${esc(contact.linkedin)}" rel="noopener">LinkedIn</a> · <a href="${esc(contact.instagram)}" rel="noopener">Instagram</a></p>`,
+    `<p><a href="${enlace(contact.linkedin)}" rel="noopener">LinkedIn</a> · <a href="${enlace(contact.instagram)}" rel="noopener">Instagram</a></p>`,
     `<p class="aviso">La portada es una escena 3D del estudio y necesita JavaScript.</p>`,
     `</main>`,
   ].join('\n')
