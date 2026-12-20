@@ -970,6 +970,32 @@ class Tipear(Secuencia, P.Isla):
     miradas = (0.0, 2.5)
     medir = staticmethod(P.medir_isla)
     vistas = P.VISTAS['isla'] + [('frente', (0.0, -1.7, 1.1), (0.0, -0.1, 0.75), 35)]
+    #: Con la muñeca 2 cm sobre las teclas, los dedos caían a pique, como en un piano, y desde la
+    #: cámara del equipo las manos flotaban. Baja casi a la altura de las teclas.
+    MUNECA_SOBRE = 0.006
+
+    def pausa(self, t):
+        """
+        De 0 a 1: deja de teclear, se echa un poco atrás y levanta la vista, como quien piensa
+        lo que sigue. Sin esto estaba igual en cualquier momento del clip.
+        """
+        return math.sin(math.pi * min(max((t - 0.55) / 0.35, 0.0), 1.0)) ** 2
+
+    def tronco(self, t):
+        rig, m = self.rig, self.m
+        aire = 0.5 * (1 - math.cos(2 * math.pi * t))
+        p = self.pausa(t)
+        c = Vector((0.06, 0.07, m['asiento'] + 0.12)) + self.ajuste.get('cadera', Vector())
+        rig.poner_cadera(c, [(X, 6.0), (Z, 1.5)])
+        for n, g in (('Spine', 2.0 - 1.0 * p), ('Spine1', 2.5 + 0.6 * aire - 3.0 * p), ('Spine2', 2.0 - 0.8 * aire - 2.5 * p)):
+            rig.girar(n, X, g)
+        for lado in P.LADOS:
+            rig.girar(lado + 'Shoulder', Y, P.LADO[lado] * (5.0 - 0.5 * aire - 1.5 * p))
+        rig.mirar(m['pantalla'] + Vector((0.05 * math.sin(2 * math.pi * t), 0, -0.03 + 0.06 * p)))
+
+    def golpes(self, t, lado):
+        k = 1.0 - self.pausa(t)
+        return {d: k * v for d, v in super().golpes(t, lado).items()}
 
     def asentar_todo(self):
         # Sólo el asiento: con el respaldo en la lista, asentar en z sube la cadera hasta su borde.

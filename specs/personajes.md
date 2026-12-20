@@ -2366,6 +2366,12 @@ sobre el borde como en el video de referencia. Antes el mate quedaba a
 
 **Los dedos en el teclado van apoyados.**
 - La muñeca va a 2 cm de las teclas (en la gamer, 2,5) y dobla hasta 25°.
+  Iván en la isla, a 6 mm (`MUNECA_SOBRE`, en `Tipear`): a 2 cm los dedos
+  caían a pique, como en un piano, y desde la cámara del equipo las manos
+  se leían flotando sobre el teclado.
+- Iván, además, para de teclear (`pausa`, de 2,75 a 4,5 s del clip de 5): se
+  echa atrás unos 6° y levanta un poco la vista, como quien piensa lo que
+  sigue. En la segunda ronda se leía igual en cualquier momento.
 - La curva base de los dedos es del 60 al 75% de la de antes.
 - Cada golpe sube un dedo 7° desde el nudillo y lo devuelve a la tecla. Si
   en vez de eso se estira el dedo, con la mano inclinada la yema baja en
