@@ -2210,24 +2210,39 @@ pared, la frente) no cuenta como pelo, o el costado salía con rayas claras.
   que la cara de entre ellas mira para adentro, el sitio no la dibuja y queda una
   rendija oscura en la coronilla o en la sien. Joaquín va con 0,24 e Iván con
   0,26.
+- **La coronilla no sale en estrella.** Las columnas se juntan en un punto, y
+  sus corrimientos y vetas, que salen de ahí, se leían como rayos desde
+  arriba. En el último 30% del alto el corrimiento se apaga del todo, y cerca
+  de la coronilla (a menos de 6 cm) las vetas se funden con un ruido sin
+  dirección, de poco contraste: con el de las vetas salía una roseta oscura.
+- **El flequillo de Iván va en ola** (`ondas=0.5`): cada mechón sale la mitad
+  de distinto respecto de sus vecinos. Visto desde arriba, eran dientes.
 - **La raya va a su derecha** (a -26° y -28° en `borde`): ahí el borde sube a
   5–5,6 cm sobre los ojos y del otro lado baja a 2,2–3,2, así que el flequillo
   cae en diagonal y no corta la frente en una línea. **La nuca cuelga más y más
-  despareja**: puntas de 3,4 a 3,8 cm entre 150° y 180°.
+  despareja**: puntas de 3,4 a 3,8 cm entre 150° y 180°. A Joaquín el borde de
+  atrás le termina en la nuca, 10 cm bajo los ojos. Con 12,5 cm el corte
+  quedaba debajo del cuello de la remera y se leía como una línea recta; ahora
+  las puntas caen sobre la piel.
 - **La nuca tiene una segunda capa** (`capas`, en `vestir-gente.py`): una tira
   de mechones más cortos que nace 4 a 4,5 cm sobre el borde, desde 105° hacia
   atrás. Va 4 mm afuera de la cáscara, se abre a 7 mm en las puntas y mete el
-  canto de arriba 3 mm adentro para que no se vea. Con una sola cáscara, la
+  canto de arriba 3 mm adentro para que no se vea. Joaquín, con el pelo más
+  oscuro, la lleva más afuera y más larga: nace a 5,5 cm, desde 100°, sale 8
+  mm y mide 5 cm. Con la de Iván, en él casi no se distinguía. Con una sola cáscara, la
   nuca parecía un casco cortado a tijera. Son unos 80 triángulos más por
   cabeza, así que el tope del pelo de los dos sube de 1.100 a 1.200.
 - **La raya de Iván está pintada** (`raya`, en `mat_pelo`): una línea del
-  color del cuero cabelludo, 3 cm a su derecha y 10 cm hacia atrás desde la
-  frente. Va en nodos y no en los vértices, porque entre dos columnas del pelo
+  color del cuero cabelludo, 3 cm a su derecha y 13 cm hacia atrás desde la
+  frente. Con 10 cm, la máscara de arriba la recortaba a una mancha corta. Va en nodos y no en los vértices, porque entre dos columnas del pelo
   hay más de un centímetro. Del tono del pelo no se veía. Pintada también
   donde el pelo no mira arriba, bajaba por el flequillo hasta la frente: por
-  eso sólo va donde la normal sube más de 0,35. Con 6 mm de ancho y color de
-  piel el revisor la leyó como una calva. Va con 3,5 mm y un tono entre el
-  pelo y la piel (`#86604f`).
+  eso sólo va donde la normal sube más de 0,35. `ancho` es el semiancho: la
+  línea se apaga en línea recta hasta esa distancia del medio. Con 6 mm (12
+  de punta a punta) y color de piel, el revisor la leyó como una calva; con
+  3,5 mm y al 80%, como una mancha. Va con 4 mm (unos 8 de punta a punta y 4
+  a media intensidad), entera, y un tono entre el pelo y la piel
+  (`#86604f`).
 - **El rapado de los costados y la nuca está pintado en la piel.** Es una
   franja oscura bajo el borde, con un degradé. Al principio no se veía con el
   pelo puesto, y no era culpa de la textura: las puntas de los mechones bajan
