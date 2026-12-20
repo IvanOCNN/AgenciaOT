@@ -802,6 +802,20 @@ teclado suelto, que no se movió.
     abstracto que el pilar tapaba desde el pool. Fabri los sacó el 2026-12-20:
     eran "cuatro cuadros juntos sin motivo".
 
+**El reloj es un regulador gótico** (2026-12-20, elegido por Fabri). Cuelga del
+pilar de la izquierda de la puerta, el que se ve desde el pool, con la base a
+1,55 m. Mide 1,09 m de alto y 0,40 de ancho, y es diseño propio en ese estilo:
+
+- La caja es alta y angosta, de roble casi negro (`roble_oscuro`).
+- Abajo tiene gotas torneadas. La puerta de vidrio tiene un arco ojival y un
+  trébol calado, y detrás se ven el fondo de terciopelo y el péndulo de latón.
+- Arriba van la esfera clara con números romanos (IIII en el 4) y agujas caladas
+  clavadas en las 10:09, columnas torneadas a los lados y de remate un frontón
+  con rosetón, crestería y tres pináculos.
+
+Se arma en `propios/cafe/reloj.py`. El péndulo va suelto (`ot_suelto`, nodo
+`suelto_pendulo`) para que el sitio lo haga oscilar: ver `specs/vida.md`.
+
 **Los libros y las tapas de disco**, el mismo día. Los libros son de tela gastada,
 en tonos apagados, y el lomo viene de tres maneras: dos filetes dorados, una
 etiqueta oscura o una faja clara. Las tapas inventadas se imprimen a cuatro
