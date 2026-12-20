@@ -2567,12 +2567,13 @@ en bucle:
 - **El termo lleva dos bandas de acero** (`bandas_del_termo`), en el pie y
   en el pie de la tapa, con material propio (ver arriba). Antes era un caño
   azul liso.
-- **El termo tiene fondo.** En el cuarto apoya en la mesa y su pie es un aro
-  con el hueco del medio 3,5 mm más arriba. Levantado para cebar, de costado
-  se veía la remera a través y el termo parecía metido en la panza. Del glTF
+- **El termo tiene fondo.** En el cuarto apoya en la mesa y no tenía: un
+  agujero de 40 mm de radio en la base. Levantado para cebar, de costado se
+  veía la remera a través y el termo parecía metido en la panza. Del glTF
   viene con los vértices partidos y el borde no cierra una vuelta, así que
   `holes_fill` no tapaba nada: `medir_termo` arma el disco aparte, con los
-  puntos del borde, y lo pone mirando abajo.
+  puntos del borde en z 0, y lo pone mirando abajo. Partido, también da borde
+  la costura de la pared con el chaflán, a 3,5 mm: tomarla torcía el disco.
 
 | chequeo | |
 |---|---|
@@ -2745,6 +2746,11 @@ hundido en un asiento de 4 cm no pasa de 2 y no dice cuánto falta subir.
   cuelgan 2 cm más afuera.
 - **El paso es más ancho**: 10,5 cm del medio a cada tobillo (`ANDANDO`), no
   8,8. La mano que cuelga se abre con el muslo sin estirar el brazo.
+- **Mientras cae el café, la izquierda va a la cintura** (`en_cintura`, de
+  5,9 a 10,6 s). Con los dos brazos colgando cinco segundos, desde la cocina
+  el relevamiento lo leyó como un maniquí. Apoyarse en la mesada no se puede:
+  delante de la máquina quedan 1,1 cm. La muñeca va 27 cm afuera del medio
+  (`CINTURA`), sobre la musculosa: a 24, los dedos se metían 3 cm en la tela.
 - **Un muslo contra el otro se perdona lo mismo que el resto, 1,2 cm**
   (`TOLERANCIA_ENTRE_MUSLOS`, en `chequear-traspaso.py`). Las dos piernas del
   short se pisaban 2,3 cm al girar y se perdonaba hasta 2,5. Abrir el paso no
