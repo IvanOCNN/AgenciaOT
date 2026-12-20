@@ -16,7 +16,7 @@ lugares y se lame en todos. `?gato=no` lo saca.
 Un atigrado gris pardo, con pechera, hocico y medias blancas. Tiene 854
 triángulos, 26 huesos y una textura pintada de 256 × 256 con una paleta de doce
 colores en tres luces. Pesa 18 KB de malla (Draco), 31 KB de textura (KTX2 UASTC,
-como los cuerpos PS1) y 159 KB de clips (meshopt, en dos pasadas).
+como los cuerpos PS1) y 161 KB de clips (meshopt, en dos pasadas).
 
 Todo sale de tres scripts, en orden y en una sola instancia de Blender:
 
@@ -40,9 +40,12 @@ copiadas 3 mm hacia afuera y pintadas con el ojo cerrado, cuelgan del hueso
 `parpados`. Escalado a cero quedan adentro de la cabeza. En uno tapan los ojos:
 así duerme, al final de `acostarse` los va cerrando, y despierto parpadea
 (`PARPADEOS`, en `animar-gato.py`): una vez en `parado`, tres en `sentado` y
-cuatro en `lamerse`, cerrados 0,17 s. Caminando no parpadea, porque el clip dura
+una en `lamerse`, cerrados 0,17 s. Lamiéndose, además, cierra los ojos durante
+la pasada por la cara (de 3,0 a 3,9 s). Caminando no parpadea, porque el clip dura
 1 s y parpadearía en cada paso. Al estirarse cierra los ojos mientras sostiene.
-Es todo o nada: escalada a medias, la cáscara queda adentro de la cabeza. Con 3 mm de separación
+Un valor intermedio no entorna el ojo: escalada a medias, la cáscara queda
+adentro de la cabeza. Por eso la rampa de `acostarse` sólo la hace aparecer al
+final. Con 3 mm de separación
 el ajuste de vértices del PS1 no las cruza con la cara (ver AGENTS.md).
 
 **Los dos archivos llevan todos los huesos.** El cuerpo (`gato.glb`) y los clips
@@ -75,7 +78,8 @@ hasta donde llega el brazo (`alcanzable`, en `animar-gato.py`). Antes, la pata
 apuntaba a una boca que no alcanzaba y se quedaba a medio camino.
 
 De frente, la mano quedaba detrás de la cabeza y no se leía nada. Ahora la
-cabeza gira 46° hacia la mano derecha y se ladea 14°: la boca sale al costado y la
+cabeza gira hacia la mano derecha (20° el cuello y 26° más la cabeza) y se ladea
+14°, también durante la pasada por la cara: la boca sale al costado y la
 mano la sigue, y de frente se ven las dos al lado del pecho.
 
 **Estirada del todo, la pata de adelante parecía un palo.** La mano iba más
