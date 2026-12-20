@@ -768,33 +768,39 @@ teclado suelto, que no se movió.
   el manguito negro donde se juntan los electrodos y el cable al
   transformador. Mide 1,15 m de alto. La luz que le tira al cuarto es como la
   de antes: un área de 30 W (eran 32).
-- **Los pósters** son once y salen todos de una sola imagen, `posters`, de
+- **Los pósters** son ocho y salen todos de una sola imagen, `posters`, de
   512 × 512: cada uno toma su rectángulo (`POSTERS`, en `texturas.py`) y no se
   repite. Cada uno va en su marco a inglete —nogal, grafito, blanco o latón—
   con el papel hundido 14 mm. Los de los pilares y el del machón llevan una luz
-  de cuadro de latón: sin ella quedaban a oscuras entre dos ventanales. El de
-  Michael Jackson también la lleva.
-  - **Siete son propios, de programación**, con Taragüí, la letra pixel del
-    estudio: "Hola, mundo", "404, café no encontrado", el certificado de
-    "Funciona en mi máquina", el bucle de todos los días, un mapa de atajos, un
-    grafo de git y "OT" en binario. Se dibujan en
+  de cuadro de latón: sin ella quedaban a oscuras entre dos ventanales. Los de
+  Michael Jackson y Soda Stereo también la llevan.
+  - **Tres son propios, de programación**, con Taragüí, la letra pixel del
+    estudio: el certificado de "Funciona en mi máquina", el bucle de todos los
+    días y "OT" en binario. Se dibujan en
     `scripts/posters/lamina.html` y los saca `scripts/posters.mjs` con el
     navegador, llevando cada píxel al color más cercano de la paleta del
     póster: sin eso el borde de la letra queda suavizado.
-  - **Cuatro son de artistas y son imágenes de terceros**: The Beatles, Michael
-    Jackson, Nirvana y Justin Bieber. Los eligió y los mandó Fabri el
-    2026-12-18, sabiendo que no son propias; los originales están en
+  - **Cinco son de artistas y son imágenes de terceros**: The Beatles, Michael
+    Jackson, Nirvana, Justin Bieber y la tapa del primer disco de Soda Stereo.
+    Los eligió y los mandó Fabri el 2026-12-18 (Soda, el 2026-12-20), sabiendo
+    que no son propias; los originales están en
     `origen/posters/`. Es la única excepción a "todo propio": el de Bieber se
     había ido el 2026-12-17 con el resto de lo que nombraba a terceros, y
     volvió por este pedido. Van recortados a 128 × 192 y en 24 colores con
     trama, con el negro levantado a 0,16: un póster de fondo negro en un rincón
     se leía como un agujero en la pared. El de Michael Jackson, con fondo azul
     marino casi negro, se veía oscuro igual: va con el negro a 0,26 y con su luz
-    de cuadro, como los de los pilares (pedido de Fabri del 2026-12-19).
-  - Dónde van: los de programación, en el paño de ladrillo entre la biblioteca
-    y la PC gamer (cuatro) y sobre la mesa gamer (dos); Michael Jackson junto
-    al pool, donde iba un cuadro; Nirvana, The Beatles y el binario en los
-    pilares del fondo; Bieber en el machón de al lado del sillón.
+    de cuadro, como los de los pilares (pedido de Fabri del 2026-12-19). Soda
+    va cuadrada, de 256 × 256 en la lámina y 84 cm en la pared: es el más grande.
+  - Dónde van: Soda Stereo en el paño de ladrillo entre los dos pilares del
+    frente, sobre una estantería baja de nogal con libros, discos y un potus
+    (`estante_frente`); dos de programación sobre la mesa gamer; Michael
+    Jackson junto al pool, donde iba un cuadro; Nirvana, The Beatles y el
+    binario en los pilares del fondo; Bieber en el machón de al lado del sillón.
+  - En ese paño iban antes cuatro de programación —"Hola, mundo", el 404, los
+    atajos y el grafo de git— y en el de al lado de la biblioteca un cuadro
+    abstracto que el pilar tapaba desde el pool. Fabri los sacó el 2026-12-20:
+    eran "cuatro cuadros juntos sin motivo".
 
 Los dos pósters de antes, `poster_ot` y el `poster_hola` de letras en relieve
 sobre un degradé casi negro, se fueron.
@@ -1056,7 +1062,7 @@ de fondo, nunca para el dibujo.
 | `ladrillo` | 256 | 2,4 m | 1,07 | paredes, machones, antepechos |
 | `alfombra` (las dos, no se repite) | 256 × 512 | — | ~0,7 | kilim del living, grafito de la oficina |
 | `teclados` (los dos, no se repite) | 256 × 128 | — | 4,4 | el teclado de mesa, la base de la notebook |
-| `posters` (los once, no se repite; la arma `posters.mjs`) | 512 × 512 | — | 2 a 3,5 | los pósters |
+| `posters` (los ocho, no se repite; la arma `posters.mjs`) | 512 × 512 | — | 2 a 3,5 | los pósters |
 | `hormigon` (un paño de encofrado) | 128 | 1,5 m | 0,85 | pilares, dinteles, techo, vigas |
 | `madera` (chapa, se tiñe) | 128 | 1,2 m | 1,07 | roble, nogal, el pool |
 | `azulejo` (de subte, 16 × 8 cm) | 128 | 1,28 m | 1 | la cocina |

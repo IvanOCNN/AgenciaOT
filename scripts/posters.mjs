@@ -4,9 +4,10 @@
  *
  *   node scripts/posters.mjs [--ver]
  *
- * - **La fila de arriba, los cuatro de artistas** que eligió Fabri: salen de
- *   `origen/posters/`, recortados a 128 × 192 y llevados a 24 colores con
- *   trama, como un CLUT de la consola. Son imágenes de terceros.
+ * - **Los de artistas** que eligió Fabri: los cuatro de la fila de arriba y
+ *   Soda Stereo, cuadrado y más grande. Salen de `origen/posters/`, recortados
+ *   a su rectángulo y llevados a 24 colores con trama, como un CLUT de la
+ *   consola. Son imágenes de terceros.
  * - **El resto, los de programación**, propios: `scripts/posters/lamina.html`,
  *   que se saca con el navegador. Cada píxel va al color más cercano de la
  *   paleta de su póster: así no queda suavizado en el borde de la letra.
@@ -23,8 +24,9 @@ const LADO = 512
 const SALIDA = 'origen/texturas/posters.png'
 
 /**
- * Los de artistas: archivo, columna en la fila de arriba y qué parte de la
- * imagen es el póster (izquierda, arriba, ancho, alto), sin marco ni paspartú.
+ * Los de artistas: archivo, qué parte de la imagen es el póster (izquierda,
+ * arriba, ancho, alto), sin marco ni paspartú, y dónde va en la lámina; sin
+ * `en`, su columna en la fila de arriba.
  */
 const ARTISTAS = [
   { archivo: 'beatles.png', recorte: [54, 28, 400, 544] },
@@ -32,6 +34,8 @@ const ARTISTAS = [
   { archivo: 'king-of-pop.png', piso: 0.26 },
   { archivo: 'nirvana.webp' },
   { archivo: 'bieber.png' },
+  // La tapa del primer disco, sobre la estantería del frente: va donde estaban "Hola, mundo" y el 404.
+  { archivo: 'soda-stereo.webp', en: [0, 192, 256, 256] },
 ]
 const ANCHO = 128
 const ALTO = 192
@@ -50,18 +54,19 @@ const poner = (x, y, ancho, alto, rgb) => {
 }
 
 // ── Los de artistas ───────────────────────────────────────────────────────
-for (const [i, { archivo, recorte, piso = PISO }] of ARTISTAS.entries()) {
+for (const [i, { archivo, recorte, piso = PISO, en = [i * ANCHO, 0, ANCHO, ALTO] }] of ARTISTAS.entries()) {
+  const [x, y, ancho, alto] = en
   let img = sharp(`origen/posters/${archivo}`).removeAlpha()
   if (recorte) img = img.extract({ left: recorte[0], top: recorte[1], width: recorte[2], height: recorte[3] })
   const chico = await img
-    .resize(ANCHO, ALTO, { fit: 'cover', kernel: 'lanczos3' })
+    .resize(ancho, alto, { fit: 'cover', kernel: 'lanczos3' })
     .linear(1 - piso, piso * 255)
     .modulate({ saturation: 1.15 })
     .png()
     .toBuffer()
   // A paleta corta, con trama: lo que le da el aire de textura de consola.
   const paleta = await sharp(chico).png({ palette: true, colours: 24, dither: 0.6 }).toBuffer()
-  poner(i * ANCHO, 0, ANCHO, ALTO, await sharp(paleta).removeAlpha().raw().toBuffer())
+  poner(x, y, ancho, alto, await sharp(paleta).removeAlpha().raw().toBuffer())
 }
 
 // ── Los de programación ───────────────────────────────────────────────────
