@@ -902,6 +902,10 @@ def asa_de_pocillo(r1, alto, n):
 ESMALTE_POCILLO = (0.045, 0.20, 0.135)
 
 
+#: Hacia dónde puede ir el asa en los sorbos, en grados desde su izquierda (negativo, adelante).
+RUMBO_SORBO = (-15,)
+
+
 def hacer_pocillo(alto, r0, r1):
     """Un pocillo de café con leche, vacío: el café va aparte, para que suba y baje. El asa, hacia +x.
     Esmaltado por fuera, con el asa; el labio y adentro, en loza."""
@@ -2001,11 +2005,13 @@ class Cafe(Secuencia):
         self.girar_taza('descansa', self.SIENTA + self.DURA_SENTARSE + 0.3, (0.10, 0.15, 0.20), rumbos=range(-75, -14, 15))
         # En el sorbo, el asa a su izquierda o un poco atrás: adelante, desde la cámara de la
         # cocina la mano quedaba delante de la taza y se leía como una mano en la cara.
-        self.girar_taza('sorbo', self.SORBOS[0][0] + self.SORBOS[0][1] + 0.3, rumbos=range(0, 76, 15))
+        # A 0° la mano tapaba el asa entera y el pocillo se leía como un cuenco: va un poco
+        # adelante (RUMBO_SORBO), para que el asa asome del lado de la cámara de la cocina.
+        self.girar_taza('sorbo', self.SORBOS[0][0] + self.SORBOS[0][1] + 0.3, rumbos=RUMBO_SORBO)
         # El segundo, más volcado, sube más la mano y el antebrazo tapaba medio pocillo. Con el asa
         # más atrás (60°) el antebrazo entraba 6 cm en el torso: va casi igual que el primero.
         s = self.SORBOS[1]
-        self.girar_taza('sorbo2', (s[0] + s[1] + 0.3, s[0] + s[1] + s[2]), rumbos=range(0, 31, 15))
+        self.girar_taza('sorbo2', (s[0] + s[1] + 0.3, s[0] + s[1] + s[2]), rumbos=RUMBO_SORBO)
         # La jarrita sobre el pocillo: girada hacia donde menos dobla la muñeca, derecha y volcada.
         mejor = None
         for a in range(0, 91, 10):
