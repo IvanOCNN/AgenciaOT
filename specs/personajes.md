@@ -2565,10 +2565,14 @@ en bucle:
   sorbete. La boca, el alto y la punta de la bombilla no cambian, así que el
   agarre y el sorbo tampoco.
 - **El termo lleva dos bandas de acero** (`bandas_del_termo`), en el pie y
-  bajo el hombro, pintadas sobre la luz horneada. Antes era un caño azul liso.
-  Cada borde lleva un segundo corte a 1,5 mm, porque con el color en los
-  vértices el acero se esfumaba por toda la cara de al lado. Al doble de la
-  luz se veían blancas, así que van a 2,6 veces el promedio del azul.
+  en el pie de la tapa, con material propio (ver arriba). Antes era un caño
+  azul liso.
+- **El termo tiene fondo.** En el cuarto apoya en la mesa y su pie es un aro
+  con el hueco del medio 3,5 mm más arriba. Levantado para cebar, de costado
+  se veía la remera a través y el termo parecía metido en la panza. Del glTF
+  viene con los vértices partidos y el borde no cierra una vuelta, así que
+  `holes_fill` no tapaba nada: `medir_termo` arma el disco aparte, con los
+  puntos del borde, y lo pone mirando abajo.
 
 | chequeo | |
 |---|---|
