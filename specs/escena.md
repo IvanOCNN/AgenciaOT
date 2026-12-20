@@ -1229,6 +1229,12 @@ la v de vuelta en 0), así no terminan en un borde en el aire. El charco sobre l
 mesa y en el piso lo sigue poniendo el atlas. Un segundo cono, de la
 lámpara de pie hacia el techo, se probó y se sacó: tapaba la ventana.
 
+**Cerca de la lente se apagan** (2026-12-20): la densidad va de 0 a los 2 m de la
+cámara a entera a los 3,6. Desde *equipo*, que mira desde 1,8 m, el cono de la
+campana de adelante, a 1,3–2,6 m de la cámara, le punteaba la cara a quien se
+sienta; ahora le queda, a lo sumo, un cuarto de los puntos, y no le llega a la cara. Los planos de lejos no cambian, y en un viaje la cámara ya no atraviesa
+una cortina de puntos.
+
 **El halo.** Lo que brilla lleva una fuerza por color de la paleta (`FUERZAS`
 en `taller.py`), que viaja en el material `brilla` como `ot_fuerzas`.
 `Cuarto.tsx` arma con eso una paleta flotante y lineal —no se puede en el
