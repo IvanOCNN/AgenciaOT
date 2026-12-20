@@ -3081,6 +3081,16 @@ Trampas:
 - **El escote subía por la garganta.** Sólo el frente del escote se inclina con
   el cuello.
 
+### Decidido por Fabri: no se marca en un relevamiento
+
+Las decidió Fabri el 2026-12-20, después de cuatro rondas de relevamiento en
+las que volvían a salir. No son defectos y no se arreglan:
+
+- **El flequillo de Iván va como en sus fotos**, aunque desde la cámara del
+  equipo le caiga sobre los ojos.
+- **La piel y la ropa de los cuatro van lisas, sin pixelar.** Contra el
+  estudio, que sí tiene píxel PS1, se ven más suaves, y queda así.
+
 ### Lo que queda
 
 - **El short de Fabricio, sentado y visto de costado**, ya tiene forma por el
