@@ -39,6 +39,7 @@ import { ModelBoundary } from './ModelBoundary'
 import { pedirReinicio } from './bucleDeClip'
 import { POOL_ACTIVO, cargarJuego, leerJugando, suscribir as suscribirPool } from '../juegos/pool/abierto'
 import { ZonaRuta } from '../juegos/ruta/ZonaRuta'
+import { EtiquetaZona, ZonasLugar } from './ZonasLugar'
 import { CargandoRuta, FallaRuta, OfertaRuta } from '../juegos/ruta/OfertaRuta'
 import { RUTA_ACTIVA, cargarJuego as cargarRuta, leerJugando as leerJugandoRuta, suscribir as suscribirRuta } from '../juegos/ruta/abierto'
 
@@ -272,6 +273,16 @@ export function CabinScene() {
   const inspeccionando = INSPECCION && escritorio && escenaLista && !sinPost
   // El estante no está en el menú: se llega por la señal de Pool y se vuelve ahí.
   const irAlEstante = useCallback(() => elegirLugar(lugarEstante), [elegirLugar])
+  // Las zonas del estudio y la segunda acción de las ofertas llevan a un lugar del menú.
+  const irA = useCallback(
+    (id: string) => {
+      const destino = lugares.find((l) => l.id === id)
+      if (destino) elegirLugar(destino)
+    },
+    [elegirLugar],
+  )
+  const irAPool = useCallback(() => irA('pool'), [irA])
+  const irAGamer = useCallback(() => irA('gamer'), [irA])
   const volver = useCallback(() => {
     const atras = lugares.find((l) => l.id === lugar.volverA)
     if (atras) elegirLugar(atras)
@@ -436,6 +447,8 @@ export function CabinScene() {
         {POOL_ACTIVO && escenaLista && !ajustando && <ZonaPool />}
         {/* El monitor de la PC gamer: tocarlo ofrece jugar a lo que juega Nilo. */}
         {RUTA_ACTIVA && escenaLista && !ajustando && <ZonaRuta />}
+        {/* El sillón, los escritorios, la gamer, el pool y la barra: tocarlos lleva a su lugar. */}
+        {escenaLista && !ajustando && <ZonasLugar lugar={lugar} jugando={jugando || jugandoRuta} onIr={irA} />}
 
         {/* Fuera del Suspense: la cámara tiene que mandar aunque algo no cargue. */}
         {ajustando ? (
@@ -480,7 +493,8 @@ export function CabinScene() {
 
       {inspeccionando && <FichaInspeccion lugar={lugar} />}
 
-      {POOL_ACTIVO && escenaLista && !ajustando && <OfertaPool />}
+      {escenaLista && !ajustando && <EtiquetaZona />}
+      {POOL_ACTIVO && escenaLista && !ajustando && <OfertaPool irAPool={lugar.id === 'pool' ? undefined : irAPool} />}
       {jugando && (
         <ModelBoundary label="pool" fallback={<FallaPool />}>
           <Suspense fallback={<CargandoPool />}>
@@ -488,7 +502,7 @@ export function CabinScene() {
           </Suspense>
         </ModelBoundary>
       )}
-      {RUTA_ACTIVA && escenaLista && !ajustando && <OfertaRuta enGamer={lugar.id === 'gamer' && !jugandoRuta} />}
+      {RUTA_ACTIVA && escenaLista && !ajustando && <OfertaRuta enGamer={lugar.id === 'gamer' && !jugandoRuta} irAGamer={lugar.id === 'gamer' ? undefined : irAGamer} />}
       {jugandoRuta && (
         <ModelBoundary label="ruta" fallback={<FallaRuta />}>
           <Suspense fallback={<CargandoRuta />}>

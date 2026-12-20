@@ -130,7 +130,7 @@ que cae y el taco, con tope de tres por cuadro. Respeta el silencio de
 |---|---|
 | `src/juegos/pool/abierto.ts` | si se está jugando y dónde se ofreció; la mesa en el estudio; la carga perezosa |
 | `src/juegos/pool/ZonaPool.tsx` | la caja sobre la mesa, dentro del canvas |
-| `src/juegos/pool/OfertaPool.tsx` | el botón "Jugar al pool", con `src/juegos/Oferta.tsx`; la caja se pregunta si algo la tapa con `src/juegos/tapada.ts`. Los dos los comparte RUTA 12 (`specs/ruta.md`) |
+| `src/juegos/pool/OfertaPool.tsx` | el botón "Jugar al pool", con `src/juegos/Oferta.tsx`, y desde otro lugar también "Ir a Pool" (`specs/camaras.md`); la caja se pregunta si algo la tapa con `src/juegos/tapada.ts`. Los dos los comparte RUTA 12 (`specs/ruta.md`) |
 | `src/juegos/pool/JuegoPool.tsx` | el juego: el lienzo, los punteros, el teclado y el HTML de encima |
 | `src/juegos/pool/motor.ts` | la partida: fases, turnos, el golpe, la compu animada |
 | `src/juegos/pool/fisica.ts` · `reglas.ts` · `guia.ts` · `ia.ts` | lo puro, con sus tests |

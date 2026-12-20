@@ -14,7 +14,8 @@ Taragüí.
 ## Cómo se entra y se sale
 
 - **Tocar el monitor de Nilo** (en cualquier lugar desde donde se vea) muestra
-  "Jugar a RUTA 12" donde se tocó, como el pool. La caja invisible está en
+  "Jugar a RUTA 12" donde se tocó, como el pool, y fuera de Gamer también "Ir a
+  Gamer" (`specs/camaras.md`). La caja invisible está en
   `MONITOR_GAMER` (`abierto.ts`), sacada de `armar-cuarto.py` y
   `setup_gamer.py`: si el setup se mueve en Blender, hay que moverla acá.
 - **Parado en Gamer**, el mismo botón queda fijo abajo a la izquierda: es la

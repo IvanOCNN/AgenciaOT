@@ -76,10 +76,7 @@ así (2026-12-20).
      el suelto vuela;
    - que la gente tape la caja del hover;
    - más objetos: monitores y teclados, una planta.
-2. **Las zonas señalables del estudio.** Hoy a cada lugar se llega por el menú;
-   tocar una zona del cuarto no lleva a ningún lado, salvo la mesa de pool, el
-   monitor de la PC gamer y el estante de Pool.
-3. **Jugar al pool en línea contra otra persona.** Pide un servidor que arme
+2. **Jugar al pool en línea contra otra persona.** Pide un servidor que arme
    las partidas y haga de árbitro, con su propia revisión de seguridad: RLS
    para que cada uno vea sólo sus partidas, CORS sin `*`, límite de pedidos y
    nada de datos personales. Hoy el sitio no tiene backend, y no se arranca
