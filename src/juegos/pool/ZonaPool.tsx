@@ -5,13 +5,7 @@ import { Vector3 } from 'three'
 import { NOMBRE_ESPACIO } from '../../scene/anclas'
 import { ponerCursor, tapada } from '../tapada'
 import { MESA_EN_EL_ESTUDIO, abrirPool, cargarJuego, ofrecer, pool } from './abierto'
-import { inspeccion } from '../../scene/inspeccion/estado'
-
-/**
- * Con algo de la inspección abierto, volando o recién cerrado, la mesa no se
- * toca: arrastrar un póster delante del paño ofrecía jugar.
- */
-const inspeccionando = () => inspeccion.abierto !== null || inspeccion.progreso > 0 || performance.now() - inspeccion.cerradoEn < 300
+import { inspeccionando } from '../../scene/inspeccion/estado'
 
 /** Cada cuánto se pregunta, con el cursor encima, si algo del estudio la tapa. */
 const CADA_MS = 120

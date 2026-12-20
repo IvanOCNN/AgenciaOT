@@ -8,6 +8,7 @@ import { anotarMarca } from './proyeccion'
 import { enfocarCuandoSePueda, focoPerdido } from './foco'
 import { actoVivo } from '../../sitio/seccionActiva'
 import { leerJugando } from '../../juegos/pool/abierto'
+import { leerJugando as leerJugandoRuta } from '../../juegos/ruta/abierto'
 
 /** La sombra del menú de lugares: se lee sobre cualquier vista. */
 const SOMBRA = '[text-shadow:0_1px_2px_rgba(0,0,0,0.85)]'
@@ -158,7 +159,7 @@ function Volver({ onVolver }: { onVolver: () => void }) {
       if (e.key !== 'Escape' || e.repeat || e.defaultPrevented || inspeccion.abierto) return
       if (performance.now() - inspeccion.cerradoEn < MISMA_TECLA_MS) return
       // Sólo con el estudio a la vista: no el Esc de un proyecto abierto abajo, de un campo o del pool.
-      if (!actoVivo() || leerJugando()) return
+      if (!actoVivo() || leerJugando() || leerJugandoRuta()) return
       if (e.target instanceof Element && e.target.closest('dialog, input, textarea, select, [contenteditable="true"]')) return
       onVolver()
     }

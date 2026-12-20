@@ -106,6 +106,9 @@ export function senalar(id: string | null) {
   avisar()
 }
 
+/** Algo abierto, volando o recién cerrado: lo que se toca debajo no responde. */
+export const inspeccionando = () => inspeccion.abierto !== null || inspeccion.progreso > 0 || performance.now() - inspeccion.cerradoEn < 300
+
 export const leerAbierto = () => inspeccion.abierto
 export const leerSenalado = () => inspeccion.senalado
 export const leerPedidos = () => inspeccion.pedidos
