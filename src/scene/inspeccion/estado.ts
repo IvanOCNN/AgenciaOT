@@ -1,4 +1,5 @@
 import type { Scene } from 'three'
+import { objetoPorId } from '../../data/objetos'
 
 /**
  * Lo que comparten la escena, la pasada final y la ficha. Fuera de React: el
@@ -58,16 +59,38 @@ export function cerrar() {
   avisar()
 }
 
-/** Que el modelo empiece a bajar. */
+/** Cuántos modelos quedan en la placa a la vez: los pósters se tocan desde cualquier lugar. */
+export const TOPE_PEDIDOS = 4
+
+/** Que el modelo empiece a bajar. El último pedido va al final: los de adelante son los que se sueltan primero. */
 export function pedir(id: string) {
-  if (inspeccion.pedidos.has(id)) return
+  if (inspeccion.pedidos.has(id)) {
+    // Mismo conjunto, otro orden: no hace falta avisar.
+    inspeccion.pedidos.delete(id)
+    inspeccion.pedidos.add(id)
+    return
+  }
   inspeccion.pedidos = new Set(inspeccion.pedidos).add(id)
   avisar()
 }
 
+/**
+ * Suelta los modelos que no se quedan: su textura sale de la placa. Al cambiar
+ * de lugar, para que el estante y la espresso no sumen memoria juntos.
+ */
+export function soltarSalvo(quedan: (id: string) => boolean) {
+  const siguen = new Set([...inspeccion.pedidos].filter((id) => quedan(id) || id === inspeccion.abierto))
+  if (siguen.size === inspeccion.pedidos.size) return
+  inspeccion.pedidos = siguen
+  avisar()
+}
+
 export function girar(dy: number, dx: number) {
-  inspeccion.giro.y += dy
-  inspeccion.giro.x = Math.max(-TOPE_INCLINACION, Math.min(TOPE_INCLINACION, inspeccion.giro.x + dx))
+  // Un póster gira poco: atrás no tiene nada.
+  const tope = objetoPorId(inspeccion.abierto)?.topeGiro ?? Infinity
+  const acotar = (v: number, t: number) => Math.max(-t, Math.min(t, v))
+  inspeccion.giro.y = acotar(inspeccion.giro.y + dy, tope)
+  inspeccion.giro.x = acotar(inspeccion.giro.x + dx, Math.min(tope, TOPE_INCLINACION))
 }
 
 /** Todo a cero: al desmontar, o cuando deja de ser escritorio. */

@@ -2,9 +2,11 @@
 
 Fabri pidió el 2026-12-11 llegar al nivel de basement, con capturas de su
 cafetera de frente y de perfil, sola sobre negro y con su ficha al costado. El
-2026-12-14 dijo que se haga. Esta es la fase 1: **un objeto, la espresso, sólo
-en escritorio y detrás de `?inspeccion`**. Apagada por omisión hasta que Fabri
-la vea.
+2026-12-14 dijo que se haga. La fase 1 fue **un objeto, la espresso, sólo en
+escritorio y detrás de `?inspeccion`**. La fase 2 (2026-12-20, pedida por Fabri
+de viva voz) suma **el estante**: una señal en Pool lleva a la biblioteca, y ahí
+seis objetos se miran de cerca igual que la espresso. Desde la fase 2 está
+**prendida por omisión**; `?inspeccion=no` la apaga.
 
 Las capturas de referencia están en
 `blender/salida/referencia/pedido-2026-12-11/` (2-cafetera-frente.png,
@@ -34,6 +36,128 @@ código: ningún valor de acá sale de ellos.
    de la página. Vuelve con el mismo resorte, y al volver la luz del estudio
    entra mientras viaja.
 
+## El estante
+
+1. **La señal.** En Pool, la biblioteca entera queda marcada: un contorno fino
+   relleno de rayas diagonales finas y transparentes, y `[Ir al estante]` con
+   la letra del menú sobre la punta que se ve (la otra queda fuera de cuadro).
+   Es la forma de la referencia de Fabri (`11.png`, basement), con nuestras
+   letras. Es HTML: el contorno es un polígono de SVG cuyas cuatro esquinas
+   (`senalEstante.esquinas`, en `estudio.ts`) se proyectan en cada cuadro, sin
+   fondo, así no tapa la escena. Lleva tocar el texto o la biblioteca misma:
+   el contorno no recibe el puntero —taparía el paralaje y lo que tenga
+   adelante—, el clic lo toma una caja invisible en la escena (`ZonaSenal`) que
+   respeta lo que se cruce, como la de los objetos. Entra cuando la cámara llegó
+   a Pool y se va apenas viaja.
+2. **El lugar Estante.** Tocar la señal lleva la cámara, con el viaje de
+   siempre, a la biblioteca de frente y entera (`lugarEstante`, en
+   `estudio.ts`). **No está en el menú**: es un rincón que se descubre desde
+   Pool, y el menú ya tiene seis. Se vuelve con «◂ Volver al pool» abajo a la
+   izquierda, con Esc (si no hay nada abierto) o eligiendo cualquier lugar del
+   menú. Esc vuelve sólo con el estudio a la vista: no si se mantiene apretada
+   para cerrar la ficha, ni si viene de un proyecto abierto abajo, de un campo
+   de texto o del juego de pool. `volverA` en el `Lugar` dice a dónde.
+3. **Los objetos.** Encima de cada uno, un cuadrado de líneas con una cruz
+   adentro, en chico; con el cursor
+   o el foco aparece su nombre. Tocar la marca o el objeto abre la vista de
+   inspección: el objeto vuela a la cámara, el resto a negro y la ficha al
+   costado: `Cerrar [Esc]` arriba, el nombre, una tabla de etiqueta y valor
+   (tipo, creador, año…) y una nota con humor, con algunas palabras en negrita
+   (`**así**` en `objetos.ts`). El panel es negro entero: nada de la escena se
+   transparenta detrás de la tabla. Son el pato de goma, Suzanne, el
+   cubo de Rubik, la consola portátil, el tocadiscos y la cámara de rollo: los
+   que tienen algo para contar de cómo trabajamos.
+
+**Quién se toca dónde.** Un objeto con `donde` se toca sólo en ese lugar fuera
+del menú; el resto, desde los lugares del menú (`disponible`, en
+`objetos.ts`). La espresso no se ofrece desde el estante, ni el pato desde la
+cocina.
+
+**En viaje no se toca nada.** Ni la caja ni las marcas responden mientras la
+cámara viaja: los objetos pasan por debajo del cursor sin que nadie los busque.
+`CamaraLugares` deja en `llegada` si ya llegó.
+
+**Las cajas tienen 20 cm de lado como mínimo.** El cubo mide 6 cm y desde el
+estante son 16 px: imposible de acertar.
+
+**Memoria.** Cada modelo se pide con el primer hover o foco, como la espresso.
+Al cambiar de lugar, cuando lo que volaba ya volvió, se sueltan los modelos de
+los otros lugares y su textura sale de la placa. Así las texturas de la espresso y
+las del estante nunca suman juntas; la geometría, que pesa poco, queda en la
+caché de `useGLTF` para no volver a bajarla.
+
+**De dónde sale el lugar de cada uno.** La biblioteca no tiene vacíos en
+`cuarto.glb`: el lugar se calcula en `objetos.ts` con la misma cuenta que
+`biblioteca()` de `armar-cuarto.py` (`enElEstante(columna, fila, dx, dy)`),
+y `objetos.test.ts` chequea que caiga adentro de la biblioteca, sobre el piso
+de un nicho. Si se mueve algo en Blender, hay que moverlo acá.
+
+**Los modelos sueltos** salen de los mismos constructores que usa
+`biblioteca()` (`utileria.pato`, `mobiliario.camara`…), con una sola
+textura pintada de 512², como el piloto de la espresso, en
+`public/models/objetos/estante-<id>.glb`. Los hace la sesión que tiene Blender,
+no ésta.
+
+## Los pósters
+
+Los ocho de `posters()` en `armar-cuarto.py` —Soda Stereo, King of Pop,
+Nirvana, The Beatles, Justin Bieber y los tres nuestros (`while (1)`,
+«Funciona en mi máquina» y `0x4F 0x54`)— se miran de cerca como la espresso:
+desde cualquier lugar del menú donde se vean, pasándoles por encima. Pedido de
+Fabri del 2026-12-20: grandes, nítidos, enmarcados y de frente.
+
+- **El modelo** lo hace `posters-sueltos.mjs` (la sesión de texturas): el mismo
+  marco y las mismas medidas que el horneado, pero el papel sale de la imagen
+  original a 1024 px del lado largo y no de la lámina de 512. Su `.json` dice
+  dónde va (`posicion`, el medio del .glb) y hacia dónde mira (`rotacionY`), y
+  `objetos.test.ts` chequea que `objetos.ts` diga lo mismo. La luz de cuadro
+  no viaja con él: es del estudio.
+- **Abierto va de frente** (`presentacion` en cero) y **gira medio radián para
+  cada lado** (`topeGiro`), arriba y abajo también: atrás no tiene nada. El
+  tope corta en el acto y no acumula, así que volver no pide deshacer lo que
+  se arrastró de más.
+- **Los datos son nuestros**: banda, año, medidas y marco, verificables; las
+  notas, en nuestra voz. De los artistas no se copia ningún texto: las imágenes
+  son las que eligió Fabri (`origen/posters/`).
+- **Cuatro en la placa, como mucho** (`TOPE_PEDIDOS`, en `estado.ts`). Los
+  pósters se tocan desde cualquier lugar, así que cambiar de lugar ya no los
+  suelta: el cursor que pasa por los ocho los pediría todos. Se queda con los
+  últimos cuatro pedidos —volver a pasarle por encima a uno lo lleva al
+  final— y suelta el resto recién cuando no hay nada abierto ni volando.
+- **De costado, el centro engaña**: desde Pool, Soda se ve muy de canto y con
+  el paralaje un póster angosto se corre de su centro. El cursor lo encuentra
+  igual —la caja recibe todo el póster—, pero los scripts aceptan `PUNTO=x,y`.
+- Con algo abierto o volando, **la mesa de pool no se toca**: arrastrar un
+  póster por delante del paño ofrecía jugar.
+
+## La cafetera, el mate y el latte
+
+Del mismo pedido: la cafetera de goteo de la mesada izquierda de la cocina
+(desde Cocina), el mate de la mesa del rincón (desde Equipo, con la yerba y la
+bombilla) y una taza de latte con rosetta (desde Cocina, en la barra). Los
+modelos los hizo la sesión de texturas, a 1024², y su `.json` dice dónde van,
+como el de los pósters: `objetos.test.ts` chequea los once.
+
+- **El mate y la taza se presentan desde arriba** (`presentacion`): lo que hay
+  que ver es la yerba y la rosetta. El mate, a tres cuartos, como la
+  referencia de Fabri (`19.png`).
+- **La taza no es la de la barra.** En el estudio sigue la taza roja y lisa;
+  la que vuela es la de latte. El corte queda tapado por el vuelo —la suelta
+  sale corrida hacia la cámara y gana desde el primer cuadro— y la ficha lo
+  cuenta como chiste: el dibujo dura lo que tarda en enfriarse. Si un horneado
+  pone la rosetta en la barra, la nota se cambia.
+- **El mate tiene dos renglones**, como la referencia: tipo y nombre
+  científico. La cuenta de cebados no tiene un número que se pueda verificar,
+  así que va en la nota y sin número.
+
+### En el celular, no
+
+La señal no aparece y al estante no se llega. Con la pantalla parada el lienzo
+es una franja 16:9 de 390 × 219 px: la biblioteca entera cabe en unos 190 px de alto
+y el cubo queda de 3 px. Ningún objeto llega a los 44 px que pide un dedo, y la
+ficha, de 400 px, no entra al lado de nada. Si la ventana deja de ser
+escritorio parada en el estante, se ve Pool.
+
 ## Dónde vive
 
 | archivo | qué hace |
@@ -42,10 +166,16 @@ código: ningún valor de acá sale de ellos.
 | `src/scene/inspeccion/Inspeccion.tsx` | dentro del canvas: la caja que recibe el cursor, la escena suelta, las luces, el vuelo y el arrastre |
 | `src/scene/inspeccion/Ficha.tsx` | HTML: la etiqueta del cursor, los botones de teclado y la ficha |
 | `src/scene/inspeccion/movimiento.ts` | la cuenta pura: resorte, oscuridad, luz del vuelo y encuadre |
-| `src/scene/inspeccion/estado.ts` | lo que comparten la escena, `Post` y la ficha, fuera de React |
+| `src/scene/inspeccion/estado.ts` | lo que comparten la escena, `Post` y la ficha, fuera de React; el tope del giro y de los pedidos |
+| `src/scene/inspeccion/Marcas.tsx` | la señal de Pool, las marcas de los objetos y la vuelta, en HTML |
+| `src/scene/inspeccion/proyeccion.ts` | dónde cae cada señal en el lienzo; `Inspeccion` las mueve en cada cuadro |
+| `src/scene/estudio.ts` | `lugarEstante` y `senalEstante` |
+| `src/scene/llegada.ts` | si la cámara ya llegó: lo escribe `CamaraLugares` |
 | `src/scene/Post.tsx` | el velo y la escena suelta, entre la escena y el halo |
 | `scripts/ver-inspeccion.mjs` | capturas del recorrido entero (`--video`, `--quieto`) |
-| `scripts/medir-inspeccion.mjs` | peso en frío, llamadas y fps cerrada y abierta |
+| `scripts/medir-inspeccion.mjs` | peso en frío, llamadas y fps cerrada y abierta; un póster con `LUGAR` y `PUNTO` |
+| `public/models/objetos/poster-*.glb` | los pósters sueltos, con su `.json`: los hace `posters-sueltos.mjs` |
+| `scripts/ver-estante.mjs` | capturas de Pool, la señal, el estante, un objeto abierto y la vuelta |
 
 ## Cómo se dibuja
 
@@ -119,8 +249,13 @@ seis décimos del vuelo.
 
 ## Accesible
 
-- **Teclado.** Por cada objeto hay un botón «Mirar de cerca: …», invisible
-  hasta que tiene el foco (abajo a la izquierda). Enter abre; el foco pasa a
+- **Teclado.** Por cada objeto de los lugares del menú hay un botón «Mirar de
+  cerca: …», invisible hasta que tiene el foco (abajo a la izquierda). En el
+  estante las marcas ya son esos botones, y la señal de Pool también se alcanza
+  con Tab: las que no se ven quedan `inert`, fuera del Tab. Al entrar al
+  estante el foco cae en «Volver al pool», y al volver en «[Ir al estante]»; al
+  cerrar una ficha vuelve a la marca que la abrió apenas deja de estar `inert`
+  (`foco.ts`). El menú anuncia el lugar nuevo con su `aria-live`. Enter abre; el foco pasa a
   «Cerrar», las flechas giran, Esc cierra y el foco vuelve al botón. Las
   teclas se escuchan en la ventana: arrastrar en el canvas le saca el foco a
   la ficha, y sin eso las flechas y el Tab se escapaban.
@@ -132,7 +267,7 @@ seis décimos del vuelo.
 
 ## Cuándo está
 
-`?inspeccion`, en el estudio (no con `?cabana`), con la pasada final (no con
+Siempre salvo con `?inspeccion=no`, en el estudio, con la pasada final (no con
 `?sinpost`: la escena suelta la dibuja `Post`), en escritorio —puntero fino y
 1024 px o más— y recién con la escena a la vista. Si la ventana deja de ser
 escritorio con un objeto abierto, la vista se desmonta y todo vuelve a cero.
@@ -159,6 +294,37 @@ horneando en otra sesión**: valen como piso, no como medida limpia.
 
 Durante el vuelo suma 2 llamadas a las del estudio: el velo y el objeto.
 
+**El estante**, medido el 2026-12-20 igual, contra el build, sin Blender
+abierto:
+
+| | cerrada | abierta |
+|---|---|---|
+| fps (Suzanne, pato) | 60,1 | 60,0 / 60,1 |
+| llamadas | 15 | 1 |
+| ms de render | 0,6–0,8 | 0,2 |
+
+| | |
+|---|---|
+| los modelos | de 150 a 216 KB cada uno, de 340 a 4.028 triángulos, textura de 512² en UASTC; del hover a abierto, 1,5 s en local |
+| peso en frío | 0 KB: cada uno se pide al pasarle por encima |
+| el peor caso | los seis pedidos y uno abierto: 1 MB menos que la espresso abierta, porque al entrar al estante se suelta la espresso |
+| placa | el estudio en 14,2 MB de texturas y 5,5 de búferes: 19,7 de 32 MB |
+
+**Los pósters, la cafetera, el mate y la taza**, medidos el 2026-12-20 igual,
+contra el build y sin Blender abierto:
+
+| | cerrada | abierta | el modelo | del hover a abierto |
+|---|---|---|---|---|
+| King of Pop, desde Pool | 60,1 fps, 22 llamadas | 60,1 fps, 1 | 562 KB | 1,5 s |
+| la taza, desde Cocina | 60,0 fps, 31 llamadas | 60,0 fps, 1 | 751 KB | 1,5 s |
+| el mate, desde Equipo | 60,1 fps, 37 llamadas | 60,0 fps, 1 | 580 KB | 1,5 s |
+
+| | |
+|---|---|
+| los ocho pósters, de a uno, y Soda abierto | quedan cuatro y suman 1,42 MB de texturas sobre Pool sin nada pedido |
+| placa | 15,3 MB de texturas y 5,5 de búferes: 20,8 de 32 MB |
+| el peor caso, sin medir | cuatro de 1024² pedidos en Cocina (espresso, cafetera, taza y un póster): unos 1,4 MB cada uno en la placa, 5,6 MB; con el estudio, unos 25 de 32 |
+
 ## El lugar de la espresso, y el ancla que falta
 
 `lugar` en `objetos.ts` es el medio de la base, en metros de three:
@@ -183,5 +349,10 @@ esté, `Inspeccion` puede leer el ancla y `lugar` queda de respaldo.
 - **Al cerrar con el cursor encima**, la etiqueta vuelve con el siguiente
   movimiento, no en el mismo cuadro.
 - **Los textos de la ficha** los escribió la sesión: Fabri los tiene que ver.
+  Los del estante están chequeados (el pato en *The Pragmatic Programmer*,
+  Suzanne con 500 caras desde 2002, el número de Dios de 2010), pero la voz es
+  de la sesión.
+- **Lo del estante tampoco se va del horneado**: mientras el objeto suelto
+  vuela, el del nicho sigue ahí, igual que la espresso.
 - **Sumar objetos** es un renglón en `objetos.ts` más un modelo suelto con su
   textura, como el piloto de la espresso.

@@ -1,6 +1,6 @@
-/** `?inspeccion`: apagada por omisión hasta que Fabri la vea. */
+/** Prendida desde el estante (2026-12-20); `?inspeccion=no` la apaga. */
 const valor = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('inspeccion')
-export const PEDIDA = valor !== null && valor !== 'no'
+export const PEDIDA = valor !== 'no'
 
 /** Sólo escritorio: puntero fino y 1024 px o más. */
 export const CONSULTA_ESCRITORIO = '(pointer: fine) and (min-width: 1024px)'

@@ -4,7 +4,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import { Object3D, PropertyBinding, Vector3 } from 'three'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { resolverAncla } from './anclas'
-import { lugaresCuarto, puestosCuarto } from './estudio'
+import { lugarEstante, lugaresCuarto, puestosCuarto } from './estudio'
 import publicado from './cuarto-publicado.json'
 import { lugares } from './lugares'
 import { LUGARES_ANTES } from './encuadres'
@@ -28,7 +28,7 @@ describe('el estudio', () => {
   })
 
   it('cada vista apunta a algo del modelo', () => {
-    const todas = [...lugaresCuarto, ...lugaresCuarto.flatMap((l) => (l.parado?.ancla ? [l.parado] : [])), ...LUGARES_ANTES]
+    const todas = [...lugaresCuarto, lugarEstante, ...lugaresCuarto.flatMap((l) => (l.parado?.ancla ? [l.parado] : [])), ...LUGARES_ANTES]
     expect(todas.map((l) => l.ancla!.objeto).filter((n) => !nombres.has(n))).toEqual([])
   })
 
@@ -37,6 +37,11 @@ describe('el estudio', () => {
     const html = Object.values(import.meta.glob<string>('/index.html', { query: '?raw', import: 'default', eager: true }))[0]
     expect(html).toContain('href="%CUARTO_GLB%"')
     expect(publicado.archivo).toMatch(/^\/models\/escena\/cuarto\.[0-9a-f]{10}\.glb$/)
+  })
+
+  it('el estante no está en el menú y vuelve a un lugar que sí', () => {
+    expect(lugaresCuarto).not.toContain(lugarEstante)
+    expect(lugaresCuarto.map((l) => l.id)).toContain(lugarEstante.volverA)
   })
 
   it('sin `?camaras=antes`, sus vistas son las del sitio', () => {
