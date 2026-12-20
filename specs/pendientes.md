@@ -38,7 +38,9 @@ Pedidos de Fabri del 2026-12-20, cada uno en su sesión:
   - la cámara en movimiento: el balanceo, la inclinación de los viajes y el
     corte a la cocina se midieron en cuadros sueltos;
   - en el teléfono, la lluvia, que es el shader más pesado, y la luz en
-    charcos con los dos búferes del halo.
+    charcos con los dos búferes del halo;
+  - lo que llevan en la mano —taza, mate, termo—: si algo queda torcido o
+    metido entre los dedos, se corrige en `DeMano.tsx` y `enLaMano.ts`.
 - **La placa en un teléfono de verdad.** El tope es de 32 MB (Fabri,
   2026-12-14) y el estudio va en 19,4 a 1600×900 y dpr 1, con los seis lugares
   recorridos (`medir-vram.mjs`). A dpr 2 los búferes se cuadruplican. Ver

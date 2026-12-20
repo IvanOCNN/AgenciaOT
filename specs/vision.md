@@ -124,8 +124,9 @@ Fabri le pidió a la sesión coordinadora que decidiera lo que seguía abierto e
 
 - **Las texturas quedan como están.** Con PS1 se leen con el téxel más
   cercano en un búfer de unos 540 de alto: subirles la resolución o volver a
-  publicar los normal maps no se ve y se paga en placa. El estudio va en 19,4
-  de 32 MB, y ese margen queda para el teléfono, a dpr 2.
+  publicar los normal maps no se ve y se paga en placa. El contexto del estudio va
+  en 19,4 de 32 MB (el tope es por contexto; los proyectos son otro, de 10,0), y
+  ese margen queda para el teléfono, a dpr 2.
 - **Los modelos siguen en git plano.** El paquete pesa 468 MB. Git LFS no
   achica lo que ya está, complica el `git archive` con que se publica en
   Vercel y tiene cupo de descarga; reescribir con `git filter-repo` rompe los
