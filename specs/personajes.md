@@ -2525,7 +2525,7 @@ una copia suelta del objeto (`exportar_prop`).
 #### El mate en el sillón
 
 Hecho mirando un video de alguien cebando en un sillón (no se versiona). 14 s
-en bucle:
+en bucle (Joaquín, 26: ver más abajo):
 
 1. Sentado derecho, sin apoyar la espalda, las rodillas abiertas. El mate en
    la derecha, a la altura del pecho; el termo parado en el almohadón, a su
@@ -2610,7 +2610,19 @@ en bucle:
   a la boca.
 - **Mientras chupa, el mentón sube y el mate se empina** (`bebe`, `EMPINA`
   20° de más): con la bombilla en la boca la pose era la misma que bajando el
-  mate, y desde el living un revisor en frío no distinguía el sorbo.
+  mate, y desde el living un revisor en frío no distinguía el sorbo. Sólo en
+  el clip de Fabricio.
+- **Joaquín toma derecho, por la bombilla.** El mate no se empina: `EMPINA`
+  4°, el mentón casi recto (`MENTON`, -0,10) y el pecho apenas atrás
+  (`ATRAS_SORBO`, 0,5). Con 20° y el mentón arriba se leía tomando de una
+  botella. Y toma como se toma un mate (`SORBOS_MATE`, 26 s): ceba, el primer
+  sorbo, baja el mate a la falda y espera, el segundo (2,4 s con la bombilla
+  en la boca) y 8,8 s quieto antes de volver a cebar. En el sitio arranca en
+  el primer sorbo, con el mate subiendo (`ARRANCA`, 6,4 s, en los extras del
+  `.glb`). El clip de Fabricio sale igual byte por byte. Lo que falta, según
+  la lectura en frío: los dos sorbos se ven a la misma altura, y de frente el
+  mate queda casi delante de la boca; unos centímetros más afuera lo dejarían
+  al costado.
 - **Joaquín toma con el mate a la derecha de la boca** (`RUMBO_SORBO` 0,7:
   la bombilla, unos 35° hacia su izquierda). Con el mate delante de la boca,
   desde el living le tapaba media cara. Ahora la bombilla cruza en diagonal
@@ -2666,7 +2678,7 @@ así que se ve bien desde cualquier cámara. Las poses compartidas siguen para
 |---|---|---|---|---|---|
 | Fabricio | café | `poses/fabricio/pose-cafe.glb`, 137 KB | 35,4, y repite desde 27 | portafiltro, pocillo, lechera, café, cortado y dos chorros | 1,8 mm, la mano en el mango del portafiltro |
 | Nilo | gamer | `poses/nilo/pose-jugando.glb`, 51 KB | 5 | el mouse | 1,0 mm, el muslo en la tela del asiento |
-| Joaquín | sillón | `poses/joaquin/pose-viendo.glb` | 14 | mate, termo, chorro | 0,0 mm |
+| Joaquín | sillón | `poses/joaquin/pose-viendo.glb` | 26, y arranca en 6,4 | mate, termo, chorro | 0,0 mm |
 | Iván | isla | `poses/ivan/pose-trabajar.glb` | 5 | — | 0,0 mm |
 
 *2026-12-19, GTX 1050 Ti, 1600 × 900, contra el sitio compilado y con Blender
