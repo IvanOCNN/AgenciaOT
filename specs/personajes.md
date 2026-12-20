@@ -170,6 +170,23 @@ El proyecto deduce el nombre del clip del sufijo: `fabricio-idle.fbx` registra
 el clip como `idle`. Los alias aceptados están en `CLIP_ALIASES`, en
 `CharacterModel.tsx`.
 
+### Lo que no se marca en un relevamiento
+
+Lo decidió Fabri el 2026-12-20, después de cuatro rondas de relevamiento en
+las que volvía a salir: se deja como se ve hoy y no se arregla.
+
+- **El flequillo de Iván va como en sus fotos**, aunque desde la cámara del
+  equipo le caiga sobre los ojos. Se mantiene la forma de
+  [El pelo](#el-pelo-la-silueta-de-las-fotos-en-mechones): los mechones en
+  ola (`ondas=0.5`) y la raya a su derecha, con el flequillo en diagonal.
+- **La piel y la ropa de los cuatro, como salen hoy.** La piel del cuerpo va
+  lisa, sin vello ni poros. La ropa va de color parejo, sin trama de tela,
+  con los estampados que lleva cada uno (ver
+  [La ropa y las zapatillas](#la-ropa-y-las-zapatillas-medidas)). Con PS1 se
+  leen con el téxel más cercano, como el resto del estudio (`texturaPs1`, en
+  `CharacterModel.tsx`). La decisión es no tocar eso: ni sumarles detalle ni
+  pixelarlas más que al resto.
+
 ---
 
 ## Medido
@@ -3081,17 +3098,11 @@ Trampas:
 - **El escote subía por la garganta.** Sólo el frente del escote se inclina con
   el cuello.
 
-### Decidido por Fabri: no se marca en un relevamiento
-
-Las decidió Fabri el 2026-12-20, después de cuatro rondas de relevamiento en
-las que volvían a salir. No son defectos y no se arreglan:
-
-- **El flequillo de Iván va como en sus fotos**, aunque desde la cámara del
-  equipo le caiga sobre los ojos.
-- **La piel y la ropa de los cuatro van lisas, sin pixelar.** Contra el
-  estudio, que sí tiene píxel PS1, se ven más suaves, y queda así.
-
 ### Lo que queda
+
+Lo de acá sigue abierto. Los perfiles y la mandíbula, que salen más blandos que
+en las fotos, son de forma: no entran en lo que Fabri decidió dejar (ver
+[Lo que no se marca en un relevamiento](#lo-que-no-se-marca-en-un-relevamiento)).
 
 - **El short de Fabricio, sentado y visto de costado**, ya tiene forma por el
   sombreado, pero la silueta sigue siendo un tubo recto (el revisor: "Casi").
