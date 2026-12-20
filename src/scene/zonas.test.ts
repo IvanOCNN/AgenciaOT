@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
-import { Object3D, Vector3 } from 'three'
+import { Group, Object3D, Vector3 } from 'three'
 import type { Intersection } from 'three'
 import { lugarEstante, lugaresCuarto } from './estudio'
 import { CON_ACCION, cede, zonasDeLugar, zonasDesde } from './zonas'
@@ -66,5 +66,15 @@ describe('las zonas señalables', () => {
     // Un póster en la pared del fondo no le saca el toque.
     expect(cede([cruce(true, 9, lejos)], mesa, 5)).toBe(false)
     expect(cede([cruce(false, 5, lejos)], mesa, 5)).toBe(false)
+  })
+
+  it('encuentra la acción propia en un padre del objeto intersectado', () => {
+    const mesa = zona('pool')
+    const grupo = new Group()
+    grupo.userData[CON_ACCION] = true
+    const hijo = new Object3D()
+    grupo.add(hijo)
+
+    expect(cede([{ object: hijo, distance: 3, point: new Vector3(20, 0, 20) } as Intersection], mesa, 5)).toBe(true)
   })
 })

@@ -54,6 +54,7 @@ export default function JuegoRuta() {
   const lienzo = useRef<HTMLCanvasElement>(null)
   const raiz = useRef<HTMLDivElement>(null)
   const vistaActual = useRef(vista)
+  const dedoActual = useRef(dedo)
 
   useEffect(() => {
     vistaActual.current = vista
@@ -61,6 +62,7 @@ export default function JuegoRuta() {
 
   useEffect(() => {
     partida.usarDedo(dedo)
+    dedoActual.current = dedo
   }, [dedo, partida])
 
   useEffect(() => {
@@ -141,7 +143,7 @@ export default function JuegoRuta() {
       const mando = TECLAS[e.key]
       if (mando && partida.fase === 'carrera') {
         e.preventDefault()
-        if (dedo) setDedo(false)
+        if (dedoActual.current) setDedo(false)
         partida.apretar(`tecla:${e.key.toLowerCase()}`, mando)
         return
       }
@@ -175,7 +177,7 @@ export default function JuegoRuta() {
       window.removeEventListener('keyup', arriba, true)
       window.removeEventListener('blur', suelta)
     }
-  })
+  }, [partida])
 
   const tocar = (mando: Mando) => ({
     onPointerDown: (e: PointerReact<HTMLButtonElement>) => {
