@@ -1,0 +1,19 @@
+{
+ "id": "poster-nirvana",
+ "caja": [
+  0.402,
+  0.587,
+  0.034
+ ],
+ "triangulos": 28,
+ "textura": [
+  748,
+  1024
+ ],
+ "posicion": [
+  -1.6,
+  1.6565,
+  -4.843
+ ],
+ "rotacionY": 0
+}
