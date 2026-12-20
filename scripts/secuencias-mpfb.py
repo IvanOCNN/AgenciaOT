@@ -832,12 +832,33 @@ class Jugar(Secuencia, P.Gamer):
         c = Vector((0.0, 0.06, m['asiento'] + 0.11)) + self.ajuste.get('cadera', Vector())
         r = self.ajuste.get('reclina', 0.0)
         rig.poner_cadera(c, [(X, 2.0 - r)])
-        for n, g in (('Spine', 3.0 - r), ('Spine1', 4.0 + 0.5 * aire), ('Spine2', 3.0 - 0.5 * aire)):
+        mete, suelta = self.ritmo(t)
+        for n, g in (('Spine', 3.0 - r + 1.5 * mete - 1.0 * suelta), ('Spine1', 4.0 + 0.5 * aire + self.METE[0] * mete - 1.5 * suelta),
+                     ('Spine2', 3.0 - 0.5 * aire + self.METE[1] * mete - 1.0 * suelta)):
             rig.girar(n, X, g)
-        rig.girar('Spine2', Z, -2.0)
+        # En la tele corre un juego de autos: el cuerpo se va con las curvas, una por lado.
+        curva = self.CURVA * math.sin(2 * math.pi * (t + 0.15))
+        rig.girar('Spine1', Z, 0.5 * curva)
+        rig.girar('Spine2', Z, -2.0 + curva)
         for lado in P.LADOS:
-            rig.girar(lado + 'Shoulder', Y, P.LADO[lado] * (1.0 - 0.3 * aire))
-        rig.mirar(m['pantalla'] + Vector((0.03 * math.sin(2 * math.pi * t * 2), 0, 0.0)))
+            # Metido, los hombros suben y se juntan; al soltar, caen.
+            rig.girar(lado + 'Shoulder', Y, P.LADO[lado] * (1.0 - 0.3 * aire + 2.0 * mete - 1.0 * suelta))
+        rig.mirar(m['pantalla'] + Vector((0.03 * math.sin(2 * math.pi * t * 2), 0, 0.02 * suelta)))
+
+    #: Cuánto se mete en la pantalla en lo tenso de la jugada: Spine1 y Spine2, en grados.
+    METE = (8.0, 5.0)
+    #: Cuánto se ladea con las curvas del juego, en Spine2 (Spine1, la mitad).
+    CURVA = 4.0
+
+    @staticmethod
+    def ritmo(t):
+        """
+        La jugada, en la vuelta del clip: de 0 a 1, cuánto se mete en la pantalla (lo tenso,
+        con el pico a un tercio) y cuánto se suelta después. Sin esto, en cualquier momento
+        estaba igual y desde la cámara de la gamer se leía como una estatua.
+        """
+        s = math.sin(2 * math.pi * (t - 0.1))
+        return max(s, 0.0) ** 2, max(-s, 0.0) ** 2
 
     def piernas(self, t):
         rig, sal = self.rig, {}
