@@ -195,6 +195,10 @@ def pelo(cuerpo, med):
                 baja[j + k] = largo * (1 - abs(2 * (k + 0.5) / n - 1) ** 1.5) if n > 1 else largo
                 sale[j + k] = afuera
         j += n
+    # Con `ondas`, cada mechón sale menos distinto de sus vecinos: de arriba, una ola y no dientes.
+    o = p.get('ondas', 0.0)
+    if o:
+        sale = (1 - o) * sale + o * 0.5 * (np.roll(sale, 1) + np.roll(sale, -1))
     verts, caras, grilla, adentro = [], [], [], []
     empuja, cuanto = 0, 0.0
     for j in range(N):
@@ -207,7 +211,8 @@ def pelo(cuerpo, med):
             z = z_b + (ojo.z + z_cap - z_b) * math.sin(math.pi / 2 * t) ** 0.9
             # Los mechones se apagan hacia la coronilla, donde las columnas se juntan;
             # con `mechas_arriba` quedan algo de despeinados arriba.
-            v, rc, rp = punto(a, z, 1 + (mecha - 1) * (1 - (1 - p.get('mechas_arriba', 0.0)) * t ** 2), z - z_b)
+            # En el último tramo se apagan del todo: juntas en la coronilla, las columnas hacían una estrella.
+            v, rc, rp = punto(a, z, 1 + (mecha - 1) * (1 - (1 - p.get('mechas_arriba', 0.0)) * t ** 2) * (1 - suave(0.7, 1.0, t)), z - z_b)
             if i == M - 1:
                 v = Vector((0, cy, ojo.z + z_cap))
             elif rc + 0.002 > rp > 0:

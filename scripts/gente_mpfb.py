@@ -214,8 +214,10 @@ GENTE = {
                   parejo=0.0, columnas=48, filas=10, mechon=(1, 2), mechas=0.26, mechas_arriba=0.7,
                   # La capa de la nuca: mechones más cortos que nacen 4 cm sobre el borde.
                   capas=dict(desde=105, alto=0.04, largo=0.034, sale=0.004),
+                  # Cada mechón sale la mitad que antes respecto de sus vecinos: de arriba, el flequillo eran dientes.
+                  ondas=0.5,
                   # La raya, pintada: la línea del cuero a su derecha, de la frente hacia atrás.
-                  raya=dict(x=-0.03, largo=0.10, ancho=0.0035, color='#86604f', cuanto=0.8),
+                  raya=dict(x=-0.03, largo=0.13, ancho=0.004, color='#86604f', cuanto=1.0),
                   filo=[(0, 0.012), (60, 0.01), (90, 0.01), (180, 0.012)],
                   silueta=dict(
                       # El cráneo, más el espesor del pelo a cada ángulo (lo que dan las fotos).
@@ -287,15 +289,18 @@ GENTE = {
             'head-scale-horiz-decr': 0.1,
         },
         calzado=None, suela=0.015,
-        pelo=dict(borde=[(-180, -0.125), (-150, -0.12), (-125, -0.1), (-108, -0.06), (-95, -0.025), (-80, -0.015),
+        # Atrás termina en la nuca y no en el cuello de la remera: a -12,5 cm el corte
+        # quedaba tapado por la remera y se leía como una línea recta.
+        pelo=dict(borde=[(-180, -0.1), (-150, -0.097), (-125, -0.085), (-108, -0.055), (-95, -0.025), (-80, -0.015),
                          # La raya a su derecha (-26°), como la de Iván.
                          (-68, -0.02), (-55, 0.012), (-40, 0.044), (-26, 0.056), (-18, 0.05), (0, 0.038), (20, 0.032),
-                         (40, 0.028), (55, 0.012), (68, -0.02), (80, -0.015), (95, -0.025), (108, -0.06),
-                         (125, -0.1), (150, -0.12), (180, -0.125)],
+                         (40, 0.028), (55, 0.012), (68, -0.02), (80, -0.015), (95, -0.025), (108, -0.055),
+                         (125, -0.085), (150, -0.097), (180, -0.1)],
                   # Como Iván: mechones hasta la coronilla y el flequillo desparejo.
-                  puntas=[(0, 0.034), (40, 0.028), (70, 0.017), (90, 0.012), (120, 0.028), (150, 0.038), (180, 0.036)],
+                  puntas=[(0, 0.034), (40, 0.028), (70, 0.017), (90, 0.012), (120, 0.03), (150, 0.04), (180, 0.038)],
                   parejo=0.0, columnas=48, filas=10, mechon=(1, 2), mechas=0.24, mechas_arriba=0.7,
-                  capas=dict(desde=105, alto=0.045, largo=0.036, sale=0.004),
+                  # Más afuera y más larga que la de Iván: a 4 mm, en la nuca de Joaquín no se distinguía.
+                  capas=dict(desde=100, alto=0.055, largo=0.05, sale=0.008),
                   filo=[(0, 0.01), (60, 0.008), (90, 0.008), (180, 0.012)],
                   silueta=dict(
                       # El cráneo, más el espesor del pelo a cada ángulo (lo que dan las fotos).
