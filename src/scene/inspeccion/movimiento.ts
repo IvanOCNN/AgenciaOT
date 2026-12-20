@@ -35,13 +35,19 @@ const suave = (a: number, b: number, x: number) => {
 /**
  * Cuánto se apaga el resto del cuadro según cuánto voló el objeto.
  *
- * Al ir, adelante del vuelo: la espresso del horneado se queda en la mesada,
- * y si el estudio bajara al mismo paso se verían dos máquinas un buen rato. Al
+ * Al ir, el fondo se apaga por delante del vuelo. Al
  * volver, la luz vuelve mientras viaja: si esperara al final, el objeto
  * cruzaría un cuadro negro y el estudio se prendería de golpe.
  */
 export function oscuridad(progreso: number, volviendo = false) {
   return volviendo ? suave(0.05, 0.8, progreso) : suave(0, 0.45, progreso)
+}
+
+// El papel y el marco están fundidos en el estudio. Reservamos el primer
+// tramo para apagar la pared antes de dibujar el póster de alta resolución.
+export function vueloPoster(progreso: number) {
+  const corte = 0.2
+  return { oscuro: suave(0, corte, progreso), viaje: Math.max(0, (progreso - corte) / (1 - corte)) }
 }
 
 /** Cuánto de las luces de cámara recibe: en su lugar, lo que le da el estudio. */

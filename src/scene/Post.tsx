@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import {
   LinearFilter,
@@ -15,7 +15,7 @@ import type { Camera, WebGLRenderer } from 'three'
 import { costoEscena } from './costo'
 import { bufer, escalaBufer } from './bufer'
 import { formatoDeLuz } from './formatoDeLuz'
-import { altoPs1, PS1 } from './ps1'
+import { ajustarGrillaPs1, PS1, tamanoPs1 } from './ps1'
 import { entrada } from './revelado'
 import { FXAA, MASCARA, TONO, TRAMA, mezclaDeTono } from './tono'
 import { pintarMascara } from './mascara'
@@ -413,6 +413,7 @@ function ajustarBufer(
   altoCss: number,
 ) {
   destino.setSize(ancho, alto)
+  if (PS1.activo) ajustarGrillaPs1(ancho, alto)
   material.uniforms.uTamano.value.set(ancho, alto)
   bufer.ancho = ancho
   bufer.alto = alto
@@ -499,19 +500,20 @@ export function Post() {
 
   // El búfer sigue al canvas. Va en un efecto y no en el cuadro para no
   // reservar memoria de video sesenta veces por segundo.
-  useEffect(() => {
+  useLayoutEffect(() => {
     // Con PS1 el búfer divide al canvas CSS en un entero: cada píxel de consola
     // es un cuadrado parejo, con cualquier dpr.
-    const altoP = altoPs1(tamano.height)
-    const alto = PS1.activo ? altoP : Math.max(1, Math.round(tamano.height * dpr))
-    const ancho = PS1.activo
-      ? Math.max(1, Math.round((altoP * tamano.width) / Math.max(1, tamano.height)))
-      : Math.max(1, Math.round(tamano.width * dpr))
+    const { ancho, alto } = PS1.activo
+      ? tamanoPs1(tamano.width, tamano.height)
+      : { ancho: Math.max(1, Math.round(tamano.width * dpr)), alto: Math.max(1, Math.round(tamano.height * dpr)) }
     ajustarBufer(destino, material, ancho, alto, tamano.height)
     // En píxeles CSS: el halo se calibró a dpr 1 y no tiene que achicarse a dpr 2.
     // Con PS1, al tamaño del búfer chico (`ajustar` lo parte al medio).
-    if (PS1.activo) bloom?.ajustar(ancho * 2, alto * 2)
-    else bloom?.ajustar(tamano.width, tamano.height)
+    if (PS1.activo) {
+      // Al superar medio megapíxel, reservar el detalle para la escena.
+      const reducir = ancho * alto > 524288
+      bloom?.ajustar(reducir ? ancho : ancho * 2, reducir ? alto : alto * 2, reducir)
+    } else bloom?.ajustar(tamano.width, tamano.height)
   }, [destino, material, bloom, tamano.width, tamano.height, dpr])
 
   // Prioridad 1: r3f deja de dibujar solo y el orden lo manejamos acá. Los

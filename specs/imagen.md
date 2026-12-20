@@ -312,7 +312,7 @@ arriba, comprobado: sus medidas son las mismas cifras que el build anterior sin
 perillas. Qué hace cada pieza y por qué: [`escena.md`](escena.md#el-look-es-ps1).
 
 ```
-(nada)            PS1: búfer de 720 (en 1440), 540 (en 1080) o 450 (en 900), 15 bits con media trama, luz en bandas
+(nada)            PS1: 768 (en 1366 × 768), 720 (en 1440), 540 (en 1080) o 450 (en 900), 15 bits con media trama, luz en bandas
 ?sinps1           el look de basement: tono media, sin trama, FXAA
 ?ps1=360          otro alto objetivo del búfer; ?ps1=0 lo apaga
 ?entero=no        el búfer al alto pedido, con el píxel desparejo
@@ -402,6 +402,33 @@ y en *equipo* la junta del ladrillo queda más fina, sin moiré en las capturas
 quietas. `ALTO_PS1` pasó a 720, que sólo cambia 1440 (de 480 a 720). Con
 Blender abierto (de otra sesión): **60 fps**, 32 llamadas, 1 ms de render; la
 placa en **19,4 MB** de 32, igual que antes.
+
+### La grilla y las texturas en movimiento
+
+En la ficha el modelo detallado mantiene los vértices sin redondear.
+Así dos superficies a décimas de milímetro, como las pegatinas del Rubik,
+mantienen su profundidad al girar. Se conservan el búfer de consola, la
+trama y los 15 bits. En el estudio se mantiene el salto de los vértices.
+
+En una notebook de 1366 × 768 el búfer pasa de 683 × 384 a 1366 × 768.
+Por encima de 524.288 píxeles de escena, el halo usa la mitad de cada
+dimensión. Se promedian las cuatro muestras después del umbral para que
+un LED chico siga iluminando. Así se reserva memoria para la geometría
+y las texturas de inspección sin sumar pasadas.
+
+La grilla de los vértices sigue el ancho y el alto enteros del búfer de
+`Post`, también al girar el teléfono o cambiar el tamaño de la ventana.
+Antes se fijaba al cargar la página y podía quedarse en 540 al pasar a 450.
+El shader recibe las dos medidas por un uniform compartido y redondea desde
+el borde del búfer, incluso con dimensiones impares. Con `?sinpost` usa los
+píxeles del canvas y con cámara ortográfica no ajusta los vértices.
+
+Al alejarse, `texturaPs1` mezcla los dos mipmaps contiguos para que el
+detalle no cambie de golpe al cruzar de nivel. Dentro de cada nivel y al
+acercarse conserva el téxel más cercano. Se mantienen los sesgos del piso
+y del resto, la trama y la resolución. La mezcla usa los niveles que ya
+estaban en memoria y puede leer dos téxeles en vez de uno. No agrega
+pasadas ni búferes. Nitidez en movimiento, FPS y VRAM sin medir tras el cambio.
 
 ### Los píxeles muertos (2026-12-18)
 

@@ -180,7 +180,7 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?tono=no  sin tono; también suave, media (la omisión con ?sinps1) y fuerte
 ?entrada=0  clava el barrido en ese progreso y no lo avanza nunca
 ?sinps1   sin el look PS1, que viene prendido: el de basement, con su tono y su FXAA
-?ps1=360  el búfer PS1 apuntando a otro alto; la perilla fija es ALTO_PS1 (720: 540 en 1080); ?ps1=0 lo apaga
+?ps1=360  el búfer PS1 apuntando a otro alto; la perilla fija es ALTO_PS1 (768: 540 en 1080); ?ps1=0 lo apaga
 ?entero=no  el búfer al alto pedido aunque el píxel no sea un entero de pantalla
 ?tramaps1=1 la trama de 15 bits entera; viene a la mitad
 ?afin=0.4 la textura afín de la consola, de 0 a 1; viene apagada
@@ -324,7 +324,7 @@ src/
 public/
   models/
     escena/cuarto.<hash>.glb  el estudio, con la luz horneada adentro; hoy
-                       cuarto.166ab45ce2.glb. El nombre lo pone publicar-cuarto.mjs
+                       cuarto.03c3de39b5.glb. El nombre lo pone publicar-cuarto.mjs
                        y lo lee src/scene/cuarto-publicado.json
     escena/cuarto-contorno.glb  las aristas de la entrada (hornear-contorno.mjs)
     objetos/           lo que se mira de cerca: la espresso, la cafetera, el mate, la taza,
@@ -436,7 +436,7 @@ eso la textura no carga y el objeto sale blanco. Las precargas corren desde el
 `onCreated` del `<Canvas>`.
 
 **Un tamaño en píxeles de `gl_FragCoord` no es un tamaño en pantalla.** Con PS1
-a 240 de alto (hoy `ALTO_PS1` es 720) cada píxel del búfer eran cuatro de pantalla: los
+a 240 de alto (hoy `ALTO_PS1` es 768) cada píxel del búfer eran cuatro de pantalla: los
 cuadraditos de la entrada salían de 22 px contra los 9 de basement. Lo que se
 mide mirando la referencia va en píxeles CSS, multiplicado por `escalaBufer`.
 

@@ -1,6 +1,6 @@
 /**
  * El recorrido del estante, en capturas: Pool con su señal, el viaje, el
- * estante con sus marcas, un objeto abierto, y la vuelta con Esc.
+ * estante sin cruces, un objeto abierto, y la vuelta con Esc.
  *
  *   URL=http://localhost:4184/ node scripts/ver-estante.mjs [carpeta] [objeto] [--video]
  *
@@ -19,13 +19,16 @@ const PANTALLA = { width: 1600, height: 900 }
 const CARGA = 22_000
 /** Un viaje de cámara entre dos lugares, con margen. */
 const VIAJE = 4_000
-/** El nombre de la ficha de cada objeto del estante: es el de su marca. */
+/** El nombre de la ficha de cada objeto del estante: es el de su botón. */
 const NOMBRES = { pato: 'Pato de goma', suzanne: 'Suzanne', rubik: 'Cubo de Rubik', consola: 'Consola portátil', tocadiscos: 'Tocadiscos', camara: 'Cámara de rollo' }
 
 mkdirSync(salida, { recursive: true })
 const nav = await chromium.launch({ args: ['--use-angle=default', '--enable-gpu', '--ignore-gpu-blocklist'] })
 const ctx = await nav.newContext({ viewport: PANTALLA, ...(video ? { recordVideo: { dir: salida, size: PANTALLA } } : {}) })
 const p = await ctx.newPage()
+const errores = []
+p.on('pageerror', (e) => errores.push(e.message))
+p.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()) })
 const foto = async (nombre) => {
   await p.screenshot({ path: `${salida}/${nombre}.png` })
   console.log(`  ${nombre}`)
@@ -39,7 +42,7 @@ await p.mouse.move(40, PANTALLA.height - 40)
 await p.waitForTimeout(VIAJE)
 await foto('0-pool')
 
-// La señal y las marcas se mueven con el paralaje: Playwright nunca las ve quietas, de ahí el `force`.
+// La señal se mueve con el paralaje.
 const senal = p.getByRole('button', { name: /Ir al estante/ })
 await senal.hover({ force: true })
 await p.waitForTimeout(400)
@@ -52,21 +55,38 @@ await p.waitForTimeout(VIAJE)
 await foto('3-estante')
 
 const boton = p.getByRole('button', { name: `Mirar de cerca: ${NOMBRES[objeto] ?? objeto}`, exact: true })
-await boton.hover({ force: true })
+await p.keyboard.press('Tab')
+await boton.focus()
 await p.waitForTimeout(1_500)
-await foto('4-marca-encima')
-await boton.click({ force: true })
+await foto('4-foco')
+await p.keyboard.press('Enter')
+await p.waitForFunction((id) => window.__inspeccion.estado.abierto === id && window.__inspeccion.estado.progreso > 0.99, objeto)
 await p.waitForTimeout(2_500)
 await foto('5-abierto')
 await p.keyboard.press('Escape')
 await p.waitForTimeout(1_800)
 await foto('6-cerrado')
+// El puntero llega por la caja 3D, incluso para las piezas más chicas.
+for (const id of Object.keys(NOMBRES)) {
+  const punto = () => p.evaluate((id) => window.__inspeccion.enPantalla(id), id)
+  const antes = await punto()
+  await p.mouse.move(antes.x, antes.y)
+  await p.waitForTimeout(450)
+  const { x, y } = await punto()
+  await p.mouse.click(x, y)
+  await p.waitForFunction((id) => window.__inspeccion.estado.abierto === id && window.__inspeccion.estado.progreso > 0.99, id)
+  await foto(`pieza-${id}`)
+  await p.keyboard.press('Escape')
+  await p.waitForFunction(() => window.__inspeccion.estado.progreso === 0)
+}
 await p.keyboard.press('Escape')
 await p.waitForTimeout(VIAJE)
 await foto('7-de-vuelta')
+await senal.waitFor({ state: 'visible' })
 
 await ctx.close()
 await nav.close()
+if (errores.length) throw new Error(errores.join('\n'))
 if (video) {
   const webm = readdirSync(salida).find((a) => a.endsWith('.webm'))
   if (webm) renameSync(`${salida}/${webm}`, `${salida}/estante.webm`)

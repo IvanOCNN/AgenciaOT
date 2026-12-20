@@ -61,9 +61,7 @@ así (2026-12-20).
 
 1. **La inspección, lo que falta**
    ([`inspeccion.md`](inspeccion.md#lo-que-no-está-resuelto)):
-   - que la espresso y los objetos del estante salgan del horneado como nodo
-     propio, con un `ancla_*` cada uno, para que no se vea el de abajo mientras
-     el suelto vuela;
+   - agregar el ancla de la espresso para reemplazar la coordenada de la mesada;
    - que la gente tape la caja del hover;
    - más objetos: monitores y teclados, una planta.
 2. **Jugar al pool en línea contra otra persona.** Pide un servidor que arme

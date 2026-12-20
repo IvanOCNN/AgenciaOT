@@ -106,6 +106,7 @@ Las poses compartidas y su ajuste:
 | `publicar-ps1.py` | publica un integrante en `public/models/<quien>-ps1/` |
 | `poses-mpfb.py` | las poses de los puestos, a mano sobre el esqueleto de MPFB |
 | `secuencias-mpfb.py` | lo que cada uno hace con las cosas, en bucle (cebar mate…) |
+| `apoyar-pies.mjs`, `pies.ts`, `apoyar-pies.py` | medir y ajustar con Blender las suelas de los clips propios contra el piso y el aro de la banqueta |
 | `caminar.py` | cuentas de caminata para las secuencias (biblioteca, sin Blender) |
 | `pistas-de-props.mjs` | suma a un clip las pistas de lo que se usa en él (mate, termo, taza) |
 
@@ -184,7 +185,8 @@ Dejan capturas en `blender/salida/` (no se versiona).
 | `ver-vida.mjs` | lo que se mueve solo, con y sin `?vida=no` | [vida](../specs/vida.md) |
 | `ver-pantallas.mjs` | cada pantalla de cerca | |
 | `ver-inspeccion.mjs` | el hover, el vuelo y la ficha de un objeto | [inspeccion](../specs/inspeccion.md) |
-| `ver-estante.mjs` | el recorrido del estante | [inspeccion](../specs/inspeccion.md) |
+| `ver-estante.mjs` | llegada, teclado y clic en cada una de las seis piezas | [inspeccion](../specs/inspeccion.md) |
+| `ver-grilla.mjs` | tamaño de la grilla enviado a WebGL al redimensionar y rotar | [imagen](../specs/imagen.md) |
 | `ver-pool.mjs` | el pool: botón, menú, saque, vuelta | [pool](../specs/pool.md) |
 | `ver-ruta.mjs` | RUTA 12: señal, menú, carrera, vuelta | [ruta](../specs/ruta.md) |
 | `ver-carrusel.mjs` | el carrusel de «Lo que hicimos», en escritorio y celular | |
@@ -200,14 +202,14 @@ Los de red y fps van contra `pnpm run preview` (no `dev`).
 |---|---|
 | `con-preview.mjs` | levanta `vite preview` sobre una carpeta, corre un comando con `URL` y lo apaga |
 | `servir-con-csp.mjs` | sirve `dist/` con los headers de `vercel.json` ([deploy](../specs/deploy.md#la-csp-línea-por-línea)) |
-| `medir-fps.mjs` | fps de la portada, con la ventana enfocada de verdad |
+| `medir-fps.mjs` | fps de la portada con foco, a 1600 × 900 o a 1366 × 768 con `--notebook` |
 | `medir-carga.mjs` | cuándo se ve la portada, tareas largas y shaders compilados |
 | `medir-hitos.mjs` | cuándo aparece el wireframe y cuándo toma color, con la red a 9 Mbps |
 | `medir-peso.mjs` | bytes que bajan en frío, sin caché |
-| `medir-vram.mjs` | memoria de video de las texturas, medida en WebGL |
+| `medir-vram.mjs` | memoria de texturas y búferes en WebGL, también a 1366 × 768 con `--notebook` |
 | `medir-inspeccion.mjs` | lo que cuesta la vista de inspección |
 | `medir-imagen.mjs` | claridad, grano y trama de una captura |
-| `medir-muertos.mjs` | píxeles muertos (puntos negros sueltos) de una captura |
+| `medir-muertos.mjs` | puntos negros sueltos de una captura, con `--escala 2` para analizar la grilla PS1 a 1600 × 900 y `--region x,y,ancho,alto` para excluir HTML |
 | `medir-texeles.mjs` | téxeles por metro de luz horneada desde cada vista |
 | `medir-modelo.mjs` | la caja de cada malla de un `.glb` en metros (`pnpm run medir`) |
 | `mirar-referencia.mjs` | estudia la entrada de basement: qué descarga y cómo |

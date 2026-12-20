@@ -36,6 +36,13 @@ export const zonasDeLugar: ZonaDeLugar[] = [
  */
 export const CON_ACCION = 'conAccion'
 
+function tieneAccionPropia(objeto: Intersection['object']) {
+  for (let actual: typeof objeto | null = objeto; actual; actual = actual.parent) {
+    if (actual.userData[CON_ACCION] === true) return true
+  }
+  return false
+}
+
 /**
  * Si el rayo cruza algo con acción propia delante de la caja o adentro: entonces
  * la zona no hace nada. Lo de atrás (un póster en la pared del fondo) no cuenta:
@@ -44,7 +51,7 @@ export const CON_ACCION = 'conAccion'
 export function cede(cruces: Intersection[], zona: ZonaDeLugar, distancia: number) {
   return cruces.some(
     (c) =>
-      c.object.userData[CON_ACCION] === true &&
+      tieneAccionPropia(c.object) &&
       (c.distance <= distancia || zona.centro.every((m, i) => Math.abs(c.point.getComponent(i) - m) <= zona.tam[i] / 2)),
   )
 }

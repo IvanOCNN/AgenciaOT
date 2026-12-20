@@ -1,5 +1,5 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Canvas, useThree } from '@react-three/fiber'
 import { Cuarto, CuartoLuces } from './Cuarto'
 import { Entrada } from './Entrada'
 import { Precompilar } from './Precompilar'
@@ -19,7 +19,7 @@ import { precargarEquipo } from './precarga'
 import { prepararKTX2 } from './cargadores'
 import { MenuLugares } from './MenuLugares'
 import { Post } from './Post'
-import { PS1 } from './ps1'
+import { ajustarGrillaPs1, PS1 } from './ps1'
 import { Cortina } from '../sitio/Cortina'
 import { PortadaPlana } from '../sitio/EscenaBoundary'
 import { VIGILANCIA_INICIAL, colgada, estudioBajado, leerAvances, tic } from './cargaColgada'
@@ -58,6 +58,17 @@ const ajustando = typeof window !== 'undefined' && window.location.search.includ
 
 /** ?sinpost: sin la pasada final; queda el ACES de three a exposición 1. */
 const sinPost = typeof window !== 'undefined' && window.location.search.includes('sinpost')
+
+/** Sin Post se dibuja directamente al canvas, incluso con el dpr de la entrada. */
+function GrillaSinPost() {
+  const gl = useThree((s) => s.gl)
+  const tamano = useThree((s) => s.size)
+  const dpr = useThree((s) => s.viewport.dpr)
+  useLayoutEffect(() => {
+    ajustarGrillaPs1(gl.domElement.width, gl.domElement.height)
+  }, [gl, tamano.width, tamano.height, dpr])
+  return null
+}
 
 /**
  * Cuántos píxeles de verdad se dibujan por píxel de pantalla.
@@ -474,7 +485,7 @@ export function CabinScene() {
 
         {/* Último del árbol y último en dibujar: de acá en adelante ya no hay
             escena, hay una imagen. */}
-        {!sinPost && <Post />}
+        {sinPost ? PS1.activo && <GrillaSinPost /> : <Post />}
       </Canvas>
       {/* Pegadas al estudio: las ubica `Inspeccion` en cada cuadro. Sobre el lienzo, del mismo tamaño. */}
       {inspeccionando && !ajustando && (

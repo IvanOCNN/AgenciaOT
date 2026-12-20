@@ -233,7 +233,7 @@ ninguno: desde ningún lugar una zona le gana a algo que se mira de cerca.
 
 - **Lo que ya tiene su acción gana.** La mesa que ofrece jugar, el monitor de
   RUTA 12, lo que se mira de cerca, los pósters y la señal del estante llevan
-  `userData.conAccion`; si el rayo cruza uno delante de la caja o adentro, la
+  `userData.conAccion` en la pieza o en un grupo padre. Si el rayo cruza uno delante de la caja o adentro, la
   zona no pone la mano ni hace nada. Uno detrás (un póster en la pared del
   fondo) no cuenta: el toque quedaría sin dueño.
 - **La mesa y el monitor ofrecen las dos cosas.** Tocarlos desde otro lugar abre

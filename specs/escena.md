@@ -42,12 +42,13 @@ PS1 viene prendido**; `?sinps1` devuelve el de basement, que se describe más
 abajo y sigue entero en el código. Las perillas y las medidas de la imagen están
 en [`imagen.md`](imagen.md#el-look-ps1-2026-12-17).
 
-- **El búfer divide al canvas en un entero, de 2 para arriba.** `ALTO_PS1`,
-  en `ps1.ts`, es un objetivo: 720. El búfer real es el alto del canvas
+- **El búfer divide al canvas en un entero.** `ALTO_PS1`,
+  en `ps1.ts`, apunta a 768. El búfer real es el alto del canvas
   dividido por el entero más cercano (`altoPs1`), así cada píxel de consola es
   un cuadrado parejo de pantalla y no hay columnas de más: 720 en un monitor de
-  1440 (×2), 540 en uno de 1080, 450 en uno de 900. Nunca ×1 salvo que se pida:
-  en una pantalla chica el PS1 desaparecería. El canvas lleva
+  1440 (×2), 540 en uno de 1080, 450 en uno de 900. Hasta 1366 × 768
+  se conserva el detalle nativo. El área también limita el tamaño en
+  ultrapanorámicas salvo si se pide una resolución explícita. El canvas lleva
   `image-rendering: pixelated` para que el dpr no le ablande los bordes.
   - *Primero fue 360.* Se probaron 240, 288 y 360 en 1080 (216, 270 y 360): a
     216 la gente no se lee. Fabri lo vio publicado y lo pidió más nítido: se
@@ -758,9 +759,7 @@ entre los pies.
 monitor de 24" de bisel fino, teclado en cuña, mouse y notebook de 13",
 tocadiscos, vinilos con tapas inventadas, pato de goma, joystick,
 una consola portátil genérica, Suzanne en un pedestal, cubo Rubik y suculentas.
-El cartel `</>` que brilla en un nicho de la biblioteca (`cartel_codigo`) lo
-arma `biblioteca()`, en `armar-cuarto.py`, con las letras en relieve y no
-pintadas porque en el atlas un píxel es un centímetro.
+El cartel `</>` se retiró al dejar sólo piezas inspeccionables en la biblioteca.
 
 La notebook de las mesas 1 y 3 va a la izquierda del monitor y de cara a la silla:
 el giro sale de dónde está, `atan2(x, f)`, unos 36°. Hasta el 2026-12-20 iba a
@@ -967,10 +966,13 @@ haría quien modela.
 
 **La biblioteca es de nichos**, como la de basement: nogal, una luz cálida
 escondida arriba de cada nicho que le lava el fondo, y **una cosa por nicho**.
-Se fueron las cuatro repisas con libros de colores de punta a punta, que se
-leían como papel pintado. Quedan el tocadiscos y los vinilos, cuatro grupos de
-libros, el pato, la consola, Suzanne, el cartel `</>`, plantas, y nichos
-vacíos: el aire también es parte.
+Hay tres puertas abajo y dos filas abiertas de tres columnas. Abajo se
+inspeccionan el tocadiscos, el pato y la cámara. Arriba, Suzanne, la consola
+y el Rubik. Cada uno conserva su ancla y su malla con luz por vértice.
+El aumento de cada pieza se fija en `biblioteca()`. La base se mide
+después de girar y escalar el conjunto. La estantería baja bajo Soda Stereo
+es otro mueble. La espresso, la cafetera de filtro y el mate de la mesa
+también salen como mallas independientes con su luz por vértice.
 
 **Las plantas** reemplazan a las esferas verdes sobre un cono. Cada hoja es una
 malla con nervio, pliegue y caída. Se ven de los dos lados: su material lleva

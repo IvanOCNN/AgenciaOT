@@ -16,13 +16,13 @@ Lo que la escena completa no debería superar:
 |---|---|---|
 | Triángulos en escena | **< 350.000** | los cuatro personajes más el espacio. Hoy **261.976** con el estudio (2026-12-15) |
 | Triángulos por personaje | **< 65.000** | son *skinned*: se recalculan por frame |
-| Triángulos del espacio | **< 80.000** | geometría estática, más barata. El estudio tiene **136.360**: se pasa, y no se nota —ver abajo— |
+| Triángulos del espacio | **< 80.000** | geometría estática, más barata. El estudio tiene **131.610**: se pasa, y no se nota —ver abajo— |
 | Peso total de assets | **< 20 MB** | referencia: basement resuelve todo en 21,5 MB |
 | Memoria de video, texturas y búferes | **< 32 MB** | es lo que tira el `Context Lost`. **Decisión de Fabri del 2026-12-14**: cuenta también los búferes y sube a 32 cuando se vio que la escena ya ocupaba 37,6. Con las texturas PS1 iba en **25,2 MB** (2026-12-17); el contexto del estudio, el 2026-12-20, en **20,9 MB** —ver abajo—. Lo que quede libre es para los objetos héroe |
 | FPS en escritorio | **60** | llegamos (GTX 1050 Ti): 60 con 0,8 ms de render |
-| Draw calls | **< 60** | hoy **35** en Inicio con el estudio (2026-12-20; eran 29 el 2026-12-17). Con la cabaña eran 193, y era lo que frenaba con CPU lenta |
+| Draw calls | **< 60** | hoy **36** en Inicio con el estudio (2026-12-20; eran 29 el 2026-12-17). Con la cabaña eran 193, y era lo que frenaba con CPU lenta |
 
-Estado actual (2026-12-20), con el estudio: 35 llamadas en Inicio y 139.292 triángulos del espacio en el `.glb`, y
+Estado actual (2026-12-20), con el estudio: 36 llamadas en Inicio y 131.610 triángulos del espacio en el `.glb`, y
 unos 31.000 por persona. La cabaña, que se retiró el 2026-12-16, tenía 63.914
 triángulos, 193 llamadas y 358.901 triángulos por cuadro.
 
@@ -113,6 +113,19 @@ El tocadiscos, el Rubik y el pato arreglados, también en el estudio:
 `cuarto.166ab45ce2.glb`, 5,02 MB, 139.292 triángulos y 27 llamadas en el archivo. En
 Inicio: 60 fps, 1 ms, 35 llamadas; el contexto del estudio, 20,9 de 32 MB. Nadie
 atraviesa nada.
+
+### Estante y resolución de notebook (2026-12-20)
+
+El estudio `cuarto.03c3de39b5.glb` pesa 5,12 MB y trae 34 primitivas.
+Las seis piezas del estante, las dos cafeteras y el mate se pueden ocultar
+durante el vuelo. El chequeo de Blender no detectó traspasos.
+
+En Inicio, Chromium con foco y GTX 1050 Ti, 361 cuadros en seis segundos
+por prueba. A 1366 × 768 (`medir-fps.mjs --notebook`) y 1600 × 900 se
+midieron 60 FPS, 36 llamadas y 143.181 triángulos por cuadro. El despacho
+llevó 1,1 y 1,2 ms respectivamente. Con `medir-vram.mjs --notebook`, el
+contexto del estudio llegó a 25,4 MB (15,4 de texturas y 10 de búferes)
+tras recorrer las vistas y abrir objetos. Proyectos usó 7,3 MB aparte.
 
 ### El neón del logo y los pósters (2026-12-18)
 

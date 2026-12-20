@@ -22,19 +22,6 @@ const APARECE = 'opacity-0 transition-opacity duration-500 data-[ve=true]:opacit
 /** Una tecla que llega hasta acá después de cerrar la ficha es la misma que la cerró. */
 const MISMA_TECLA_MS = 300
 
-/**
- * La marca de cada objeto: un cuadrado de líneas con una cruz adentro. Con
- * `crispEdges` las diagonales salen en escalones de píxel.
- */
-function Cruz({ lado }: { lado: number }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 16 16" width={lado} height={lado} shapeRendering="crispEdges" className="shrink-0 drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">
-      <rect x="0.5" y="0.5" width="15" height="15" fill="none" stroke="currentColor" />
-      <path d="M3 3 13 13M13 3 3 13" stroke="currentColor" className="motion-safe:animate-pulse" />
-    </svg>
-  )
-}
-
 /** Anota el nodo con su punto mientras está montado; con esquinas, también su contorno. */
 function useMarca<T extends HTMLElement>(id: string, lugar: string, punto: [number, number, number], esquinas?: [number, number, number][]) {
   const nodo = useRef<T>(null)
@@ -118,27 +105,20 @@ function SenalEstante({ onIr }: { onIr: () => void }) {
 function MarcaObjeto({ objeto, lugar }: { objeto: ObjetoInspeccionable; lugar: string }) {
   const [x, y, z] = objeto.lugar
   // Un poco arriba del objeto, para no taparlo.
-  const { nodo } = useMarca<HTMLLIElement>(`objeto-${objeto.id}`, lugar, [x, y + objeto.caja[1] + 0.07, z])
+  const { nodo } = useMarca<HTMLLIElement>(`objeto-${objeto.id}`, lugar, [x, y + objeto.caja[1] * (objeto.aumento ?? 1) + 0.07, z])
   return (
     <li ref={nodo} data-ve="false" inert className={`pointer-events-none absolute left-0 top-0 z-20 ${APARECE}`}>
       <button
         type="button"
         aria-label={`Mirar de cerca: ${objeto.nombre}`}
-        onPointerEnter={() => pedir(objeto.id)}
         onFocus={() => pedir(objeto.id)}
         onClick={() => {
           pedir(objeto.id)
           abrir(objeto.id)
         }}
-        className={`group pointer-events-auto absolute left-[-11px] top-[-11px] flex items-center gap-2 p-1 text-brand-cream/80 hover:text-brand-green-soft focus-visible:text-brand-green-soft ${FOCO}`}
+        className={`pointer-events-none absolute -translate-x-1/2 -translate-y-full whitespace-nowrap text-brand-green-soft opacity-0 focus-visible:opacity-100 ${LETRA} ${PLACA} ${FOCO}`}
       >
-        <Cruz lado={14} />
-        <span
-          aria-hidden="true"
-          className={`whitespace-nowrap opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 ${LETRA} ${PLACA}`}
-        >
-          {objeto.nombre}
-        </span>
+        {objeto.nombre}
       </button>
     </li>
   )

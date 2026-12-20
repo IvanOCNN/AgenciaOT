@@ -1,7 +1,7 @@
 /**
  * Mide el rendimiento de la portada, con la ventana enfocada de verdad.
  *
- *   node scripts/medir-fps.mjs [url] [segundos] [cpu]
+ *   node scripts/medir-fps.mjs [url] [segundos] [cpu] [--notebook]
  *
  * **Esto era el pendiente más viejo del proyecto.** `specs/rendimiento.md` fija
  * 60 fps y el único número que había —19,1— salió de corridas sin foco, que es
@@ -24,10 +24,11 @@
  */
 import { chromium } from 'playwright'
 
-const URL = process.argv[2] ?? process.env.URL ?? 'http://localhost:4173/'
-const SEGUNDOS = Number(process.argv[3] ?? 6)
+const args = process.argv.slice(2).filter((a) => a !== '--notebook')
+const URL = args[0] ?? process.env.URL ?? 'http://localhost:4173/'
+const SEGUNDOS = Number(args[1] ?? 6)
 // Cuántas veces más lenta la CPU: 4 se parece a una notebook de gama media.
-const CPU = Number(process.argv[4] ?? 1)
+const CPU = Number(args[2] ?? 1)
 
 /** Cuánto se espera a que la entrada termine antes de empezar a medir. */
 const ASENTARSE = 9_000
@@ -37,7 +38,7 @@ const navegador = await chromium.launch({
 })
 
 const contexto = await navegador.newContext({
-  viewport: { width: 1600, height: 900 },
+  viewport: process.argv.includes('--notebook') ? { width: 1366, height: 768 } : { width: 1600, height: 900 },
   reducedMotion: 'no-preference',
 })
 

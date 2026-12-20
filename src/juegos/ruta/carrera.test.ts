@@ -57,6 +57,13 @@ describe('la ruta', () => {
     expect(curvaEn(LARGO * 2 + 5)).toBe(PISTA[5])
     expect(curvaEn(-1)).toBe(PISTA[LARGO - 1])
   })
+
+  it('interpola entre muestras y no salta al cambiar de tramo', () => {
+    const i = PISTA.findIndex((v, k) => k > 0 && v > PISTA[k - 1] + 0.01)
+    expect(curvaEn(i - 0.5)).toBeCloseTo((PISTA[i - 1] + PISTA[i]) / 2, 8)
+    expect(curvaEn(i - LARGO - 0.5)).toBeCloseTo(curvaEn(i - 0.5), 8)
+    expect(Math.abs(curvaEn(i - 0.001) - curvaEn(i + 0.001))).toBeLessThan(0.001)
+  })
 })
 
 describe('la largada', () => {

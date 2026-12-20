@@ -35,9 +35,7 @@ const motor = (pagina = p) => pagina.evaluate(() => {
 
 await p.goto(URL, { waitUntil: 'domcontentloaded' })
 await p.waitForFunction(() => window.__pool, null, { timeout: 40_000 })
-await p.getByRole('navigation', { name: 'Rincones' }).getByRole('button', { name: 'Pool', exact: true }).click().catch(async () => {
-  await p.getByRole('button', { name: 'Pool', exact: true }).first().click()
-})
+await p.getByRole('navigation', { name: 'Secciones', exact: true }).locator('button[data-lugar="pool"]').click()
 await p.waitForTimeout(3500)
 await sacar('0-estudio')
 

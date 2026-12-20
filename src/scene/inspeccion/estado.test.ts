@@ -1,9 +1,20 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { abrir, girar, inspeccion, pedir, reiniciar, soltarSalvo, TOPE_INCLINACION } from './estado'
+import { abrir, cerrar, girar, inspeccion, pedir, reiniciar, soltarSalvo, TOPE_INCLINACION } from './estado'
 
 afterEach(() => {
   reiniciar()
   inspeccion.pedidos = new Set()
+})
+
+it('espera que termine la vuelta antes de abrir otra pieza', () => {
+  abrir('pato')
+  inspeccion.progreso = 0.4
+  cerrar()
+  abrir('rubik')
+  expect(inspeccion.abierto).toBeNull()
+  inspeccion.progreso = 0
+  abrir('rubik')
+  expect(inspeccion.abierto).toBe('rubik')
 })
 
 describe('girar', () => {
