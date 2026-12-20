@@ -9,7 +9,7 @@ import { useCompilado } from '../compilar'
 import { LUZ_PROPIA_PS1, PS1, texturaPs1 } from '../ps1'
 import { revelarMateriales } from '../revelado'
 import { relojTopado } from '../vida'
-import { altoDelPiso, armarHorario, DURACION, estadoDelGato } from './recorrido'
+import { altoDelPiso, ARRANQUE, armarHorario, DURACION, estadoDelGato } from './recorrido'
 import type { Clip } from './recorrido'
 
 /**
@@ -24,7 +24,8 @@ export function Gato() {
   const compilado = useCompilado(grupo)
   if (!GATO) return null
   return (
-    <group ref={setGrupo} visible={compilado}>
+    // El nombre lo busca `?medir`, que lo mide aparte de la gente.
+    <group ref={setGrupo} name="gato" visible={compilado}>
       <Cuerpo />
     </group>
   )
@@ -83,7 +84,8 @@ function Cuerpo() {
 
   // Arranca en cualquier parte de su vuelta: cada visita lo encuentra en otra cosa.
   const reloj = useMemo(() => relojTopado(), [])
-  const [desde] = useState(() => Math.random() * horario.periodo)
+  // Cada visita arranca en la parada de Inicio, que es la vista con que abre el sitio.
+  const desde = horario.llegadas[ARRANQUE] ?? 0
 
   useFrame(({ clock }) => {
     reloj.llegar(clock.elapsedTime)

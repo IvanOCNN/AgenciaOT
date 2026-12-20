@@ -74,8 +74,6 @@ así (2026-12-20).
 3. **El estudio no tiene horneados los arreglos de constructores** del
    tocadiscos, el Rubik y el pato. Ya están en los modelos sueltos; el cuarto
    los toma en el próximo horneado.
-4. **Reservas menores del gato:** la pata fina al lamerse de costado, y que en
-   la vista de inicio se ve chico ([`gato.md`](gato.md)).
 
 `sfx.ts` no es código muerto: espera la decisión del sonido (ver
 [`contenido.md`](contenido.md)).

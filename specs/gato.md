@@ -6,7 +6,7 @@ hecho, por dónde anda, qué hace en cada parada y cómo se comprueba que no
 atraviesa nada.
 
 **Decidido el 2026-12-20.** El gato es propio, hecho entero en Blender con el
-look PS1 de la gente. Recorre el estudio por un camino fijo, se para en cuatro
+look PS1 de la gente. Recorre el estudio por un camino fijo, se para en cinco
 lugares y se lame en todos. `?gato=no` lo saca.
 
 ---
@@ -16,7 +16,7 @@ lugares y se lame en todos. `?gato=no` lo saca.
 Un atigrado gris pardo, con pechera, hocico y medias blancas. Tiene 854
 triángulos, 26 huesos y una textura pintada de 256 × 256 con una paleta de doce
 colores en tres luces. Pesa 18 KB de malla (Draco), 31 KB de textura (KTX2 UASTC,
-como los cuerpos PS1) y 161 KB de clips (meshopt, en dos pasadas).
+como los cuerpos PS1) y 158 KB de clips (meshopt, en dos pasadas).
 
 Todo sale de tres scripts, en orden y en una sola instancia de Blender:
 
@@ -34,6 +34,10 @@ pelaje se pinta por vértice de la pieza, no por píxel de pantalla: rayas de
 tigre cada 5 cm que se cortan en el flanco bajo, la raya del lomo, la "M" de la
 frente, anillos en la cola con la punta oscura y los ojos con iris, pupila y
 brillo. La luz va pintada (más clara arriba), como en la gente PS1.
+
+El antebrazo es más grueso que el de un gato de verdad, un 20% desde el codo a la
+muñeca: al lamerse, con el codo doblado, el tubo fino se leía como un palito
+pegado al pecho.
 
 **Los párpados son una cáscara.** Las caras de la cabeza alrededor de cada ojo,
 copiadas 3 mm hacia afuera y pintadas con el ojo cerrado, cuelgan del hueso
@@ -109,7 +113,7 @@ lugar. Da la vuelta al estudio por el frente del gamer, el puff del pool, el
 claro de arriba de la mesa ratona, el borde de la alfombra grande y la entrada
 de la cocina, sin entrar. Son 28,0 m.
 
-**Cuatro paradas**, cada una sobre una recta:
+**Cinco paradas**, cada una sobre una recta:
 
 | parada | dónde (three) | qué hace |
 |---|---|---|
@@ -117,9 +121,24 @@ de la cocina, sin entrar. Son 28,0 m.
 | pool | 3,64, 1,88 | se sienta, se lame y sigue |
 | living | 5,15, −1,3 | se sienta y se lame dos veces, de cara al centro del estudio |
 | cocina | −3,47, −2,81 | se sienta, se lame, se levanta y se estira |
+| inicio | −1,58, 2,71 | se sienta y se lame dos veces, de perfil a la cámara de Inicio |
 
-La vuelta entera dura 219 s, y el 56% de ese tiempo está quieto. Cada visita
-arranca en un segundo cualquiera de la vuelta.
+La vuelta entera dura 248 s, y el 61% de ese tiempo está quieto. Cada visita
+arranca al llegar a la parada de Inicio (`ARRANQUE`), a los 210,8 s de la vuelta.
+
+**Desde Inicio se veía chico.** Es la vista con que abre el sitio, y la medida
+dio entre 23 y 45 px de alto a 1600 × 900, porque la vuelta pasa lejos de esa
+cámara (living, pool, gamer). No se agrandó: la escala es la de un gato de
+verdad al lado de las sillas. Se le agregó una parada en el tramo que pasa más
+cerca, entre los escritorios y la gamer, y cada visita arranca ahí. Ahora mide
+99 px, sentado lamiéndose en primer plano. Después camina a la gamer, que también
+se ve desde Inicio, y se duerme.
+
+`scripts/gato/medir-gato.mjs` lo mide con `?medir` (el gato va aparte de la
+gente, en `gato`) y proyecta la vuelta entera con la cámara de esa medida:
+cuánto tiempo cae en el cuadro y de qué alto en cada parada. Con `--sin-sitio`
+reusa la última medida, para probar una parada sin abrir el navegador. La
+proyección no sabe de muebles que tapen y agranda un 30% la caja.
 
 **Cada parada se ve desde su vista.** La revisión en frío marcó que el gato
 casi no se encontraba. En el pool se fundía con la pata de la mesa, y en la
@@ -161,7 +180,7 @@ Son tres comprobaciones, de la más rápida a la más fiel:
 3. **Blender, vértice por vértice**:
 
    ```bash
-   node scripts/gato/muestras-del-gato.mjs     # el estudio sin comprimir y 1098 muestras de la vuelta
+   node scripts/gato/muestras-del-gato.mjs     # el estudio sin comprimir y 1238 muestras de la vuelta
    blender --background --factory-startup --python scripts/gato/chequear-gato.py
    ```
 
@@ -202,7 +221,7 @@ volvieron a medir el 2026-12-20, con párpados y parpadeo: 60 con y sin gato.
 ```
 ?gato=no    sin gato
 ?gato=112   clavado en ese segundo de su vuelta: para capturas (6, gamer lamiéndose;
-            30, durmiendo; 82, pool; 112, living; 173, cocina)
+            30, durmiendo; 82, pool; 112, living; 173, cocina; 218, inicio)
 ```
 
 Con `ver-cerca.mjs --extra gato=112 --toma nombre=desde:hacia` se mira de cerca.
