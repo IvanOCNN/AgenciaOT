@@ -2572,6 +2572,14 @@ en bucle:
 - **Joaquín ceba con el mate adelante y en el medio** (`ALTO_CEBA` 0,20,
   `ADELANTE_CEBA` 0,36, `LADO_CEBA` 0). Más abajo y a su izquierda, contra la
   panza, el torso lo tapaba y no se veía dónde caía el agua.
+- **Mientras chupa, el mentón sube y el mate se empina** (`bebe`, `EMPINA`
+  20° de más): con la bombilla en la boca la pose era la misma que bajando el
+  mate, y desde el living un revisor en frío no distinguía el sorbo.
+- **La cebadora del termo es de acero y el pico, un 60% más grande**
+  (`tapa_del_termo`, `PICO_TERMO`), sólo en el termo de la mano: desde el
+  living era un caño azul con un punto rojo y se leía como una botella. Va con
+  el material del acero, así que no suma llamadas. Lo comparten los dos clips
+  del sillón: cambiarlo obliga a rehacer los dos, como `ESCALA_MATE`.
 - **El chorro tiene 4,5 mm de radio** (`hacer_chorro`). Con 2,8 no llegaba a
   un píxel desde el living y nadie veía que cebaba.
 - **El mate es de calabaza y propio** (`hacer_mate_de_calabaza`): panza
