@@ -468,6 +468,10 @@ momentos de cada uno, separando con `?mascara` la gente, el vidrio y el resto:
   cerca las juntas quedan tenues.
 - **El resto es detalle de verdad**: el texto de las pantallas, las teclas, los
   frascos de la cocina, el canto de un monitor de espaldas.
+- **El cuadro de al lado de la biblioteca**, el peor caso desde *pool*, se veía casi negro.
+  Su tela estaba a 1 mm del frente de una caja de hierro maciza: con PS1, a 10 m,
+  el hierro le ganaba el z-buffer en manchas. Ahora es una moldura con la tela hundida
+  1,4 cm, como los pósters (`cuadro`, en `mobiliario.py`).
 - **La gente no tiene muertos**: lo que cuenta son ojos, la carita de una remera
   y el hueco entre dedos, igual antes y después.
 

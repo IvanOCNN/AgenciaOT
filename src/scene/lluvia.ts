@@ -79,7 +79,7 @@ const FRAGMENTO = /* glsl */ `
 
   // Una gota de menos de dos píxeles de radio se lee como un píxel muerto: se apaga antes.
   float aLaVista(float radio, float pixel) {
-    return smoothstep(1.0, 2.5, radio / pixel);
+    return smoothstep(1.0, 2.5, radio / max(pixel, 1e-6));
   }
 
   // Gotas que bajan a los tirones y dejan estela: (desvío, cuánto limpian).
