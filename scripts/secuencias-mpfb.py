@@ -306,6 +306,8 @@ class Mate(Secuencia):
     """
 
     puesto, accion, archivo, segundos = 'puesto_sillon', 'viendo', 'pose-viendo.glb', 14
+    #: Joaquín toma dos sorbos y se queda quieto (`SORBOS_MATE`): la vuelta es más larga.
+    segundos = {'joaquin': 26}.get(QUIEN, segundos)
     miradas = (0.0, 4.2, 8.8)
     medir = staticmethod(medir_sillon)
     vistas = [('cuerpo', (0.9, -1.9, 1.25), (0.0, 0.1, 0.6), 30), ('lado', (1.7, 0.1, 0.9), (0.0, 0.15, 0.6), 30),
@@ -327,6 +329,21 @@ class Mate(Secuencia):
     BOCA_MATE = 0.070 * ESCALA_MATE
     # Las horas, en segundos.
     AL_MEDIO, CEBA, VUELCA, ENDEREZA, DEJA, SUBE, TOMA, BAJA, YA = 1.2, 2.5, 3.3, 5.0, 5.7, 6.4, 7.7, 10.3, 11.8
+    #: Los sorbos de cada vuelta: (sube, toma, baja, ya). Joaquín, como se toma un mate: el primero,
+    #: baja el mate a la falda y espera, el segundo más largo (2,4 s con la bombilla en la boca), y
+    #: 8,8 s quieto antes de volver a cebar.
+    SORBOS_MATE = {'joaquin': ((6.4, 7.7, 9.3, 10.5), (12.8, 13.6, 16.0, 17.2))}.get(QUIEN, ((SUBE, TOMA, BAJA, YA),))
+    #: En el sitio arranca acá (va a los extras del .glb): Joaquín, llevándose el mate a la boca.
+    ARRANCA = {'joaquin': 6.4}.get(QUIEN)
+    #: Respiraciones por vuelta.
+    RESPIRA = {'joaquin': 6}.get(QUIEN, 3)
+
+    def tomando(self, T):
+        """De 0 a 1, cuánto tiene el mate arriba, y el sorbo en curso (su número y sus horas), o None."""
+        for i, (su, to, ba, ya) in enumerate(self.SORBOS_MATE):
+            if su <= T < ya:
+                return rampa(T, su, to) - rampa(T, ba, ya), i, (su, to, ba, ya)
+        return 0.0, None, None
 
     def preparar(self):
         rig = self.rig
@@ -569,9 +586,9 @@ class Mate(Secuencia):
 
     def tronco(self, t):
         rig, m, T = self.rig, self.m, self.T
-        aire = math.sin(2 * math.pi * 3 * t)
+        aire = math.sin(2 * math.pi * self.RESPIRA * t)
         mira_mate = rampa(T, self.AL_MEDIO, self.CEBA) - rampa(T, self.ENDEREZA, self.SUBE)
-        toma = rampa(T, self.SUBE, self.TOMA) - rampa(T, self.BAJA, self.YA)
+        toma = self.tomando(T)[0]
         c = Vector((0.0, m['frente'] + self.FONDO, m['asiento'] + 0.10)) + self.ajuste.get('cadera', Vector())
         rig.poner_cadera(c, [(X, -self.PELVIS)])
         e = self.ESPINA
@@ -580,7 +597,7 @@ class Mate(Secuencia):
         rig.girar('Spine', X, e[0] + 1.5 * (mira_mate + k))
         rig.girar('Spine1', X, e[1] + 0.5 * aire + 2.5 * (mira_mate + k) + 1.0 * toma)
         bebe = self.bebe(T)
-        rig.girar('Spine2', X, e[2] - 0.5 * aire + 2.0 * (mira_mate + k) + 1.5 * toma - 2.5 * bebe)
+        rig.girar('Spine2', X, e[2] - 0.5 * aire + 2.0 * (mira_mate + k) + 1.5 * toma - self.ATRAS_SORBO * bebe)
         rig.girar('LeftShoulder', Y, 1.0 - 0.4 * aire)
         rig.girar('RightShoulder', Y, -1.0 + 0.4 * aire)
         quieto = 1.0 - max(mira_mate, toma)
@@ -592,19 +609,27 @@ class Mate(Secuencia):
         hacia = hacia.lerp(ojos + nv(0, -1, -0.22) * 2.0, toma)
         # Mientras chupa, el mentón sube y el mate se empina (`mate_ahora`): bajando el mate
         # la pose era la misma y desde el living no se distinguía el sorbo.
-        hacia = hacia.lerp(ojos + nv(0, -1, 0.12) * 2.0, bebe)
+        hacia = hacia.lerp(ojos + nv(0, -1, self.MENTON) * 2.0, bebe)
         rig.mirar(hacia)
 
     #: Cuánto se inclina hacia el mate al cebar, sobre los 6° de siempre. Joaquín ceba más abajo y
     #: adelante (`CEBADO_DE`): con el mate a la altura del pecho el termo y el brazo le tapaban la cara.
     SE_INCLINA = {'joaquin': 2.2}.get(QUIEN, 1.0)
 
-    #: Cuánto se empina el mate, de más, mientras chupa.
-    EMPINA = 20.0
+    #: Cuánto se empina el mate, de más, mientras chupa; cuánto sube el mentón (la mirada, de -1 a 1)
+    #: y cuánto va atrás el pecho. Joaquín toma derecho, por la bombilla: con 20° y el mentón arriba
+    #: se leía empinando una botella.
+    EMPINA = {'joaquin': 4.0}.get(QUIEN, 20.0)
+    MENTON = {'joaquin': -0.10}.get(QUIEN, 0.12)
+    ATRAS_SORBO = {'joaquin': 0.5}.get(QUIEN, 2.5)
 
     def bebe(self, T):
         """De 0 a 1: el sorbo, con la bombilla ya en la boca y antes de bajar el mate."""
-        return rampa(T, self.TOMA, self.TOMA + 0.8) - rampa(T, self.BAJA - 0.5, self.BAJA)
+        _, i, horas = self.tomando(T)
+        if i is None:
+            return 0.0
+        su, to, ba, ya = horas
+        return rampa(T, to, to + 0.8) - rampa(T, ba - 0.5, ba)
 
     def piernas(self, t):
         rig, sal, m = self.rig, {}, self.m
@@ -689,20 +714,22 @@ class Mate(Secuencia):
         """Dónde va el mate en este instante: (lugar, giro)."""
         e, T = self.e, self.T
         p, q = cadena(T, e['mate_falda'], [(e['mate_medio'], self.AL_MEDIO, self.CEBA)])
-        toma = rampa(T, self.SUBE, self.TOMA) - rampa(T, self.BAJA, self.YA)
+        toma, i, horas = self.tomando(T)
         if toma > 0:
+            su, to, ba, ya = horas
             # La bombilla a 5 mm de los labios, el mate volcado hacia la cara.
             cara = self.rig.pose_fk(H('Head'))
             labios = cara @ self.LABIOS + cara.to_3x3().normalized() @ Vector((0, 0, 0.005))
             giro = marco((self.RUMBO_SORBO, 1.0), self.INCLINA_MATE + self.EMPINA * self.bebe(T))
             sorbo = (labios - giro @ self.PUNTA, giro.to_quaternion())
-            vuelve = rampa(T, self.BAJA, self.YA)
-            desde = (p, q) if vuelve == 0 else e['mate_falda']
-            k = rampa(T, self.SUBE, self.TOMA) if vuelve == 0 else 1 - vuelve
+            vuelve = rampa(T, ba, ya)
+            # El primero sale de donde cebó; los otros, de la falda.
+            desde = (p, q) if vuelve == 0 and i == 0 else e['mate_falda']
+            k = rampa(T, su, to) if vuelve == 0 else 1 - vuelve
             # De subida y de bajada pasa por delante del pecho, no por adentro.
             arco = Vector((0, -0.05, 0)) * math.sin(math.pi * k)
             p, q = desde[0].lerp(sorbo[0], k) + arco, desde[1].slerp(sorbo[1], k)
-        elif T >= self.YA:
+        elif T >= self.SORBOS_MATE[0][3]:
             p, q = e['mate_falda']
         return p, q
 
@@ -739,7 +766,7 @@ class Mate(Secuencia):
             return sal
         Wd, Od = self.mano_para(self.props['mate'], *self.mate_ahora())
         Wi, Oi = self.mano_para(self.props['termo'], *self.termo_ahora())
-        toma = rampa(self.T, self.SUBE, self.TOMA) - rampa(self.T, self.BAJA, self.YA)
+        toma = self.tomando(self.T)[0]
         ceba = rampa(self.T, self.AL_MEDIO, self.CEBA) - rampa(self.T, self.DEJA, self.DEJA + 1.4)
         return {'Right': (Wd, self.polo_derecho('Right', Wd, Od, baja=0.08 + 0.10 * toma, afuera=0.06), Od),
                 'Left': (Wi, self.polo_derecho('Left', Wi, Oi, baja=self.CODO_PARADO[0] + (0.04 - self.CODO_PARADO[0]) * ceba,
@@ -1270,6 +1297,8 @@ class Cafe(Secuencia):
     MEDIO = 0.12                    # a medio sentar: la cola ya sobre el asiento
     FONDO = 0.025                   # sentado: la cadera, desde el eje de la banqueta
     ESTIRA = 0.972                  # cuánto llega a estirar la pierna al caminar
+    PIVOTA = 0.4                    # cuánto gira el pie sobre la planta, al despegar, hacia su pisada siguiente
+    FRENA = 0.35                    # cuánto más despacio dobla una esquina de 50 cm (ver `caminar.Camino`)
     PASOS = 16                      # los de cada paseo; el último cierra 0,3 s después de llegar
     ABIERTO = 0.11                  # de parado, cada tobillo desde el medio
     ANDANDO = 0.105                 # y al andar: con 8,8 cm las piernas del short se cruzaban
@@ -1382,7 +1411,7 @@ class Cafe(Secuencia):
         xc = m['isla_hi'].x + 0.345      # entre la isla y las manijas de la heladera hay 68 cm, y él con los brazos mide 62: por el medio
         A = self.C + Vector((0.0, self.DELANTE))
         puntos = [self.P0, (self.P0.x + 0.45, pasillo), (xc, pasillo), (xc, A.y), A]
-        ida = caminar.Camino(puntos, [0, 0.30, 0.50, 0.50, 0])
+        ida = caminar.Camino(puntos, [0, 0.30, 0.50, 0.50, 0], frena=self.FRENA)
         self.ida = caminar.Paseo(ida, self.SALE, self.CAMINA, 0.0, math.pi, gira=1.5, pivote0=self.PIVOTES[0], pivote1=self.PIVOTES[1])
         self.gs = self.ida.giro1
         print(f'  camino: {ida.largo:.2f} m en {self.CAMINA} s; llega mirando a {math.degrees(self.gs):.0f}°')
@@ -1589,9 +1618,14 @@ class Cafe(Secuencia):
         sale, entra1 = 28.0 * min(1.0, va / 0.5), -12.0 * min(1.0, va / 0.5)
         if info['vuelo'] is None:
             punta = entra * (1 - caminar.suave(info['cayo'] / 0.14))
+            giro = g0
             if info['despega'] < self.TALON:
-                punta = max(punta, 0.0) + sale * caminar.suave(1 - info['despega'] / self.TALON)
-            return dict(tobillo=self.tobillo(lado, p0, g0, punta), giro=g0, punta=punta)
+                k = caminar.suave(1 - info['despega'] / self.TALON)
+                punta = max(punta, 0.0) + sale * k
+                # Con el talón arriba gira sobre la planta hacia donde va: en una esquina, el pie que se
+                # queda apoyado medio paso apuntaba 30° hacia donde venía.
+                giro = g0 + (g1 - g0) * self.PIVOTA * k
+            return dict(tobillo=self.tobillo(lado, p0, giro, punta), giro=giro, punta=punta)
         k = info['vuelo']
         k2 = k * k * (3 - 2 * k)
         punta = sale + (entra1 - sale) * caminar.suave(k * 1.15)
