@@ -1023,8 +1023,8 @@ def main():
             unido.data.materials.append(final)
         print(f'[hornear]   cuarto_{clave:<14} {triangulos(unido):>7} triángulos', flush=True)
 
-    # Los puestos y los puntos que miran las vistas: lo único con nombre que lee el sitio.
-    for o in [o for o in bpy.data.objects if o.type == 'EMPTY' and o.name.startswith(('puesto_', 'vista_'))]:
+    # Los puestos, las vistas y las bases de los objetos inspeccionables.
+    for o in [o for o in bpy.data.objects if o.type == 'EMPTY' and o.name.startswith(('puesto_', 'vista_', 'ancla_'))]:
         # Primero se libera el nombre: si no, Blender le pone `.001` al nuevo.
         nombre = o.name
         o.name = f'{nombre}_original'

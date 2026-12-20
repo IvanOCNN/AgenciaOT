@@ -36,15 +36,18 @@ baja, se cierra solo y el estudio sigue.
 
 ## Cómo se juega
 
-**Apuntar.** Se arrastra desde la blanca: el taco aparece del lado del dedo y
-apunta al otro. La fuerza es el largo del arrastre —a fondo con 110 a 220 px
+**Apuntar.** Se arrastra desde cerca de la blanca: el taco apunta en sentido
+contrario al desplazamiento desde el agarre. Así, agarrar la blanca por un
+borde no desvía el tiro. La fuerza es el largo del arrastre —a fondo con 110 a 220 px
 CSS, según la pantalla— y se ve en una barra de vúmetro, al costado o abajo.
-Soltar tira; soltar casi sin arrastrar no tira, y un `pointercancel` (el
+Al soltar se toma la última posición del puntero. Soltar casi sin arrastrar
+no tira, y un `pointercancel` (el
 sistema que se queda con el gesto) tampoco. Igual con mouse y con dedo: son
 eventos de puntero, con el lienzo en `touch-action: none`, y manda el primer
 dedo que agarró.
 
-**La guía** muestra, como en el género: la línea de la blanca hasta la primera
+**La guía** se ve desde que empieza el apuntado, incluso antes de arrastrar.
+Muestra la línea de la blanca hasta la primera
 bola o banda, la bola fantasma donde toca, hacia dónde sale la bola tocada y
 hacia dónde sigue la blanca (a 90°, porque no hay efecto). Si lo primero que
 toca sería falta, se pinta de rojo.
@@ -107,6 +110,12 @@ pantallas. La paleta es la de `pantallas/pincel.ts`; el paño y la madera, los
 de la mesa del estudio un punto más oscuros. Parado, la mesa va girada 90°.
 La mesa se dibuja una vez por tamaño de pantalla en un lienzo aparte y después
 se copia: la trama del paño son miles de píxeles sueltos.
+
+Las 16 bolas también se dibujan una sola vez en un lienzo transparente por
+radio en píxeles. Cada una tiene una silueta circular, sombra desplazada,
+luz arriba a la izquierda, un borde oscuro y un brillo de lámpara. Las rayas
+y el sombreado quedan dentro de la silueta. Por cuadro se copia un recorte
+por bola, a coordenadas enteras, conservando el aspecto pixelado.
 
 Alrededor de la mesa no hay negro: está el piso del estudio visto desde
 arriba, tablas de madera a lo largo de la mesa con juntas y vetas, y la sombra

@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal, useFrame, useLoader, useThree } from '@react-three/fiber'
-import { useAnimations, useTexture } from '@react-three/drei'
+import { useTexture } from '@react-three/drei'
 import { revelarMateriales } from './revelado'
 import { CLIP_ALIASES, clipNameFromPath } from './clips'
-import { clipDePose, clipPropio, sinHuesosDeMas, stripRootMotion } from './clipsDePose'
+import { avanzarPose, clipDePose, clipPropio, iniciarPose, sinHuesosDeMas, stripRootMotion } from './clipsDePose'
 import { arrancaDe, escucharReinicio, reiniciar, repetirDesdeBucle, volverAlBucle } from './bucleDeClip'
 import { PREFIJO_DE_COSA, cosasDeLasPistas } from './cosasDeClip'
 import { CosaDeClip } from './DeMano'
@@ -17,6 +17,7 @@ import { esCuerpoPs1, LUZ_PROPIA_PS1, PS1, texturaPs1 } from './ps1'
 import { OptionalGLTFLoader, PersonajeGLTFLoader, prepararKTX2, TexturaLoader } from './cargadores'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import {
+  AnimationMixer,
   Box3,
   Color,
   Group,
@@ -362,14 +363,6 @@ const VELOCIDAD_POR_POSE: Partial<Record<CharacterAction, number>> = {
   durmiendo: 0.2,
 }
 
-/**
- * Le pone velocidad y fase a una pose recién elegida.
- *
- * Va en una función suelta y no adentro del efecto porque el compilador de
- * React no deja escribirle propiedades a un valor que viene del render —y
- * `actions` viene de `useAnimations`—. Acá adentro la acción es un parámetro
- * cualquiera y la regla no aplica.
- */
 /** `?clip=12.6` clava los clips propios en ese segundo: una captura se compara con el render de Blender. */
 const CLIP_FIJO = (() => {
   const s = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('clip')
@@ -382,20 +375,11 @@ function acomodarPose(accion: AnimationAction, pose: CharacterAction, propio: bo
   accion.setEffectiveTimeScale(propio ? velocidad : velocidad * (0.9 + Math.random() * 0.2))
 }
 
-/**
- * Después del `reset()`, que vuelve el tiempo a cero: antes iba antes, y el
- * punto al azar se perdía siempre. Una pose compartida arranca en cualquier
- * punto; un clip propio, en su principio (o en su `arranca`): cuenta algo.
- */
-function ponerArranque(accion: AnimationAction, propio: boolean) {
-  accion.time = propio ? arrancaDe(accion) : Math.random() * accion.getClip().duration
-}
-
-/** Va después del `reset()`, que vuelve el tiempo a cero. En una función suelta por lo mismo que `acomodarPose`. */
-function clavarClip(accion: AnimationAction) {
-  if (CLIP_FIJO === null) return
+function inicioDePose(accion: AnimationAction, propio: boolean) {
+  if (!propio) return Math.random() * accion.getClip().duration
+  if (CLIP_FIJO === null) return arrancaDe(accion)
   accion.setEffectiveTimeScale(0)
-  accion.time = Math.min(CLIP_FIJO, accion.getClip().duration)
+  return MathUtils.clamp(CLIP_FIJO, 0, accion.getClip().duration)
 }
 
 /** Las que la gente del estudio tiene en bucle, y las únicas que se frenan. */
@@ -479,12 +463,9 @@ function Rig({
   enLaMano,
   clipPropio: propio,
 }: RigProps) {
-  const groupRef = useRef<Group>(null)
   const innerRef = useRef<Group>(null)
   const activeAction = useRef<AnimationAction | null>(null)
   const restTimer = useRef(0)
-  /** Si ya entró alguna vez: la primera pose va sin fundido. */
-  const yaEntro = useRef(false)
 
   // Las cosas del clip: una por cada `prop_*` de sus pistas.
   const cosas = useMemo(() => cosasDeLasPistas(animations.flatMap((c) => c.tracks.map((t) => t.name))), [animations])
@@ -554,8 +535,19 @@ function Rig({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, enLaMano?.mano])
 
-  const { actions, names, mixer } = useAnimations(animations, groupRef)
-  const hasClips = names.length > 0
+  // useAnimations avanza solo con el delta entero, incluso al volver de otra pestaña.
+  const mixer = useMemo(() => new AnimationMixer(scene), [scene])
+  const hasClips = animations.length > 0
+
+  useLayoutEffect(() => () => {
+    activeAction.current = null
+    mixer.stopAllAction()
+    mixer.uncacheRoot(scene)
+  }, [mixer, scene])
+
+  useFrame((_, delta) => {
+    if (activeAction.current) avanzarPose(activeAction.current, delta)
+  })
 
   // Escala y apoyo en el piso, calculados sobre la caja real del modelo
   const { scale, yOffset } = useMemo(() => {
@@ -745,65 +737,21 @@ function Rig({
   useLayoutEffect(() => {
     if (!hasClips) return
 
-    // Mixamo exporta habitualmente un único clip llamado "mixamo.com".
-    // Con un solo clip lo usamos siempre; con varios, buscamos por nombre.
-    const pick = () => {
-      if (names.length === 1) return names[0]
-      const wanted = CLIP_ALIASES[action]
-      // Si el clip pedido no existe, se cae al idle antes que a cualquier otro
-      const found = names.find((n) => wanted.some((w) => n.toLowerCase().includes(w)))
-      if (found) return found
-      return names.find((n) => n.toLowerCase().includes('idle')) ?? names[0]
-    }
+    const wanted = CLIP_ALIASES[action]
+    const clip =
+      animations.find((c) => wanted.some((w) => c.name.toLowerCase().includes(w))) ??
+      animations.find((c) => c.name.toLowerCase().includes('idle')) ??
+      animations[0]
+    const current = mixer.clipAction(clip)
+    const dePuesto = POSES_DE_PUESTO.includes(action)
+    if (dePuesto) acomodarPose(current, action, Boolean(propio))
+    if (propio) repetirDesdeBucle(current)
 
-    const current = actions[pick()] ?? null
+    const inicio = dePuesto ? inicioDePose(current, Boolean(propio)) : 0
+    iniciarPose(current, activeAction.current, inicio)
     activeAction.current = current
     restTimer.current = 0
-
-    /*
-      **Las poses de puesto corren más lento que como vienen, y desfasadas.**
-
-      Mixamo exporta pensando en un personaje jugable: el tecleo es nervioso y
-      el que duerme respira rápido. En una cabaña de noche, vista de lejos y en
-      bucle, eso se lee como gente acelerada. Fabricio lo pidió directo: "dale
-      menos rapidez a la velocidad de los gestos".
-
-      El desfase resuelve otra cosa que se veía y nadie había nombrado: **dos
-      personas con la misma pose arrancaban en el mismo instante** —el reparto
-      es al azar y hay dos que tipean— así que tecleaban sincronizadas, como un
-      espejo. Cada una arranca ahora en un punto distinto del clip y a una
-      velocidad apenas distinta, y con eso dejan de parecer la misma persona
-      repetida.
-
-      Va sólo sobre las poses de puesto. El idle, la caminata y el salto son
-      del selector de personaje, donde responde a una tecla y tiene que ir a
-      tiempo.
-    */
-    const dePuesto = POSES_DE_PUESTO.includes(action)
-    if (current && dePuesto) acomodarPose(current, action, Boolean(propio))
-
-    if (current && propio) repetirDesdeBucle(current)
-
-    if (yaEntro.current) {
-      current?.reset().fadeIn(0.25).play()
-      if (current && dePuesto) ponerArranque(current, Boolean(propio))
-      if (current && propio) clavarClip(current)
-    } else {
-      // La primera: sin fundido y aplicada ya, para que no exista el cuadro en
-      // pose de reposo. `update(0)` corre el mixer sin avanzar el tiempo, que
-      // es lo que escribe la pose sobre los huesos.
-      yaEntro.current = true
-      current?.reset().play()
-      if (current && dePuesto) ponerArranque(current, Boolean(propio))
-      if (current && propio) clavarClip(current)
-      mixer.update(0)
-    }
-
-    return () => {
-      current?.fadeOut(0.25)
-      if (activeAction.current === current) activeAction.current = null
-    }
-  }, [actions, names, hasClips, action, mixer, propio])
+  }, [animations, hasClips, action, mixer, propio])
 
   // Avisa cuando termina una animación de un solo uso, para que quien la
   // disparó no tenga que adivinar cuánto dura.
@@ -913,7 +861,7 @@ function Rig({
   })
 
   return (
-    <group ref={groupRef}>
+    <group>
       <group ref={innerRef}>
         <primitive object={scene} scale={scale} position={[0, yOffset, 0]} />
         {/*

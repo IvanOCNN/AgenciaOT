@@ -23,13 +23,15 @@ export interface ObjetoInspeccionable {
   giro: number
   /** Ancho, alto y fondo, en metros: la caja que recibe el cursor. */
   caja: [number, number, number]
-  /** El vacío que tendría que traer `cuarto.glb` para no depender de `lugar`. */
+  /** Vacío de Blender para el origen del vuelo, cuando está disponible. */
   ancla: string
   /**
    * El lugar fuera del menú donde se lo toca, como el estante. Sin esto, se
    * toca desde los lugares del menú. Ver `disponible`.
    */
   donde?: string
+  /** Escala de exhibición en el nicho, respecto del modelo de la ficha. */
+  aumento?: number
   /** Cómo se presenta abierto, en radianes; sin esto, de tres cuartos y desde arriba. */
   presentacion?: { x: number; y: number }
   /** Hasta cuánto se lo deja girar para cada lado; sin esto, entero. */
@@ -38,18 +40,11 @@ export interface ObjetoInspeccionable {
 
 /*
   La biblioteca de `armar-cuarto.py`: un vacío en (−X0 + fondo, centro_y) =
-  (−7,58, −2,0) de Blender, girado −π/2, con 6 × 4 nichos de 0,861 × 0,721 m.
-  Cada cosa va en `en(columna, fila, dx, dy)` de ese vacío; pasado a three es
-  (−7,58 + dy − 0,2, piso de la fila, 2,0 + x de la columna + dx). Los modelos
-  sueltos miran a +Z y en el estante miran a +X: de ahí el π/2 de cada giro.
+  (−7,58, −2,0) de Blender. Tres columnas, dos filas abiertas y una cerrada.
+  Al girar −π/2 la biblioteca, la columna pasa al eje Z de three.
 */
-const BIBLIOTECA_X = -7.58
-const FONDO_NICHO = -0.2
-const columna = (c: number) => -2.15208 + 0.86083 * c
-const fila = (f: number) => 0.115 + 0.72125 * f
-function enElEstante(c: number, f: number, dx = 0, dy = 0): [number, number, number] {
-  const r = (v: number) => Math.round(v * 1000) / 1000
-  return [r(BIBLIOTECA_X + FONDO_NICHO + dy), r(fila(f)), r(2.0 + columna(c) + dx)]
+function enElEstante(c: number, f: number): [number, number, number] {
+  return [-7.78, 0.115 + ((3 - 0.08 - 0.035) / 3) * f, 2 + ((5.2 - 0.035) / 3) * (c - 1)]
 }
 const DE_FRENTE = Math.PI / 2
 
@@ -158,7 +153,8 @@ export const objetos: ObjetoInspeccionable[] = [
     nota:
       'Cuando algo no anda, se lo explicamos línea por línea. A mitad de camino **el error aparece solo**: contarlo en voz alta obliga a leer lo que escribiste y no lo que creés que escribiste. Nunca interrumpe y nunca cobra.',
     modelo: '/models/objetos/estante-pato.glb',
-    lugar: enElEstante(2, 1, 0.22),
+    lugar: enElEstante(1, 1),
+    aumento: 2.1,
     giro: DE_FRENTE + 0.4,
     caja: [0.107, 0.126, 0.165],
     ancla: 'ancla_pato',
@@ -176,7 +172,8 @@ export const objetos: ObjetoInspeccionable[] = [
     nota:
       'La mona que trae Blender para probar una luz antes de tener algo que iluminar. Este estudio salió del mismo programa: **paredes, muebles y espresso, modelados y horneados por nosotros**, sin un solo modelo comprado. Ella estuvo primero.',
     modelo: '/models/objetos/estante-suzanne.glb',
-    lugar: enElEstante(1, 2),
+    lugar: enElEstante(0, 2),
+    aumento: 2.9,
     giro: DE_FRENTE,
     caja: [0.11, 0.143, 0.11],
     ancla: 'ancla_suzanne',
@@ -195,7 +192,8 @@ export const objetos: ObjetoInspeccionable[] = [
     nota:
       'Cualquier mezcla se arma en **20 movimientos o menos**, y se demostró en 2010 partiendo el problema en pedazos que una computadora pudiera revisar de a uno. Con un sistema grande hacemos lo mismo. Este cubo, igual, sigue mezclado desde que llegó.',
     modelo: '/models/objetos/estante-rubik.glb',
-    lugar: enElEstante(3, 2, 0.22, 0.05),
+    lugar: enElEstante(2, 2),
+    aumento: 4.5,
     giro: DE_FRENTE + 0.3,
     caja: [0.061, 0.059, 0.061],
     ancla: 'ancla_rubik',
@@ -213,7 +211,8 @@ export const objetos: ObjetoInspeccionable[] = [
     nota:
       'De acá viene el look de este sitio: **pocos píxeles, pocos colores** y nada que lo disimule. Lo hacemos a propósito y midiendo, porque una imagen chica también es una página que carga rápido. Las pilas, como siempre, se acaban en el mejor momento.',
     modelo: '/models/objetos/estante-consola.glb',
-    lugar: enElEstante(3, 1, -0.2, -0.05),
+    lugar: enElEstante(1, 2),
+    aumento: 2.8,
     giro: DE_FRENTE,
     caja: [0.09, 0.151, 0.06],
     ancla: 'ancla_consola',
@@ -232,6 +231,7 @@ export const objetos: ObjetoInspeccionable[] = [
       'Un disco se pone y se escucha entero. Es lo más parecido que tenemos a una regla para concentrarnos: **un lado sin mirar el teléfono** y, cuando hay que darlo vuelta, una pausa para ver lo que hicimos. Quién elige el disco es otra discusión.',
     modelo: '/models/objetos/estante-tocadiscos.glb',
     lugar: enElEstante(0, 1),
+    aumento: 1.1,
     giro: DE_FRENTE,
     caja: [0.42, 0.122, 0.33],
     ancla: 'ancla_tocadiscos',
@@ -249,7 +249,8 @@ export const objetos: ObjetoInspeccionable[] = [
     nota:
       'A Iván, Joaquín y Nilo **los armamos desde una foto**: la pasamos a un modelo 3D, le pusimos esqueleto y lo sentamos a trabajar en este estudio. Fabricio todavía espera las suyas.',
     modelo: '/models/objetos/estante-camara.glb',
-    lugar: enElEstante(5, 1, 0.2, 0.08),
+    lugar: enElEstante(2, 1),
+    aumento: 2.8,
     giro: DE_FRENTE - 0.3,
     caja: [0.137, 0.103, 0.091],
     ancla: 'ancla_camara',

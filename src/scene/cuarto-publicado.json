@@ -1,5 +1,5 @@
 {
-  "archivo": "/models/escena/cuarto.166ab45ce2.glb",
+  "archivo": "/models/escena/cuarto.03c3de39b5.glb",
   "luz": {
     "zonas": [
       {
@@ -36,10 +36,8 @@
     "mallas": {
       "hojas": 0,
       "props": 0,
-      "sup_acero_cepillado": 1,
       "sup_alfombra": 1,
       "sup_azulejo": 1,
-      "sup_chapa_perforada": 1,
       "sup_cuero": 1,
       "sup_hormigon": 1,
       "sup_ladrillo": 1,

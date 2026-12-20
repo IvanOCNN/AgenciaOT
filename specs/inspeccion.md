@@ -57,9 +57,9 @@ código: ningún valor de acá sale de ellos.
    menú. Esc vuelve sólo con el estudio a la vista: no si se mantiene apretada
    para cerrar la ficha, ni si viene de un proyecto abierto abajo, de un campo
    de texto o del juego de pool. `volverA` en el `Lugar` dice a dónde.
-3. **Los objetos.** Encima de cada uno, un cuadrado de líneas con una cruz
-   adentro, en chico; con el cursor
-   o el foco aparece su nombre. Tocar la marca o el objeto abre la vista de
+3. **Los objetos.** Sin cruces ni zonas de clic flotantes. La caja 3D recibe
+   el puntero y muestra el nombre. Con Tab se ve el nombre encima del objeto
+   enfocado. Un clic en la pieza o Enter en el botón abre la vista de
    inspección: el objeto vuela a la cámara, el resto a negro y la ficha al
    costado: `Cerrar [Esc]` arriba, el nombre, una tabla de etiqueta y valor
    (tipo, creador, año…) y una nota con humor, con algunas palabras en negrita
@@ -86,11 +86,20 @@ los otros lugares y su textura sale de la placa. Así las texturas de la espress
 las del estante nunca suman juntas; la geometría, que pesa poco, queda en la
 caché de `useGLTF` para no volver a bajarla.
 
-**De dónde sale el lugar de cada uno.** La biblioteca no tiene vacíos en
-`cuarto.glb`: el lugar se calcula en `objetos.ts` con la misma cuenta que
-`biblioteca()` de `armar-cuarto.py` (`enElEstante(columna, fila, dx, dy)`),
-y `objetos.test.ts` chequea que caiga adentro de la biblioteca, sobre el piso
-de un nicho. Si se mueve algo en Blender, hay que moverlo acá.
+**De dónde sale el lugar de cada uno.** Blender exporta un `ancla_<id>`
+para la altura de la base de cada pieza. El vuelo arranca centrado sobre
+los límites horizontales reales de la malla. Tanto el teclado como el puntero
+esperan a que termine el regreso para abrir otra pieza. La caja y el botón usan la
+misma distribución de tres columnas que `biblioteca()`, verificada contra
+las seis anclas del GLB en `objetos.test.ts`. La malla `suelto_<id>` se
+oculta sólo cuando se dibuja el modelo de inspección y vuelve al aterrizar
+o desmontar la vista. Durante la descarga se sigue viendo la original.
+Cada pieza tiene una escala de exhibición (`aumento`) de entre 1,1 y 4,5.
+La caja, el foco y el inicio del vuelo respetan esa escala. El modelo se
+acerca a su tamaño de ficha durante el viaje. En Blender se apoya el
+vértice inferior sobre la madera, incluido el cuerpo del pato.
+Los objetos móviles reciben luz por vértice. Se excluyen del horneado de
+sombras sobre los muebles para que al levantarlos no quede la silueta fija.
 
 **Los modelos sueltos** salen de los mismos constructores que usa
 `biblioteca()` (`utileria.pato`, `mobiliario.camara`…), con una sola
@@ -162,7 +171,7 @@ escritorio parada en el estante, se ve Pool.
 
 | archivo | qué hace |
 |---|---|
-| `src/data/objetos.ts` | los objetos: ficha, modelo, lugar en el estudio, caja y ancla futura |
+| `src/data/objetos.ts` | los objetos: ficha, modelo, lugar en el estudio, caja y ancla |
 | `src/scene/inspeccion/Inspeccion.tsx` | dentro del canvas: la caja que recibe el cursor, la escena suelta, las luces, el vuelo y el arrastre |
 | `src/scene/inspeccion/Ficha.tsx` | HTML: la etiqueta del cursor, los botones de teclado y la ficha |
 | `src/scene/inspeccion/movimiento.ts` | la cuenta pura: resorte, oscuridad, luz del vuelo y encuadre |
@@ -195,23 +204,24 @@ hace el café). Pasada la mitad se borra la profundidad y queda delante de todo,
 aunque la cámara tenga una pared a menos de un metro.
 
 **El velo va adelante del vuelo.** Al ir, el negro llega al 100% cuando el
-objeto hizo el 45% del camino. La espresso del horneado se queda en la mesada
-—`cuarto.glb` la tiene fundida con el resto— y si el estudio bajara al mismo
-paso se verían dos máquinas un buen rato. Al volver es al revés: la luz entra
+objeto hizo el 45% del camino. Al volver es al revés: la luz entra
 del 5% al 80% del regreso. Como son dos curvas, el velo las sigue con un
 resorte corto (`seguirVelo`): sin eso, cerrar a mitad del vuelo hacía saltar el
 negro de 0,74 a 0,26 en un cuadro.
 
-**Al despegar y al aterrizar** la suelta y la horneada ocupan casi la misma
-profundidad: el material suelto lleva `polygonOffset` para ganar siempre y no
-parpadear.
+**Durante el vuelo** se esconde la pieza del estudio, incluidos los tres
+portafiltros de la espresso. Al regresar se respeta qué lleva Fabricio en
+las manos. La cafetera de filtro, el mate y la taza también tienen malla
+propia. Los pósters comparten material y geometría con el estudio. El
+primer 20% de su recorrido apaga la pared, luego vuela el modelo detallado.
+Al cerrar se invierte la secuencia para que no aparezcan dos cuadros.
 
 **La caja que recibe el cursor** es un `Mesh` con material invisible: el rayo
 la encuentra y no cuesta una llamada. r3f sólo tira el rayo contra lo que tiene
 manejadores, así que la caja atravesaba paredes: con el cursor encima, cada
 120 ms se tira un rayo contra el estudio (`tapada`), sin contar el vidrio ni
 los conos, y si algo queda delante no hay etiqueta ni clic. La gente no está
-en ese rayo: el que se hace el café, parado delante, la sigue disparando.
+en ese rayo: el que se hace el café, parado delante, la sigue disparando. El clic comprueba la visibilidad aunque el cursor no se haya movido al llegar.
 
 **El mismo clic no reabre.** Cerrar con un clic afuera pasa en el `pointerup`,
 y r3f dispara después el `onClick` de la caja si estaba bajo el puntero. La
@@ -344,10 +354,6 @@ esté, `Inspeccion` puede leer el ancla y `lugar` queda de respaldo.
 
 ## Lo que no está resuelto
 
-- **La espresso del horneado no se va.** Está fundida en `cuarto.glb`; mientras
-  el estudio baja se ve un instante la del horneado y la suelta. Para que
-  despegue la misma malla, el objeto tiene que salir del fundido como nodo
-  propio (fase 2).
 - **La gente no tapa la caja.** Pasar sobre el que se hace el café abre la
   espresso; las paredes y los muebles sí la tapan.
 - **Al cerrar con el cursor encima**, la etiqueta vuelve con el siguiente
@@ -356,7 +362,5 @@ esté, `Inspeccion` puede leer el ancla y `lugar` queda de respaldo.
   Los del estante están chequeados (el pato en *The Pragmatic Programmer*,
   Suzanne con 500 caras desde 2002, el número de Dios de 2010), pero la voz es
   de la sesión.
-- **Lo del estante tampoco se va del horneado**: mientras el objeto suelto
-  vuela, el del nicho sigue ahí, igual que la espresso.
 - **Sumar objetos** es un renglón en `objetos.ts` más un modelo suelto con su
   textura, como el piloto de la espresso.

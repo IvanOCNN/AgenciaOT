@@ -3,8 +3,9 @@
  * para poder probarlo contra lo que recibe Blender (`poseParaBlender.ts`).
  */
 import { AnimationClip } from 'three'
-import type { Object3D } from 'three'
+import type { AnimationAction, Object3D } from 'three'
 import { esDeCosa } from './cosasDeClip'
+import { topear } from './vida'
 import {
   RECORTES,
   claveAntesDelRecorte,
@@ -18,6 +19,22 @@ import {
   tramoDelClip,
 } from './poses'
 import type { AjusteDePose, Recorte, Recortes } from './poses'
+
+/** Al remontar el mismo clip, fundirlo desde cero dejaría a la vista la pose de reposo. */
+export function iniciarPose(accion: AnimationAction, anterior: AnimationAction | null, inicio: number) {
+  accion.reset()
+  accion.time = inicio
+  if (anterior && anterior !== accion && anterior.isScheduled()) {
+    accion.crossFadeFrom(anterior, 0.25, false)
+  }
+  accion.play()
+  accion.getMixer().update(0)
+}
+
+/** El cuerpo y todo lo que lleva comparten el mismo paso, incluso después de una pausa larga. */
+export function avanzarPose(accion: AnimationAction, delta: number) {
+  accion.getMixer().update(topear(delta))
+}
 
 /**
  * Una pose compartida lista para este cuerpo: sus pistas, su ajuste, el recorte

@@ -117,7 +117,7 @@ const escena = raiz.getDefaultScene() ?? raiz.listScenes()[0]
 
 const puestos = raiz
   .listNodes()
-  .filter((n) => /^(puesto|vista)_/.test(n.getName()))
+  .filter((n) => /^(puesto|vista|ancla)_/.test(n.getName()))
   .map((n) => ({ nombre: n.getName().replace(/\.\d{3}$/, ''), extras: n.getExtras(), matriz: n.getWorldMatrix(), nodo: n }))
 if (puestos.length === 0) throw new Error(`${ENTRADA} no trae ningún puesto_N`)
 // Un `.001` de Blender rompe el nombre que busca el sitio.

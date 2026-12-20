@@ -91,7 +91,7 @@ export default function JuegoRuta() {
       if (eventos.length) sonar(eventos)
       zumbar(partida.fase === 'carrera' ? partida.carrera.yo.v : null)
       const v = vistaActual.current
-      dibujar(g, v, partida.enPantalla, partida.fase === 'menu' ? MUESTRA : partida.mandos, ahora / 1000, dt, partida.fase !== 'menu', partida.aceleraSolo)
+      dibujar(g, v, partida.enPantalla, partida.fase === 'menu' ? MUESTRA : partida.mandos, partida.fase !== 'menu', partida.aceleraSolo)
       cuadro = requestAnimationFrame(vuelta)
     }
     cuadro = requestAnimationFrame(vuelta)

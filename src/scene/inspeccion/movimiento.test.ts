@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anchoLibre, centroLibre, encuadre, luzDelVuelo, oscuridad, pasoResorte, quieto, seguirVelo } from './movimiento'
+import { anchoLibre, centroLibre, encuadre, luzDelVuelo, oscuridad, pasoResorte, quieto, seguirVelo, vueloPoster } from './movimiento'
 import type { Resorte } from './movimiento'
 
 /** Corre el resorte `segundos` a pasos de `dt`, y guarda el camino. */
@@ -120,6 +120,15 @@ describe('centroLibre', () => {
     expect(centroLibre(500, 400)).toBe(-0.6)
     expect(centroLibre(0, 400)).toBe(0)
   })
+})
+
+it('el póster de cerca nunca se superpone al del estudio, incluso al invertir el viaje', () => {
+  expect(vueloPoster(0)).toEqual({ oscuro: 0, viaje: 0 })
+  expect(vueloPoster(1)).toEqual({ oscuro: 1, viaje: 1 })
+  for (let i = 0; i <= 100; i++) {
+    const { oscuro, viaje } = vueloPoster(i / 100)
+    if (viaje > 0) expect(oscuro).toBe(1)
+  }
 })
 
 describe('seguirVelo', () => {
