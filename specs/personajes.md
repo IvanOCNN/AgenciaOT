@@ -2770,9 +2770,11 @@ repite sólo el tramo sentado, de los 27 s al final (`BUCLE`, `REPITE`).
   las curvas (`FRENA`, 0,35: 0,76 m/s en la esquina y 1,18 en las rectas) y el
   pie, con el talón arriba, gira sobre la planta hacia su pisada siguiente
   (`PIVOTA`, 0,4). Frenar más (0,55) bajaba el cruce sólo a 25° y dejaba las
-  rectas a 1,5 m/s, apurado. Lo que falta: el tronco no se inclina hacia
-  adentro de la curva, y el pie que apoya justo antes de doblar apunta ya hacia
-  la salida (34°).
+  rectas a 1,5 m/s, apurado. El tronco se inclina hacia adentro de la curva lo
+  que pide la vuelta (la velocidad por el giro, contra la gravedad: unos 6° en
+  las esquinas), con tope en `INCLINA_CURVA` (5°), repartido en las tres
+  vértebras: la cabeza va unos 3 cm hacia adentro. Lo que falta: el pie que
+  apoya justo antes de doblar apunta ya hacia la salida (34°).
 
 - **La lechera tiene asa, y el asa mira hacia él.** Sin asa no había por dónde
   tomarla: entre los mangos de los grupos quedan 26 cm, y una mano de costado

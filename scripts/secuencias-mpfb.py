@@ -1298,6 +1298,7 @@ class Cafe(Secuencia):
     FONDO = 0.025                   # sentado: la cadera, desde el eje de la banqueta
     ESTIRA = 0.972                  # cuánto llega a estirar la pierna al caminar
     PIVOTA = 0.4                    # cuánto gira el pie sobre la planta, al despegar, hacia su pisada siguiente
+    INCLINA_CURVA = 5.0             # lo más que se inclina el tronco hacia adentro de una curva (°)
     FRENA = 0.35                    # cuánto más despacio dobla una esquina de 50 cm (ver `caminar.Camino`)
     PASOS = 16                      # los de cada paseo; el último cierra 0,3 s después de llegar
     ABIERTO = 0.11                  # de parado, cada tobillo desde el medio
@@ -1470,6 +1471,11 @@ class Cafe(Secuencia):
             s = P.LADO[lado]
             c.update(anda=anda, balanceo=s * math.cos(math.pi * u) * anda, corre=s * 0.016 * math.sin(math.pi * u) * anda,
                      tuerce=-s * 4.0 * math.cos(math.pi * u) * anda, pelvis=1.0 + 1.5 * anda)
+            # En la curva el tronco se inclina hacia adentro, lo que pide la vuelta (v·ω contra g), con tope.
+            (xa, ga), (xb, gb) = paseo.en(T - 0.1), paseo.en(T + 0.1)
+            giro = (gb - ga + math.pi) % (2 * math.pi) - math.pi
+            vuelta = math.degrees(math.atan((xb - xa).length / 0.2 * giro / 0.2 / 9.81))
+            c['curva'] = max(-self.INCLINA_CURVA, min(self.INCLINA_CURVA, vuelta)) * anda
             z = zp - 0.010 * anda
             alc = self.alcanza_ahora(T)
             if alc > 0:
@@ -1515,6 +1521,8 @@ class Cafe(Secuencia):
         lugar = Vector((c['xy'].x, c['xy'].y, c['z'])) + c['l'] * c['corre'] + self.ajuste.get('cadera', Vector())
         rig.poner_cadera(lugar, [(X, c['pelvis']), (Y, c['ladea']), (Z, g + c['tuerce'])])
         lat, e = c['l'], c['espina']
+        for hueso, k in (('Spine', 0.4), ('Spine1', 0.35), ('Spine2', 0.25)):
+            rig.girar(hueso, c['f'], -k * c.get('curva', 0.0))
         rig.girar('Spine', lat, e[0])
         rig.girar('Spine1', lat, e[1] + 0.5 * c['aire'])
         rig.girar('Spine2', lat, e[2] - 0.5 * c['aire'])
