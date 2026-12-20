@@ -227,7 +227,9 @@ Son cajas invisibles (`zonas.ts`, `ZonasLugar.tsx`) que envuelven cada
 mueble con lo que tiene encima: la lámpara del pool, la silla y la torre de la
 gamer. Cero llamadas de dibujo; `?zonas=ver` las muestra en líneas.
 `scripts/ver-zonas.mjs` pasa el cursor por cada una desde cada lugar y toca
-el sillón y la mesa.
+el sillón y la mesa; con `--objetos`, por cada póster y objeto en cuadro, y
+cuenta dónde se ve a la vez la etiqueta de una zona. El 2026-12-20 no hubo
+ninguno: desde ningún lugar una zona le gana a algo que se mira de cerca.
 
 - **Lo que ya tiene su acción gana.** La mesa que ofrece jugar, el monitor de
   RUTA 12, lo que se mira de cerca, los pósters y la señal del estante llevan
