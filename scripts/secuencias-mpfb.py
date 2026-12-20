@@ -661,13 +661,14 @@ class Mate(Secuencia):
     #: muñeca y 45 cm afuera, la manga se estiraba en una punta, como un ala.
     CEBADO = dict(VUELCO=94.0, ALTO_CEBA=0.23, ADELANTE_CEBA=0.27, LADO_CEBA=-0.03, CHORRO=0.048,
                   CODO_CEBA=(0.45, 0.05, 0.05), TERMO_EN=(0.31, -0.19), HACIA_PARADO=(0.25, -1.0, 0.0),
-                  CODO_PARADO=(-0.10, 0.06), HACIA_CEBA=(0.0, -1.0, -0.25), AGARRE='asa')
+                  CODO_PARADO=(-0.10, 0.06), HACIA_CEBA=(0.0, -1.0, -0.25), AGARRE='asa', ALINEA_CEBA=(0.0, 0.0, 0.0))
     #: A Joaquín, el del sitio, el asa va de frente a la cámara del sillón: los dedos, desde el asa
     #: hacia el cuerpo del termo, van afuera con el termo parado y abajo con el termo volcado. Con
     #: los dedos hacia adelante el asa quedaba de canto y el cuerpo del termo tapaba la mano.
     CEBADO_DE = {'joaquin': dict(VUELCO=72.0, ALTO_CEBA=0.15, ADELANTE_CEBA=0.38, LADO_CEBA=0.0, CHORRO=0.075,
                                  CODO_CEBA=(0.36, 0.05, -0.16), TERMO_EN=(0.33, -0.28), HACIA_PARADO=(0.0, -1.0, 0.0),
-                                 CODO_PARADO=(0.10, 0.0), HACIA_CEBA=(0.0, -1.0, 0.4), AGARRE='cuerpo')}
+                                 CODO_PARADO=(0.10, 0.0), HACIA_CEBA=(0.0, -1.0, 0.4), AGARRE='cuerpo',
+                                 ALINEA_CEBA=(1.0, 0.0, 0.10))}
     _ceba = {**CEBADO, **CEBADO_DE.get(QUIEN, {})}
     VUELCO, ALTO_CEBA, ADELANTE_CEBA = _ceba['VUELCO'], _ceba['ALTO_CEBA'], _ceba['ADELANTE_CEBA']
     LADO_CEBA, CHORRO, CODO_CEBA = _ceba['LADO_CEBA'], _ceba['CHORRO'], _ceba['CODO_CEBA']
@@ -680,7 +681,8 @@ class Mate(Secuencia):
     #: Al cebar, cuánto va el codo del termo detrás de la mano (como en el sorbo del café), cuánto más
     #: abajo de esa línea y cuánto afuera. Con el codo sólo afuera, la muñeca se desviaba 62 a 67° hacia
     #: el meñique; justo detrás de la mano, el antebrazo entraba 6 cm en el torso al subir y bajar el termo.
-    ALINEA_CEBA = (1.0, 0.0, 0.10)
+    #: Sólo a Joaquín: con 0, el codo va a CODO_CEBA, como antes.
+    ALINEA_CEBA = _ceba['ALINEA_CEBA']
     AGARRE_TERMO = _ceba['AGARRE']
 
     def mate_ahora(self):

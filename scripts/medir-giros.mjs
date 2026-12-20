@@ -1,4 +1,4 @@
-// Giro de la cabeza contra el pecho y doblez de la muñeca izquierda, cuadro a cuadro.
+// Giro de la cabeza contra el pecho (total y torsión) y de la muñeca izquierda, cuadro a cuadro.
 // node scripts/medir-giros.mjs public/models/poses/<quien>/<pose>.glb desde hasta [paso]
 import { NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
@@ -14,6 +14,7 @@ const nodos = Object.fromEntries(root.listNodes().map(n => [n.getName().replace(
 const anim = root.listAnimations()[0]
 const pista = {}
 for (const c of anim.listChannels()) if (c.getTargetPath() === 'rotation') pista[c.getTargetNode().getName().replace(/^mixamorig:?/, '')] = c.getSampler()
+// Los cuaterniones del clip vienen en int16 (meshopt): `getArray()` no los normaliza, y `rot()` sí.
 function rot(nombre, t) {
   const s = pista[nombre]
   if (!s) return nodos[nombre].getRotation()

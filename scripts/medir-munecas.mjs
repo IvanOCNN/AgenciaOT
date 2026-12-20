@@ -29,6 +29,7 @@ const anim = root.listAnimations()[0]
 for (const c of anim.listChannels()) if (c.getTargetPath() === 'rotation') pista[nombre(c.getTargetNode())] = c.getSampler()
 let fin = 0
 for (const s of Object.values(pista)) fin = Math.max(fin, s.getInput().getArray().at(-1))
+// Los cuaterniones del clip vienen en int16 (meshopt): `getArray()` no los normaliza, y `rot()` sí.
 function rot(n, t) {
   const s = pista[n]
   if (!s) return N[n].getRotation()
