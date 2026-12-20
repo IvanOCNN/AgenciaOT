@@ -1,0 +1,104 @@
+# RUTA 12: el juego de Nilo
+
+> Estado: hecho el 2026-12-20. Lo pidió Fabri para que el rincón Gamer sea más
+> interactivo: lo que juega Nilo en su PC se puede jugar.
+
+## Qué es
+
+La PC gamer del estudio muestra RUTA 12 (`src/scene/pantallas/juego.ts`):
+carreras de noche y con lluvia por la ruta que une Corrientes y Misiones, en
+seudo 3D, con la ciudad al fondo. Es diseño propio y no imita a ningún juego. Acá se juega de verdad,
+con la misma ruta, el mismo cielo, el mismo auto rojo y el mismo tablero, en
+Taragüí.
+
+## Cómo se entra y se sale
+
+- **Tocar el monitor de Nilo** (en cualquier lugar desde donde se vea) muestra
+  "Jugar a RUTA 12" donde se tocó, como el pool. La caja invisible está en
+  `MONITOR_GAMER` (`abierto.ts`), sacada de `armar-cuarto.py` y
+  `setup_gamer.py`: si el setup se mueve en Blender, hay que moverla acá.
+- **Parado en Gamer**, el mismo botón queda fijo abajo a la izquierda: es la
+  señal de que ahí se juega, y el juego se baja apenas se llega.
+- Se sale con Esc o con "Salir". La carrera queda **en pausa** donde estaba y al
+  volver se sigue o se larga de nuevo.
+- Mientras se juega, la escena 3D no dibuja (`frameloop="never"`).
+- `?ruta=no` apaga la entrada.
+
+## La carrera
+
+`carrera.ts`, sin React ni DOM. Las distancias van en *tramos* y lo lateral en
+medios anchos de asfalto (x = ±1 es el borde).
+
+- **La ruta**: trece tramos de largo y curva (1350 en total). Cada curva entra y
+  sale en 30 tramos con una curva suave, así el volante no salta. Empieza y
+  termina derecha, en la meta (un damero).
+- **El auto**: acelera hacia 58 tramos/s (232 km/h en el tablero), frena, y la
+  curva lo empuja para afuera según la velocidad al cuadrado. En la curva más
+  cerrada, a fondo, ni doblando todo se la sostiene: hay que levantar. En el pasto
+  el tope es 22, y el alambrado está en x = ±2.
+- **Siete rivales**, cada uno con su velocidad (51 a 57) y un poco más lentos
+  en las curvas. Si el auto propio les tapa el carril, se abren para el otro lado.
+- **Choques**: darle de atrás a un rival deja el auto pegado detrás y al 80% de
+  su velocidad, y los dos se abren un poco.
+- **Largada** con semáforo de tres segundos; se sale último de ocho. Tres
+  vueltas. El puesto es uno más que los que van adelante, y se congela al cruzar
+  la meta.
+- Paso fijo de 1/120 s, y `avanzar` no acepta más de 0,1 s por llamada.
+
+Un piloto que compensa la curva (`piloto`) termina primero en unos 72 s. Una persona
+con teclado, que dobla a todo o nada, pierde en las curvas y en los choques.
+
+## Los mandos
+
+- **Teclado**: ← → (o A D) doblan, ↑ (W) acelera, ↓ (S) frena, P pausa, Enter
+  larga o sigue. Con teclas el volante va de a poco (`VOLANTE` en `partida.ts`),
+  si no el auto salta de lado.
+- **Dedo**: botones ◀ ▶ abajo a la izquierda y FRENO abajo a la derecha; acelera
+  solo. Aparecen con un puntero grueso o con el primer toque, y entonces la
+  velocidad sube debajo del cronómetro para que FRENO no la tape.
+- Cada tecla o dedo es una *fuente* (`apretar` / `soltar` en `partida.ts`): un mando
+  sigue mientras quede algo apretado. Al perder el foco o al cerrar se suelta todo.
+
+## El dibujo
+
+`dibujo.ts`: un renglón de pasto, banquina y asfalto por fila del búfer, como la
+pantalla del estudio, pero con la curva de verdad: el corrimiento a cada
+profundidad es la doble suma de la curva que viene (`prepararCurvas`). Los
+rivales son el mismo auto de la pantalla, recoloreado y a escala; de lejos, un
+bloque con las luces. El búfer apunta a 210 de alto y se estira por un entero de píxeles
+(`vista.ts`). El cuadro va siempre apaisado: en un celular parado queda en el medio, con
+los botones abajo. La geometría de cada tamaño se guarda; por cuadro no se
+asigna nada salvo el orden de los rivales.
+
+Detrás del menú corre una carrera de muestra que maneja el piloto: se ve como
+la pantalla de Nilo.
+
+## El sonido
+
+`sonido.ts`, sintetizado: un serrucho grave que sube con la velocidad, tres pitidos
+de semáforo, el golpe del choque y los de vuelta y llegada. Respeta el silencio del
+sitio.
+
+## Archivos
+
+| archivo | qué |
+|---|---|
+| `src/juegos/ruta/carrera.ts` | la carrera, pura |
+| `src/juegos/ruta/partida.ts` | menú, pausa, fin, mandos y mejor tiempo (en `localStorage`) |
+| `src/juegos/ruta/dibujo.ts`, `vista.ts` | el lienzo |
+| `src/juegos/ruta/JuegoRuta.tsx` | el diálogo, perezoso |
+| `src/juegos/ruta/ZonaRuta.tsx`, `OfertaRuta.tsx`, `abierto.ts` | la entrada desde el estudio |
+| `src/juegos/Oferta.tsx`, `tapada.ts` | lo que comparte con el pool |
+| `scripts/ver-ruta.mjs` | las capturas y los cuadros jugando |
+
+## Medido
+
+- Chunk perezoso de 18,7 kB (7,5 kB comprimido).
+- El estudio sigue a 60,1 fps, con 32 llamadas por cuadro (`medir-fps.mjs` contra
+  `servir-con-csp.mjs`, GTX 1050 Ti, 1600 × 900).
+- Jugando: 60 fps y ningún error en consola con la CSP de `vercel.json`.
+
+## Pendiente
+
+- Que Fabri lo juegue y diga si es fácil o difícil: lo ajustan `BASES` (las
+  velocidades de los rivales) y `CENTRIFUGA`.

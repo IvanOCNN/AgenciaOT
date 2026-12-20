@@ -37,7 +37,7 @@ const LARGO_CIUDAD = EDIFICIOS.at(-1)!.x + EDIFICIOS.at(-1)!.w + 1
 const curva = (t: number) => Math.sin(t * 0.13) * 0.8 + Math.sin(t * 0.05 + 1) * 0.5
 
 /** El auto, de atrás, en píxeles: c carrocería, o oscuro, v vidrio, l luces, r ruedas, p patente. */
-const AUTO = [
+export const AUTO = [
   '....oooooooooooooooo....',
   '...ovvvvvvvvvvvvvvvvo...',
   '..ovvvvvvvvvvvvvvvvvvo..',
@@ -50,7 +50,7 @@ const AUTO = [
   '.rrrr..............rrrr.',
   '.rrrr..............rrrr.',
 ]
-const COLORES_AUTO: Record<string, string> = { c: '#d62839', o: '#5a0d18', v: '#1b2a4a', l: '#ff4d6d', r: '#0a0a0e', p: '#f2f2f0' }
+export const COLORES_AUTO: Record<string, string> = { c: '#d62839', o: '#5a0d18', v: '#1b2a4a', l: '#ff4d6d', r: '#0a0a0e', p: '#f2f2f0' }
 
 function auto(g: Lienzo, x: number, y: number, escala: number, frena: boolean) {
   AUTO.forEach((fila, f) =>

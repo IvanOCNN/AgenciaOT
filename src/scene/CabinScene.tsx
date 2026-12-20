@@ -34,9 +34,14 @@ import { CargandoPool, FallaPool, OfertaPool } from '../juegos/pool/OfertaPool'
 import { ModelBoundary } from './ModelBoundary'
 import { pedirReinicio } from './bucleDeClip'
 import { POOL_ACTIVO, cargarJuego, leerJugando, suscribir as suscribirPool } from '../juegos/pool/abierto'
+import { ZonaRuta } from '../juegos/ruta/ZonaRuta'
+import { CargandoRuta, FallaRuta, OfertaRuta } from '../juegos/ruta/OfertaRuta'
+import { RUTA_ACTIVA, cargarJuego as cargarRuta, leerJugando as leerJugandoRuta, suscribir as suscribirRuta } from '../juegos/ruta/abierto'
 
 /** El pool se baja recién cuando alguien toca la mesa: ver specs/pool.md. */
 const JuegoPool = lazy(cargarJuego)
+/** RUTA 12, el juego de la PC gamer: ver specs/ruta.md. */
+const JuegoRuta = lazy(cargarRuta)
 
 // El diagnóstico corre siempre en desarrollo: es la única vía que tiene un
 // agente para medir la escena, y pedir que alguien recuerde un parámetro en la
@@ -258,7 +263,8 @@ export function CabinScene() {
   useEffect(() => escucharActo(setEnElActo), [])
   // Jugando al pool la escena no dibuja: el juego la tapa entera y se lleva los 60 fps.
   const jugando = useSyncExternalStore(suscribirPool, leerJugando)
-  const dibujando = aLaVista && enElActo && !jugando
+  const jugandoRuta = useSyncExternalStore(suscribirRuta, leerJugandoRuta)
+  const dibujando = aLaVista && enElActo && !jugando && !jugandoRuta
 
   // `?inspeccion`, sólo en escritorio: ver specs/inspeccion.md.
   const escritorio = useMedia(CONSULTA_ESCRITORIO)
@@ -407,6 +413,8 @@ export function CabinScene() {
         {inspeccionando && <Inspeccion />}
         {/* La mesa de pool: tocarla ofrece jugar. */}
         {POOL_ACTIVO && escenaLista && !ajustando && <ZonaPool />}
+        {/* El monitor de la PC gamer: tocarlo ofrece jugar a lo que juega Nilo. */}
+        {RUTA_ACTIVA && escenaLista && !ajustando && <ZonaRuta />}
 
         {/* Fuera del Suspense: la cámara tiene que mandar aunque algo no cargue. */}
         {ajustando ? (
@@ -450,6 +458,14 @@ export function CabinScene() {
         <ModelBoundary label="pool" fallback={<FallaPool />}>
           <Suspense fallback={<CargandoPool />}>
             <JuegoPool />
+          </Suspense>
+        </ModelBoundary>
+      )}
+      {RUTA_ACTIVA && escenaLista && !ajustando && <OfertaRuta enGamer={lugar.id === 'gamer' && !jugandoRuta} />}
+      {jugandoRuta && (
+        <ModelBoundary label="ruta" fallback={<FallaRuta />}>
+          <Suspense fallback={<CargandoRuta />}>
+            <JuegoRuta />
           </Suspense>
         </ModelBoundary>
       )}

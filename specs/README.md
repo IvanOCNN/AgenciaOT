@@ -41,6 +41,7 @@ contenido sea responsive" sí.
 | [`vida.md`](vida.md) | lo que se mueve en el estudio, cuánto y cómo se mide |
 | [`inspeccion.md`](inspeccion.md) | mirar un objeto de cerca: el vuelo, la ficha y lo que cuesta |
 | [`pool.md`](pool.md) | el pool que se juega tocando la mesa: física, reglas, la compu |
+| [`ruta.md`](ruta.md) | RUTA 12, el juego de Nilo: la carrera, los mandos, la entrada desde Gamer |
 | [`escena.md`](escena.md) | el estudio, la cámara, la luz, dónde va cada uno |
 | [`personajes.md`](personajes.md) | de la foto al personaje animado en la web |
 | [`contenido.md`](contenido.md) | qué dice el sitio y en qué orden |
