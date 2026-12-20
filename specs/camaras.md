@@ -262,7 +262,8 @@ puesto, listo para `estudio.ts`. No hace falta recompilar: usa `?medir#plano=…
 
 `?medir` vuelca en `#medir-camara` (DOM, JSON) la caja en píxeles de cada
 persona, el porcentaje del alto y los píxeles por metro, medidos sobre la malla
-ya deformada por la pose. `?ajustar` sigue andando y muestra también el FOV.
+ya deformada por la pose. El gato va aparte, en `gato`, con la matriz de la
+cámara (`vista`): ver [`gato.md`](gato.md). `?ajustar` sigue andando y muestra también el FOV.
 
 ---
 

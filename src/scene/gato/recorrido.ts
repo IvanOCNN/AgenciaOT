@@ -157,7 +157,13 @@ export const PARADAS: Parada[] = [
   { id: 'living', tramo: 4, en: 0.5, programa: LAMERSE },
   // En la cocina, al costado de la barra: espera que caiga algo.
   { id: 'cocina', tramo: 8, en: 0.92, programa: LAMERSE.slice(0, 5).concat([{ clip: 'sentarse', reves: true }, { clip: 'estirarse' }, { clip: 'parado', segundos: 0.5 }]) },
+  // Entre los escritorios y la gamer, lo más cerca que pasa de la cámara de Inicio: ahí
+  // arranca cada visita, así lo primero que se ve es el gato lamiéndose en primer plano.
+  { id: 'inicio', tramo: 11, en: 0.5, programa: LAMERSE },
 ]
+
+/** La parada donde arranca cada visita. */
+export const ARRANQUE = 'inicio'
 
 // --------------------------------------------------------------------------
 // La curva
@@ -268,6 +274,8 @@ export interface Tramo {
 export interface Horario {
   tramos: Tramo[]
   periodo: number
+  /** El segundo de la vuelta en que llega a cada parada. */
+  llegadas: Record<string, number>
   curva: Curva
   /** Las paradas con que se armó: `estadoDelGato` dice en cuál está. */
   paradas: Parada[]
@@ -295,8 +303,10 @@ export function armarHorario(camino: Esquina[] = CAMINO, paradas: Parada[] = PAR
   const curva = armarCurva(camino)
   const orden = [...paradas].sort((a, b) => sDeParada(curva, a) - sDeParada(curva, b))
   const tramos: Tramo[] = []
+  const llegadas: Record<string, number> = {}
   let t = 0
   orden.forEach((parada, i) => {
+    llegadas[parada.id] = t
     for (const paso of parada.programa) {
       const dur = duracionDe(paso)
       tramos.push({ t0: t, t1: t + dur, clip: paso.clip, reves: !!paso.reves })
@@ -309,7 +319,7 @@ export function armarHorario(camino: Esquina[] = CAMINO, paradas: Parada[] = PAR
     tramos.push({ t0: t, t1: t + dur, clip: 'caminar', reves: false, s0, s1 })
     t += dur
   })
-  return { tramos, periodo: t, curva, paradas }
+  return { tramos, periodo: t, curva, paradas, llegadas }
 }
 
 export interface Capa {
