@@ -1,0 +1,16 @@
+{
+ "id": "taza-latte",
+ "caja": [
+  0.1684,
+  0.073,
+  0.152
+ ],
+ "triangulos": 4492,
+ "textura": 1024,
+ "posicion": [
+  -7.01,
+  0.92,
+  -4.61
+ ],
+ "rotacionY": 3.7416
+}

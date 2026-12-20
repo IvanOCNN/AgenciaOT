@@ -831,6 +831,13 @@ Además de la caja, el `.json` dice dónde va cada uno en el estudio:
 `posicion`, en coordenadas de three, que es (x, z, −y) de Blender, y
 `rotacionY`. La luz de cuadro no viaja con el póster, porque es del estudio.
 
+`objetos-estante.py` también saca, a 1024², el mate de Equipo (sólo el mate),
+la cafetera de goteo y una taza de latte nueva (`propios/cafe/taza_latte.py`).
+La taza es de gres carbón moteado y tiene plato y cucharita. La rosetta es una
+imagen dibujada con numpy, que la espuma lee por su propio UV, `arte`. La taza
+va en el lugar de la taza roja de la barra, que en el estudio sigue igual. Los
+lugares salen de `cuarto.blend`: la matriz de una pieza de cada objeto.
+
 Los dos pósters de antes, `poster_ot` y el `poster_hola` de letras en relieve
 sobre un degradé casi negro, se fueron.
 
