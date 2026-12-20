@@ -2733,12 +2733,19 @@ bucle, contra la máquina y la isla de verdad:
   izquierda (17,7 mm).
   - **El medio, el anular y el meñique van sueltos, en abanico** (`BASE_I`).
     Cerrados del todo, el revisor leía un puño bajo la taza.
-  - **En el sorbo, el asa va a su izquierda y apenas adelante (-15°,
-    `RUMBO_SORBO`).** Desde la cámara de la cocina, alta y de frente, con el
-    asa adelante la mano quedaba delante del pocillo y se leía como una mano en
-    la cara; a -35° ya lo tapaba. A 0° la mano escondía el asa entera y, de
-    cerca, el pocillo era un cuenco. A -15° desde la cocina se ve como antes y
-    de cerca el asa asoma junto a los dedos. La muñeca dobla 78° y no 93°.
+  - **Sentado, el codo va detrás de la mano** (`ALINEA_CODO`, `ALINEA_BAJA`),
+    para que el antebrazo siga a la mano como en quien sostiene un pocillo de
+    verdad. Fabri veía la muñeca antinatural. Con el codo clavado al costado,
+    la muñeca doblaba 83° en el sorbo y 41° entre sorbos, y ningún giro del asa
+    la bajaba de 69°. Con el codo justo sobre la línea de los dedos la muñeca
+    va derecha, pero el codo sube al hombro, como un ala. Con el codo 12 cm
+    más abajo dobla 18 a 21°: 12° de extensión y 14 a 16° hacia el meñique.
+    Caminando no se alinea: el codo bajo entraba 2,6 cm en el torso.
+  - **En el sorbo, el asa va adonde menos dobla la muñeca** (`RUMBO_SORBO`,
+    de -165 a 165°; queda en -45°). Antes iba fija en -15°, para que el asa
+    asomara hacia la cámara de la cocina, y eso doblaba la muñeca. Con -35°,
+    el codo pegado tapaba el pocillo; con el codo atrás de la mano ya no lo
+    tapa.
   - **El segundo sorbo tiene su asa (`sorbo2`) y se vuelca 38°, no 46°.**
     Volcado a 46°, la mano subía más y el antebrazo tapaba medio pocillo.
     Correr el asa más atrás (60°) para alejar la mano metía el antebrazo 6 cm
@@ -2746,10 +2753,10 @@ bucle, contra la máquina y la isla de verdad:
     todo el sorbo. Se elige mirando dos horas: el final de la subida y el del
     trago. El revisor dio "Casi": desde la cocina el pocillo es un bloque
     blanco chico y el asa no se distingue.
-  - **Sentado, el asa va adelante y a su izquierda**, del lado que mira al
-    living (`girar_taza` con `rumbos`). A su izquierda, que es lo más cómodo
-    para la muñeca, desde el living se veía la mano arriba de la boca, como un
-    pellizco.
+  - **Sentado, entre sorbos, el asa va adonde menos dobla la muñeca**
+    (`girar_taza` con todos los rumbos; queda en -15°). Antes se probaba sólo
+    adelante (de -75 a -15°), para que desde el living no se viera la mano
+    arriba de la boca, como un pellizco.
   - **El giro del asa en la espera se elige mirando también la vuelta**
     (`girar_taza` con varias horas): mirado sólo al llegar, al volver caminando
     la muñeca doblaba 161° y el antebrazo entraba en el pecho.
@@ -2828,6 +2835,21 @@ hundido en un asiento de 4 cm no pasa de 2 y no dice cuánto falta subir.
   **no mira el pocillo antes de alzarlo**: va de mirar el estudio a mirar al
   frente. Encorvado 16° y con la cabeza gacha, desde la cámara de la cocina,
   que lo ve desde arriba, se le tapaba la cara.
+- **La cabeza acompaña al cuerpo al ir a sentarse.** Fabri la veía girar raro.
+  Medida cuadro a cuadro de 20 a 31 s, a los 24 s saltaba 60° en una décima, y
+  a los 27,7 pasaba de un hombro al otro (de -52° a +52°) en un cuadro.
+  Eran tres cosas:
+  - `mirar` dejaba el giro clavado en el tope del cuello. Un punto que
+    pasaba por detrás lo cambiaba de lado; ahora, pasado el tope, la cabeza
+    vuelve al frente a medida que el punto queda más atrás.
+  - Caminando miraba 1,3 s adelante en el camino: rodeando la isla iba a 57°
+    del pecho y volvía en un segundo. Ahora mira 1 s adelante y un 40% hacia
+    el frente del cuerpo (`ADELANTA_MIRADA`, `MIRA_AL_FRENTE`).
+  - Ya sentado, la banqueta que miraba queda casi debajo de los ojos: sin
+    rumbo, le giraba la cabeza 27° y la volvía en una décima. El giro de costado
+    se apaga hacia la vertical.
+
+  Ahora no pasa de 43° contra el pecho (al volver a la máquina) ni de 84°/s.
 - **Y mira por encima del hombro, hacia la isla** (`vistazo`, de 6,5 a 9,9 s):
   el pecho se vuelve 26° (`VUELVE_PECHO`) y la cabeza va a la banqueta donde
   después se sienta. En la segunda ronda, de espaldas a la cámara de la cocina

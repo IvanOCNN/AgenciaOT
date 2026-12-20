@@ -1140,7 +1140,9 @@ def hacer_mate_de_calabaza():
 
 
 #: Hacia dónde puede ir el asa en los sorbos, en grados desde su izquierda (negativo, adelante).
-RUMBO_SORBO = (-15,)
+#: El asa en el sorbo, entre los que se prueban: gana el que menos dobla la muñeca. Fijo en -15°, para
+#: que el asa asomara hacia la cámara de la cocina, la muñeca doblaba 78 a 83°.
+RUMBO_SORBO = range(-165, 166, 15)
 
 
 def hacer_pocillo(alto, r0, r1):
@@ -1485,6 +1487,8 @@ class Cafe(Secuencia):
         self.mirar(self.mira_ahora(c), c)
 
     CUELLO = math.radians(62)
+    #: Caminando: cuántos segundos adelante en el camino mira, y cuánto se corre hacia el frente del cuerpo.
+    ADELANTA_MIRADA, MIRA_AL_FRENTE = 1.0, 0.4
     #: Mientras cae el café mira por encima del hombro hacia la isla: cuánto vuelve el pecho (Spine1 y Spine2).
     VUELVE_PECHO = (12.0, 14.0)
     VISTAZO = (6.5, 7.1, 9.3, 9.9)
@@ -1505,7 +1509,14 @@ class Cafe(Secuencia):
         ojos = self.rig.ojos()[0]
         d = Vector(objetivo) - ojos
         f, l = c['f'], c['l']
-        lat = max(-self.CUELLO, min(self.CUELLO, math.atan2(d.dot(l), d.dot(f))))
+        # Pasado el tope del cuello no se queda clavado en él: vuelve al frente a medida que el punto
+        # queda más atrás. Clavado, un punto que pasaba por detrás lo hacía saltar de un hombro al
+        # otro en un cuadro (de -52° a +52° a los 27,7 s, yendo a sentarse).
+        crudo = math.atan2(d.dot(l), d.dot(f))
+        lat = crudo if abs(crudo) <= self.CUELLO else math.copysign(self.CUELLO * (math.pi - abs(crudo)) / (math.pi - self.CUELLO), crudo)
+        # Un punto casi debajo de los ojos no tiene rumbo: la banqueta, al sentarse, le giraba la
+        # cabeza 27° y la volvía en una décima. El giro de costado se apaga hacia la vertical.
+        lat *= min(1.0, math.hypot(d.dot(f), d.dot(l)) / (0.4 * d.length))
         alt = max(math.radians(-34), min(math.radians(25), math.atan2(d.z, math.hypot(d.dot(f), d.dot(l)))))
         self.rig.mirar(ojos + ((f * math.cos(lat) + l * math.sin(lat)) * math.cos(alt) + Z * math.sin(alt)) * 2.0)
 
@@ -1518,8 +1529,10 @@ class Cafe(Secuencia):
             return (ojos + (Vector(punto) - ojos).normalized() * 2.0,)
 
         def camino(paseo):
-            p, _ = paseo.en(T + 1.3)
-            return lambda: a(Vector((p.x, p.y, 1.30)))
+            # Un segundo adelante en el camino, y un poco hacia donde va el cuerpo: a 1,3 s, rodeando la
+            # isla la cabeza iba a 57° del pecho y volvía en un segundo.
+            p, _ = paseo.en(T + self.ADELANTA_MIRADA)
+            return lambda: a(Vector((p.x, p.y, 1.30)).lerp(Vector((c['xy'].x, c['xy'].y, 1.30)) + c['f'] * 3.0, self.MIRA_AL_FRENTE))
 
         def taza():
             return a(self.props['taza'].cosa.matrix_world.translation if not self.listo else self.taza_ahora(c)[0] + Z * self.ALTO_TAZA)
@@ -1858,6 +1871,10 @@ class Cafe(Secuencia):
         hombro = self.rig.pose_fk(H(lado + 'Arm')).translation
         return hombro + c['R'] @ Vector((P.LADO[lado] * (0.10 + 0.14 * c['u']), 0.30, -0.25))
 
+    #: Sentado, cuánto va el codo izquierdo detrás de la mano, y cuánto más abajo de esa línea: sobre
+    #: ella la muñeca va derecha pero el codo sube al hombro; 12 cm abajo la deja extendida 12°.
+    ALINEA_CODO, ALINEA_BAJA = 1.0, 0.12
+
     def izquierda(self, c):
         taza = self.props['taza']
 
@@ -1870,6 +1887,12 @@ class Cafe(Secuencia):
             hombro = self.rig.pose_fk(H('LeftArm')).translation
             boca = caminar.suave((W.z - hombro.z + 0.22) / 0.22)
             codo = self.codo('Left', c).lerp(hombro + c['R'] @ Vector((0.20, -0.30, -0.34)), boca)
+            # Y detrás de la mano, a lo largo de los dedos, para que el antebrazo siga a la mano: con el
+            # codo clavado, la muñeca doblaba 83° en el sorbo y 41° entre sorbos.
+            # Sólo sentado: caminando con el pocillo, el codo bajo entraba 2,6 cm en el torso.
+            S, D = self.SIENTA, self.DURA_SENTARSE
+            sentado = rampa(self.T, S + 0.5 * D, S + D) - rampa(self.T, self.PARA, self.PARA + 0.5 * D)
+            codo = codo.lerp(self.polo_derecho('Left', W, O, self.ALINEA_BAJA, 0.0), self.ALINEA_CODO * sentado)
             return (W, codo.lerp(self.polo('Left', W, O, c, 0.12, 0.08), lejos), O.to_quaternion())
 
         def fuera():
@@ -2280,7 +2303,7 @@ class Cafe(Secuencia):
         self.girar_taza('lleva', self.LLEVA + 2.0, (0.08, 0.13))
         # Sentado mira al living: el asa va adelante y a su izquierda, del lado que se ve. Con el
         # asa a su izquierda, desde el living la mano se leía como un pellizco sobre la boca.
-        self.girar_taza('descansa', self.SIENTA + self.DURA_SENTARSE + 0.3, self.DESCANSA_ALTOS, rumbos=range(-75, -14, 15))
+        self.girar_taza('descansa', self.SIENTA + self.DURA_SENTARSE + 0.3, self.DESCANSA_ALTOS)
         # En el sorbo, el asa a su izquierda o un poco atrás: adelante, desde la cámara de la
         # cocina la mano quedaba delante de la taza y se leía como una mano en la cara.
         # A 0° la mano tapaba el asa entera y el pocillo se leía como un cuenco: va un poco
