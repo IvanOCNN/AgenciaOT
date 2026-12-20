@@ -20,10 +20,10 @@ const q = typeof window !== 'undefined' ? new URLSearchParams(window.location.se
  * **La perilla.** El alto al que se apunta con el búfer de la escena, en píxeles
  * de consola. El búfer real es el alto del canvas dividido por un entero, de 2
  * para arriba: cada píxel de consola es un cuadrado parejo de pantalla. Con
- * 540, un monitor de 1080 da 540 (×2), uno de 900 da 450 y uno de 720, 360.
- * El 2026-12-17 fue 360 y Fabri lo pidió más nítido: ver specs/escena.md.
+ * 720, un monitor de 1440 da 720 (×2), uno de 1080, 540 y uno de 900, 450.
+ * Fue 360 y después 540, que a 1440 daba 480: ver specs/escena.md.
  */
-const ALTO_PS1 = 540
+const ALTO_PS1 = 720
 
 export const numero = (crudo: string | null | undefined, porOmision: number, minimo: number, maximo: number) => {
   const n = crudo ? Number(crudo) : NaN
