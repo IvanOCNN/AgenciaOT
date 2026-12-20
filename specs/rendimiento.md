@@ -906,7 +906,7 @@ PATH. En Windows no está en winget: se baja el instalador del release oficial.
 
 En orden de impacto esperado:
 
-La cola ordenada está en [`pendientes.md`](pendientes.md#del-qa-del-2026-09-25).
+La cola ordenada está en [`pendientes.md`](pendientes.md).
 Lo de rendimiento, en corto:
 
 1. Decidir qué pasa en teléfonos de gama baja, con métricas.

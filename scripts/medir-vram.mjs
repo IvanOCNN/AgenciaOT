@@ -128,11 +128,15 @@ await p.addInitScript(() => {
 })
 await p.goto(url, { waitUntil: 'domcontentloaded' })
 await p.waitForTimeout(Number(segundosArg) * 1000)
-// Recorre las vistas: lo del altillo se sube recién cuando se ve.
-for (const n of ['Servicios', 'Equipo', 'Inicio']) {
-  await p.locator('nav[aria-label="Secciones"]').getByRole('button', { name: n, exact: true }).click()
+// Recorre todos los lugares del menú, rincones incluidos: lo que no se ve no se sube a la placa.
+const lugares = p.locator('nav[aria-label="Secciones"] button[data-lugar]')
+const ids = await lugares.evaluateAll((bs) => bs.map((b) => b.dataset.lugar))
+if (ids.length === 0) throw new Error('el menú no tiene lugares: ¿cambió nav[aria-label="Secciones"]?')
+for (const id of [...ids.slice(1), ids[0]]) {
+  await lugares.and(p.locator(`[data-lugar="${id}"]`)).click()
   await p.waitForTimeout(3000)
 }
+console.log(`lugares recorridos: ${ids.join(', ')}`)
 // Con `?inspeccion`: lo que suma abrir cada objeto; el tope se mide con él abierto.
 const abiertos = await p.evaluate(async () => {
   const ins = window.__inspeccion
