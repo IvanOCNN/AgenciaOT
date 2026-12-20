@@ -24,6 +24,7 @@ import { crearPantallas } from './pantallasVivas'
 import { crearVidrio, lluvia } from './lluvia'
 import { conos, crearCono } from './conos'
 import { REEMPLAZA, cosaEnUso } from './cosasDeClip'
+import { colgarPendulo, moverPendulo } from './pendulo'
 import { BLOOM, CONOS, GENTE_NUEVA, HORNEADO, SIN_POST } from './luz'
 import publicado from './cuarto-publicado.json'
 import { cargarAtlas, ESCALA_LUZ, MaterialPorZonas, materialSuelto } from './luzPorZonas'
@@ -143,6 +144,8 @@ export function Cuarto({ onListo }: { onListo?: () => void }) {
   const porSubir = useRef<Texture[]>([])
   const raiz = useRef<Object3D>(null)
   const mallasCono = useRef<Mesh[]>([])
+  // El péndulo del reloj, colgado de su punta: con `?vida=no` queda quieto.
+  const pendulo = useMemo(() => colgarPendulo(modelo), [modelo])
   // Los nodos que reemplaza cada cosa de un clip propio (`cosasDeClip.ts`).
   const reemplazados = useMemo(
     () => Object.entries(REEMPLAZA).map(([cosa, nombres]) => ({ cosa, nodos: nombres.flatMap((n) => modelo.getObjectByName(n) ?? []) })),
@@ -217,6 +220,7 @@ export function Cuarto({ onListo }: { onListo?: () => void }) {
     conos.aparece.value = lluvia.aparece.value
     mostrar(mallasCono.current, CONOS && entrada.terminado)
     esconderReemplazados(reemplazados)
+    moverPendulo(pendulo, estado.clock.elapsedTime)
   })
 
   // Con el nombre del espacio: de ahí cuelgan las anclas de la gente y la cámara.

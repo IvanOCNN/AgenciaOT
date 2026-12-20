@@ -24,9 +24,15 @@ export const ESCALA_LUZ = 4
 const pedidoSesgo = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('sesgo')
 export const SESGO_MIP = PS1.activo ? numero(pedidoSesgo, 0.5, 0, 2) : 0
 const CON_SESGO = new Set(['sup_piso'])
+/**
+ * El resto de las texturas con PS1 elige un mipmap medio nivel más fino: de lejos
+ * los pósters se leen. A -1 ya se rompe la letra chica. `?mip=` lo prueba.
+ */
+const pedidoMip = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('mip')
+export const SESGO_RESTO = PS1.activo ? numero(pedidoMip, -0.5, -2, 2) : 0
 
-export function inyectarSesgo(shader: { fragmentShader: string }) {
-  const leer = ShaderChunk.map_fragment.replace(/texture2D\( map, (.+) \);/, `texture2D( map, $1, ${SESGO_MIP.toFixed(2)} );`)
+export function inyectarSesgo(shader: { fragmentShader: string }, valor = SESGO_MIP) {
+  const leer = ShaderChunk.map_fragment.replace(/texture2D\( map, (.+) \);/, `texture2D( map, $1, ${valor.toFixed(2)} );`)
   shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', leer)
 }
 
@@ -148,13 +154,13 @@ export class MaterialPorZonas extends MeshBasicMaterial {
     super(parametros)
     this.atlas = atlas
     let ajeno: AlCompilar = () => {}
-    const sesgo = () => (this.map && CON_SESGO.has(this.name) ? SESGO_MIP : 0)
+    const sesgo = () => (!this.map ? 0 : CON_SESGO.has(this.name) ? SESGO_MIP : SESGO_RESTO)
     // Como three: sin llave propia, la de `onBeforeCompile` es su código.
     let llaveAjena = () => ajeno.toString()
     Object.defineProperty(this, 'onBeforeCompile', {
       configurable: true,
       get: (): AlCompilar => (shader, renderer) => {
-        if (sesgo() > 0) inyectarSesgo(shader)
+        if (sesgo() !== 0) inyectarSesgo(shader, sesgo())
         if (this.lightMap && this.atlas.length) inyectarZonas(shader, this.atlas)
         if (this.lightMap && CON_LUZ_PS1) inyectarLuzPs1(shader)
         else if (this.vertexColors && CON_LUZ_PS1) inyectarLuzPs1(shader, LUZ_PS1, true)

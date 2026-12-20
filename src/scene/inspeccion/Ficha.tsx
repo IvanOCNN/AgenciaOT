@@ -1,8 +1,10 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
-import { objetoPorId, objetos } from '../../data/objetos'
+import { disponible, objetoPorId, objetos } from '../../data/objetos'
+import type { Lugar } from '../lugares'
 import { ANCHO_FICHA, CONSULTA_QUIETO } from './activa'
 import { abrir, cerrar, girar, leerAbierto, leerSenalado, pedir, senalar, suscribir } from './estado'
 import { filasDeFicha } from './filas'
+import { enfocarCuandoSePueda } from './foco'
 
 /** Radianes por toque de flecha. */
 const GIRO_TECLA = 0.3
@@ -18,13 +20,14 @@ const GIROS: Record<string, [number, number]> = {
  * Lo de HTML de la inspección: la etiqueta que sigue al cursor, los botones
  * para llegar por teclado y la ficha. Va fuera del canvas, encima.
  */
-export function FichaInspeccion() {
+export function FichaInspeccion({ lugar }: { lugar: Lugar }) {
   const abierto = useSyncExternalStore(suscribir, leerAbierto)
   const objeto = objetoPorId(abierto)
   const cerrarBoton = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   // A dónde vuelve el foco al cerrar: el botón que la abrió, si fue por teclado.
   const volverA = useRef<HTMLElement | null>(null)
+  const deTeclado = objetos.filter((o) => disponible(o, lugar) && !o.donde)
 
   useEffect(() => {
     if (!objeto) return
@@ -38,7 +41,8 @@ export function FichaInspeccion() {
         easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)',
         fill: 'backwards',
       })
-    return () => volverA.current?.focus({ preventScroll: true })
+    // La marca del estante sigue `inert` mientras el objeto vuelve: se espera a que se pueda.
+    return () => enfocarCuandoSePueda(volverA.current)
   }, [objeto])
 
   // En la ventana y no en el panel: arrastrar en el canvas le saca el foco a la ficha.
@@ -66,21 +70,23 @@ export function FichaInspeccion() {
     <>
       <EtiquetaCursor />
 
-      {/* Para el teclado: invisibles hasta que tienen el foco. */}
-      <ul className="absolute bottom-6 left-6 z-30" aria-label="Objetos del estudio">
-        {objetos.map((o) => (
-          <li key={o.id}>
-            <button
-              type="button"
-              className="sr-only font-mono text-[11px] uppercase tracking-[0.22em] text-brand-cream focus-visible:not-sr-only focus-visible:block focus-visible:border focus-visible:border-brand-hair focus-visible:bg-black/80 focus-visible:px-3 focus-visible:py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-green-soft"
-              onFocus={() => pedir(o.id)}
-              onClick={() => abrir(o.id)}
-            >
-              Mirar de cerca: {o.nombre}
-            </button>
-          </li>
-        ))}
-      </ul>
+      {/* Para el teclado: invisibles hasta que tienen el foco. En el estante, las marcas ya son botones. */}
+      {deTeclado.length > 0 && (
+        <ul className="absolute bottom-6 left-6 z-30" aria-label="Objetos del estudio">
+          {deTeclado.map((o) => (
+            <li key={o.id}>
+              <button
+                type="button"
+                className="sr-only font-mono text-[11px] uppercase tracking-[0.22em] text-brand-cream focus-visible:not-sr-only focus-visible:block focus-visible:border focus-visible:border-brand-hair focus-visible:bg-black/80 focus-visible:px-3 focus-visible:py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-green-soft"
+                onFocus={() => pedir(o.id)}
+                onClick={() => abrir(o.id)}
+              >
+                Mirar de cerca: {o.nombre}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {objeto && (
         <div
@@ -90,7 +96,7 @@ export function FichaInspeccion() {
           aria-labelledby="ficha-nombre"
           aria-describedby="ficha-que ficha-nota"
           style={{ width: ANCHO_FICHA }}
-          className="absolute inset-y-0 right-0 z-30 flex flex-col justify-center gap-6 border-l border-brand-hair bg-black/40 px-8 text-brand-cream"
+          className="absolute inset-y-0 right-0 z-30 flex flex-col gap-6 overflow-y-auto border-l border-brand-hair bg-black px-8 pb-10 pt-[11vh] text-brand-cream"
         >
           <button
             ref={cerrarBoton}
@@ -101,7 +107,7 @@ export function FichaInspeccion() {
             Cerrar <span aria-hidden="true">[Esc]</span>
           </button>
 
-          <div>
+          <div className="mt-[8vh]">
             <h2 id="ficha-nombre" className="font-display text-[2.1rem] font-bold leading-[1.05]">
               {objeto.nombre}
             </h2>
@@ -120,15 +126,28 @@ export function FichaInspeccion() {
           </dl>
 
           <p id="ficha-nota" className="font-mono text-[12px] leading-relaxed text-brand-cream/85">
-            {objeto.nota}
+            {conNegritas(objeto.nota)}
           </p>
 
           <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-brand-cream/60">
-            Arrastrá o usá las flechas para girarla
+            Arrastrá o usá las flechas para girar
           </p>
         </div>
       )}
     </>
+  )
+}
+
+/** La nota con `**así**` en negrita: lo único que se marca. */
+function conNegritas(texto: string) {
+  return texto.split('**').map((parte, i) =>
+    i % 2 ? (
+      <strong key={i} className="font-bold text-brand-cream">
+        {parte}
+      </strong>
+    ) : (
+      parte
+    ),
   )
 }
 

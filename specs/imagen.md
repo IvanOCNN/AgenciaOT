@@ -312,11 +312,12 @@ arriba, comprobado: sus medidas son las mismas cifras que el build anterior sin
 perillas. Qué hace cada pieza y por qué: [`escena.md`](escena.md#el-look-es-ps1).
 
 ```
-(nada)            PS1: búfer de 540 (en 1080) o 450 (en 900), 15 bits con media trama, luz en bandas
+(nada)            PS1: búfer de 720 (en 1440), 540 (en 1080) o 450 (en 900), 15 bits con media trama, luz en bandas
 ?sinps1           el look de basement: tono media, sin trama, FXAA
 ?ps1=360          otro alto objetivo del búfer; ?ps1=0 lo apaga
 ?entero=no        el búfer al alto pedido, con el píxel desparejo
 ?tramaps1=1       la trama de 15 bits entera; viene a 0,5
+?mip=-0.5         el mipmap de las texturas del estudio, menos el piso; 0, como antes
 ?bandas=5         escalones de la luz por unidad; 0 la deja continua
 ?satluz=1.6       cuánto tiñen las lámparas
 ?sombra=no        sin el azul en lo oscuro
@@ -386,6 +387,21 @@ Fabri lo vio publicado a 360 y lo pidió más nítido. Con 540 y media trama, a
 luma 34 / 56 / 65 contra 23 / 50 / 57 de `?sinps1`. Con Blender cerrado: **60
 fps**, 29 llamadas, 142.415 triángulos, 1 ms de render; **17,3 MB** de placa
 (11,8 de texturas y 5,5 de búferes) contra 25,6 de `?sinps1`.
+
+### Los pósters de lejos (2026-12-20)
+
+Fabri pidió leer mejor de lejos los cuadros, los pósters y cada sector. Seis
+candidatos en los seis lugares a 1920 × 1080: el mipmap medio nivel y un nivel
+más fino (`?mip=-0.5`, `?mip=-1`), el primero con un cuarto de trama, el
+primero con mezcla entre mipmaps, y el búfer a 720 sin entero (×1,5). Quedó
+`?mip=-0.5`: el póster amarillo de *pool*, el de *servicios* y el papel de la
+mesa de *equipo* pasan de mancha a renglones; a -1 se rompe la letra chica del
+cartel de la cocina. El cuarto de trama no se distingue de la media, y el ×1,5
+mejora menos con el píxel desparejo. Un revisor en frío lo aprobó: en la cocina
+y en *equipo* la junta del ladrillo queda más fina, sin moiré en las capturas
+quietas. `ALTO_PS1` pasó a 720, que sólo cambia 1440 (de 480 a 720). Con
+Blender abierto (de otra sesión): **60 fps**, 32 llamadas, 1 ms de render; la
+placa en **19,4 MB** de 32, igual que antes.
 
 ### Los píxeles muertos (2026-12-18)
 

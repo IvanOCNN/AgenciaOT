@@ -197,6 +197,12 @@ en proporción a su pendiente, que es justo de lo que depende el error.
   `ver-pantallas.mjs`.
 - La tele es 4:3 y el azulejo 16:10: el canal se ve un poco angosto. Es de `tele.ts`.
 
+### El gato (`gato/`)
+
+Desde el 2026-12-20 un gato da vueltas por el estudio, se para, se lame y duerme
+en el gamer. Usa el mismo reloj topado. Tiene su propia spec:
+[`gato.md`](gato.md).
+
 ### El tope del paso de tiempo (`vida.ts`)
 
 Al volver a la pestaña, three entrega de una todo el tiempo que estuvo afuera.
@@ -205,6 +211,15 @@ Sin tope, la lluvia, los autos y las pantallas saltaban a donde estarían.
 donde estaba. La lluvia recibe el reloj de three por `lluvia.tiempo.value` —así
 lo escribe `Cuarto.tsx`— y devuelve el topeado; las pantallas topean su `dt`.
 Con `?vida=no` no hay tope.
+
+### El péndulo del reloj (`pendulo.ts`)
+
+El regulador gótico del pilar de la puerta tiene un péndulo de verdad. Va suelto
+en el `.glb`, con la luz en los vértices como el termo, y `colgarPendulo` lo mete
+en un grupo con el origen en la punta de arriba de la varilla. Se balancea en el
+plano de la pared, unos 4° para cada lado (`AMPLITUD`), con el período de un
+péndulo de 40 cm: 1,27 s. Toma el reloj topeado de `vida.ts`. Con `?vida=no`
+queda quieto. Las agujas no se mueven: están horneadas en las 10:09.
 
 ---
 

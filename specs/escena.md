@@ -43,17 +43,18 @@ abajo y sigue entero en el código. Las perillas y las medidas de la imagen est�
 en [`imagen.md`](imagen.md#el-look-ps1-2026-12-17).
 
 - **El búfer divide al canvas en un entero, de 2 para arriba.** `ALTO_PS1`,
-  en `ps1.ts`, es un objetivo: 540. El búfer real es el alto del canvas
+  en `ps1.ts`, es un objetivo: 720. El búfer real es el alto del canvas
   dividido por el entero más cercano (`altoPs1`), así cada píxel de consola es
-  un cuadrado parejo de pantalla y no hay columnas de más: 540 en un monitor de
-  1080 (×2), 450 en uno de 900, 360 en uno de 720. Nunca ×1 salvo que se pida:
+  un cuadrado parejo de pantalla y no hay columnas de más: 720 en un monitor de
+  1440 (×2), 540 en uno de 1080, 450 en uno de 900. Nunca ×1 salvo que se pida:
   en una pantalla chica el PS1 desaparecería. El canvas lleva
   `image-rendering: pixelated` para que el dpr no le ablande los bordes.
   - *Primero fue 360.* Se probaron 240, 288 y 360 en 1080 (216, 270 y 360): a
     216 la gente no se lee. Fabri lo vio publicado y lo pidió más nítido: se
     probaron 360, 480 y 540. 480 no divide a 1080 en un entero y el píxel sale
     desparejo (`?entero=no` lo deja ver); a 540 la gente y las pantallas se
-    leen y el escalón sigue a la vista.
+    leen y el escalón sigue a la vista. El 2026-12-20 pasó a 720: con 540, un
+    monitor de 1440 daba 480 (×3), menos que uno de 1080. En 1080 y 900 no cambia.
 - **Color de 15 bits con media trama**: 32 niveles y Bayer 4×4 en la grilla del
   píxel gordo, al 50% (`?tramaps1=1` es la entera): a 540 la entera se leía
   como grano en los oscuros. El halo, el grado y la trama se toman al centro de
@@ -66,7 +67,10 @@ en [`imagen.md`](imagen.md#el-look-ps1-2026-12-17).
 - **Niebla de distancia**: de 6 a 26 m hacia el azul de la noche, con la
   `<fog>` de three, que ya pagaban todos los materiales. El vidrio y los conos
   son `ShaderMaterial` y no la llevan: la ciudad no se empaña.
-- **Las texturas del estudio sin filtrar**, como las de la gente.
+- **Las texturas del estudio sin filtrar**, como las de la gente. Eligen el
+  mipmap medio nivel más fino (`SESGO_RESTO`, `?mip=`): de lejos los pósters y
+  los carteles se leen; a -1 la letra chica se rompe. El piso, al revés, medio
+  nivel más grueso (`?sesgo=`), por sus juntas.
 - **Los vértices en la grilla**, como antes.
 
 **La textura afín existe pero viene apagada** (`?afin=0.4`, de 0 a 1). Se
@@ -801,6 +805,56 @@ teclado suelto, que no se movió.
     atajos y el grafo de git— y en el de al lado de la biblioteca un cuadro
     abstracto que el pilar tapaba desde el pool. Fabri los sacó el 2026-12-20:
     eran "cuatro cuadros juntos sin motivo".
+
+**El reloj es un regulador gótico** (2026-12-20, elegido por Fabri). Cuelga del
+pilar de la izquierda de la puerta, el que se ve desde el pool, con la base a
+1,55 m. Mide 1,09 m de alto y 0,40 de ancho, y es diseño propio en ese estilo:
+
+- La caja es alta y angosta, de roble casi negro (`roble_oscuro`).
+- Abajo tiene gotas torneadas. La puerta de vidrio tiene un arco ojival y un
+  trébol calado, y detrás se ven el fondo de terciopelo y el péndulo de latón.
+- Arriba van la esfera clara con números romanos (IIII en el 4) y agujas caladas
+  clavadas en las 10:09, columnas torneadas a los lados y de remate un frontón
+  con rosetón, crestería y tres pináculos.
+
+Se arma en `propios/cafe/reloj.py`. El péndulo va suelto (`ot_suelto`, nodo
+`suelto_pendulo`) para que el sitio lo haga oscilar: ver `specs/vida.md`.
+
+**Los libros y las tapas de disco**, el mismo día. Los libros son de tela gastada,
+en tonos apagados, y el lomo viene de tres maneras: dos filetes dorados, una
+etiqueta oscura o una faja clara. Las tapas inventadas se imprimen a cuatro
+tintas de una paleta, con una composición —un sol suizo, bandas, un retrato a dos
+tintas o anillos—, el título en renglones y el círculo gastado del disco. Antes
+eran un degradé al azar con una figura y se leían como relleno (`libros`, en
+`mobiliario.py`; `tapa_de_disco`, en `utileria.py`).
+
+**Los objetos de la biblioteca, sueltos** (2026-12-20, para la inspección). El
+tocadiscos, el pato, la consola, la cámara, Suzanne y el rubik salen además como
+`.glb` propios en `public/models/objetos/estante-<id>.glb`, cada uno con su
+`.json` de caja y triángulos. Se hacen con `scripts/objetos-estante.py`, que usa
+los mismos constructores y nombres que `biblioteca()`, y se empacan con
+`empacar-objeto.mjs`. Cada uno lleva una textura de 512² con color, oclusión y
+una luz suave de arriba; el metal va a 0. Están en metros, apoyados en y 0, y el
+frente mira a +Z, como la espresso. Al sacarlos aparecieron dos errores de los
+constructores, que valían también para el estudio: la pantalla de la consola
+estaba hundida en el cuerpo inclinado, y la lente de la cámara era un disco
+gris sin vidrio.
+
+Los ocho pósters también salen sueltos, como `poster-<cual>.glb`, con
+`scripts/posters-sueltos.mjs`. Usan el marco, el ancho y el perfil de
+`posters()`, pero el papel no sale de la lámina horneada: se toma la imagen
+original a 1024 px del lado largo, y los de programación se capturan de
+`lamina.html` a 8×. El marco va pintado en una franja de la misma textura.
+Además de la caja, el `.json` dice dónde va cada uno en el estudio:
+`posicion`, en coordenadas de three, que es (x, z, −y) de Blender, y
+`rotacionY`. La luz de cuadro no viaja con el póster, porque es del estudio.
+
+`objetos-estante.py` también saca, a 1024², el mate de Equipo (sólo el mate),
+la cafetera de goteo y una taza de latte nueva (`propios/cafe/taza_latte.py`).
+La taza es de gres carbón moteado y tiene plato y cucharita. La rosetta es una
+imagen dibujada con numpy, que la espuma lee por su propio UV, `arte`. La taza
+va en el lugar de la taza roja de la barra, que en el estudio sigue igual. Los
+lugares salen de `cuarto.blend`: la matriz de una pieza de cada objeto.
 
 Los dos pósters de antes, `poster_ot` y el `poster_hola` de letras en relieve
 sobre un degradé casi negro, se fueron.

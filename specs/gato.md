@@ -1,0 +1,198 @@
+# El gato del estudio
+
+Fabri lo pidió el 2026-12-20, de voz: "un gato que se esté moviendo por las
+zonas, independiente, que se mueva y que se lama". Esta spec dice cómo está
+hecho, por dónde anda, qué hace en cada parada y cómo se comprueba que no
+atraviesa nada.
+
+**Decidido el 2026-12-20.** El gato es propio, hecho entero en Blender con el
+look PS1 de la gente. Recorre el estudio por un camino fijo, se para en cuatro
+lugares y se lame en todos. `?gato=no` lo saca.
+
+---
+
+## El modelo
+
+Un atigrado gris pardo, con pechera, hocico y medias blancas. Tiene 854
+triángulos, 26 huesos y una textura pintada de 256 × 256 con una paleta de doce
+colores en tres luces. Pesa 18 KB de malla (Draco), 31 KB de textura (KTX2 UASTC,
+como los cuerpos PS1) y 157 KB de clips (meshopt, en dos pasadas).
+
+Todo sale de tres scripts, en orden y en una sola instancia de Blender:
+
+```bash
+blender --background --factory-startup --python scripts/gato/modelar-gato.py   # -> origen/gato/gato.blend y gato-textura.png
+blender origen/gato/gato.blend --background --python scripts/gato/animar-gato.py
+blender origen/gato/gato.blend --background --python scripts/gato/publicar-gato.py  # -> public/models/gato-ps1/
+blender origen/gato/gato.blend --background --python scripts/gato/ver-gato.py -- caminar:0.5  # una vista, para mirar
+```
+
+**La malla se arma por piezas** (cuerpo, cabeza, orejas, patas y cola), de anillos
+que siguen el perfil de un gato. Cada pieza tiene su
+lugar en el atlas. Se modela media y se espeja, salvo la cola. El
+pelaje se pinta por vértice de la pieza, no por píxel de pantalla: rayas de
+tigre cada 5 cm que se cortan en el flanco bajo, la raya del lomo, la "M" de la
+frente, anillos en la cola con la punta oscura y los ojos con iris, pupila y
+brillo. La luz va pintada (más clara arriba), como en la gente PS1.
+
+**Los párpados son una cáscara.** Las caras de la cabeza alrededor de cada ojo,
+copiadas 3 mm hacia afuera y pintadas con el ojo cerrado, cuelgan del hueso
+`parpados`. Escalado a cero quedan adentro de la cabeza. En uno tapan los ojos:
+así duerme, y al final de `acostarse` los va cerrando. Con 3 mm de separación
+el ajuste de vértices del PS1 no las cruza con la cara (ver AGENTS.md).
+
+**Los dos archivos llevan todos los huesos.** El cuerpo (`gato.glb`) y los clips
+(`gato-clips.glb`) se exportan con los controles incluidos: si el cuerpo pierde
+`raiz`, que no deforma, las pistas de `cadera` quedan relativas a un hueso que
+no está, y el gato aparece tirado de costado con las patas sueltas. Pasó
+en la primera prueba en el sitio. Las pistas de los controles (`ik_*`, `polo_*`)
+sí se sacan de los clips: no mueven ningún vértice y eran la cuarta parte del
+archivo.
+
+## Los clips
+
+Son ocho, todos propios. Se animan con IK de dos huesos en cada pata y se hornean
+a 30 cuadros por segundo:
+
+| clip | dura | da la vuelta | qué hace |
+|---|---|---|---|
+| `caminar` | 1,0 s | sí | paso lateral de gato: avanza 30 cm por ciclo, la cola arriba |
+| `parado` | 3,0 s | sí | respira, mueve las orejas y la punta de la cola |
+| `sentarse` | 1,4 s | no | de parado a sentado; al revés, se levanta |
+| `sentado` | 4,0 s | sí | la cola enroscada al costado |
+| `lamerse` | 4,4 s | sí | seis lengüetazos a la pata y una pasada por la cara |
+| `acostarse` | 1,6 s | no | de sentado a echado; cierra los ojos al final |
+| `durmiendo` | 6,0 s | sí | en bollo, las manos dobladas bajo el pecho, la cabeza gacha y torcida, los ojos cerrados |
+| `estirarse` | 2,8 s | no | el arco de gato, con las patas de adelante estiradas |
+
+**Lamerse se tiene que leer desde la cámara.** La cabeza baja a la pata, y no al
+revés: la boca se calcula con la cabeza ya inclinada y la muñeca se acerca
+hasta donde llega el brazo (`alcanzable`, en `animar-gato.py`). Antes, la pata
+apuntaba a una boca que no alcanzaba y se quedaba a medio camino.
+
+Las acciones de Blender 5 tienen slots: para ver un clip hay que poner la acción
+**y** su slot (`action_slot = act.slots[0]`), o la armadura no se mueve. Al
+final de `animar-gato.py` las restricciones de IK quedan apagadas. Si no, mandan
+sobre lo horneado y las vistas de `ver-gato.py` mienten.
+
+**Echado es en bollo.** La primera versión dormía con las manos estiradas
+adelante y la cabeza levantada, con los ojos abiertos. La revisión en frío lo
+leyó como un gato agazapado, a punto de saltar.
+
+## Por dónde anda (`src/scene/gato/recorrido.ts`)
+
+**Todo es función del tiempo.** `estadoDelGato(horario, t)` devuelve dónde
+está, hacia dónde mira y qué clips suenan con qué peso. No guarda estado: se
+prueba sin WebGL y el sitio no acumula errores. `Gato.tsx` sólo lo pone en la
+escena.
+
+**El camino es una curva cerrada** (`CAMINO`): rectas entre esquinas, cada
+esquina redondeada por un arco. El rumbo nunca salta y el gato no gira en el
+lugar. Da la vuelta al estudio por el frente del gamer, el puff del pool, el
+claro de arriba de la mesa ratona, el borde de la alfombra grande y la entrada
+de la cocina, sin entrar. Son 28,0 m.
+
+**Cuatro paradas**, cada una sobre una recta:
+
+| parada | dónde (three) | qué hace |
+|---|---|---|
+| gamer | 0,92, 3,38 | se sienta, se lame, se echa y duerme 36 s, se levanta y se estira |
+| pool | 3,64, 1,88 | se sienta, se lame y sigue |
+| living | 5,15, −1,3 | se sienta y se lame dos veces, de cara al centro del estudio |
+| cocina | −3,47, −2,81 | se sienta, se lame, se levanta y se estira |
+
+La vuelta entera dura 219 s, y el 56% de ese tiempo está quieto. Cada visita
+arranca en un segundo cualquiera de la vuelta.
+
+**Cada parada se ve desde su vista.** La revisión en frío marcó que el gato
+casi no se encontraba. En el pool se fundía con la pata de la mesa, y en la
+cocina quedaba cortado contra el borde o tapado por Fabricio. Por eso el pool
+está a la vista, de frente al puff, y la cocina está en la esquina de abajo a
+la derecha de la vista Cocina, afuera de la barra.
+
+**Los pies no patinan.** Camina a 0,30 m/s, que es un `PASO` por ciclo de
+`caminar`, y arranca y frena en 0,6 s con aceleración pareja. Mientras acelera,
+el ciclo del clip avanza con la distancia recorrida y no con el reloj. Entre un
+clip y el siguiente hay un fundido de 0,25 s, y las transiciones al revés
+(levantarse) son el mismo clip corrido hacia atrás.
+
+**El hueco de abajo de la mesa ratona no le alcanza.** Entre la mesa ratona y la
+tele hay 85 cm, y un gato rígido de 70 cm, cola incluida, necesita 87 para dar
+la vuelta. La primera versión entraba ahí y rozaba la mesa en la vuelta. Ahora
+gira en el claro de arriba, entre la mesa y el sillón.
+
+**Las alfombras suben 1,2 cm** (`ALFOMBRAS`, `altoDelPiso`): sin eso, el gato
+camina con las patas metidas en la del living. Sube de a poco en un borde de
+16 cm.
+
+## Que no atraviese nada
+
+Son tres comprobaciones, de la más rápida a la más fiel:
+
+1. **El plano** (`node scripts/gato/ver-recorrido.mjs`). Rasteriza el estudio
+   publicado en una grilla de 4 cm con lo que hay entre el piso y 42 cm
+   (`piso.ts`). El cuerpo del gato es una cápsula sobre su rumbo, de la cola a
+   la nariz (42 cm atrás, 28 adelante, 8,5 de ancho), y se prueba cada 2 cm
+   de la curva. Dibuja `blender/salida/gato/recorrido.png`: rojo lo ocupado,
+   azul la gente y la cocina, magenta lo que choca.
+2. **El test** (`gato.test.ts`). Hace lo mismo contra el `.glb` publicado: si un
+   mueble se corre, CI se entera. Además prueba que todo el camino tenga piso,
+   que no pase a menos de un radio de ningún puesto con gente (`GENTE`) ni entre
+   a la cocina de atrás de la barra, donde camina Fabricio (`COCINA`). También
+   prueba que cada parada tenga lugar para el gato estirado y que las alfombras
+   de `recorrido.ts` sean las del estudio.
+3. **Blender, vértice por vértice**:
+
+   ```bash
+   node scripts/gato/muestras-del-gato.mjs     # el estudio sin comprimir y 1098 muestras de la vuelta
+   blender --background --factory-startup --python scripts/gato/chequear-gato.py
+   ```
+
+   En cada muestra pone al gato con su clip y su segundo, y prueba cada vértice
+   con la regla de `chequear-traspaso.py`. **El 2026-12-20 no atraviesa nada.**
+   Para comprobar que el chequeo mira, `MUESTRAS=otro.json` prueba otras
+   muestras. Un gato puesto adrede en la mesa ratona da "cabeza 3,0 cm
+   adentro".
+
+`recorrido.test.ts` prueba la lógica pura: que la curva cierre y el rumbo no
+salte, que no pase de la velocidad sin patinar, que el ciclo de `caminar`
+avance un `PASO` por vuelta, que los pesos sumen uno y que cada transición
+termine donde empieza la siguiente.
+
+## En el sitio (`src/scene/gato/Gato.tsx`)
+
+Se carga como la gente PS1: `PersonajeGLTFLoader` para el cuerpo,
+`OptionalGLTFLoader` para los clips y `TexturaLoader` para el KTX2. Lleva el
+mismo material, con `LUZ_PROPIA_PS1` de color propio, y aparece con el barrido
+de la entrada (`revelarMateriales`). Va en su propio `<Suspense>`, así la gente
+no lo espera. La descarga arranca después de la de la gente (`precargarGato`):
+son 200 KB que no tienen que demorarla. Con `?sinps1` lleva el material común,
+como la gente.
+
+El mezclador no avanza solo. En cada cuadro, cada acción recibe el segundo y el
+peso que dice el horario, y `mixer.update(0)` los aplica. El reloj es
+`relojTopado`: al volver a la pestaña el gato no salta.
+
+Lleva una mancha de sombra como la de la gente, estirada a lo largo del cuerpo.
+
+**Lo que cuesta**, medido el 2026-12-20 con `medir-fps.mjs` y `medir-vram.mjs`
+contra el build: 60 fps con y sin gato, 2 llamadas y unos 850 triángulos más
+por cuadro, y la memoria de video pasa de 19,4 a 19,5 MB de 32.
+
+## Perillas
+
+```
+?gato=no    sin gato
+?gato=112   clavado en ese segundo de su vuelta: para capturas (6, gamer lamiéndose;
+            30, durmiendo; 82, pool; 112, living; 173, cocina)
+```
+
+Con `ver-cerca.mjs --extra gato=112 --toma nombre=desde:hacia` se mira de cerca.
+
+## Lo que falta
+
+- No parpadea despierto: los párpados sólo se usan para dormir.
+- Lamerse se lee bien de costado y de tres cuartos, y poco de frente.
+- En el estiramiento, la pata de adelante queda larga y dura.
+- La cola no se dobla al girar: el cuerpo es rígido sobre su rumbo. En los
+  arcos más cerrados (17 cm de radio) se nota poco.

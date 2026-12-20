@@ -1,0 +1,19 @@
+{
+ "id": "poster-binario",
+ "caja": [
+  0.392,
+  0.392,
+  0.034
+ ],
+ "triangulos": 28,
+ "textura": [
+  1088,
+  1024
+ ],
+ "posicion": [
+  -4.825,
+  1.804,
+  -4.843
+ ],
+ "rotacionY": 0
+}
