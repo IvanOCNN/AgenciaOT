@@ -577,6 +577,17 @@ def mat_pelo(o, med=None):
     ruido.inputs['Detail'].default_value = 3.0
     n.une(v.outputs[0], ruido.inputs['Vector'])
     f = n.mate('MULTIPLY', n.mate('SUBTRACT', ruido.outputs[0], 0.35), 3.0, use_clamp=True)
+    # Cerca de la coronilla las vetas, que salen de ella, se juntan en una estrella: ahí se
+    # funden con un ruido sin dirección.
+    sin_dir = n.nodo('ShaderNodeTexNoise')
+    sin_dir.inputs['Scale'].default_value = 60.0
+    sin_dir.inputs['Detail'].default_value = 2.0
+    tc = n.nodo('ShaderNodeTexCoord')
+    n.une(tc.outputs['Object'], sin_dir.inputs['Vector'])
+    # Con poco contraste: con el de las vetas salía una roseta oscura.
+    g = n.mate('ADD', n.mate('MULTIPLY', sin_dir.outputs[0], 0.6), 0.25, use_clamp=True)
+    cerca = n.mate('SUBTRACT', 1.0, n.mate('DIVIDE', n.mate('SUBTRACT', largo, 0.025), 0.035, use_clamp=True), use_clamp=True)
+    f = n.mezcla(cerca, f, g)
     pf = T.get('pelo_foto')
     if pf and med and bpy.data.images.get(f'{QUIEN}-cara'):
         ojo = (Vector(med['ojo_i']) + Vector(med['ojo_d'])) / 2
@@ -613,7 +624,7 @@ def mat_pelo(o, med=None):
         tc = n.nodo('ShaderNodeTexCoord')
         nz = n.nodo('ShaderNodeSeparateXYZ')
         n.une(tc.outputs['Normal'], nz.inputs[0])
-        arriba = n.mate('MULTIPLY', n.mate('DIVIDE', n.mate('SUBTRACT', z, ojo.z + 0.06), 0.02, use_clamp=True),
+        arriba = n.mate('MULTIPLY', n.mate('DIVIDE', n.mate('SUBTRACT', z, ojo.z + 0.05), 0.02, use_clamp=True),
                         n.mate('DIVIDE', n.mate('SUBTRACT', nz.outputs[2], 0.35), 0.2, use_clamp=True))
         peso = n.mate('MULTIPLY', n.mate('MULTIPLY', linea, hasta), n.mate('MULTIPLY', arriba, raya.get('cuanto', 1.0)))
         color = n.mezcla(peso, color, rgb(raya['color']))
