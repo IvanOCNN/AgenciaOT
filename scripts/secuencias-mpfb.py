@@ -383,6 +383,7 @@ class Mate(Secuencia):
         cuerpo = float(radios[co[:, 2] < 0.02].max())   # el torno no tiene anillos a media altura
         lejos = co[radios > cuerpo + 0.018]
         barra = lejos[np.linalg.norm(lejos[:, :2], axis=1) > np.linalg.norm(lejos[:, :2], axis=1).max() - 0.012]
+        alto = float(co[:, 2].max())   # con el pico agrandado
         self.PICO = Vector(co[co[:, 2] > alto - 0.002].mean(axis=0).tolist())
         self.ASA = Vector((float(barra[:, 0].mean()), float(barra[:, 1].mean()), float(barra[:, 2].min()) + 0.012))
         self.asa_largo = float(barra[:, 2].max() - barra[:, 2].min()) - 0.024
@@ -450,6 +451,31 @@ class Mate(Secuencia):
         for f in me.polygons:
             if en_banda(f.center) and abs(f.normal.z) < 0.5:
                 f.material_index = acero
+        self.tapa_del_termo(me, acero)
+
+    #: Cuánto se agranda el pico, desde su base.
+    PICO_TERMO = 1.6
+
+    def tapa_del_termo(self, me, acero):
+        """
+        Desde el living, el termo era un caño azul con un punto rojo: un revisor que no sabía
+        qué era lo tomó por una botella. La cebadora va de acero, del anillo para arriba, y el
+        pico, con su botón, un 60% más grande: lo que lo hace termo es la tapa con pico.
+        Con el material del acero, sin llamadas de más.
+        """
+        # El tope, del borde de la tapa (38 mm del eje): el pico llega a 34 y es más alto.
+        tope = max(v.co.z for v in me.vertices if 0.035 < math.hypot(v.co.x, v.co.y) < 0.045) + 0.0005
+        # El pico apunta a +x (`medir_termo`); el botón va a 14 mm del eje.
+        base = Vector((0.014, 0.0, tope))
+        pico = {v.index for v in me.vertices if v.co.z > tope and math.hypot(v.co.x - base.x, v.co.y) < 0.03}
+        for i in pico:
+            v = me.vertices[i]
+            v.co = base + (v.co - base) * self.PICO_TERMO
+        arriba = self.BANDAS_TERMO[-1][1]
+        for f in me.polygons:
+            if f.center.z > arriba - 1e-4 and not pico.intersection(f.vertices):
+                f.material_index = acero
+        print(f'  termo: tope de la tapa en {tope * 100:.1f} cm; el pico y el botón, {len(pico)} puntos')
 
     #: Del cuerpo, a qué altura sobre la base: a la del asa, que queda del otro lado. Más abajo el
     #: brazo no llegaba al termo parado en 287 de 420 cuadros.
@@ -551,7 +577,8 @@ class Mate(Secuencia):
         e = self.ESPINA
         rig.girar('Spine', X, e[0] + 1.5 * mira_mate)
         rig.girar('Spine1', X, e[1] + 0.5 * aire + 2.5 * mira_mate + 1.0 * toma)
-        rig.girar('Spine2', X, e[2] - 0.5 * aire + 2.0 * mira_mate + 1.5 * toma)
+        bebe = self.bebe(T)
+        rig.girar('Spine2', X, e[2] - 0.5 * aire + 2.0 * mira_mate + 1.5 * toma - 2.5 * bebe)
         rig.girar('LeftShoulder', Y, 1.0 - 0.4 * aire)
         rig.girar('RightShoulder', Y, -1.0 + 0.4 * aire)
         quieto = 1.0 - max(mira_mate, toma)
@@ -561,7 +588,17 @@ class Mate(Secuencia):
         hacia = tele.lerp(ojos + (abajo + Vector((0, 0, 0.07)) - ojos).normalized() * 2.0, mira_mate)
         # Al tomar baja apenas la cara: la bombilla sube, no la cabeza a buscarla.
         hacia = hacia.lerp(ojos + nv(0, -1, -0.22) * 2.0, toma)
+        # Mientras chupa, el mentón sube y el mate se empina (`mate_ahora`): bajando el mate
+        # la pose era la misma y desde el living no se distinguía el sorbo.
+        hacia = hacia.lerp(ojos + nv(0, -1, 0.12) * 2.0, bebe)
         rig.mirar(hacia)
+
+    #: Cuánto se empina el mate, de más, mientras chupa.
+    EMPINA = 20.0
+
+    def bebe(self, T):
+        """De 0 a 1: el sorbo, con la bombilla ya en la boca y antes de bajar el mate."""
+        return rampa(T, self.TOMA, self.TOMA + 0.8) - rampa(T, self.BAJA - 0.5, self.BAJA)
 
     def piernas(self, t):
         rig, sal, m = self.rig, {}, self.m
@@ -645,7 +682,7 @@ class Mate(Secuencia):
             # La bombilla a 5 mm de los labios, el mate volcado hacia la cara.
             cara = self.rig.pose_fk(H('Head'))
             labios = cara @ self.LABIOS + cara.to_3x3().normalized() @ Vector((0, 0, 0.005))
-            giro = marco((self.ajuste.get('sorbo_rumbo', 0.0), 1.0), self.INCLINA_MATE)
+            giro = marco((self.ajuste.get('sorbo_rumbo', 0.0), 1.0), self.INCLINA_MATE + self.EMPINA * self.bebe(T))
             sorbo = (labios - giro @ self.PUNTA, giro.to_quaternion())
             vuelve = rampa(T, self.BAJA, self.YA)
             desde = (p, q) if vuelve == 0 else e['mate_falda']
