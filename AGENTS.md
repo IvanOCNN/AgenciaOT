@@ -124,6 +124,7 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?entero=no  el búfer al alto pedido aunque el píxel no sea un entero de pantalla
 ?tramaps1=1 la trama de 15 bits entera; viene a la mitad
 ?afin=0.4 la textura afín de la consola, de 0 a 1; viene apagada
+?sesgo=0.5  cuánto más grueso elige el piso su mipmap con PS1 (0, como antes); ver specs/imagen.md
 ?niebla=6,26  dónde empieza y dónde tapa la niebla PS1, en metros; ?niebla=no la saca
 ?bandas=5 escalones de la luz PS1 (0, continua); ?satluz=1.6 cuánto tiñen las lámparas; ?sombra=no
 ?contraste=1.15  el grado PS1, con &saturacion=1.3 y &exposicion=1.3
