@@ -2592,11 +2592,12 @@ bucle, contra la máquina y la isla de verdad:
   izquierda (17,7 mm).
   - **El medio, el anular y el meñique van sueltos, en abanico** (`BASE_I`).
     Cerrados del todo, el revisor leía un puño bajo la taza.
-  - **En el sorbo, el asa va a su izquierda, no adelante.** Desde la cámara de
-    la cocina, alta y de frente, con el asa adelante la mano quedaba delante
-    del pocillo y se leía como una mano en la cara. Con `rumbos` de 0° a 75°
-    elige 0°: el pocillo blanco se ve en la boca y la mano queda al costado.
-    La muñeca se dobla 93° y no 66°, y el revisor la ve creíble.
+  - **En el sorbo, el asa va a su izquierda y apenas adelante (-15°,
+    `RUMBO_SORBO`).** Desde la cámara de la cocina, alta y de frente, con el
+    asa adelante la mano quedaba delante del pocillo y se leía como una mano en
+    la cara; a -35° ya lo tapaba. A 0° la mano escondía el asa entera y, de
+    cerca, el pocillo era un cuenco. A -15° desde la cocina se ve como antes y
+    de cerca el asa asoma junto a los dedos. La muñeca dobla 78° y no 93°.
   - **El segundo sorbo tiene su asa (`sorbo2`) y se vuelca 38°, no 46°.**
     Volcado a 46°, la mano subía más y el antebrazo tapaba medio pocillo.
     Correr el asa más atrás (60°) para alejar la mano metía el antebrazo 6 cm
