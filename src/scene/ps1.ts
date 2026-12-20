@@ -25,7 +25,7 @@ const q = typeof window !== 'undefined' ? new URLSearchParams(window.location.se
  */
 const ALTO_PS1 = 540
 
-const numero = (crudo: string | null | undefined, porOmision: number, minimo: number, maximo: number) => {
+export const numero = (crudo: string | null | undefined, porOmision: number, minimo: number, maximo: number) => {
   const n = crudo ? Number(crudo) : NaN
   return Number.isFinite(n) ? Math.min(maximo, Math.max(minimo, n)) : porOmision
 }
