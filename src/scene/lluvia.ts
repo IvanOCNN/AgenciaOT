@@ -77,8 +77,13 @@ const FRAGMENTO = /* glsl */ `
     return vec2(u, 1.0 - clamp(v, 0.004, 0.996));
   }
 
+  // Una gota de menos de dos píxeles de radio se lee como un píxel muerto: se apaga antes.
+  float aLaVista(float radio, float pixel) {
+    return smoothstep(1.0, 2.5, radio / pixel);
+  }
+
   // Gotas que bajan a los tirones y dejan estela: (desvío, cuánto limpian).
-  vec3 chorreo(vec2 p, float t, float semilla) {
+  vec3 chorreo(vec2 p, float t, float semilla, float pixel) {
     vec2 celda = vec2(0.085, 0.42);
     vec2 g = p / celda;
     float columna = floor(g.x);
@@ -95,11 +100,11 @@ const FRAGMENTO = /* glsl */ `
     float gota = 1.0 - smoothstep(radio * 0.45, radio, length(d * vec2(1.0, 0.72)));
     float ancho = radio * (0.75 - 0.4 * clamp(d.y / 0.3, 0.0, 1.0));
     float estela = (1.0 - smoothstep(ancho * 0.35, ancho, abs(d.x))) * step(0.0, d.y) * (1.0 - smoothstep(0.12, 0.32, d.y));
-    return vec3(d / radio * gota, max(gota, estela * 0.85));
+    return vec3(d / radio * gota, max(gota, estela * 0.85)) * aLaVista(radio, pixel);
   }
 
   // Gotitas quietas, que nacen, crecen y se van.
-  vec3 gotitas(vec2 p, float t) {
+  vec3 gotitas(vec2 p, float t, float pixel) {
     vec2 g = p * 30.0;
     vec2 id = floor(g);
     vec2 f = fract(g) - 0.5;
@@ -108,7 +113,7 @@ const FRAGMENTO = /* glsl */ `
     vec2 d = f - (vec2(azar(id + 1.3), azar(id + 2.9)) - 0.5) * 0.55;
     // Con radio 0 los dos bordes coinciden y la celda entera destellaba un cuadro.
     float m = radio > 1e-4 ? 1.0 - smoothstep(radio * 0.5, radio, length(d)) : 0.0;
-    return vec3(d / max(radio, 0.001) * m, m);
+    return vec3(d / max(radio, 0.001) * m, m) * aLaVista(radio / 30.0, pixel);
   }
 
   // La lluvia que cae afuera: rayas finas.
@@ -220,12 +225,11 @@ const FRAGMENTO = /* glsl */ `
 
   void main() {
     vec3 mira = normalize(vMundo - cameraPosition);
-    // De lejos una gota mide menos que un píxel y sólo hace ruido: se apaga.
+    // Cuánto mide un píxel sobre el vidrio: cada gota se apaga según su tamaño en pantalla.
     float pixel = max(fwidth(vVidrio.x), fwidth(vVidrio.y));
-    float cerca = 1.0 - smoothstep(0.012, 0.04, pixel);
-    vec3 a = chorreo(vVidrio, uTiempo, 1.7) * cerca;
-    vec3 b = chorreo(vVidrio * 1.37 + 3.1, uTiempo * 1.15, 5.3) * cerca;
-    vec3 c = gotitas(vVidrio, uTiempo) * (1.0 - smoothstep(0.004, 0.014, pixel));
+    vec3 a = chorreo(vVidrio, uTiempo, 1.7, pixel);
+    vec3 b = chorreo(vVidrio * 1.37 + 3.1, uTiempo * 1.15, 5.3, pixel * 1.37);
+    vec3 c = gotitas(vVidrio, uTiempo, pixel);
     vec2 desvio = a.xy + b.xy * 0.7 + c.xy * 0.6;
     float limpio = clamp(max(max(a.z, b.z), c.z), 0.0, 1.0);
 
