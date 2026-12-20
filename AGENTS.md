@@ -51,6 +51,7 @@ son la fuente de verdad; el código se deriva de ellas, no al revés.
 | [`specs/contenido.md`](specs/contenido.md) | las secciones del sitio |
 | [`specs/imagen.md`](specs/imagen.md) | el look de la pasada final y cómo se mide una captura |
 | [`specs/vida.md`](specs/vida.md) | lo que se mueve en el estudio y cuánto |
+| [`specs/gato.md`](specs/gato.md) | el gato: el modelo, sus clips, su recorrido y que no atraviese nada |
 | [`specs/inspeccion.md`](specs/inspeccion.md) | mirar un objeto de cerca: el vuelo y la ficha |
 | [`specs/pool.md`](specs/pool.md) | el pool que se juega tocando la mesa: física, reglas, la compu |
 | [`specs/camaras.md`](specs/camaras.md) | los lugares del estudio, cómo se mueve la cámara y el menú |
@@ -145,6 +146,7 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?vida=no    como antes del 2026-12-14: sin autos ni ventanas, la tele con el Pong y sin tope de tiempo
 ?inspeccion mirar de cerca los objetos del estudio (por ahora la espresso); sólo escritorio
 ?pool=no    sin la entrada al pool, que viene prendida: tocar la mesa ofrece jugar
+?gato=no    sin el gato; ?gato=112 lo clava en ese segundo de su vuelta: ver specs/gato.md
 ?muertos    con PS1, deja los píxeles muertos que `Post` rellena: ver specs/imagen.md
 ```
 
@@ -188,6 +190,7 @@ src/
     tele.ts            lo que pasa en la tele del living
     ventanasCiudad.ts  las ventanas de la ciudad que se prenden y apagan
     inspeccion/        la vista de inspección: el vuelo, la ficha, el estado
+    gato/              el gato: su recorrido (función pura del tiempo), el piso y el componente
     CharacterModel.tsx un integrante con su rig y sus clips
     poses.ts           qué se le hace a una pose compartida: recortes, pistas, ajuste
     clipsDePose.ts     eso mismo sobre un clip de three: lo que muestra el sitio
@@ -218,6 +221,7 @@ public/models/
                        modelo rehecho va a la ruta siguiente, por la caché
   <nombre>-ps1/        el cuerpo PS1, hecho a mano en Blender, el que se ve siempre;
                        se rehace en la misma ruta, por eso caché de un día
+  gato-ps1/            el gato: cuerpo, clips y textura (scripts/gato/)
 ```
 
 **Convención de nombres de modelos.** El proyecto deduce el nombre del clip del

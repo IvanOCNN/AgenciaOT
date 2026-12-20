@@ -13,6 +13,8 @@ import { Contorno } from './Contorno'
 import { Diagnostico } from './Diagnostico'
 
 import { Equipo } from './Equipo'
+import { Gato } from './gato/Gato'
+import { precargarGato } from './gato/archivos'
 import { precargarEquipo } from './precarga'
 import { prepararKTX2 } from './cargadores'
 import { MenuLugares } from './MenuLugares'
@@ -294,6 +296,8 @@ export function CabinScene() {
     void precargarEquipo().then(() => {
       if (vivo) setEquipoBajado(true)
     })
+    // Después de la gente: son 200 KB que no tienen que demorarla.
+    precargarGato()
 
     const minimo = setTimeout(() => vivo && setTiempoCumplido(true), MINIMO_CARGA)
 
@@ -399,6 +403,14 @@ export function CabinScene() {
           <Suspense fallback={null}>
             <group visible={entrando}>
               <Equipo />
+            </group>
+          </Suspense>
+        )}
+        {/* El gato, en su propio Suspense: la gente no lo espera. Ver specs/gato.md. */}
+        {cuartoListo && (
+          <Suspense fallback={null}>
+            <group visible={entrando}>
+              <Gato />
             </group>
           </Suspense>
         )}
