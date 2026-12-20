@@ -259,6 +259,53 @@ def afinar_cabeza(cuerpo, med):
     bm.free()
 
 
+#: El surco entre los dedos: con los dedos juntos (el asa, el mouse), sin él la mano
+#: era un bloque, una manopla. `costado` es cuánto oscurece el costado que mira al
+#: dedo de al lado, `pliegue` cuánto cada pliegue de la palma y su ancho en metros, y
+#: `tono` por qué se multiplica la piel. Sutil: que se lean los dedos, no dibujados.
+SURCO = dict(costado=0.9, curva=1.2, pliegue=0.45, ancho=0.004, tono=(0.42, 0.28, 0.25))
+DEDOS = ('Index', 'Middle', 'Ring', 'Pinky')
+
+
+def surco_de_dedos(co, no, dom, hueso):
+    """Cuánto surco lleva cada vértice, de 0 a 1; None si no hay dedos."""
+    s = np.zeros(len(co))
+    hay = False
+    for lado in ('Left', 'Right'):
+        for k, dedo in enumerate(DEDOS):
+            vecino = DEDOS[k + 1] if k < 3 else DEDOS[2]
+            for f in (1, 2, 3):
+                nombre = f'{lado}Hand{dedo}{f}'
+                idx = np.array([i for i, h in enumerate(dom) if h == nombre], int)
+                if not len(idx):
+                    continue
+                hay = True
+                # La punta no tiene hueso: la última falange sigue a la anterior.
+                h0 = hueso(nombre)
+                h1 = hueso(f'{lado}Hand{dedo}{f + 1}') if f < 3 else h0 + (h0 - hueso(f'{lado}Hand{dedo}2'))
+                otro = hueso(f'{lado}Hand{vecino}{f}')
+                eje = np.array(h1 - h0)
+                largo = np.linalg.norm(eje)
+                eje /= max(largo, 1e-6)
+                al = np.array(otro - h0)
+                al -= al.dot(eje) * eje
+                al /= max(np.linalg.norm(al), 1e-6)
+                # La palma: perpendicular al eje y al costado.
+                palma = np.cross(eje, al)
+                nv = no[idx] - np.outer(no[idx] @ eje, eje)
+                nv /= np.maximum(np.linalg.norm(nv, axis=1), 1e-6)[:, None]
+                costado = np.abs(nv @ al) ** SURCO['curva'] * SURCO['costado']
+                # El pliegue: al nacer la falange, del lado de la palma (el signo se elige por mayoría).
+                t = (co[idx] - np.array(h0)) @ eje
+                lado_palma = nv @ palma
+                if lado == 'Left':
+                    lado_palma = -lado_palma
+                pliegue = np.clip(1 - np.abs(t) / SURCO['ancho'], 0, 1) * np.clip(lado_palma, 0, 1) * SURCO['pliegue']
+                s[idx] = np.maximum(costado, pliegue)
+    print(f'[surco] {int((s > 0.05).sum())} vértices con surco, el más hondo {s.max():.2f}')
+    return s if hay else None
+
+
 def mat_piel(cuerpo, med):
     """La piel de MakeHuman teñida al tono de la foto, y la cara de la foto de
     frente proyectada, donde la malla mira adelante."""
@@ -352,6 +399,15 @@ def mat_piel(cuerpo, med):
         de_este_lado = n.nodo('ShaderNodeAttribute', attribute_name=f'tatuaje{i}').outputs['Fac']
         color = n.mezcla(n.mate('MULTIPLY', n.mate('MULTIPLY', dibujo.outputs['Alpha'], de_este_lado), t.get('cuanto', 0.85)),
                          color, rgb(T.get('tinta', '#22262c')))
+    # El surco de los dedos: oscuro sutil en los costados de cada dedo y en los pliegues.
+    surco = surco_de_dedos(co, no, dom, hueso)
+    if surco is not None:
+        atributo(cuerpo, 'surco', surco)
+        hondo = n.nodo('ShaderNodeMix', data_type='RGBA', blend_type='MULTIPLY')
+        hondo.inputs[0].default_value = 1.0
+        n.une(color, hondo.inputs[6])
+        hondo.inputs[7].default_value = (*SURCO['tono'], 1.0)
+        color = n.mezcla(n.nodo('ShaderNodeAttribute', attribute_name='surco').outputs['Fac'], color, hondo.outputs[2])
     n.color(color)
     # Dónde va la foto: lo que mira adelante, de la frente al mentón, sin las orejas.
     arriba, abajo, ancho = f['zona']
