@@ -274,7 +274,7 @@ Cómo está hecho, en `src/sitio/carrusel/`:
 **Servicios, con el mismo criterio** (2026-12-01). Eran cuatro tarjetas con
 párrafo y lista, tres imágenes sueltas, un recuadro de "Cómo lo construimos" y
 los pasos en cajas dentro de otra caja. Ahora los servicios son filas con el
-nombre en grande que se abren de a una —la primera viene abierta— y muestran
+nombre en grande que se abren de a una —vienen todas cerradas, con una flecha hacia abajo que se da vuelta al abrir— y muestran
 el párrafo y "Qué incluye". "Cómo trabajamos" son tres columnas con el número
 calado, sin cajas; "Cómo lo construimos" quedó dentro de Construcción. Cierra
 "Lo que entregamos", que antes estaba en Inicio como "Cómo entregamos", con la
