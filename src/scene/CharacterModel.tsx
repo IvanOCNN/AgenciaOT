@@ -5,6 +5,7 @@ import { useAnimations, useTexture } from '@react-three/drei'
 import { revelarMateriales } from './revelado'
 import { CLIP_ALIASES, clipNameFromPath } from './clips'
 import { clipDePose, clipPropio, sinHuesosDeMas, stripRootMotion } from './clipsDePose'
+import { repetirDesdeBucle, volverAlBucle } from './bucleDeClip'
 import { PREFIJO_DE_COSA, cosasDeLasPistas } from './cosasDeClip'
 import { CosaDeClip } from './DeMano'
 import { ModelBoundary } from './ModelBoundary'
@@ -772,6 +773,8 @@ function Rig({
     */
     if (current && POSES_DE_PUESTO.includes(action)) acomodarPose(current, action, Boolean(propio))
 
+    if (current && propio) repetirDesdeBucle(current)
+
     if (yaEntro.current) {
       current?.reset().fadeIn(0.25).play()
       if (current && propio) clavarClip(current)
@@ -807,6 +810,10 @@ function Rig({
   useEffect(() => {
     completed.current = false
   }, [action])
+
+  useFrame(() => {
+    if (activeAction.current && propio) volverAlBucle(activeAction.current)
+  })
 
   // Ciclo del idle: hace el gesto una vez, se congela en el primer fotograma
   // —que es la pose de pie natural— y espera antes de repetirlo.

@@ -2664,7 +2664,7 @@ así que se ve bien desde cualquier cámara. Las poses compartidas siguen para
 
 | quién | puesto | clip | segundos | cosas | lo más hundido |
 |---|---|---|---|---|---|
-| Fabricio | café | `poses/fabricio/pose-cafe.glb`, 188 KB | 55 | portafiltro, pocillo, lechera, café, cortado y dos chorros | 2,0 mm, la mano en el mango del portafiltro |
+| Fabricio | café | `poses/fabricio/pose-cafe.glb`, 137 KB | 35,4, y repite desde 27 | portafiltro, pocillo, lechera, café, cortado y dos chorros | 1,8 mm, la mano en el mango del portafiltro |
 | Nilo | gamer | `poses/nilo/pose-jugando.glb`, 51 KB | 5 | el mouse | 1,0 mm, el muslo en la tela del asiento |
 | Joaquín | sillón | `poses/joaquin/pose-viendo.glb` | 14 | mate, termo, chorro | 0,0 mm |
 | Iván | isla | `poses/ivan/pose-trabajar.glb` | 5 | — | 0,0 mm |
@@ -2679,28 +2679,42 @@ Fabricio conserva su clip del sillón para `?reparto=sillon:fabricio`.
 #### Fabricio en la cocina: el cortado
 
 Las manos y el pocillo, mirando un video de alguien haciendo un café en una
-máquina de dos grupos (no se versiona; de ahí salen sólo posturas). 55 s en
-bucle, contra la máquina y la isla de verdad:
+máquina de dos grupos (no se versiona; de ahí salen sólo posturas). Contra la
+máquina y la isla de verdad. **Dura 35,4 s y va una vez**: después el sitio
+repite sólo el tramo sentado, de los 27 s al final (`BUCLE`, `REPITE`).
 
 1. **Traba el portafiltro** (0 a 2,1 s). Lo trae de frente con la derecha, lo
    sube al grupo del medio y lo gira 38° hasta trabarlo. El mango, por arriba
    y al sesgo.
 2. **Pone el pocillo** bajo el pico con la izquierda, del asa (hasta 4,2 s), y
    aprieta el botón con el índice derecho (4,5 a 4,8 s).
-3. **Cae el café** (5,2 a 10,4 s): dos hilos del pico al pocillo, y el café
-   sube adentro. Espera con los brazos colgando, mirando.
-4. **Saca el pocillo** y lo sostiene delante (11,7 a 13,3 s).
-5. **Le pone leche** (10,9 a 18,3 s). La derecha toma la lechera del asa, en
+3. **Cae el café** (5,2 a 8 s): dos hilos del pico al pocillo, y el café
+   sube adentro. Espera con la izquierda en la cintura, mirando.
+4. **Saca el pocillo** y lo sostiene delante (9,3 a 10,9 s).
+5. **Le pone leche** (8,5 a 15,9 s). La derecha toma la lechera del asa, en
    el puño, la lleva sobre el pocillo, la vuelca 58° y corta el café: un hilo
    blanco, y la mancha clara se abre sobre el café. La devuelve a la bandeja.
-6. **Rodea la isla** (17,2 a 25,4 s) con el pocillo adelante, los codos
+6. **Rodea la isla** (14,8 a 23 s) con el pocillo adelante, los codos
    pegados para pasar entre la isla y la heladera, con dos giros.
-7. **Se sienta en `banqueta_1`** (26 a 29 s), de espaldas a la isla y de cara
-   al estudio, con los pies en el aro.
-8. **Toma dos sorbos** (30,1 y 35,1 s), con el codo abajo y adelante; entre
-   uno y otro lo baja delante del pecho, con la derecha sobre el muslo.
-9. Se para (39,1 s), vuelve (42,3 s), **saca el portafiltro** (50,6 a 53,8 s)
-   y empieza de nuevo.
+7. **Se sienta en `banqueta_1`** (23,6 a 26,6 s), de espaldas a la isla y de
+   cara al estudio, con los pies en el aro.
+8. **Toma un sorbo** (27,8 s), con el codo abajo y adelante, y lo baja delante
+   del pecho, con la derecha sobre el muslo. Mira al estudio y vuelve a tomar:
+   lo que se repite.
+
+- **Por qué va una vez y no en bucle entero.** Era de 55 s: volver a la
+  máquina y sacar el portafiltro, para empezar de nuevo, se llevaban 16. Fabri
+  lo pidió de unos 30 s, con la cafetera, la caminata y el sorbo. Un bucle
+  entero tiene dos caminatas y no baja de 40; una vez y quedarse sentado, sí.
+  El café cae 2,8 s y no 5,2: de verdad tarda 25, y se lee en menos de 3.
+- **El tramo que se repite no se ve.** Su último cuadro es el de `BUCLE`
+  (`hornear` cierra con él, no con el primero) y lo que se mueve solo en el
+  tiempo da vueltas enteras ahí: el aire cada 4,2 s y la mirada al estudio
+  cada 8,4. El salto al repetir es de 0,08°, lo mismo que entre dos cuadros
+  sentado. Los sorbos no bajan el nivel del pocillo: al repetir, saltaba.
+- **`BUCLE` va en los extras del `.glb`**, y el sitio lo lee del clip
+  (`bucleDeClip.ts`): el clip frena en su último cuadro y sigue desde ahí.
+  Sin `bucle`, un clip da la vuelta entera como siempre.
 
 - **La lechera tiene asa, y el asa mira hacia él.** Sin asa no había por dónde
   tomarla: entre los mangos de los grupos quedan 26 cm, y una mano de costado
@@ -2746,20 +2760,13 @@ bucle, contra la máquina y la isla de verdad:
     asomara hacia la cámara de la cocina, y eso doblaba la muñeca. Con -35°,
     el codo pegado tapaba el pocillo; con el codo atrás de la mano ya no lo
     tapa.
-  - **El segundo sorbo tiene su asa (`sorbo2`) y se vuelca 38°, no 46°.**
-    Volcado a 46°, la mano subía más y el antebrazo tapaba medio pocillo.
-    Correr el asa más atrás (60°) para alejar la mano metía el antebrazo 6 cm
-    en el torso. Con 38° y el asa a su izquierda, el pocillo se ve entero en
-    todo el sorbo. Se elige mirando dos horas: el final de la subida y el del
-    trago. El revisor dio "Casi": desde la cocina el pocillo es un bloque
-    blanco chico y el asa no se distingue.
   - **Sentado, entre sorbos, el asa va adonde menos dobla la muñeca**
     (`girar_taza` con todos los rumbos; queda en -15°). Antes se probaba sólo
     adelante (de -75 a -15°), para que desde el living no se viera la mano
     arriba de la boca, como un pellizco.
-  - **El giro del asa en la espera se elige mirando también la vuelta**
-    (`girar_taza` con varias horas): mirado sólo al llegar, al volver caminando
-    la muñeca doblaba 161° y el antebrazo entraba en el pecho.
+  - **El giro del asa en la espera se elige al empezar**, cuando trae el
+    pocillo al costado (`girar_taza` con varias horas). Con la vuelta, se
+    miraba también ahí: la muñeca llegaba a doblar 161°.
   - **El asa mide 15 × 16 mm** (`ASA_TAZA`): con 10 × 12 el agujero dejaba
     14 mm y el índice no entraba.
   - **El índice cruza hacia adelante.** Hacia el cuerpo, el pulgar quedaba
@@ -2787,9 +2794,9 @@ bucle, contra la máquina y la isla de verdad:
 |---|---|
 | contra los muebles | 0,0 mm |
 | las cosas en el cuerpo | 0,0 mm |
-| la mano adentro de lo que agarra | 2,0 mm, en el mango del portafiltro, a los 51,6 s |
+| la mano adentro de lo que agarra | 1,8 mm, en el mango del portafiltro, a los 2,3 s |
 | una cosa en otra | 0,0 mm |
-| contra sí mismo | 0,6 mm, un muslo contra el otro al salir caminando |
+| contra sí mismo | 0,5 mm, un muslo contra el otro al salir caminando |
 | con la ropa puesta (`[vestido]`) | nada atraviesa nada |
 | el informe del cuarto (`armar-cuarto.py`) | *Nadie atraviesa nada* |
 
@@ -2826,6 +2833,23 @@ hundido en un asiento de 4 cm no pasa de 2 y no dice cuánto falta subir.
   el relevamiento lo leyó como un maniquí. Apoyarse en la mesada no se puede:
   delante de la máquina quedan 1,1 cm. La muñeca va 27 cm afuera del medio
   (`CINTURA`), sobre la musculosa: a 24, los dedos se metían 3 cm en la tela.
+  - **Los dedos siguen al antebrazo, con la palma en la cadera**
+    (`CINTURA_SIGUE`). Fabri veía la muñeca rara. Con los dedos fijos adelante
+    y abajo, la muñeca se desviaba 75° hacia el pulgar, fuera de lo que da una
+    muñeca. Ahora lo que queda es extensión: 32 a 39°, con 8° de desviación.
+  - **La mano va 20 cm sobre la articulación y 4 cm adelante.** Antes iba a
+    12 cm y 5 cm atrás. Sólo con los dedos siguiendo, la mano quedaba sobre la
+    cola. Con los dedos sin ir nunca hacia atrás, o con el codo adelante, la
+    desviación volvía a 44 a 59°. A 12 cm y al costado, el revisor la leía
+    colgando contra la cadera, "no una jarra". A 20 cm el codo se abre (121°)
+    y se lee apoyada en la cintura.
+- **Medimos las dos muñecas de los cuatro, en todo el clip**
+  (`scripts/medir-munecas.mjs`): flexión y desviación contra el reposo. Fuera de
+  rango, con más de unos 35° de desviación o 70° de flexión, sólo quedaban la
+  cintura de Fabricio y el termo de Joaquín. Lo que sigue arriba de 35° es un
+  instante: la derecha de Fabricio llega a 38° hacia el pulgar a los 17,8 s,
+  en las dos décimas en que suelta la jarrita y la mano baja; Joaquín llega a
+  40° hacia el meñique en la subida del termo.
 - **Sentado, entre sorbos, el pocillo va delante de la panza**
   (`DESCANSA_DELANTE` 28 cm y 24 cm sobre la cadera; elige el alto entre
   `DESCANSA_ALTOS`). Antes iba a 38 cm y 15 de alto, sobre la rodilla, y
@@ -2894,7 +2918,7 @@ que `REEMPLAZA` esconde; `armar-cuarto.py` se lo cuelga a cada uno
 (`ot_reemplaza`) y `probar`, en `chequear-traspaso.py`, saca esos sueltos
 (`ot_suelto`) de los muebles de esa pose.
 
-El clip pesa 188 KB con sus siete cosas: 1.651 cuadros de 156 pistas. El
+El clip pesa 137 KB con sus siete cosas: 1.063 cuadros de 156 pistas. El
 portafiltro tiene 282 triángulos, el pocillo 296, la lechera 212, y entre el
 café, la mancha de leche y los chorros, 120.
 
@@ -2957,6 +2981,19 @@ una mano (`ot_suelto_mano`) sale sólo en `sueltos.glb`, de donde lo toma
 en el puesto (`?reparto=gamer:…`) la pose compartida trae el suyo.
 
 #### Joaquín con el mate
+
+**El termo, con la muñeca en rango.** Fabri veía las muñecas antinaturales.
+Al cebar, la izquierda se desviaba 62 a 67° hacia el meñique. Ahora va de 29°
+mientras vierte y llega a 40° en la subida. Son dos cambios:
+- La mano toma el termo 22° más arriba (`HACIA_CEBA` 0, -1, 0,4). Es lo que
+  más bajaba la muñeca: de los cuatro giros que se probaron, el único que la
+  llevaba por debajo de 25°.
+- El codo va detrás de la mano y 10 cm afuera (`ALINEA_CEBA`). Justo detrás
+  de la mano, el antebrazo entraba 6 cm en el torso al subir y al volver el
+  termo; a 6 cm afuera, 1,8 cm.
+
+El revisor dio "Casi": el codo más recogido le parece más creíble, y lo que
+falta es la inclinación del termo, que ya estaba así.
 
 La misma secuencia que la de Fabricio, a su medida: ceba, toma y vuelve a
 cebar. Al cebar la muñeca izquierda se dobla hasta 99° para inclinar el termo.
