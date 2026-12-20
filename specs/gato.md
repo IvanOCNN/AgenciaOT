@@ -16,7 +16,7 @@ lugares y se lame en todos. `?gato=no` lo saca.
 Un atigrado gris pardo, con pechera, hocico y medias blancas. Tiene 854
 triángulos, 26 huesos y una textura pintada de 256 × 256 con una paleta de doce
 colores en tres luces. Pesa 18 KB de malla (Draco), 31 KB de textura (KTX2 UASTC,
-como los cuerpos PS1) y 157 KB de clips (meshopt, en dos pasadas).
+como los cuerpos PS1) y 159 KB de clips (meshopt, en dos pasadas).
 
 Todo sale de tres scripts, en orden y en una sola instancia de Blender:
 
@@ -38,7 +38,11 @@ brillo. La luz va pintada (más clara arriba), como en la gente PS1.
 **Los párpados son una cáscara.** Las caras de la cabeza alrededor de cada ojo,
 copiadas 3 mm hacia afuera y pintadas con el ojo cerrado, cuelgan del hueso
 `parpados`. Escalado a cero quedan adentro de la cabeza. En uno tapan los ojos:
-así duerme, y al final de `acostarse` los va cerrando. Con 3 mm de separación
+así duerme, al final de `acostarse` los va cerrando, y despierto parpadea
+(`PARPADEOS`, en `animar-gato.py`): una vez en `parado`, tres en `sentado` y
+cuatro en `lamerse`, cerrados 0,17 s. Caminando no parpadea, porque el clip dura
+1 s y parpadearía en cada paso. Al estirarse cierra los ojos mientras sostiene.
+Es todo o nada: escalada a medias, la cáscara queda adentro de la cabeza. Con 3 mm de separación
 el ajuste de vértices del PS1 no las cruza con la cara (ver AGENTS.md).
 
 **Los dos archivos llevan todos los huesos.** El cuerpo (`gato.glb`) y los clips
@@ -57,18 +61,27 @@ a 30 cuadros por segundo:
 | clip | dura | da la vuelta | qué hace |
 |---|---|---|---|
 | `caminar` | 1,0 s | sí | paso lateral de gato: avanza 30 cm por ciclo, la cola arriba |
-| `parado` | 3,0 s | sí | respira, mueve las orejas y la punta de la cola |
+| `parado` | 3,0 s | sí | respira, mueve las orejas y la punta de la cola, parpadea |
 | `sentarse` | 1,4 s | no | de parado a sentado; al revés, se levanta |
-| `sentado` | 4,0 s | sí | la cola enroscada al costado |
-| `lamerse` | 4,4 s | sí | seis lengüetazos a la pata y una pasada por la cara |
+| `sentado` | 4,0 s | sí | la cola enroscada al costado, parpadea |
+| `lamerse` | 4,4 s | sí | la cabeza girada y ladeada hacia la pata: seis lengüetazos y una pasada por la cara, con los ojos cerrados |
 | `acostarse` | 1,6 s | no | de sentado a echado; cierra los ojos al final |
 | `durmiendo` | 6,0 s | sí | en bollo, las manos dobladas bajo el pecho, la cabeza gacha y torcida, los ojos cerrados |
-| `estirarse` | 2,8 s | no | el arco de gato, con las patas de adelante estiradas |
+| `estirarse` | 2,8 s | no | el pecho al piso con los codos doblados y el anca arriba; amasa con una mano y la otra |
 
 **Lamerse se tiene que leer desde la cámara.** La cabeza baja a la pata, y no al
 revés: la boca se calcula con la cabeza ya inclinada y la muñeca se acerca
 hasta donde llega el brazo (`alcanzable`, en `animar-gato.py`). Antes, la pata
 apuntaba a una boca que no alcanzaba y se quedaba a medio camino.
+
+De frente, la mano quedaba detrás de la cabeza y no se leía nada. Ahora la
+cabeza gira 46° hacia la mano derecha y se ladea 14°: la boca sale al costado y la
+mano la sigue, y de frente se ven las dos al lado del pecho.
+
+**Estirada del todo, la pata de adelante parecía un palo.** La mano iba más
+lejos de lo que llega el brazo, así que la IK la dejaba recta. Ahora el pecho
+baja más, la mano queda a su alcance y el codo se dobla cerca del piso, con el
+antebrazo plano.
 
 Las acciones de Blender 5 tienen slots: para ver un clip hay que poner la acción
 **y** su slot (`action_slot = act.slots[0]`), o la armadura no se mueve. Al
@@ -177,7 +190,8 @@ Lleva una mancha de sombra como la de la gente, estirada a lo largo del cuerpo.
 
 **Lo que cuesta**, medido el 2026-12-20 con `medir-fps.mjs` y `medir-vram.mjs`
 contra el build: 60 fps con y sin gato, 2 llamadas y unos 850 triángulos más
-por cuadro, y la memoria de video pasa de 19,4 a 19,5 MB de 32.
+por cuadro, y la memoria de video pasa de 19,4 a 19,5 MB de 32. Los fps se
+volvieron a medir el 2026-12-20, con párpados y parpadeo: 60 con y sin gato.
 
 ## Perillas
 
@@ -191,8 +205,5 @@ Con `ver-cerca.mjs --extra gato=112 --toma nombre=desde:hacia` se mira de cerca.
 
 ## Lo que falta
 
-- No parpadea despierto: los párpados sólo se usan para dormir.
-- Lamerse se lee bien de costado y de tres cuartos, y poco de frente.
-- En el estiramiento, la pata de adelante queda larga y dura.
 - La cola no se dobla al girar: el cuerpo es rígido sobre su rumbo. En los
   arcos más cerrados (17 cm de radio) se nota poco.
