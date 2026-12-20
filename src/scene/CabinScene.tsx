@@ -32,6 +32,7 @@ import { useMedia } from './inspeccion/useMedia'
 import { ZonaPool } from '../juegos/pool/ZonaPool'
 import { CargandoPool, FallaPool, OfertaPool } from '../juegos/pool/OfertaPool'
 import { ModelBoundary } from './ModelBoundary'
+import { pedirReinicio } from './bucleDeClip'
 import { POOL_ACTIVO, cargarJuego, leerJugando, suscribir as suscribirPool } from '../juegos/pool/abierto'
 
 /** El pool se baja recién cuando alguien toca la mesa: ver specs/pool.md. */
@@ -207,6 +208,10 @@ export function CabinScene() {
   /** Los shaders ya compilaron en paralelo: recién ahí se barre y se muestra la gente. */
   const [compilado, setCompilado] = useState(false)
   const entrando = listoParaEntrar && compilado
+  // La gente monta invisible mientras baja el estudio: al aparecer, cada clip propio va desde el principio.
+  useEffect(() => {
+    if (entrando) pedirReinicio('todos')
+  }, [entrando])
 
   // Estables a propósito: son dependencias de efectos allá abajo, y una función
   // nueva por render los haría disparar en cada vuelta.
@@ -222,6 +227,7 @@ export function CabinScene() {
   // El menú sigue a la vista en la landing: desde ahí, además, lleva a donde se ve lo elegido.
   const elegirLugar = useCallback((elegido: Lugar) => {
     setLugar(elegido)
+    if (elegido.reinicia) pedirReinicio(elegido.reinicia)
     if (!actoVivo()) saltarA((elegido.seccion ?? elegido.id) === elegido.id ? 'contenido' : 'estudio')
   }, [])
   // Y al revés: el sitio también publica secciones (el salto del hero), o la cámara y el

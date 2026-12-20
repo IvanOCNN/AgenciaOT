@@ -387,8 +387,14 @@ def pintura(semilla, ancho=96, alto=128):
 
 
 def cuadro(nombre, lugar, giro, ancho, alto, semilla, mats):
-    """Un cuadro grande, con su marco de hierro. La espalda en y 0."""
+    """Un cuadro grande, con su marco de hierro. La espalda en y 0.
+
+    El marco es una moldura con la tela hundida 1,4 cm, como los pósters. Era una
+    caja maciza con la tela a 1 mm de su frente: con PS1, desde el pool, el
+    hierro le ganaba el z-buffer en manchas y el cuadro salía negro."""
+    import colgados
     e = T.vacio(nombre, lugar, giro)
-    T.caja(f'{nombre}_marco', (ancho + 0.05, 0.035, alto + 0.05), (0, 0.0175, 0), mats['acero'], e, b=0.003, quitar='-y')
-    T.plano(f'{nombre}_tela', ancho, alto, (0, 0.036, 0), T.mat_imagen(f'{nombre}_pintura', pintura(semilla)), e, ot_resolucion=2.5)
+    colgados._marco(nombre, ancho, alto, 0.025, mats['acero'], e)
+    T.plano(f'{nombre}_tela', ancho, alto, (0, colgados.PAPEL, 0), T.mat_imagen(f'{nombre}_pintura', pintura(semilla)), e,
+            ot_resolucion=2.5)
     return e
