@@ -2512,11 +2512,11 @@ en bucle:
 2. Levanta el termo por el asa y lo inclina delante de la panza, como una
    pava: el pico sobre el mate, el codo afuera. Dónde y cuánto va **por
    quien** (`CEBADO` y `CEBADO_DE`, en `Mate`). Los de siempre son los del clip
-   de Fabricio (`poses/fabricio/pose-viendo.glb`), que no se rehizo: el mate
+   de Fabricio (`poses/fabricio/pose-viendo.glb`): el mate
    a 23 cm sobre la cadera, 27 cm adelante y al medio; el termo acostado del
    todo (94°), como en el video, y el pico a 4,8 cm de la boca del mate.
-   **Joaquín**, el del sillón en el sitio, tiene los suyos: el mate a 17 cm
-   sobre la cadera, 31 cm adelante y 7 cm hacia su izquierda; el termo a
+   **Joaquín**, el del sillón en el sitio, tiene los suyos: el mate a 20 cm
+   sobre la cadera, 36 cm adelante y al medio; el termo a
    72°, y el pico a 7,5 cm; y el codo del termo 16 cm bajo la muñeca y 36
    cm afuera (`CODO_CEBA`), no 5 cm arriba y 45 afuera: alto, la manga y el
    costado de la remera se estiraban en una punta, como un ala. Con los de siempre, en *servicios*, que lo
@@ -2559,9 +2559,21 @@ en bucle:
   - El termo es más ancho que el mate, así que el pulgar se prueba también
     abierto (`cruces` en `poses-mpfb.agarrar`) y queda a -60°. Con los cruces
     de siempre quedaba 30 mm adentro.
-- **El mate es un 20% más grande** que el de `poses-mpfb.py`
-  (`ESCALA_MATE`): con 7 cm la mano lo tapaba entero y en el sitio sólo se
-  veía la bombilla.
+- **El mate es un 40% más grande** que el de `poses-mpfb.py`
+  (`ESCALA_MATE`, 9,8 cm): con 7 cm la mano lo tapaba entero y en el sitio
+  sólo se veía la bombilla. Con 8,4, desde la cámara del living, dos revisores
+  que no sabían qué hacía Joaquín lo confundieron con la mano. El agarre se
+  guarda por tamaño (`mate_1.4` en `agarres-<quien>.json`): con el de otro
+  mate, la mano quedaba 14 mm adentro. **Cambiar `ESCALA_MATE` obliga a
+  rehacer los dos clips del sillón**, el de Joaquín y el de Fabricio
+  (`?reparto=sillon:fabricio`): `prop-mate.glb` es uno solo y lleva la escala
+  en el nodo, así que el clip que no se rehace queda con el mate de otro
+  tamaño y la mano adentro.
+- **Joaquín ceba con el mate adelante y en el medio** (`ALTO_CEBA` 0,20,
+  `ADELANTE_CEBA` 0,36, `LADO_CEBA` 0). Más abajo y a su izquierda, contra la
+  panza, el torso lo tapaba y no se veía dónde caía el agua.
+- **El chorro tiene 4,5 mm de radio** (`hacer_chorro`). Con 2,8 no llegaba a
+  un píxel desde el living y nadie veía que cebaba.
 - **El mate es de calabaza y propio** (`hacer_mate_de_calabaza`): panza
   ancha, cuello angosto, virola de alpaca, la yerba en montañita sobre el
   borde y la bombilla fina, clara, con el pico doblado. El de `poses-mpfb.py`,
