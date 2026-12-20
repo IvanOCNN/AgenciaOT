@@ -183,8 +183,8 @@ las que volvía a salir: se deja como se ve hoy y no se arregla.
   lisa, sin vello ni poros. La ropa va de color parejo, sin trama de tela,
   con los estampados que lleva cada uno (ver
   [La ropa y las zapatillas](#la-ropa-y-las-zapatillas-medidas)). Con PS1 se
-  leen con el téxel más cercano, como el resto del estudio (`texturaPs1`, en
-  `CharacterModel.tsx`). La decisión es no tocar eso: ni sumarles detalle ni
+  leen con el téxel más cercano, como el resto del estudio (`texturaPs1`, de
+  `ps1.ts`, que usa `CharacterModel.tsx`). La decisión es no tocar eso: ni sumarles detalle ni
   pixelarlas más que al resto.
 
 ---
