@@ -2710,8 +2710,9 @@ repite sólo el tramo sentado, de los 27 s al final (`BUCLE`, `REPITE`).
 - **El tramo que se repite no se ve.** Su último cuadro es el de `BUCLE`
   (`hornear` cierra con él, no con el primero) y lo que se mueve solo en el
   tiempo da vueltas enteras ahí: el aire cada 4,2 s y la mirada al estudio
-  cada 8,4. El salto al repetir es de 0,08°, lo mismo que entre dos cuadros
-  sentado. Los sorbos no bajan el nivel del pocillo: al repetir, saltaba.
+  cada 8,4. El último cuadro es el mismo que el de `BUCLE` (0°), y el paso
+  del anteúltimo a él mueve 0,08°, lo mismo que dos cuadros sentado
+  cualesquiera. Los sorbos no bajan el nivel del pocillo: al repetir, saltaba.
 - **`BUCLE` va en los extras del `.glb`**, y el sitio lo lee del clip
   (`bucleDeClip.ts`): el clip frena en su último cuadro y sigue desde ahí.
   Sin `bucle`, un clip da la vuelta entera como siempre.
@@ -2722,6 +2723,15 @@ repite sólo el tramo sentado, de los 27 s al final (`BUCLE`, `REPITE`).
   `CabinScene`), y el del café otra vez al tocar Cocina (`reinicia: 'cafe'`, en
   `estudio.ts`): hace el café y después va a la banqueta. Un clip propio
   arranca en cero, o en `arranca` si el `.glb` lo trae; con `?clip=` no se toca.
+- **Sentado, las rodillas van sobre los tobillos.** Los pies apoyaban en el aro
+  a 36° del frente y el polo de cada rodilla la llevaba 10 cm afuera: rodillas
+  a 37 cm, tobillos a 19, y de frente las piernas se leían en X. Ahora cada pie
+  va a `AL_ARO` (45°), al ancho de la cadera, y la rodilla queda encima: 30 y
+  23 cm. La pelvis termina en `PELVIS_SENTADO` (-1°) y no en -6, que lo echaba
+  contra un respaldo que no hay: los hombros quedan 2 cm delante de la cadera.
+  Lo que todavía se lee echado atrás es el paño blanco de la musculosa, que se
+  despega de la espalda como una aleta. La cadera se corre al fondo desde que
+  sube el segundo pie, en 0,9 s; antes iba 9,5 cm en medio segundo.
 
 - **La lechera tiene asa, y el asa mira hacia él.** Sin asa no había por dónde
   tomarla: entre los mangos de los grupos quedan 26 cm, y una mano de costado
