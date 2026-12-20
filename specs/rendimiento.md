@@ -8,6 +8,14 @@ volvé a medirlo antes de confiar.
 
 ---
 
+## Segunda pasada de personajes (2026-12-20)
+
+Con manos y ropa en relieve, la portada a 1366 × 768 en GTX 1050 Ti
+dio 60,1 FPS (362 cuadros en 6 s), 36 llamadas, 165.846 triángulos por
+cuadro y 1,3 ms de despacho. Iván tiene 12.159 triángulos, Fabricio 12.891,
+Joaquín 12.255 y Nilo 14.485. Cada uno conserva un atlas de 1024² con
+11 niveles de mipmap y una llamada de dibujo.
+
 ## Presupuesto
 
 Lo que la escena completa no debería superar:

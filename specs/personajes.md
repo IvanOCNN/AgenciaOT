@@ -2150,7 +2150,49 @@ de ahí y no tienen números propios de nadie.
    reduce, despliega todo en un atlas de 1024² y hornea en Cycles el color con
    la luz pintada, como los PS1 de antes. Con `--alta` deja sólo el pintado en
    alta, para revisar.
-4. **`publicar-ps1.py`, al sitio.** El mismo de siempre.
+4. **`publicar-ps1.py`, al sitio.** Aplica el detalle de manos y vestuario
+   en la copia de exportación antes de unir las piezas.
+
+### Detalle de los cuatro en la exportación
+
+El archivo editable y su PNG siguen siendo el punto de partida. Cada
+publicación parte de esa base para que el relieve no se acumule.
+`detalle_manos.py` subdivide aristas interiores de un mismo dedo e interpola
+UV y pesos. Redondea los cantos de los dedos y da volumen al dorso de los
+nudillos y a las puntas, con un eje propio para el pulgar. Las zonas de
+apoyo quedan libres. `detalle_vestuario.py` trabaja respecto del esqueleto
+en reposo para perfilar bíceps, antebrazos, rodillas y gemelos.
+
+La ropa se subdivide una vez. El pliegue de cintura, axila y pernera
+tiene hasta 7 mm de relieve. La misma función marca la luz de la cresta
+y la sombra inferior en el atlas de 1024². La camisa de Nilo suma una
+tapeta con botones y su jean se pliega en la rodilla y el tobillo. La
+musculosa conserva los vivos y las remeras conservan los estampados.
+El relieve y el color viajan con una sola malla y un solo material.
+
+### Movimiento de los cinco clips propios
+
+Después del ajuste de suelas, ejecutar una sola vez
+`node scripts/movimiento-natural.mjs <poses-base> <salida-nueva>`.
+Los originales con los pies corregidos están en `public/models/poses` del
+commit `4cbeac0`. Copiar de la salida a esa misma estructura de carpetas
+únicamente los cinco GLB generados. Para rehacerlos desde cero, la entrada
+es el resultado de las secuencias con sus objetos y pies ya ajustados.
+
+Iván mira el teclado y relee en la pausa. Nilo acompaña las curvas con
+la cabeza. Ambos levantan los dedos en las pulsaciones existentes.
+Fabricio sigue el café y relaja la mano libre al caminar. Joaquín desvía
+la mirada entre cebadas. La respiración reparte la flexión entre las
+vértebras y devuelve la orientación del pecho antes de llegar a los brazos.
+Los dos clips del mate estiran el tiempo cerca de 5,55 s en todas las
+pistas a la vez. Conservan la duración, los agarres y la unión del bucle.
+`gestos.test.ts` mide giro y variación de velocidad en segundos reales.
+
+Al comprobar el ajuste, `ajustar-poses.py -- --comprobar` lee
+`propios.json`. Para cada clip propio compara la animación directa, igual
+que el sitio. Para el resto aplica la tabla de poses compartidas.
+`ver-manos.py` usa por omisión los cuatro archivos de `preparar-cuarto.mjs`
+y despeja la animación en la copia de prueba antes de flexionar los dedos.
 
 ### La cara se calza contra la foto
 

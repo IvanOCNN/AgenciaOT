@@ -15,6 +15,7 @@ import math
 import os
 import shutil
 import subprocess
+import sys
 
 import bpy  # pyright: ignore[reportMissingImports]
 from mathutils import Matrix  # pyright: ignore[reportMissingImports]
@@ -74,8 +75,15 @@ def raiz_de_mixamo(arm):
 
 
 def main():
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import detalle_manos
+    import detalle_vestuario
     arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
     arm.animation_data_clear()
+    arm.data.pose_position = 'REST'
+    png = os.path.join(os.path.dirname(bpy.data.filepath), f'{QUIEN}-textura.png')
+    detalle_manos.aplicar(QUIEN)
+    mascara = detalle_vestuario.aplicar(QUIEN, png)
     malla = una_malla()
     arm.data.pose_position = 'REST'
     raiz_de_mixamo(arm)
@@ -101,16 +109,25 @@ def main():
 
     # La textura: el PNG tal cual, a WebP sin pérdida. `save_render` le pasaría
     # la vista de la escena (AgX) y los colores llegaban oscurecidos.
-    png = os.path.join(os.path.dirname(bpy.data.filepath), f'{QUIEN}-textura.png')
     webp = os.path.join(SALIDA, f'{QUIEN}-textura.webp')
     node = shutil.which('node')
-    convertir = "require('sharp')(process.argv[1]).webp({ lossless: true }).toFile(process.argv[2])"
-    if node is None or subprocess.run([node, '-e', convertir, png, webp], cwd=RAIZ).returncode != 0:
-        raise SystemExit(f'[ps1] no se pudo pasar {png} a WebP')
+    convertir = """
+    const sharp = require('sharp')
+    const luz = require('node:fs').readFileSync(process.argv[3])
+    sharp(process.argv[1]).ensureAlpha().raw().toBuffer({resolveWithObject:true}).then(({data,info})=>{
+      if (luz.length !== info.width * info.height) throw Error('Máscara de otra medida')
+      for (let i=0; i<luz.length; i++)
+        for (let c=4*i; c<4*i+3; c++) data[c]=Math.min(255, Math.round(data[c]*luz[i]/100))
+      return sharp(data, {raw:info}).webp({lossless:true}).toFile(process.argv[2])
+    })
+    """
+    try:
+        subprocess.run([node, '-e', convertir, png, webp, mascara], cwd=RAIZ, check=True)
+    finally:
+        os.remove(mascara)
     print(f'[ps1] {webp}: {os.path.getsize(webp) / 1024:.1f} KB')
     paso = ['scripts/texturas-gente-ktx2.mjs', f'{QUIEN}-ps1/{QUIEN}']
-    if node is None or subprocess.run([node, *paso], cwd=RAIZ).returncode != 0:
-        print(f'[ps1] FALTA EL KTX2: node {" ".join(paso)}')
+    subprocess.run([node, *paso], cwd=RAIZ, check=True)
 
 
 main()

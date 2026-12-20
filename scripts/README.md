@@ -104,6 +104,8 @@ Las poses compartidas y su ajuste:
 | `vestir-gente.py` | pelo, anteojos, ropa y calzado en alta |
 | `hornear-gente.py` | al cuerpo de pocos polígonos, con textura y luz pintada |
 | `publicar-ps1.py` | publica un integrante en `public/models/<quien>-ps1/` |
+| `detalle_manos.py`, `detalle_vestuario.py` | en la copia de exportación, dan relieve a los dedos, los brazos, las piernas y los pliegues de la ropa |
+| `movimiento-natural.mjs` | gestos y ritmo de los cinco clips propios a partir de los originales con los pies ajustados |
 | `poses-mpfb.py` | las poses de los puestos, a mano sobre el esqueleto de MPFB |
 | `secuencias-mpfb.py` | lo que cada uno hace con las cosas, en bucle (cebar mate…) |
 | `apoyar-pies.mjs`, `pies.ts`, `apoyar-pies.py` | medir y ajustar con Blender las suelas de los clips propios contra el piso y el aro de la banqueta |
