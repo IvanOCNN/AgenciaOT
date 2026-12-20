@@ -43,17 +43,18 @@ abajo y sigue entero en el código. Las perillas y las medidas de la imagen est�
 en [`imagen.md`](imagen.md#el-look-ps1-2026-12-17).
 
 - **El búfer divide al canvas en un entero, de 2 para arriba.** `ALTO_PS1`,
-  en `ps1.ts`, es un objetivo: 540. El búfer real es el alto del canvas
+  en `ps1.ts`, es un objetivo: 720. El búfer real es el alto del canvas
   dividido por el entero más cercano (`altoPs1`), así cada píxel de consola es
-  un cuadrado parejo de pantalla y no hay columnas de más: 540 en un monitor de
-  1080 (×2), 450 en uno de 900, 360 en uno de 720. Nunca ×1 salvo que se pida:
+  un cuadrado parejo de pantalla y no hay columnas de más: 720 en un monitor de
+  1440 (×2), 540 en uno de 1080, 450 en uno de 900. Nunca ×1 salvo que se pida:
   en una pantalla chica el PS1 desaparecería. El canvas lleva
   `image-rendering: pixelated` para que el dpr no le ablande los bordes.
   - *Primero fue 360.* Se probaron 240, 288 y 360 en 1080 (216, 270 y 360): a
     216 la gente no se lee. Fabri lo vio publicado y lo pidió más nítido: se
     probaron 360, 480 y 540. 480 no divide a 1080 en un entero y el píxel sale
     desparejo (`?entero=no` lo deja ver); a 540 la gente y las pantallas se
-    leen y el escalón sigue a la vista.
+    leen y el escalón sigue a la vista. El 2026-12-20 pasó a 720: con 540, un
+    monitor de 1440 daba 480 (×3), menos que uno de 1080. En 1080 y 900 no cambia.
 - **Color de 15 bits con media trama**: 32 niveles y Bayer 4×4 en la grilla del
   píxel gordo, al 50% (`?tramaps1=1` es la entera): a 540 la entera se leía
   como grano en los oscuros. El halo, el grado y la trama se toman al centro de
@@ -66,7 +67,10 @@ en [`imagen.md`](imagen.md#el-look-ps1-2026-12-17).
 - **Niebla de distancia**: de 6 a 26 m hacia el azul de la noche, con la
   `<fog>` de three, que ya pagaban todos los materiales. El vidrio y los conos
   son `ShaderMaterial` y no la llevan: la ciudad no se empaña.
-- **Las texturas del estudio sin filtrar**, como las de la gente.
+- **Las texturas del estudio sin filtrar**, como las de la gente. Eligen el
+  mipmap medio nivel más fino (`SESGO_RESTO`, `?mip=`): de lejos los pósters y
+  los carteles se leen; a -1 la letra chica se rompe. El piso, al revés, medio
+  nivel más grueso (`?sesgo=`), por sus juntas.
 - **Los vértices en la grilla**, como antes.
 
 **La textura afín existe pero viene apagada** (`?afin=0.4`, de 0 a 1). Se

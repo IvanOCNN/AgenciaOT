@@ -121,11 +121,12 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?tono=no  sin tono; también suave, media (la omisión con ?sinps1) y fuerte
 ?entrada=0  clava el barrido en ese progreso y no lo avanza nunca
 ?sinps1   sin el look PS1, que viene prendido: el de basement, con su tono y su FXAA
-?ps1=360  el búfer PS1 apuntando a otro alto; la perilla fija es ALTO_PS1 (540); ?ps1=0 lo apaga
+?ps1=360  el búfer PS1 apuntando a otro alto; la perilla fija es ALTO_PS1 (720: 540 en 1080); ?ps1=0 lo apaga
 ?entero=no  el búfer al alto pedido aunque el píxel no sea un entero de pantalla
 ?tramaps1=1 la trama de 15 bits entera; viene a la mitad
 ?afin=0.4 la textura afín de la consola, de 0 a 1; viene apagada
 ?sesgo=0.5  cuánto más grueso elige el piso su mipmap con PS1 (0, como antes); ver specs/imagen.md
+?mip=-0.5   lo mismo para el resto de las texturas del estudio: negativo, más fino (0, como antes)
 ?niebla=6,26  dónde empieza y dónde tapa la niebla PS1, en metros; ?niebla=no la saca
 ?bandas=5 escalones de la luz PS1 (0, continua); ?satluz=1.6 cuánto tiñen las lámparas; ?sombra=no
 ?contraste=1.15  el grado PS1, con &saturacion=1.3 y &exposicion=1.3
@@ -314,7 +315,7 @@ eso la textura no carga y el objeto sale blanco. Las precargas corren desde el
 `onCreated` del `<Canvas>`.
 
 **Un tamaño en píxeles de `gl_FragCoord` no es un tamaño en pantalla.** Con PS1
-a 240 de alto (hoy `ALTO_PS1` es 540) cada píxel del búfer eran cuatro de pantalla: los
+a 240 de alto (hoy `ALTO_PS1` es 720) cada píxel del búfer eran cuatro de pantalla: los
 cuadraditos de la entrada salían de 22 px contra los 9 de basement. Lo que se
 mide mirando la referencia va en píxeles CSS, multiplicado por `escalaBufer`.
 
