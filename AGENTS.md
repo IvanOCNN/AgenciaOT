@@ -53,6 +53,7 @@ son la fuente de verdad; el código se deriva de ellas, no al revés.
 | [`specs/vida.md`](specs/vida.md) | lo que se mueve en el estudio y cuánto |
 | [`specs/inspeccion.md`](specs/inspeccion.md) | mirar un objeto de cerca: el vuelo y la ficha |
 | [`specs/pool.md`](specs/pool.md) | el pool que se juega tocando la mesa: física, reglas, la compu |
+| [`specs/ruta.md`](specs/ruta.md) | RUTA 12, el juego de carreras de Nilo que se juega tocando su monitor |
 | [`specs/camaras.md`](specs/camaras.md) | los lugares del estudio, cómo se mueve la cámara y el menú |
 | [`specs/deploy.md`](specs/deploy.md) | **dónde se publica y por qué cada header** |
 | [`specs/pendientes.md`](specs/pendientes.md) | **la cola de trabajo, en orden** |
@@ -145,6 +146,7 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?vida=no    como antes del 2026-12-14: sin autos ni ventanas, la tele con el Pong y sin tope de tiempo
 ?inspeccion mirar de cerca los objetos del estudio (por ahora la espresso); sólo escritorio
 ?pool=no    sin la entrada al pool, que viene prendida: tocar la mesa ofrece jugar
+?ruta=no    sin la entrada a RUTA 12, el juego de la PC gamer: tocar el monitor ofrece jugar
 ?muertos    con PS1, deja los píxeles muertos que `Post` rellena: ver specs/imagen.md
 ```
 
@@ -197,6 +199,7 @@ src/
     audio/sfx.ts       efectos sintetizados con Web Audio
 
   juegos/pool/         el pool en 2D que se abre al tocar la mesa; se carga perezoso
+  juegos/ruta/         RUTA 12, las carreras de la PC gamer; se abre al tocar el monitor o desde Gamer
 
   data/                contenido, sin lógica
     team.ts            los cuatro: datos, rutas de modelo, acentos

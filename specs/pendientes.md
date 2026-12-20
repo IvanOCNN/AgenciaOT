@@ -47,6 +47,8 @@ Pedidos de Fabri del 2026-12-20, cada uno en su sesión:
   [`rendimiento.md`](rendimiento.md#la-memoria-de-video-con-los-búferes-2026-12-14).
 - **Jugar el pool** y decir cuánto error le quiere a la compu (`errorAngulo`,
   en `ia.ts`).
+- **Correr RUTA 12** y decir si es fácil o difícil: lo ajustan `BASES` y
+  `CENTRIFUGA`, en `ruta/carrera.ts` ([`ruta.md`](ruta.md)).
 - **El dominio.** Mientras no haya uno, la tarjeta de compartir no sale en
   WhatsApp ni LinkedIn: necesita una URL absoluta. Qué tocar cuando exista, en
   [`deploy.md`](deploy.md#lo-que-todavía-no-está). Hoy el sitio está en
@@ -77,7 +79,8 @@ Pedidos de Fabri del 2026-12-20, cada uno en su sesión:
    - más objetos: monitores y teclados, el pool, los pósters, una planta, una
      taza.
 2. **Las zonas señalables del estudio.** Hoy a cada lugar se llega por el menú;
-   tocar una zona del cuarto no lleva a ningún lado, salvo la mesa de pool.
+   tocar una zona del cuarto no lleva a ningún lado, salvo la mesa de pool y el
+   monitor de la PC gamer.
 3. **El `<footer>` va dentro de `<main>`**, así que un lector de pantalla no
    lo toma como pie del sitio. Sacarlo despega 90 px antes el panel `sticky`,
    cuyo tope es el final de `main`; arreglarlo pide mover el `sticky` a otro
