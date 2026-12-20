@@ -1233,10 +1233,14 @@ def dedos_v(indice, mayor, anular, menique, pulgar, cruce=0.0, giro=0.0, abre=(0
     return np.array([*indice, *mayor, *anular, *menique, *pulgar, cruce, giro, *abre], float)
 
 
-SUELTA = dedos_v((10, 14, 8), (12, 17, 10), (15, 20, 12), (18, 23, 14), (8, 10, 8), 6.0, abre=(0.0, 0.0, 1.0, 2.0))
+#: Suelta: cada dedo más cerrado que el de al lado, del índice al meñique, y juntos. En reposo el rig los
+#: abre 32° del índice al meñique, y con 10 a 18° de doblez se leían tiesos y abiertos como una garra.
+#: El pulgar descansa a lo largo del índice: cruzado sobre la palma y girado, como lo buscó una grilla
+#: contra el costado del índice. Sin eso quedaba a 7 cm, adelante, y la mano hacía una C.
+SUELTA = dedos_v((22, 30, 14), (26, 36, 16), (28, 34, 15), (30, 36, 16), (4, 6, 4), 50.0, 50.0, abre=(-10.0, 0.0, 6.0, 9.0))
 PLANA = dedos_v((6, 8, 6), (6, 8, 6), (8, 10, 8), (10, 12, 8), (4, 6, 6), -8.0)
 APUNTA = dedos_v((4, 4, 4), (62, 78, 45), (66, 80, 45), (70, 80, 45), (30, 38, 42), 42.0)
-EN_EL_MUSLO = dedos_v((10, 14, 8), (11, 15, 9), (13, 17, 10), (16, 20, 12), (8, 8, 8), -2.0, abre=(-2.0, 0.0, 2.0, 5.0))
+EN_EL_MUSLO = dedos_v((12, 18, 10), (14, 20, 11), (15, 20, 10), (16, 20, 10), (8, 10, 8), -2.0, abre=(-8.0, 0.0, 5.0, 8.0))
 
 
 class Cafe(Secuencia):
@@ -1765,7 +1769,8 @@ class Cafe(Secuencia):
         rig, s = self.rig, P.LADO[lado]
         hombro = rig.pose_fk(H(lado + 'Arm')).translation
         va = -s * 0.11 * c['balanceo']
-        largo, sep = self.brazo[lado] * 0.955, 0.075
+        # A 7,5 cm del hombro la mano rozaba el muslo al andar y se leía tomándolo.
+        largo, sep = self.brazo[lado] * 0.955, 0.09
         W = hombro + c['R'] @ Vector((s * sep, -va - 0.02, -math.sqrt(largo ** 2 - va ** 2 - sep ** 2)))
         # Si el muslo viene para este lado (al girar, o sentado), la mano se abre: la muñeca, la palma y los dedos.
         pierna = self.soluciones.get(lado + 'Leg')

@@ -2732,6 +2732,14 @@ repite sólo el tramo sentado, de los 27 s al final (`BUCLE`, `REPITE`).
   Lo que todavía se lee echado atrás es el paño blanco de la musculosa, que se
   despega de la espalda como una aleta. La cadera se corre al fondo desde que
   sube el segundo pie, en 0,9 s; antes iba 9,5 cm en medio segundo.
+- **La mano libre va suelta, no en garra.** El rig abre los dedos 32° del índice
+  al meñique en reposo, y con 10 a 18° de doblez la derecha se leía tiesa y
+  abierta al andar. `SUELTA` los dobla en cascada (del índice al meñique, cada
+  uno más) y los junta; el pulgar va a lo largo del índice, cruzado y girado
+  como lo encontró una grilla contra el costado del índice: quedaba a 7 cm,
+  adelante, y la mano hacía una C; ahora a 4. Al andar la mano cuelga a 9 cm
+  del hombro y no a 7,5, que la hacía rozar el muslo como agarrándolo. Sentado
+  (`EN_EL_MUSLO`), anular y meñique siguen la curva del medio.
 
 - **La lechera tiene asa, y el asa mira hacia él.** Sin asa no había por dónde
   tomarla: entre los mangos de los grupos quedan 26 cm, y una mano de costado
