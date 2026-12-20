@@ -9,6 +9,9 @@
  * modelo (metros, y arriba). El sitio cuelga el objeto de un nodo con ese
  * nombre al lado del esqueleto y el mismo clip lo mueve: ver
  * specs/personajes.md. Después comprime con meshopt, como los demás clips.
+ *
+ * Si el json trae `bucle` o `arranca` (segundos), van en los extras de la
+ * animación: el sitio repite desde `bucle` hasta el final, y empieza en `arranca`.
  */
 import { readFileSync, statSync } from 'node:fs'
 import { NodeIO } from '@gltf-transform/core'
@@ -34,7 +37,11 @@ const raiz = doc.getRoot()
 const [animacion] = raiz.listAnimations()
 const [escena] = raiz.listScenes()
 const bufer = raiz.listBuffers()[0]
-const { fps, props } = JSON.parse(readFileSync(json, 'utf8'))
+const { fps, props, bucle, arranca } = JSON.parse(readFileSync(json, 'utf8'))
+const extras = { ...animacion.getExtras() }
+if (bucle != null) extras.bucle = bucle
+if (arranca != null) extras.arranca = arranca
+animacion.setExtras(extras)
 
 const cuadros = Object.values(props)[0]?.pos.length ?? 0
 const tiempos = doc
