@@ -1,0 +1,16 @@
+{
+ "id": "cafetera-filtro",
+ "caja": [
+  0.3843,
+  0.4502,
+  0.4931
+ ],
+ "triangulos": 2358,
+ "textura": 1024,
+ "posicion": [
+  -7.67,
+  0.92,
+  -2.75
+ ],
+ "rotacionY": 1.5708
+}

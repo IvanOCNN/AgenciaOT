@@ -206,6 +206,15 @@ donde estaba. La lluvia recibe el reloj de three por `lluvia.tiempo.value` —as
 lo escribe `Cuarto.tsx`— y devuelve el topeado; las pantallas topean su `dt`.
 Con `?vida=no` no hay tope.
 
+### El péndulo del reloj (`pendulo.ts`)
+
+El regulador gótico del pilar de la puerta tiene un péndulo de verdad. Va suelto
+en el `.glb`, con la luz en los vértices como el termo, y `colgarPendulo` lo mete
+en un grupo con el origen en la punta de arriba de la varilla. Se balancea en el
+plano de la pared, unos 4° para cada lado (`AMPLITUD`), con el período de un
+péndulo de 40 cm: 1,27 s. Toma el reloj topeado de `vida.ts`. Con `?vida=no`
+queda quieto. Las agujas no se mueven: están horneadas en las 10:09.
+
 ---
 
 ## Cuánto se mueve

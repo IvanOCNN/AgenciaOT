@@ -51,11 +51,14 @@ COLORES = {
     'yerba': ((0.16, 0.19, 0.06), 0.95),
     'rojo': ((0.62, 0.07, 0.04), 0.35),
     'chapa': ((0.40, 0.41, 0.42), 0.40),        # el calientatazas: inoxidable perforado
+    'roble_oscuro': ((0.105, 0.055, 0.03), 0.45),  # la caja del reloj: roble teñido, casi negro
+    'terciopelo': ((0.20, 0.045, 0.035), 0.90),  # el fondo de la caja del péndulo
 }
 
 
 #: Los colores que piden textura, y cuál: las de `texturas.py`.
-CON_TEXTURA = {'acero': 'acero_cepillado', 'chapa': 'chapa_perforada', 'esmalte': 'metal', 'cuero_negro': 'cuero'}
+CON_TEXTURA = {'acero': 'acero_cepillado', 'chapa': 'chapa_perforada', 'esmalte': 'metal', 'cuero_negro': 'cuero',
+               'roble_oscuro': 'madera'}
 #: La media de cada textura, para que el tinte dé el color de la pieza; la omisión, 0,84.
 MEDIA = {'cuero': 0.74}
 
