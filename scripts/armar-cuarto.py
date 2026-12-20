@@ -670,7 +670,6 @@ def juegos(mats):
     """El pool en la esquina del frente, con su lámpara, y lo que cuelga de esa pared."""
     propia(mesa_pool.construir('pool', lugar=(*POOL, 0), col=cuarto()), 'pool')
     mobiliario.lampara_pool('lampara_pool', POOL, 1.65, ALTO, mats, cono=mesa_pool.PANO)
-    mobiliario.cuadro('cuadro_a', (-6.0, -Y0, 1.85), 0, 0.95, 1.25, 4, mats)
     posters(mats)
     mobiliario.puerta('puerta', (3.2, -Y0, 0), 0, mats)
     # El reloj, sobre el pilar de la izquierda de la puerta: apoyado en su cara, a 14 cm de la pared.
@@ -680,14 +679,45 @@ def juegos(mats):
     plantas.ficus('ficus_pool', (X0 - 0.55, -Y0 + 0.55, 0), mats, alto=1.75, semilla=4, color='barro')
 
 
+#: El medio del paño de ladrillo entre los pilares del frente de x -4,825 y -1,6.
+PANO_FRENTE = -3.2125
+
+
+def estante_frente(mats):
+    """La estantería baja bajo Soda Stereo: libros, discos y un potus."""
+    col = cuarto()
+    fondo = 0.32
+    # La espalda 2 cm adelante de la pared: el zócalo mide 1,4.
+    e, nichos = mobiliario.estanteria('estante_frente', (PANO_FRENTE, -Y0 + 0.02 + fondo, 0), 0, 2.3, 1.0, fondo, 4, 2, mats,
+                                      cerradas=0)
+    hondo = -0.17
+
+    def en(c, f, dx=0.0, dy=0.0):
+        x, z, _, _ = nichos[(c, f)]
+        return (x + dx, hondo + dy, z)
+
+    mobiliario.libros('libros_frente_a', en(0, 0, -0.24, 0.08), 0, e, 12, 31)
+    utileria.vinilos('vinilos_frente', en(1, 0, -0.2, 0.08), 0, e, col, cantidad=9, semilla=40)
+    mobiliario.libros('libros_frente_b', en(1, 0, 0.1, 0.08), 0, e, 4, 33, acostados=True)
+    mobiliario.libros('libros_frente_c', en(2, 0, -0.24, 0.08), 0, e, 11, 34)
+    mobiliario.libros('libros_frente_d', en(3, 0, -0.24, 0.08), 0, e, 7, 35)
+    mobiliario.libros('libros_frente_e', en(3, 0, 0.1, 0.08), 0, e, 3, 36, acostados=True)
+    plantas.potus('potus_frente', en(0, 1, 0.0, 0.1), 0, e, mats, guias=4, largo=0.45, semilla=6)
+    mobiliario.libros('libros_frente_f', en(1, 1, -0.24, 0.08), 0, e, 8, 37)
+    utileria.vinilo_de_frente('tapa_frente', en(2, 1, 0.0, -0.08), 0, e, col, 44)
+    mobiliario.libros('libros_frente_g', en(3, 1, -0.1, 0.08), 0, e, 5, 38, acostados=True)
+    mobiliario.parlante('parlante_frente', en(3, 1, 0.16, 0.15), -0.15, e, mats)
+    return e
+
+
 def posters(mats):
     """Los pósters, donde los ven los lugares de la cámara. Los de artistas los eligió Fabri."""
     frente = -Y0
-    # El paño de ladrillo entre la biblioteca y el gamer: los de programación, bajo su foco.
-    colgados.poster('poster_hola', (-4.05, frente, 1.85), 0, 0.6, 'hola', mats, marco='nogal')
-    colgados.poster('poster_atajos', (-3.2, frente, 2.17), 0, 0.84, 'atajos', mats)
-    colgados.poster('poster_git', (-3.2, frente, 1.53), 0, 0.84, 'git', mats, marco='nogal')
-    colgados.poster('poster_404', (-2.35, frente, 1.85), 0, 0.6, 'e404', mats)
+    # El paño de ladrillo entre los dos pilares del frente: Soda Stereo, grande y con su luz,
+    # sobre una estantería baja. Ahí iban cuatro pósters de programación sueltos y, en el paño
+    # de al lado, un cuadro que el pilar tapaba desde el pool (pedido de Fabri del 2026-12-20).
+    colgados.poster('poster_soda', (PANO_FRENTE, frente, 1.86), 0, 0.84, 'soda', mats, perfil=0.03, luz=4)
+    estante_frente(mats)
     # Dos más sobre la mesa gamer.
     colgados.poster('poster_bucle', (GAMER_X - 0.45, frente, 2.02), 0, 0.46, 'bucle', mats)
     colgados.poster('poster_funciona', (GAMER_X + 0.5, frente, 1.95), 0, 0.46, 'funciona', mats, marco='blanco')

@@ -98,6 +98,11 @@ La notebook de Iván, girada para darle la cara (2026-12-20): `cuarto.94bfebc5ff
 El cuadro de la biblioteca, con moldura en vez de caja: `cuarto.3ac3a426b1.glb`, 4,69 MB.
 En Inicio: 60 fps, 1 ms, 32 llamadas, 19,4 MB. "Nadie atraviesa nada".
 
+Soda Stereo sobre una estantería baja, en lugar de cuatro pósters y el cuadro:
+`cuarto.bf47cbcb95.glb`, 4,87 MB, 130.644 triángulos (eran 123.314: los libros). En
+Inicio: 60 fps, 1,5 ms, 32 llamadas, 19,4 MB. Los traspasos sólo marcan la pierna de
+Fabricio en la banqueta (0,4 cm), que viene de los personajes y no de este cambio.
+
 ### El neón del logo y los pósters (2026-12-18)
 
 El logo en neón en lugar del cartel "OT WEB", once pósters enmarcados y el
