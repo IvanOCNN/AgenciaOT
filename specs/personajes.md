@@ -2511,6 +2511,33 @@ en bucle:
 - **El asa del termo es un agarre de gancho**: los dedos la rodean sin entrar
   en el cuerpo del termo. Se busca en una grilla de ganchos y corrimientos
   (`agarrar_asa`), y queda en `agarres-<quien>.json`.
+- **Joaquín, el del sitio, lo toma del cuerpo** (`AGARRE='cuerpo'`,
+  `agarrar_cuerpo`). Con el agarre de gancho, desde la cámara del sillón el
+  asa o el termo tapaban los dedos y el revisor veía una mano apoyada, no
+  cerrada.
+  - Girar el asa hacia la cámara sólo la mostraba vacía, con el puño
+    flotando arriba.
+  - Con el termo parado y los dedos hacia afuera, el brazo se metía 10 cm en
+    el torso.
+  - Ahora la palma va contra el termo, a 23 cm de la base, y los dedos lo
+    envuelven del lado de la cámara: hacia adelante cuando está parado y por
+    arriba cuando ceba (`HACIA_PARADO` y `HACIA_CEBA`, los dos (0, -1, 0)).
+  - El asa queda del lado de la muñeca, que al cebar mira al pecho. Del lado
+    opuesto a la palma colgaba abajo, como un aro suelto.
+  - La luz horneada del termo es la de estar parado en el cuarto y gira con
+    él: tomado así, la cara sin luz quedaba hacia la cámara y el termo se veía
+    casi negro. `bandas_del_termo` la empareja hacia el percentil 85, con un
+    20% de la de antes para que no quede plano.
+  - Las bandas de acero llevan material propio (`termo_acero`, gris 0,26; con 0,40 salía blanco), que
+    el sitio dibuja con el trato de quien lo lleva. Pintadas sobre la luz del
+    cuarto, aun 2,3 veces más claras que el cuerpo, caían en el mismo escalón
+    de la luz PS1 que el azul y no se leían. El pie mide 2,6 cm. El anillo va en el pie de la tapa, de 27,6 a 29 cm (el cuerpo
+    termina a 27,5), arriba de la mano: a 23 cm la mano lo tapaba.
+  - Tomado más abajo, a 10 cm, el brazo no llegaba al termo en 287 de los
+    420 cuadros.
+  - El termo es más ancho que el mate, así que el pulgar se prueba también
+    abierto (`cruces` en `poses-mpfb.agarrar`) y queda a -60°. Con los cruces
+    de siempre quedaba 30 mm adentro.
 - **El mate es un 20% más grande** que el de `poses-mpfb.py`
   (`ESCALA_MATE`): con 7 cm la mano lo tapaba entero y en el sitio sólo se
   veía la bombilla.
