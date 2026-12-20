@@ -148,6 +148,7 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?vida=no    como antes del 2026-12-14: sin autos ni ventanas, la tele con el Pong y sin tope de tiempo
 ?inspeccion=no  sin mirar de cerca los objetos (la espresso, los pósters y el estante, desde Pool); viene prendida, sólo en escritorio
 ?pool=no    sin la entrada al pool, que viene prendida: tocar la mesa ofrece jugar
+?zonas=ver  las zonas que llevan a cada lugar (el sillón, los escritorios…), en líneas: ver specs/camaras.md
 ?ruta=no    sin la entrada a RUTA 12, el juego de la PC gamer: tocar el monitor ofrece jugar
 ?gato=no    sin el gato; ?gato=112 lo clava en ese segundo de su vuelta: ver specs/gato.md
 ?muertos    con PS1, deja los píxeles muertos que `Post` rellena: ver specs/imagen.md

@@ -33,6 +33,7 @@ import { enLienzo, marcas, proyectar, sePuedeMostrar } from './proyeccion'
 import { llegada } from '../llegada'
 import type { Lugar } from '../lugares'
 import { senalEstante } from '../estudio'
+import { CON_ACCION } from '../zonas'
 
 /** La rigidez del vuelo: llega en unos 0,8 s, sin pasarse. */
 const OMEGA_VUELO = 8
@@ -322,6 +323,7 @@ function Zona({ objeto }: { objeto: ObjetoInspeccionable }) {
     <mesh
       position={[x, y + Math.max(alto, ZONA_MINIMA) / 2, z]}
       rotation={[0, objeto.giro, 0]}
+      userData={{ [CON_ACCION]: true }}
       onPointerOver={(e) => mirar(e, true)}
       onPointerMove={(e) => mirar(e)}
       onPointerOut={sale}
@@ -372,6 +374,7 @@ function ZonaSenal({ onIr }: { onIr: () => void }) {
   return (
     <mesh
       position={[xs[0] - FONDO_BIBLIOTECA / 2, Math.min(...ys) + alto / 2, Math.min(...zs) + ancho / 2]}
+      userData={{ [CON_ACCION]: true }}
       onPointerOver={(e) => mirar(e, true)}
       onPointerMove={(e) => mirar(e)}
       onPointerOut={sale}

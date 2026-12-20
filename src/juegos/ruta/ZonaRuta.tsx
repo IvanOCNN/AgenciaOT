@@ -6,6 +6,7 @@ import { NOMBRE_ESPACIO } from '../../scene/anclas'
 import { ponerCursor, tapada } from '../tapada'
 import { MONITOR_GAMER, abrirRuta, cargarJuego, ofrecer, ruta } from './abierto'
 import { inspeccionando } from '../../scene/inspeccion/estado'
+import { CON_ACCION } from '../../scene/zonas'
 
 /** Cada cuánto se pregunta, con el cursor encima, si algo del estudio lo tapa. */
 const CADA_MS = 120
@@ -58,7 +59,7 @@ export function ZonaRuta() {
   }
 
   return (
-    <mesh position={[x, y, z]} onPointerOver={(e) => mirar(e, true)} onPointerMove={(e) => mirar(e)} onPointerOut={() => ponerCursor(lienzo, '')} onClick={clic}>
+    <mesh position={[x, y, z]} userData={{ [CON_ACCION]: true }} onPointerOver={(e) => mirar(e, true)} onPointerMove={(e) => mirar(e)} onPointerOut={() => ponerCursor(lienzo, '')} onClick={clic}>
       <boxGeometry args={[ancho, alto, fondo]} />
       {/* No se dibuja, pero el rayo la encuentra: cero llamadas. */}
       <meshBasicMaterial visible={false} />
