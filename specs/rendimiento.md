@@ -490,7 +490,8 @@ Desde el 2026-12-01 va en KTX2: ver arriba.
 ### Sin PS1 y sin personajes (2026-10-13)
 
 *Build de producción, misma placa y mismo tamaño que abajo, vista de inicio, con
-el servidor de desarrollo corriendo al lado.*
+el servidor de desarrollo corriendo al lado. Entonces PS1 era opcional, con
+`?ps1`, y apuntaba a 240 de alto; hoy viene prendido y apunta a 540.*
 
 | | fps | ms de render | llamadas | triángulos |
 |---|---|---|---|---|
@@ -600,7 +601,8 @@ de textura en WebGL y descuenta las que se borran.*
 
 Tres cambios:
 
-1. **Achicar para PS1.** A 240 de alto una textura de 1024 no aporta nada:
+1. **Achicar para PS1.** A 240 de alto, como era entonces, una textura de 1024
+   no aportaba nada:
    la cabaña va a 512, los objetos a 256 (la mesa de pool a 512, por el
    atlas), la gente a 512 y el atlas de luz a 1024.
 2. **KTX2** (`scripts/texturas-ktx2.mjs`): viaja comprimida y llega
