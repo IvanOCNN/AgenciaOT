@@ -51,6 +51,7 @@ son la fuente de verdad; el código se deriva de ellas, no al revés.
 | [`specs/contenido.md`](specs/contenido.md) | las secciones del sitio |
 | [`specs/imagen.md`](specs/imagen.md) | el look de la pasada final y cómo se mide una captura |
 | [`specs/vida.md`](specs/vida.md) | lo que se mueve en el estudio y cuánto |
+| [`specs/gato.md`](specs/gato.md) | el gato: el modelo, sus clips, su recorrido y que no atraviese nada |
 | [`specs/inspeccion.md`](specs/inspeccion.md) | mirar un objeto de cerca: el vuelo y la ficha |
 | [`specs/pool.md`](specs/pool.md) | el pool que se juega tocando la mesa: física, reglas, la compu |
 | [`specs/ruta.md`](specs/ruta.md) | RUTA 12, el juego de carreras de Nilo que se juega tocando su monitor |
@@ -121,11 +122,12 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?tono=no  sin tono; también suave, media (la omisión con ?sinps1) y fuerte
 ?entrada=0  clava el barrido en ese progreso y no lo avanza nunca
 ?sinps1   sin el look PS1, que viene prendido: el de basement, con su tono y su FXAA
-?ps1=360  el búfer PS1 apuntando a otro alto; la perilla fija es ALTO_PS1 (540); ?ps1=0 lo apaga
+?ps1=360  el búfer PS1 apuntando a otro alto; la perilla fija es ALTO_PS1 (720: 540 en 1080); ?ps1=0 lo apaga
 ?entero=no  el búfer al alto pedido aunque el píxel no sea un entero de pantalla
 ?tramaps1=1 la trama de 15 bits entera; viene a la mitad
 ?afin=0.4 la textura afín de la consola, de 0 a 1; viene apagada
 ?sesgo=0.5  cuánto más grueso elige el piso su mipmap con PS1 (0, como antes); ver specs/imagen.md
+?mip=-0.5   lo mismo para el resto de las texturas del estudio: negativo, más fino (0, como antes)
 ?niebla=6,26  dónde empieza y dónde tapa la niebla PS1, en metros; ?niebla=no la saca
 ?bandas=5 escalones de la luz PS1 (0, continua); ?satluz=1.6 cuánto tiñen las lámparas; ?sombra=no
 ?contraste=1.15  el grado PS1, con &saturacion=1.3 y &exposicion=1.3
@@ -144,9 +146,10 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?propia=0.25  cuánto de su color se ve sin luz (la omisión, 0,25)
 ?horneado=b  otro horneado del estudio, cuarto-b.glb, para comparar luces
 ?vida=no    como antes del 2026-12-14: sin autos ni ventanas, la tele con el Pong y sin tope de tiempo
-?inspeccion mirar de cerca los objetos del estudio (por ahora la espresso); sólo escritorio
+?inspeccion=no  sin mirar de cerca los objetos (la espresso, los pósters y el estante, desde Pool); viene prendida, sólo en escritorio
 ?pool=no    sin la entrada al pool, que viene prendida: tocar la mesa ofrece jugar
 ?ruta=no    sin la entrada a RUTA 12, el juego de la PC gamer: tocar el monitor ofrece jugar
+?gato=no    sin el gato; ?gato=112 lo clava en ese segundo de su vuelta: ver specs/gato.md
 ?muertos    con PS1, deja los píxeles muertos que `Post` rellena: ver specs/imagen.md
 ```
 
@@ -190,6 +193,7 @@ src/
     tele.ts            lo que pasa en la tele del living
     ventanasCiudad.ts  las ventanas de la ciudad que se prenden y apagan
     inspeccion/        la vista de inspección: el vuelo, la ficha, el estado
+    gato/              el gato: su recorrido (función pura del tiempo), el piso y el componente
     CharacterModel.tsx un integrante con su rig y sus clips
     poses.ts           qué se le hace a una pose compartida: recortes, pistas, ajuste
     clipsDePose.ts     eso mismo sobre un clip de three: lo que muestra el sitio
@@ -221,6 +225,7 @@ public/models/
                        modelo rehecho va a la ruta siguiente, por la caché
   <nombre>-ps1/        el cuerpo PS1, hecho a mano en Blender, el que se ve siempre;
                        se rehace en la misma ruta, por eso caché de un día
+  gato-ps1/            el gato: cuerpo, clips y textura (scripts/gato/)
 ```
 
 **Convención de nombres de modelos.** El proyecto deduce el nombre del clip del
@@ -314,7 +319,7 @@ eso la textura no carga y el objeto sale blanco. Las precargas corren desde el
 `onCreated` del `<Canvas>`.
 
 **Un tamaño en píxeles de `gl_FragCoord` no es un tamaño en pantalla.** Con PS1
-a 240 de alto (hoy `ALTO_PS1` es 540) cada píxel del búfer eran cuatro de pantalla: los
+a 240 de alto (hoy `ALTO_PS1` es 720) cada píxel del búfer eran cuatro de pantalla: los
 cuadraditos de la entrada salían de 22 px contra los 9 de basement. Lo que se
 mide mirando la referencia va en píxeles CSS, multiplicado por `escalaBufer`.
 

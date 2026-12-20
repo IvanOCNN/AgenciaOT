@@ -19,16 +19,20 @@ import {
 } from 'three'
 import type { Material } from 'three'
 import { conKTX2 } from '../cargadores'
-import { objetos } from '../../data/objetos'
+import { disponible, objetos } from '../../data/objetos'
 import type { ObjetoInspeccionable } from '../../data/objetos'
 import { ANCHO_FICHA, CONSULTA_QUIETO } from './activa'
-import { abrir, cerrar, girar, inspeccion, leerAbierto, leerPedidos, pedir, reiniciar, senalar, suscribir } from './estado'
+import { abrir, cerrar, girar, inspeccion, leerAbierto, leerPedidos, pedir, reiniciar, senalar, soltarSalvo, suscribir, TOPE_PEDIDOS } from './estado'
 import { anchoLibre, centroLibre, encuadre, luzDelVuelo, oscuridad, pasoResorte, quieto, seguirVelo } from './movimiento'
 import { compilar } from '../compilar'
 import { ModelBoundary } from '../ModelBoundary'
 import { NOMBRE_ESPACIO } from '../anclas'
 import type { Resorte } from './movimiento'
 import { useMedia } from './useMedia'
+import { enLienzo, marcas, proyectar, sePuedeMostrar } from './proyeccion'
+import { llegada } from '../llegada'
+import type { Lugar } from '../lugares'
+import { senalEstante } from '../estudio'
 
 /** La rigidez del vuelo: llega en unos 0,8 s, sin pasarse. */
 const OMEGA_VUELO = 8
@@ -44,6 +48,8 @@ const PRESENTACION = { y: 0.55, x: 0.28 }
 const GIRO_POR_PX = 0.008
 /** Menos que esto entre apretar y soltar es un clic, no un arrastre. */
 const CLIC_PX = 5
+/** El lado mínimo de la caja que recibe el cursor: el cubo mide 6 cm y a 4 m son 16 px. */
+const ZONA_MINIMA = 0.2
 
 /**
  * Las tres luces, en metros respecto de la cámara (mira a -Z) y en unidades
@@ -65,7 +71,7 @@ const PI = Math.PI
  * cada objeto, y la escena suelta donde vuela el modelo con sus tres luces.
  * `Post` dibuja esa escena encima del estudio ya oscurecido.
  */
-export function Inspeccion() {
+export function Inspeccion({ lugar, onIrAlEstante }: { lugar: Lugar; onIrAlEstante: () => void }) {
   const escena = useMemo(() => new Scene(), [])
   const pedidos = useSyncExternalStore(suscribir, leerPedidos)
   const abierto = useSyncExternalStore(suscribir, leerAbierto)
@@ -73,6 +79,12 @@ export function Inspeccion() {
   const quietoPedido = useMedia(CONSULTA_QUIETO)
   const gl = useThree((s) => s.gl)
   const camara = useThree((s) => s.camera)
+  const aca = useMemo(() => objetos.filter((o) => disponible(o, lugar)), [lugar])
+  // Al cambiar de lugar, lo de antes se suelta, pero recién cuando volvió a su sitio.
+  const soltar = useRef<string | null>(null)
+  useEffect(() => {
+    soltar.current = lugar.id
+  }, [lugar])
 
   useEffect(() => {
     inspeccion.escena = escena
@@ -165,13 +177,36 @@ export function Inspeccion() {
     inspeccion.dibujar = progreso > 0.002
     const objetivo = oscuridad(progreso, !inspeccion.abierto)
     inspeccion.oscuro = quietoPedido || !inspeccion.dibujar ? objetivo : seguirVelo(inspeccion.oscuro, objetivo, dt)
+    const sobran = inspeccion.pedidos.size > TOPE_PEDIDOS
+    if ((soltar.current || sobran) && progreso === 0 && !inspeccion.abierto) {
+      const recientes = [...inspeccion.pedidos].filter((id) => aca.some((o) => o.id === id)).slice(-TOPE_PEDIDOS)
+      soltarSalvo((id) => aca.some((o) => o.id === id) && recientes.includes(id))
+      soltar.current = null
+    }
   }, 0.5)
+
+  // Las señales de HTML, sobre su punto del estudio; ya con la cámara de este cuadro.
+  useFrame(({ camera, size }) => {
+    const momento = sePuedeMostrar({ quieta: llegada.quieta, abierto: inspeccion.abierto !== null, progreso: inspeccion.progreso })
+    for (const m of marcas.values()) {
+      const enSuLugar = momento && llegada.lugar === m.lugar
+      const donde = enSuLugar ? enLienzo(m.punto, camera, size.width, size.height) : null
+      ubicarMarca(m.nodo, donde)
+      if (m.contorno) {
+        const puntos = enSuLugar ? m.contorno.esquinas.map((e) => proyectar(e, camera, size.width, size.height)) : []
+        const entero = puntos.length > 0 && puntos.every(Boolean)
+        if (entero) m.contorno.poligono.setAttribute('points', puntos.map((p) => `${p!.x},${p!.y}`).join(' '))
+        m.contorno.poligono.dataset.ve = String(entero && donde !== null)
+      }
+    }
+  }, 0.7)
 
   return (
     <>
-      {objetos.map((o) => (
+      {aca.map((o) => (
         <Zona key={o.id} objeto={o} />
       ))}
+      {lugar.id === senalEstante.desde && <ZonaSenal onIr={onIrAlEstante} />}
       {createPortal(
         <>
           <LucesDeCamara />
@@ -181,7 +216,7 @@ export function Inspeccion() {
               // Si el modelo no baja, se cierra y el estudio sigue: no se cae la escena.
               <ModelBoundary key={o.id} label={o.nombre} fallback={<AlFallar id={o.id} />}>
                 <Suspense fallback={null}>
-                  <Suelto objeto={o} quietoPedido={quietoPedido} alMontar={(m) => mallas.current.set(o.id, m)} />
+                  <Suelto objeto={o} quietoPedido={quietoPedido} alMontar={(m) => (m ? mallas.current.set(o.id, m) : mallas.current.delete(o.id))} />
                 </Suspense>
               </ModelBoundary>
             ))}
@@ -198,6 +233,15 @@ const progresos = new Map<string, number>()
 // Suelta: el compilador de React no deja escribirle a lo que sale de un hook.
 function ponerCursor(lienzo: HTMLElement, cursor: string) {
   lienzo.style.cursor = cursor
+}
+
+/** Mueve una señal a su punto, o la esconde y la saca del Tab si no se ve. */
+function ubicarMarca(nodo: HTMLElement, donde: { x: number; y: number } | null) {
+  if (donde) nodo.style.transform = `translate(${donde.x}px, ${donde.y}px)`
+  const ve = String(donde !== null)
+  if (nodo.dataset.ve === ve) return
+  nodo.dataset.ve = ve
+  nodo.inert = !donde
 }
 
 /** Si el modelo no se pudo bajar: cierra cada vez que se lo abre, para que no quede la ficha sobre nada. */
@@ -223,7 +267,7 @@ const _rayo = new Raycaster()
  * incluye la espresso misma, que queda detrás de la cara de la caja: por eso
  * el margen.
  */
-function tapada(e: ThreeEvent<PointerEvent>, espacio: Object3D | undefined) {
+function tapada(e: ThreeEvent<PointerEvent | MouseEvent>, espacio: Object3D | undefined) {
   if (!espacio) return false
   _rayo.ray.copy(e.ray)
   _rayo.far = e.distance
@@ -253,7 +297,8 @@ function Zona({ objeto }: { objeto: ObjetoInspeccionable }) {
   )
 
   const mirar = (e: ThreeEvent<PointerEvent>, ya = false) => {
-    if (inspeccion.abierto) return
+    // En viaje no: el objeto pasa por debajo del cursor sin que nadie lo busque.
+    if (inspeccion.abierto || !llegada.quieta) return
     const ahora = performance.now()
     if (!ya && ahora - ultima.current < CADA_MS) return
     ultima.current = ahora
@@ -267,7 +312,7 @@ function Zona({ objeto }: { objeto: ObjetoInspeccionable }) {
     if (!inspeccion.abierto) ponerCursor(lienzo, '')
   }
   const clic = (e: ThreeEvent<MouseEvent>) => {
-    if (inspeccion.abierto || inspeccion.senalado !== objeto.id) return
+    if (inspeccion.abierto || inspeccion.senalado !== objeto.id || !llegada.quieta) return
     if (performance.now() - inspeccion.cerradoEn < MISMO_CLIC_MS) return
     e.stopPropagation()
     abrir(objeto.id)
@@ -275,19 +320,71 @@ function Zona({ objeto }: { objeto: ObjetoInspeccionable }) {
 
   return (
     <mesh
-      position={[x, y + alto / 2, z]}
+      position={[x, y + Math.max(alto, ZONA_MINIMA) / 2, z]}
       rotation={[0, objeto.giro, 0]}
       onPointerOver={(e) => mirar(e, true)}
       onPointerMove={(e) => mirar(e)}
       onPointerOut={sale}
       onClick={clic}
     >
-      <boxGeometry args={[ancho, alto, fondo]} />
+      <boxGeometry args={[Math.max(ancho, ZONA_MINIMA), Math.max(alto, ZONA_MINIMA), Math.max(fondo, ZONA_MINIMA)]} />
       {/* No se dibuja, pero el rayo la encuentra: cero llamadas. */}
       <meshBasicMaterial visible={false} />
     </mesh>
   )
 }
+
+/**
+ * La biblioteca entera vista desde Pool: tocarla lleva al estante. En la
+ * escena y no en el contorno de HTML, para que lo que tenga adelante la tape.
+ */
+function ZonaSenal({ onIr }: { onIr: () => void }) {
+  const lienzo = useThree((s) => s.gl.domElement)
+  const escena = useThree((s) => s.scene)
+  const ultima = useRef(0)
+  const encima = useRef(false)
+  const xs = senalEstante.esquinas.map((e) => e[0])
+  const ys = senalEstante.esquinas.map((e) => e[1])
+  const zs = senalEstante.esquinas.map((e) => e[2])
+  const alto = Math.max(...ys) - Math.min(...ys)
+  const ancho = Math.max(...zs) - Math.min(...zs)
+
+  useEffect(() => () => ponerCursor(lienzo, ''), [lienzo])
+
+  const mirar = (e: ThreeEvent<PointerEvent>, ya = false) => {
+    const ahora = performance.now()
+    if (!ya && ahora - ultima.current < CADA_MS) return
+    ultima.current = ahora
+    encima.current = llegada.quieta && !inspeccion.abierto && !tapada(e, escena.getObjectByName(NOMBRE_ESPACIO))
+    ponerCursor(lienzo, encima.current ? 'pointer' : '')
+  }
+  const sale = () => {
+    encima.current = false
+    ponerCursor(lienzo, '')
+  }
+  const clic = (e: ThreeEvent<MouseEvent>) => {
+    if (!llegada.quieta || inspeccion.abierto || tapada(e, escena.getObjectByName(NOMBRE_ESPACIO))) return
+    e.stopPropagation()
+    onIr()
+  }
+
+  // La biblioteca tiene 42 cm de fondo: la caja va del frente a la pared.
+  return (
+    <mesh
+      position={[xs[0] - FONDO_BIBLIOTECA / 2, Math.min(...ys) + alto / 2, Math.min(...zs) + ancho / 2]}
+      onPointerOver={(e) => mirar(e, true)}
+      onPointerMove={(e) => mirar(e)}
+      onPointerOut={sale}
+      onClick={clic}
+    >
+      <boxGeometry args={[FONDO_BIBLIOTECA, alto, ancho]} />
+      <meshBasicMaterial visible={false} />
+    </mesh>
+  )
+}
+
+/** Lo que mide de fondo la biblioteca de `armar-cuarto.py`. */
+const FONDO_BIBLIOTECA = 0.42
 
 /** Las tres luces y el piso, pegados a la cámara. */
 function LucesDeCamara() {
@@ -341,7 +438,7 @@ function Suelto({
 }: {
   objeto: ObjetoInspeccionable
   quietoPedido: boolean
-  alMontar: (malla: Object3D) => void
+  alMontar: (malla: Object3D | null) => void
 }) {
   const { scene } = useGLTF(objeto.modelo, undefined, undefined, conKTX2)
   const gl = useThree((s) => s.gl)
@@ -371,9 +468,19 @@ function Suelto({
     return { modelo: m, radio: caja.getSize(new Vector3()).length() / 2, materiales: mats }
   }, [scene])
 
-  useEffect(() => () => materiales.forEach((m) => m.dispose()), [materiales])
+  // Al soltarlo, la textura sale de la placa. El modelo queda en la caché: si se lo vuelve a pedir, se sube de nuevo sin bajarlo.
+  useEffect(
+    () => () => {
+      for (const m of materiales) {
+        ;(m as MeshStandardMaterial).map?.dispose()
+        m.dispose()
+      }
+    },
+    [materiales],
+  )
   useEffect(() => {
     if (grupo.current) alMontar(grupo.current)
+    return () => alMontar(null)
   }, [alMontar])
 
   // Compila ya, con el primer hover: abrir no tiene que esperar al shader.
@@ -412,7 +519,8 @@ function Suelto({
     const libre = anchoLibre(size.width, ANCHO_FICHA)
     const e = encuadre(fov, aspecto, radio, ALTO_EN_PANTALLA, centroLibre(size.width, ANCHO_FICHA), libre)
     _destino.set(e.x, 0, -e.distancia).applyQuaternion(camera.quaternion).add(camera.position)
-    _qGiro.setFromEuler(_euler.set(PRESENTACION.x + giroX.current.valor, PRESENTACION.y + giroY.current.valor, 0, 'XYZ'))
+    const p = objeto.presentacion ?? PRESENTACION
+    _qGiro.setFromEuler(_euler.set(p.x + giroX.current.valor, p.y + giroY.current.valor, 0, 'XYZ'))
     _qDestino.copy(camera.quaternion).multiply(_qGiro)
 
     g.position.lerpVectors(_origen, _destino, s)

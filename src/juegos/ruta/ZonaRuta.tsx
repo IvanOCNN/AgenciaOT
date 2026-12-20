@@ -5,6 +5,7 @@ import { Vector3 } from 'three'
 import { NOMBRE_ESPACIO } from '../../scene/anclas'
 import { ponerCursor, tapada } from '../tapada'
 import { MONITOR_GAMER, abrirRuta, cargarJuego, ofrecer, ruta } from './abierto'
+import { inspeccionando } from '../../scene/inspeccion/estado'
 
 /** Cada cuánto se pregunta, con el cursor encima, si algo del estudio lo tapa. */
 const CADA_MS = 120
@@ -38,7 +39,10 @@ export function ZonaRuta() {
   }, [camara, lienzo, x, y, z])
 
   const mirar = (e: ThreeEvent<PointerEvent>, ya = false) => {
-    if (ruta.jugando) return
+    if (ruta.jugando || inspeccionando()) {
+      ponerCursor(lienzo, '')
+      return
+    }
     const ahora = performance.now()
     if (!ya && ahora - ultima.current < CADA_MS) return
     ultima.current = ahora
@@ -47,7 +51,7 @@ export function ZonaRuta() {
     ponerCursor(lienzo, encima ? 'pointer' : '')
   }
   const clic = (e: ThreeEvent<MouseEvent>) => {
-    if (ruta.jugando || tapada(e, escena.getObjectByName(NOMBRE_ESPACIO))) return
+    if (ruta.jugando || inspeccionando() || tapada(e, escena.getObjectByName(NOMBRE_ESPACIO))) return
     e.stopPropagation()
     void cargarJuego()
     ofrecer(e.nativeEvent.clientX, e.nativeEvent.clientY)

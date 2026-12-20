@@ -3138,6 +3138,20 @@ La ropa es toda propia y sin marcas:
 - **Nilo**: camisa azul marino con cuello, botones y mangas arremangadas; jean
   claro ancho; anteojos de marco fino.
 
+**El pecho de Nilo es de hombre** (2026-12-20). Con el peso (0,52), el
+pectoral de MakeHuman quedaba como una masa redonda y baja, con el pecho de
+arriba hundido: medido de perfil, caía 2,7 cm de su punto más adelantado a
+1,35 m de alto, y el de Fabricio, 0,8. La camisa colgaba de ahí y se leía como
+el pecho de una mujer. Para no tocar los macros, que también mueven la cara,
+lleva targets del torso: más músculo en el pectoral, el volumen hacia arriba,
+sin punta y un poco menos de contorno (`gente_mpfb.py`). El pectoral queda como
+una placa que nace de la clavícula, con el mismo ancho de pecho (64,8 cm).
+
+Con ese pecho quedó un agujerito sin área en la camisa, sobre el pectoral
+derecho, más abajo que la V, y `cuello_camisa`, que tomaba el borde más bajo
+como fondo de la V, armaba el cuello alrededor de él: la camisa salía sin
+cuello. Ahora busca el fondo de la V en el medio.
+
 Prendas nuevas en `vestir-gente.py`: `remera` (que también hace la camisa),
 `cuello_camisa`, `pantalon` y `ojotas`.
 

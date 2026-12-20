@@ -1,10 +1,10 @@
 /**
  * Capturas de la vista de inspección: el hover, el vuelo, la ficha, el giro y la vuelta.
  *
- *   URL=http://localhost:4184/ node scripts/ver-inspeccion.mjs [carpeta] [lugar]
+ *   URL=http://localhost:4184/ node scripts/ver-inspeccion.mjs [carpeta] [lugar] [objeto]
  *
  * Abre `?inspeccion`, viaja a `lugar` (Equipo por omisión: ahí se ve la cocina),
- * busca la espresso con `window.__inspeccion.enPantalla` y la recorre. Con
+ * busca el objeto (la espresso por omisión; un póster, `poster-soda`) con `window.__inspeccion.enPantalla` y la recorre. Con
  * `--quieto` emula `prefers-reduced-motion`; con `--video` graba un .webm en la carpeta.
  */
 import { chromium } from 'playwright'
@@ -13,7 +13,7 @@ import { mkdirSync } from 'node:fs'
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'))
 const QUIETO = process.argv.includes('--quieto')
 const VIDEO = process.argv.includes('--video')
-const [carpeta = 'blender/salida/inspeccion', lugar = 'Equipo'] = args
+const [carpeta = 'blender/salida/inspeccion', lugar = 'Equipo', OBJETO = 'espresso'] = args
 const URL = process.env.URL ?? 'http://localhost:4173/'
 mkdirSync(carpeta, { recursive: true })
 
@@ -38,8 +38,11 @@ if (lugar !== 'Inicio') {
 const sacar = (nombre) => p.screenshot({ path: `${carpeta}/${nombre}.png` })
 const estado = () => p.evaluate(() => ({ ...window.__inspeccion.estado, escena: undefined, pedidos: [...window.__inspeccion.estado.pedidos] }))
 
-const punto = await p.evaluate(() => window.__inspeccion.enPantalla('espresso'))
-console.log('espresso en pantalla', punto)
+// PUNTO=x,y lo pisa: de costado, el paralaje corre un póster angosto fuera de su centro.
+const punto = process.env.PUNTO
+  ? Object.fromEntries(process.env.PUNTO.split(',').map((v, i) => [i ? 'y' : 'x', Number(v)]))
+  : await p.evaluate((id) => window.__inspeccion.enPantalla(id), OBJETO)
+console.log(OBJETO, 'en pantalla', punto)
 await sacar('0-estudio')
 
 // Hover: se pide el modelo y aparece la etiqueta.
@@ -51,7 +54,7 @@ await sacar('1-hover')
 console.log('hover', await estado())
 
 // Clic: vuela. Capturas a mitad de camino y al llegar.
-await p.waitForFunction(() => window.__inspeccion.estado.pedidos.has('espresso'))
+await p.waitForFunction((id) => window.__inspeccion.estado.pedidos.has(id), OBJETO)
 await p.mouse.click(punto.x, punto.y)
 const llegada = Date.now()
 for (const ms of [90, 180, 320]) {

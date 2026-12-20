@@ -197,6 +197,12 @@ en proporción a su pendiente, que es justo de lo que depende el error.
   `ver-pantallas.mjs`.
 - La tele es 4:3 y el azulejo 16:10: el canal se ve un poco angosto. Es de `tele.ts`.
 
+### El gato (`gato/`)
+
+Desde el 2026-12-20 un gato da vueltas por el estudio, se para, se lame y duerme
+en el gamer. Usa el mismo reloj topado. Tiene su propia spec:
+[`gato.md`](gato.md).
+
 ### El tope del paso de tiempo (`vida.ts`)
 
 Al volver a la pestaña, three entrega de una todo el tiempo que estuvo afuera.

@@ -15,6 +15,10 @@ describe('el búfer PS1', () => {
   it('no estira a ×1 sin pedirlo', () => {
     expect(altoPs1(720, 540)).toBe(360)
     expect(altoPs1(720, 720)).toBe(720)
+    // Con 720: 1440 da 720 (con 540 daba 480) y 1080 sigue en 540.
+    expect(altoPs1(1440, 720)).toBe(720)
+    expect(altoPs1(1080, 720)).toBe(540)
+    expect(altoPs1(900, 720)).toBe(450)
   })
 
   it('no baja de 120 ni pasa del canvas', () => {
