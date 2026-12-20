@@ -333,10 +333,19 @@ class Mate(Secuencia):
     #: baja el mate a la falda y espera, el segundo más largo (2,4 s con la bombilla en la boca), y
     #: 8,8 s quieto antes de volver a cebar.
     SORBOS_MATE = {'joaquin': ((6.4, 7.7, 9.3, 10.5), (12.8, 13.6, 16.0, 17.2))}.get(QUIEN, ((SUBE, TOMA, BAJA, YA),))
+    #: Cómo toma cada sorbo: (mentón, cuánto se inclina adelante en grados, cuánto vuelca el mate al
+    #: costado en grados). Joaquín toma el segundo con la cabeza y el pecho más abajo: a la misma altura
+    #: que el primero, los dos se leían iguales. Y el mate, volcado al costado sobre la punta de la
+    #: bombilla: de frente quedaba casi delante de la boca.
+    FORMA_SORBO = {'joaquin': ((-0.10, 0.0, 14.0), (-0.32, 5.0, 14.0))}
     #: En el sitio arranca acá (va a los extras del .glb): Joaquín, llevándose el mate a la boca.
     ARRANCA = {'joaquin': 6.4}.get(QUIEN)
     #: Respiraciones por vuelta.
     RESPIRA = {'joaquin': 6}.get(QUIEN, 3)
+
+    def forma_sorbo(self, i):
+        formas = self.FORMA_SORBO.get(QUIEN, ((self.MENTON, 0.0, 0.0),))
+        return formas[min(i or 0, len(formas) - 1)]
 
     def tomando(self, T):
         """De 0 a 1, cuánto tiene el mate arriba, y el sorbo en curso (su número y sus horas), o None."""
@@ -588,14 +597,15 @@ class Mate(Secuencia):
         rig, m, T = self.rig, self.m, self.T
         aire = math.sin(2 * math.pi * self.RESPIRA * t)
         mira_mate = rampa(T, self.AL_MEDIO, self.CEBA) - rampa(T, self.ENDEREZA, self.SUBE)
-        toma = self.tomando(T)[0]
+        toma, i, _ = self.tomando(T)
+        menton, adelante, _ = self.forma_sorbo(i)
         c = Vector((0.0, m['frente'] + self.FONDO, m['asiento'] + 0.10)) + self.ajuste.get('cadera', Vector())
         rig.poner_cadera(c, [(X, -self.PELVIS)])
         e = self.ESPINA
         # Lo que se inclina de más no vuelve con la mirada sino cuando el mate sube a la boca: antes, el brazo no llegaba.
         k = (self.SE_INCLINA - 1.0) * (rampa(T, self.AL_MEDIO, self.CEBA) - rampa(T, self.SUBE, self.TOMA))
         rig.girar('Spine', X, e[0] + 1.5 * (mira_mate + k))
-        rig.girar('Spine1', X, e[1] + 0.5 * aire + 2.5 * (mira_mate + k) + 1.0 * toma)
+        rig.girar('Spine1', X, e[1] + 0.5 * aire + 2.5 * (mira_mate + k) + (1.0 + adelante) * toma)
         bebe = self.bebe(T)
         rig.girar('Spine2', X, e[2] - 0.5 * aire + 2.0 * (mira_mate + k) + 1.5 * toma - self.ATRAS_SORBO * bebe)
         rig.girar('LeftShoulder', Y, 1.0 - 0.4 * aire)
@@ -606,10 +616,10 @@ class Mate(Secuencia):
         abajo = getattr(self, 'medio', ojos + Vector((0, -0.3, -0.5)))
         hacia = tele.lerp(ojos + (abajo + Vector((0, 0, 0.07)) - ojos).normalized() * 2.0, mira_mate)
         # Al tomar baja apenas la cara: la bombilla sube, no la cabeza a buscarla.
-        hacia = hacia.lerp(ojos + nv(0, -1, -0.22) * 2.0, toma)
+        hacia = hacia.lerp(ojos + nv(0, -1, -0.22 + menton - self.MENTON) * 2.0, toma)
         # Mientras chupa, el mentón sube y el mate se empina (`mate_ahora`): bajando el mate
         # la pose era la misma y desde el living no se distinguía el sorbo.
-        hacia = hacia.lerp(ojos + nv(0, -1, self.MENTON) * 2.0, bebe)
+        hacia = hacia.lerp(ojos + nv(0, -1, menton) * 2.0, bebe)
         rig.mirar(hacia)
 
     #: Cuánto se inclina hacia el mate al cebar, sobre los 6° de siempre. Joaquín ceba más abajo y
@@ -720,7 +730,7 @@ class Mate(Secuencia):
             # La bombilla a 5 mm de los labios, el mate volcado hacia la cara.
             cara = self.rig.pose_fk(H('Head'))
             labios = cara @ self.LABIOS + cara.to_3x3().normalized() @ Vector((0, 0, 0.005))
-            giro = marco((self.RUMBO_SORBO, 1.0), self.INCLINA_MATE + self.EMPINA * self.bebe(T))
+            giro = rot(Y, self.forma_sorbo(i)[2]) @ marco((self.RUMBO_SORBO, 1.0), self.INCLINA_MATE + self.EMPINA * self.bebe(T))
             sorbo = (labios - giro @ self.PUNTA, giro.to_quaternion())
             vuelve = rampa(T, ba, ya)
             # El primero sale de donde cebó; los otros, de la falda.
