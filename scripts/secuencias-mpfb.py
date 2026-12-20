@@ -327,7 +327,7 @@ class Mate(Secuencia):
 
     def preparar(self):
         rig = self.rig
-        mate = P.hacer_mate()
+        mate = hacer_mate_de_calabaza()
         for v in mate.data.vertices:
             v.co *= self.ESCALA_MATE
         self.props['mate'] = Prop(rig, 'mate', mate, 'Right')
@@ -356,6 +356,7 @@ class Mate(Secuencia):
         bmesh.ops.holes_fill(bm, edges=borde, sides=0)
         bm.to_mesh(termo.cosa.data)
         bm.free()
+        self.bandas_del_termo(termo.cosa.data)
         termo.co = np.array([tuple(v.co) for v in termo.cosa.data.vertices])
         co = termo.co
         radios = np.linalg.norm(co[:, :2], axis=1)
@@ -373,6 +374,51 @@ class Mate(Secuencia):
                               matrix=Matrix.Translation((0, 0, self.asa_largo / 2)))
         self.asa = Prop(self.rig, 'asa', P.a_objeto('asa_del_termo', bm, [P.material('asa_guia', (0.1, 0.1, 0.1))]), 'Left')
         self.asa.cosa.hide_render = True
+
+    #: Las bandas de acero cepillado del termo: (desde, hasta) en metros, sobre la base.
+    BANDAS_TERMO = ((0.0, 0.020), (0.236, 0.250))
+    ACERO = (0.62, 0.62, 0.64)
+
+    def bandas_del_termo(self, me):
+        """
+        El cuerpo del termo es un torno sin anillos de punta a punta, y en la mano se leía
+        como un caño liso. Se corta en las bandas de `BANDAS_TERMO` y se pintan de acero
+        sobre la luz horneada: el pie y el anillo bajo el hombro, como un termo de verdad.
+        """
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        r = float(max(math.hypot(v.co.x, v.co.y) for v in bm.verts if v.co.z < 0.02))
+        # Con el color en los vértices, cada borde lleva un segundo corte a 1,5 mm: si no, el
+        # acero se esfuma por toda la cara de al lado.
+        for z0, z1 in self.BANDAS_TERMO:
+            for z in (z0 - 0.0015, z0, z1, z1 + 0.0015):
+                if z <= 0.0:
+                    continue
+                geo = bm.verts[:] + bm.edges[:] + bm.faces[:]
+                bmesh.ops.bisect_plane(bm, geom=geo, plane_co=(0, 0, z), plane_no=(0, 0, 1))
+        bm.to_mesh(me)
+        bm.free()
+        capa = me.color_attributes.active_color
+        if capa is None:
+            return
+
+        def en_banda(p):
+            return math.hypot(p.x, p.y) > r - 0.002 and any(z0 - 1e-4 <= p.z <= z1 + 1e-4 for z0, z1 in self.BANDAS_TERMO)
+
+        def pintar(dato, adentro):
+            if adentro:
+                c = dato.color
+                luz = (c[0] + c[1] + c[2]) / 3.0 * 2.6
+                dato.color = (self.ACERO[0] * luz, self.ACERO[1] * luz, self.ACERO[2] * luz, c[3])
+
+        if capa.domain == 'CORNER':
+            for f in me.polygons:
+                adentro = en_banda(f.center) and abs(f.normal.z) < 0.5
+                for li in f.loop_indices:
+                    pintar(capa.data[li], adentro)
+        else:
+            for v in me.vertices:
+                pintar(capa.data[v.index], en_banda(v.co))
 
     def agarrar_asa(self):
         """
@@ -900,6 +946,28 @@ def asa_de_pocillo(r1, alto, n):
 #: El esmalte de afuera del pocillo, el verde de las tazas del estudio (`cafe_comun.py`). Blanco
 #: entero, desde la cocina era un bloque que la luz quemaba, y el asa no se distinguía.
 ESMALTE_POCILLO = (0.045, 0.20, 0.135)
+
+
+def hacer_mate_de_calabaza():
+    """
+    El mate de Joaquín, 7 cm antes de escalar: calabaza panzona y oscura, cuello angosto,
+    virola de alpaca, la yerba en montañita sobre el borde y la bombilla fina con el pico
+    doblado. El de `poses-mpfb` (un torno parejo, naranja, con la yerba bajo el borde y una
+    bombilla gruesa y clara) se leía como un vaso con sorbete. La boca, el alto y la punta
+    de la bombilla son los mismos: el agarre y el sorbo no cambian.
+    """
+    perfil = [(0, 0, 0), (0.017, 0, 0), (0.025, 0.005, 0), (0.032, 0.016, 0), (0.0345, 0.028, 0), (0.033, 0.040, 0),
+              (0.028, 0.050, 0), (0.0235, 0.056, 0), (0.0240, 0.062, 0), (0.0248, 0.0625, 1), (0.0250, 0.070, 1),
+              (0.0215, 0.0705, 2), (0.012, 0.0745, 2), (0, 0.0755, 2)]
+    bm = P.torno(perfil, 14)
+    base = Vector((0.004, 0.0, 0.030))
+    d = Vector((0.036, 0.0, 0.112))
+    P.tubo(bm, [base, base + d * 0.80, base + d * 0.94 + Vector((0.003, 0.0, 0.001)), base + d + Vector((0.010, 0.0, 0.002))],
+           0.0030, 6, 3)
+    return P.a_objeto('mate', bm, [P.material('mate_calabaza', (0.075, 0.040, 0.018), 0.6),
+                                   P.material('mate_virola', (0.62, 0.62, 0.64), 0.25),
+                                   P.material('mate_yerba', (0.22, 0.34, 0.07), 0.95),
+                                   P.material('mate_bombilla', (0.72, 0.72, 0.74), 0.2)])
 
 
 #: Hacia dónde puede ir el asa en los sorbos, en grados desde su izquierda (negativo, adelante).
