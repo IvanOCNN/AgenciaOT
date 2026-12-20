@@ -38,7 +38,7 @@
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     },
     {
-      "source": "/models/(objetos|poses|fabricio-ps1|ivan-ps1|joaquin-ps1|nilo-ps1)/(.*)",
+      "source": "/models/(objetos|poses|gato-ps1|fabricio-ps1|ivan-ps1|joaquin-ps1|nilo-ps1)/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }
       ]

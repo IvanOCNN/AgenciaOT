@@ -103,7 +103,8 @@ probar sin tocar código, `?ps1=360`; `?sinps1` o `?ps1=0` lo apagan. Lo que
 hacía el efecto antes del 2026-12-17:
 
 *Decidido el 2026-09-25 y vigente hasta el 2026-10-13.* PlayStation, en
-`ps1.ts`, `Post.tsx` y `nitidez.ts`:
+`ps1.ts`, `Post.tsx` y `nitidez.ts` (que ya no existe: hoy la anisotropía se
+pone en `Cuarto.tsx`):
 
 - **La resolución de la consola.** La escena se dibuja a **240 px de alto** —la
   PlayStation era 320×240; acá se estira a lo ancho de la pantalla— y `Post` la
@@ -148,8 +149,8 @@ mayor parte de los píxeles y justo las superficies que se ven en ángulo
 rasante. Sin ella la GPU salta de nivel de mip demasiado pronto y el veteado de
 los tablones se convierte en una mancha marrón a tres metros.
 
-Ahora se aplica a todo lo que trae un `.glb`, desde `nitidez.ts`; el estudio la
-pone en `Cuarto.tsx`. **No cuesta memoria**: no cambia el tamaño de la textura,
+Se aplicaba a todo lo que trae un `.glb`, desde `nitidez.ts` (hoy ese archivo no
+existe); con `?sinps1` el estudio la pone en `Cuarto.tsx` (8). **No cuesta memoria**: no cambia el tamaño de la textura,
 cambia cuántas muestras toma al leerla.
 
 La otra mitad del arreglo sí cuesta: la resolución subió de 0,65 a 0,8, un 51%
@@ -212,15 +213,16 @@ Eran cinco, uno por sección, y el resultado era un desfile de primeros planos a
 dos metros y medio de un mueble: todos parecidos y ninguno mostrando el lugar.
 Tres vistas bien separadas cuentan mucho más que cinco pegadas.
 
-La vista inicial mira el estudio entero desde la biblioteca, baja y con 60°,
-con la ciudad de fondo. Es lo que da profundidad y deja ver el piso, las paredes
+La vista inicial mira el estudio desde la pared del frente, pasada la
+biblioteca, baja y con 58° (hasta el 2026-12-18 era 60°, desde el rincón de la
+biblioteca y con la cocina en cuadro), con la ciudad de fondo. Es lo que da profundidad y deja ver el piso, las paredes
 y la ciudad de una sola vez, como en la referencia. Las otras son planos
 cercanos: la persona a 330 px por metro o más.
 
 Mirar a lo ancho de un interior, o apuntar a una baranda, deja la cámara contra
 una pared o mirando al techo. Con la cabaña nos pasó dos veces.
 
-**El FOV es de cada lugar** desde el 2026-12-17 (`Lugar.fov`): 60° en Inicio,
+**El FOV es de cada lugar** desde el 2026-12-17 (`Lugar.fov`): 58° en Inicio,
 38–55 en los planos cercanos; antes eran 75 fijos. Cerrar el ángulo acerca a la
 persona sin meter la cámara entre los muebles.
 
@@ -259,9 +261,12 @@ sola fuente de verdad.
 ### El menú de arriba
 
 A la derecha, Inicio, Servicios y Equipo, y desde el 2026-12-17, separados, los
-rincones: Gamer, Pool y Cocina. Es una ventana de menú de PS1, con un cursor ▶
-en el elegido y un cartel que escribe el nombre del lugar al elegirlo; se recorre
-también con las flechas. Ver [`camaras.md`](camaras.md#el-menú). A la
+rincones: Gamer, Pool y Cocina. Va centrado en la barra fija del sitio, con las
+letras de la landing y un cartel con el nombre y el detalle del lugar al
+elegirlo (`MenuLugares.tsx`); se recorre también con Tab y las flechas. Hasta el
+2026-12-17 fue una ventana de menú de PS1, con un cursor ▶ en el elegido y el
+cartel escrito de a una letra, y su rayado de abajo era el de ese panel. Ver
+[`camaras.md`](camaras.md#el-menú). A la
 izquierda vivía el logo, que
 apuntaba a `/ot-logo-reverse.svg` —borrado en `ab1b5b0`— y se veía como imagen
 rota con el `alt` al lado; después, el rótulo de dónde estás parado
@@ -324,7 +329,7 @@ Nadie los controla. Cada uno tiene su animación en bucle y su lugar fijo. Ver
 
 > **Estuvo vacía del 2026-10-13 al 2026-11-11**, mientras se hacían unos
 > nuevos. Volvieron los v2 para mostrar el sitio: ver
-> [`personajes.md`](personajes.md#estado-vuelven-los-v2-para-mostrar). Los
+> [`personajes.md`](personajes.md#antes-vuelven-los-v2-para-mostrar). Los
 > puestos, las anclas y las poses se habían quedado, y se ocuparon solos.
 
 > **Estuvo vacía del 2026-09-21 al 25**, mientras se intentaba rehacer a los
@@ -539,8 +544,8 @@ llaman a su `construir()` en vez de importar un `.glb`.
 Las tres devuelven la lista de sus objetos; las de `juego/`, con un Empty
 primero. `propia()` y `puesta()`, en `armar-cuarto.py`, les ponen `ot_propia`
 —el nombre del mueble al que pertenece cada malla— y lo que cada una pida de
-`ot_resolucion` o `ot_tolerancia`. No llevan `ot_mueble`, que es lo que mira
-`adelgazar()`: ya vienen con los triángulos justos, 46.600 entre todas. Las
+`ot_resolucion` o `ot_tolerancia`. No llevan `ot_mueble`, que era lo que miraba
+`adelgazar()` (hoy sacado): ya vienen con los triángulos justos, 46.600 entre todas. Las
 texturas que repiten van a `texturas.py` como las demás —el paño del pool
 (`pano`), el acero cepillado de la espresso (`acero_cepillado`), el cuero de la
 silla gamer (`cuero`) y la chapa perforada del calientatazas
@@ -635,7 +640,7 @@ píxeles; lo mediano a 6.000, sin bajar del 20%; lo de más de dos metros a
 10.000, **sin bajar del 40%**. Con el pool al 39% el colapso abrió las troneras
 y se veía el piso a través de la mesa. Desde que los muebles son propios no le
 queda a quién adelgazar —las piezas propias pasan enteras—; el camino
-sigue en `hornear-cuarto.py`, sin uso.
+(`adelgazar()` y lo que lo rodeaba) ya no está en `hornear-cuarto.py`.
 
 **El horneado sale con granulado y se limpia solo.** `use_denoising` de Cycles
 vale para los renders, no para `bake`: con 64 muestras el piso salía manchado
@@ -646,17 +651,18 @@ atlas en vez de la escena.
 
 **Lo que no está y hay que decidir:**
 
-- **Sin zonas señalables.** Las de la cabaña (`Destinos`) se retiraron con
-  ella; se vuelve por el menú.
+- **Zonas señalables.** Las de la cabaña (`Destinos`) se retiraron con ella.
+  Desde el 2026-12-20 hay otras, cajas invisibles que llevan a cada lugar al
+  tocarlas (`zonas.ts`, `ZonasLugar.tsx`): ver [`camaras.md`](camaras.md).
 - **Las luces de la gente** (`CuartoLuces`) están puestas a ojo.
 - **El camino de catálogo de `hornear-cuarto.py`** (`ot_mueble`,
-  `uv_propio`, `adelgazar`) quedó sin uso; `soldar` se queda, que lo usa
+  `uv_propio`, `adelgazar`) se sacó del script; `soldar` se queda, que lo usa
   `proyectar_plano`.
 
 **La cabaña se retiró el 2026-12-15.** Se fueron `?cabana` y todo lo que sólo
 ella usaba: su modelo, su contorno y su atlas de luz; los muebles de terceros
-de `public/models/objetos/` (queda `espresso-ot.glb`, propio, de la
-inspección) y su paso en `preparar-cuarto.mjs`; `Cabin`, `Luna`, `Exterior`,
+de `public/models/objetos/` (quedan sólo los propios, de la inspección:
+`espresso-ot.glb` y, desde el 2026-12-20, los del estante y los pósters) y su paso en `preparar-cuarto.mjs`; `Cabin`, `Luna`, `Exterior`,
 `Objetos`, `Destinos` y `Pantallas`; sus scripts de preparar y hornear; y los
 créditos del pie. Su historia está en `git show dbb7a91:specs/escena.md`.
 
@@ -833,7 +839,7 @@ tocadiscos, el pato, la consola, la cámara, Suzanne y el rubik salen además co
 `.glb` propios en `public/models/objetos/estante-<id>.glb`, cada uno con su
 `.json` de caja y triángulos. Se hacen con `scripts/objetos-estante.py`, que usa
 los mismos constructores y nombres que `biblioteca()`, y se empacan con
-`empacar-objeto.mjs`. Cada uno lleva una textura de 512² con color, oclusión y
+`scripts/propios/cafe/empacar-objeto.mjs`. Cada uno lleva una textura de 512² con color, oclusión y
 una luz suave de arriba; el metal va a 0. Están en metros, apoyados en y 0, y el
 frente mira a +Z, como la espresso. Al sacarlos aparecieron dos errores de los
 constructores, que valían también para el estudio: la pantalla de la consola
@@ -1013,7 +1019,7 @@ y [`rendimiento.md`](rendimiento.md).
 | `ot_resolucion` | por cuánto se agrandan sus islas de UV, por eje, antes de empacar: 2 son cuatro veces los píxeles |
 | `ot_propia` | es de una pieza de `propios/`: dice a qué mueble pertenece la malla |
 | `ot_tolerancia` | cuánto puede hundirse un cuerpo en ella sin que el chequeo lo marque: los almohadones del sillón, 6 cm |
-| `ot_mueble`, `ot_pieza`, `ot_entero` | las del camino de catálogo, que ya no usa nadie: qué `.glb` era, qué copia y si se adelgazaba |
+| `ot_mueble`, `ot_pieza`, `ot_entero` | las del camino de catálogo, que ya no existe en el script: qué `.glb` era, qué copia y si se adelgazaba |
 | `ot_sin_choque` | no cuenta para el traspaso |
 
 ##### Hornear: lo que costó
@@ -1042,7 +1048,7 @@ de catálogo, por tres motivos, y los tres se arreglaron:
   hasta que entra (esa vez, a 0,976) y lo anota en el registro del horneado.
 
 Quedaron 12.900. El mueble que trae un UV propio sin caras encimadas lo
-conserva (`uv_propio`).
+conservaba (`uv_propio`, del camino de catálogo, ya sacado).
 
 **Una letra del póster se llevaba medio atlas.** `proyectar_plano` mira cada
 pieza de frente, así que los cantos de una letra quedan de perfil: sin área en

@@ -14,7 +14,32 @@ Nilo.
 
 **No es un sitio común.** La portada es una escena 3D: nuestro estudio de
 noche, con los cuatro adentro trabajando, armado y horneado en Blender. Abajo,
-el contenido del sitio en HTML normal. Desde el 2026-12-17 los cuatro
+el contenido del sitio en HTML normal.
+
+Lo que hay hoy, en corto:
+
+- **El estudio, en PS1**, con la ciudad y la lluvia en los ventanales, autos,
+  ventanas que se prenden, la tele y el péndulo del reloj
+  ([`vida.md`](specs/vida.md)).
+- **Los cuatro**, PS1 hechos a mano, cada uno en su puesto con su clip
+  ([`personajes.md`](specs/personajes.md)).
+- **El gato**, que da su vuelta por el estudio, se sienta, se lame y duerme
+  ([`gato.md`](specs/gato.md)).
+- **Lugares y menú**: tres secciones (Inicio, Servicios, Equipo), tres rincones
+  (Gamer, Pool, Cocina) y el estante, fuera del menú. Las **zonas tocables**
+  —el sillón, los escritorios, la PC gamer, la mesa, la barra— llevan a cada
+  lugar ([`camaras.md`](specs/camaras.md)).
+- **Inspección**: la espresso, la cafetera, el mate, la taza, los pósters y los
+  objetos del estante se miran de cerca con su ficha; sólo en escritorio
+  ([`inspeccion.md`](specs/inspeccion.md)).
+- **Dos juegos** que se cargan perezosos: el **pool**, tocando la mesa
+  ([`pool.md`](specs/pool.md)), y **RUTA 12**, tocando el monitor de la PC gamer
+  ([`ruta.md`](specs/ruta.md)).
+- **El sitio sin JavaScript**: el build escribe el `<noscript>` de `index.html`
+  desde `src/data/` (`src/sitio/sinJs.ts`; ver
+  [`contenido.md`](specs/contenido.md)).
+
+Desde el 2026-12-17 los cuatro
 son PS1, rehechos a mano en Blender al estilo de basement; los v3 de Iván, Joaquín y Nilo (de Meshy,
 riggeados en Mixamo) quedan detrás de `?gente=v3`. Desde ese mismo día el estudio 3D
 tiene el look PS1 —búfer chico, 15 bits con trama, luz en bandas— y la landing
@@ -47,7 +72,7 @@ son la fuente de verdad; el código se deriva de ellas, no al revés.
 | [`specs/vision.md`](specs/vision.md) | a dónde queremos llegar y qué ya se decidió |
 | [`specs/rendimiento.md`](specs/rendimiento.md) | **presupuestos medidos y trampas conocidas** |
 | [`specs/escena.md`](specs/escena.md) | el estudio, la cámara, la luz |
-| [`specs/personajes.md`](specs/personajes.md) | el pipeline de Rodin a Mixamo |
+| [`specs/personajes.md`](specs/personajes.md) | los cuatro: los PS1 de Blender, las poses y el camino de antes (Rodin, Meshy, Mixamo) |
 | [`specs/contenido.md`](specs/contenido.md) | las secciones del sitio |
 | [`specs/imagen.md`](specs/imagen.md) | el look de la pasada final y cómo se mide una captura |
 | [`specs/vida.md`](specs/vida.md) | lo que se mueve en el estudio y cuánto |
@@ -58,6 +83,10 @@ son la fuente de verdad; el código se deriva de ellas, no al revés.
 | [`specs/camaras.md`](specs/camaras.md) | los lugares del estudio, cómo se mueve la cámara y el menú |
 | [`specs/deploy.md`](specs/deploy.md) | **dónde se publica y por qué cada header** |
 | [`specs/pendientes.md`](specs/pendientes.md) | **la cola de trabajo, en orden** |
+| [`specs/capturas-de-proyectos.md`](specs/capturas-de-proyectos.md) | las fotos de los proyectos: dónde van, en qué medida y cómo anonimizarlas |
+
+Los scripts (Blender, publicación, verificación y medición) tienen su índice en
+[`scripts/README.md`](scripts/README.md).
 
 Si vas a cambiar algo que una spec define, **actualizá la spec en el mismo
 commit**. Una spec que miente es peor que no tenerla.
@@ -93,11 +122,40 @@ pnpm install       # instalar
 pnpm run dev       # servidor de desarrollo
 pnpm run build     # tsc -b && vite build
 pnpm run lint      # eslint
-pnpm run test      # vitest
+pnpm run test      # vitest (test:watch, en modo vigía)
 pnpm exec tsc -b --noEmit    # solo chequeo de tipos
+pnpm run preview   # sirve dist/; es contra lo que se mide
+pnpm run medir     # scripts/medir-modelo.mjs: la caja de cada malla de un .glb, sin navegador
+pnpm run hornear:contorno    # scripts/hornear-contorno.mjs: las líneas de la entrada
 ```
 
-Los cuatro corren en CI (`.github/workflows/ci.yml`) en cada push y cada PR.
+Lint, tipos, test y build corren en CI (`.github/workflows/ci.yml`) en cada push
+y cada PR, además de un `pnpm audit --prod` que no corta.
+
+**Verificar y medir con navegador.** Los `ver-*` y `medir-*` de abajo usan
+Playwright: abren su propia pestaña al frente (ver "Una limitación que conviene
+saber"). Los de uso diario, con los dos que sirven el build:
+
+```
+node scripts/con-preview.mjs <dist> -- <comando>   levanta `vite preview` en un puerto libre
+                                   (desde 4187), corre el comando con la dirección en URL y lo apaga
+node scripts/servir-con-csp.mjs    sirve dist/ con los headers de vercel.json: la CSP se prueba acá
+node scripts/medir-fps.mjs         el rendimiento de la portada, con la ventana enfocada de verdad
+node scripts/medir-vram.mjs        la memoria de video de texturas y búferes, contra el tope de 32 MB
+node scripts/medir-hitos.mjs       cuándo aparece el wireframe y cuándo toma color, a 9 Mbps
+node scripts/ver-lugares.mjs       una captura por lugar del menú, apaisada y parada
+node scripts/ver-camaras.mjs       los lugares contra los de `?camaras=antes`, con píxeles por metro
+node scripts/ver-zonas.mjs         las zonas tocables desde cada lugar; con --objetos, que no le
+                                   ganen a un póster u objeto
+node scripts/ver-cerca.mjs         cada sector de cerca, desde puntos de Blender (`?ajustar&desde=…&hacia=…`)
+node scripts/gato/medir-gato.mjs   cuánto se ve el gato desde Inicio, en píxeles
+```
+
+Con `pnpm run preview` abierto en otra terminal alcanza; `con-preview.mjs` sirve
+para medir un build propio sin pisar `dist/` ni el puerto de nadie.
+
+Cada uno dice en su encabezado cómo se corre. La lista entera, por propósito, en
+[`scripts/README.md`](scripts/README.md).
 
 **Qué se testea y qué no.** La escena es WebGL y eso no se prueba con Vitest;
 lo que sí se prueba es la lógica pura y, sobre todo, **que los nombres de
@@ -143,16 +201,26 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?reparto=sillon:fabricio  quién va en cada puesto (cafe, gamer, sillon, isla); gana sobre el
           reparto fijo, y quien no tiene clip propio ahí usa la pose compartida
 ?clip=12.6   clava los clips propios en ese segundo, para comparar con el render de Blender
-?propia=0.25  cuánto de su color se ve sin luz (la omisión, 0,25)
+?propia=0.6  cuánto de su color ve un cuerpo PS1 sin luz (la omisión, 0,6; de 0 a 1)
 ?horneado=b  otro horneado del estudio, cuarto-b.glb, para comparar luces
 ?vida=no    como antes del 2026-12-14: sin autos ni ventanas, la tele con el Pong y sin tope de tiempo
-?inspeccion=no  sin mirar de cerca los objetos (la espresso, los pósters y el estante, desde Pool); viene prendida, sólo en escritorio
+?inspeccion=no  sin mirar de cerca los objetos (la espresso, la cafetera, el mate, la taza, los pósters y
+          el estante, al que se llega desde Pool); viene prendida desde el 2026-12-20, sólo en escritorio
 ?pool=no    sin la entrada al pool, que viene prendida: tocar la mesa ofrece jugar
 ?zonas=ver  las zonas que llevan a cada lugar (el sillón, los escritorios…), en líneas: ver specs/camaras.md
 ?ruta=no    sin la entrada a RUTA 12, el juego de la PC gamer: tocar el monitor ofrece jugar
 ?gato=no    sin el gato; ?gato=112 lo clava en ese segundo de su vuelta: ver specs/gato.md
 ?muertos    con PS1, deja los píxeles muertos que `Post` rellena: ver specs/imagen.md
+?dpr=1      otra resolución del canvas, hasta 2
+?sinlineas  sin el contorno de la entrada, para saber qué capa produce un artefacto
+?sinfxaa    sin el antialias de la pasada final
+?mascara    vidrio en rojo, pantallas en verde y gente en azul: lo lee scripts/medir-imagen.mjs
+&umbral=1.6&halo=0.8   el halo sin recompilar: desde qué luz brilla y cuánto se suma
+&exposicion=0.9&gamma=1.2&vineta=0.3   un tono ajustado sin recompilar, sobre ?tono= o ?sinps1
 ```
+
+Cada perilla está documentada en el archivo que la lee (`ps1.ts`, `luz.ts`,
+`tono.ts`, `luzPorZonas.ts`…); si agregás una, sumala acá.
 
 **`?entrada=` es para calibrar el plano de la carga.** Los cuadraditos se juzgan
 contra la captura de referencia, y sin esto cada número había que mirarlo en la
@@ -173,64 +241,112 @@ no se inyectó se ven exactamente igual.
 
 ```
 src/
-  App.tsx              monta la escena
-  main.tsx
-  index.css
+  main.tsx, App.tsx    App monta `sitio/Sitio.tsx`, que es la landing entera
+  index.css            Tailwind v4 y las variables del sitio
+
+  sitio/               el HTML: lo que se lee sobre y debajo del estudio
+    Sitio.tsx          la landing: el estudio clavado arriba y el panel encima
+    Portada.tsx        la escena 3D, en su propio chunk
+    Barra.tsx          la barra fija; al centro, el menú de lugares (por portal, `saltos.ts`)
+    Hero.tsx, Presentacion.tsx, Servicios.tsx, Equipo.tsx, Contacto.tsx   las secciones
+    carrusel/          "Lo que hicimos": el carrusel de proyectos, sus portadas y maquetas
+    maquetas/requena/  la maqueta navegable de Repuestos Requena (VentanaProyecto.tsx la abre)
+    Cortina.tsx, parpado.ts, Curva.tsx   la cortina y los párpados entre el estudio y la landing
+    EscenaBoundary.tsx, webgl.ts         la portada cuando no hay WebGL o la escena se cae
+    seccionActiva.ts   qué sección eligió la escena, para que el sitio la lea
+    sinJs.ts           el sitio sin JavaScript: el `<noscript>` que el build escribe desde data/
 
   scene/               todo lo 3D
-    CabinScene.tsx     canvas, luz, cámara, encuadre
-    Cuarto.tsx         el estudio, horneado en Blender; la portada
-    luzPorZonas.ts     la luz horneada por zonas: el shader y los atlas
-    estudio.ts         sus puestos y sus lugares (tres secciones y tres rincones)
+    CabinScene.tsx     el <Canvas>: luz, cámara, carga, cortina; el nombre quedó de la cabaña
+    Cuarto.tsx         el estudio, horneado en Blender; lee cuarto-publicado.json
+    cuarto-publicado.json  qué .glb publicado se carga y sus zonas de luz; lo escribe publicar-cuarto.mjs
+    luzPorZonas.ts     la luz horneada por zonas: el shader, los atlas y el sesgo de mip
+    luz.ts, tono.ts, ps1.ts   las perillas de la luz, del tono y del look PS1 (y sus ?parámetros)
+    Post.tsx           la pasada final: PS1, tono, trama, FXAA, halo; bloom.ts, bufer.ts, formatoDeLuz.ts
+    Entrada.tsx, revelado.ts, Contorno.tsx   la entrada: el barrido y el wireframe horneado
+    Precompilar.tsx, compilar.ts   compilar los shaders antes del barrido, sin trabar el hilo
+    cargadores.ts, precarga.ts, cargaColgada.ts   los loaders (Draco, KTX2), la precarga y la carga que se cuelga
+    anclas.ts, useAncla.ts   ubicar cosas por el nombre de un nodo del .glb, sin coordenadas a mano
+    estudio.ts         los puestos y los lugares: tres secciones, tres rincones y el estante
+    lugares.ts         el tipo de un lugar
     encuadres.ts       cómo se mueve la cámara y sus cuentas; las vistas de ?camaras=antes
     CamaraLugares.tsx  lleva la cámara y el FOV de un lugar a otro: viaje, corte, balanceo
-    MenuLugares.tsx    el menú de lugares, con estética PS1
+    llegada.ts         dónde está la cámara y si ya llegó
+    MenuLugares.tsx    el menú de lugares: HTML en la barra, con Tab y flechas
+    zonas.ts, ZonasLugar.tsx   las zonas tocables: el sillón, los escritorios, la gamer, la mesa, la barra
+    AjustarCamara.tsx, FovAdaptable.tsx   lo de ?ajustar
     MedirCamara.tsx    lo que mide ?medir
+    Diagnostico.tsx, costo.ts   lo de ?debug: las medidas en el DOM y en diagnostico.txt
     lluvia.ts          el vidrio de los ventanales: la ciudad y la lluvia
-    pantallasVivas.ts  las pantallas del estudio, dibujadas en vivo en un lienzo
-    pantallas/         una app por pantalla: editor, reproductor, diseño, métricas, agente, juego;
-                       su letra, Taragüí, en public/fonts/pantallas/ (scripts/pantallas/fuente-pixel.mjs)
+    ventanasCiudad.ts  las ventanas de la ciudad que se prenden; lo escribe ventanas-ciudad.mjs
+    conos.ts           los conos de luz bajo las lámparas
+    mascara.ts         lo de ?mascara, para medir capturas
+    pantallasVivas.ts  las ocho pantallas del estudio, dibujadas en vivo en un lienzo
+    pantallas/         una app por pantalla: editor, música, diseño, métricas, terminal, juego,
+                       reposo; su letra, Taragüí, en public/fonts/pantallas/ (scripts/pantallas/)
     vida.ts            el reloj de lo que se mueve, con su tope de paso
     tele.ts            lo que pasa en la tele del living
-    ventanasCiudad.ts  las ventanas de la ciudad que se prenden y apagan
-    inspeccion/        la vista de inspección: el vuelo, la ficha, el estado
-    gato/              el gato: su recorrido (función pura del tiempo), el piso y el componente
+    pendulo.ts         el péndulo del reloj (el regulador gótico), que va y viene
+    gato/              el gato: recorrido (función pura del tiempo), piso, archivos y Gato.tsx
+    inspeccion/        mirar de cerca: Inspeccion.tsx (el vuelo), Ficha.tsx, Marcas.tsx (las
+                       señales, como la del estante), estado.ts, activa.ts (?inspeccion=no)
+    Equipo.tsx, Integrante.tsx   la gente en sus puestos, y qué lleva cada uno en la mano
     CharacterModel.tsx un integrante con su rig y sus clips
-    poses.ts           qué se le hace a una pose compartida: recortes, pistas, ajuste
+    puestos.ts, reparto.ts   qué hace cada puesto y quién va en cuál (?reparto=)
+    clips.ts           los nombres que puede tener cada clip (CLIP_ALIASES)
+    poses.ts           qué se le hace a una pose compartida: recortes, pistas, empalme
     clipsDePose.ts     eso mismo sobre un clip de three: lo que muestra el sitio
     poseParaBlender.ts y sobre un .glb: lo que recibe el chequeo de traspasos
-    enLaMano.ts        las medidas de lo que llevan en la mano
+    bucleDeClip.ts     un clip propio que va una vez entero y después repite desde `bucle`
+    cosasDeClip.ts     lo que trae un clip propio: el mate, el termo, el chorro
+    DeMano.tsx, enLaMano.ts   lo que tienen agarrado y sus medidas
     ModelBoundary.tsx  aísla la falla de carga de un modelo
-    audio/sfx.ts       efectos sintetizados con Web Audio
+    usePausarFueraDeVista.ts   si un elemento está a la vista
+    audio/sfx.ts       efectos sintetizados con Web Audio; los juegos leen su silencio
 
-  juegos/pool/         el pool en 2D que se abre al tocar la mesa; se carga perezoso
-  juegos/ruta/         RUTA 12, las carreras de la PC gamer; se abre al tocar el monitor o desde Gamer
+  juegos/              lo que se juega tocando el estudio; cada juego se carga perezoso
+    Oferta.tsx         el botón "Jugar…" que aparece donde se tocó
+    tapada.ts          si algo del estudio tapa la caja que se toca
+    foco.ts            a dónde vuelve el foco del teclado al cerrar un juego
+    pool/              el pool en 2D, tocando la mesa: física, reglas, la compu
+    ruta/              RUTA 12, las carreras de la PC gamer: tocando el monitor o desde Gamer
 
   data/                contenido, sin lógica
-    team.ts            los cuatro: datos, rutas de modelo, acentos
+    team.ts            los cuatro: datos, rutas de modelo, clips, acentos; ?gente=
     objetos.ts         lo que se puede inspeccionar y su ficha
     ajustes-de-pose.json  los giros de brazos y piernas y el corrimiento de
                        cadera de cada cuerpo en cada pose; lo escribe
                        scripts/ajustar-poses.py, no se toca a mano
-    projects.ts        fichas de proyectos
+    projects.ts        fichas de proyectos; maquetas/, sus pantallas dibujadas
     caseStudies.ts     el relato de cada uno
-    services.ts        la oferta
+    services.ts        la oferta, el proceso y el contacto
 
-public/models/
-  escena/cuarto.<hash>.glb  el estudio, con la luz horneada adentro; el
-                       nombre lo pone publicar-cuarto.mjs y lo lee
-                       src/scene/cuarto-publicado.json
-  objetos/             la espresso de la inspección (espresso-ot.glb)
-  poses/               clips de Mixamo, compartidos por los integrantes
-  <nombre>-v3/         el cuerpo de antes (`?gente=v3`; Fabricio, -v2/); un
-                       modelo rehecho va a la ruta siguiente, por la caché
-  <nombre>-ps1/        el cuerpo PS1, hecho a mano en Blender, el que se ve siempre;
+public/
+  models/
+    escena/cuarto.<hash>.glb  el estudio, con la luz horneada adentro; hoy
+                       cuarto.166ab45ce2.glb. El nombre lo pone publicar-cuarto.mjs
+                       y lo lee src/scene/cuarto-publicado.json
+    escena/cuarto-contorno.glb  las aristas de la entrada (hornear-contorno.mjs)
+    objetos/           lo que se mira de cerca: la espresso, la cafetera, el mate, la taza,
+                       los pósters y los del estante, casi todos con su .json de ficha; y
+                       los prop-*.glb que la gente lleva en la mano
+    poses/             las poses compartidas (pose-*.glb); en <nombre>/, los clips propios
+    <nombre>-ps1/      el cuerpo PS1, hecho a mano en Blender, el que se ve siempre;
                        se rehace en la misma ruta, por eso caché de un día
-  gato-ps1/            el gato: cuerpo, clips y textura (scripts/gato/)
+    <nombre>-v3/       el cuerpo de antes (`?gente=v3`; Fabricio, -v2/); un
+                       modelo rehecho va a la ruta siguiente, por la caché
+    gato-ps1/          el gato: cuerpo, clips y textura (scripts/gato/)
+  img/, team/, video/  las imágenes del sitio, las caras y el video del equipo
+  fonts/, basis/, draco/   las fuentes y los decodificadores de KTX2 y Draco
+
+scripts/               Blender, publicación, verificación y medición: ver scripts/README.md
+origen/                las fuentes que no se publican: .blend, PNG, originales (origen/README.md)
+blender/               lo que escriben los scripts (salida/) y las fotos de referencia; no se versiona
 ```
 
 **Convención de nombres de modelos.** El proyecto deduce el nombre del clip del
-sufijo del archivo: `fabricio-idle.fbx` registra el clip como `idle`. Los alias
+sufijo del archivo: `fabricio-idle.glb` registra el clip como `idle`, y
+`pose-tipeando.glb`, como `trabajar`. Los alias
 aceptados están en `CLIP_ALIASES`, en `src/scene/clips.ts`.
 
 ---
@@ -452,7 +568,7 @@ Traer la ventana al frente no alcanza: la pestaña además tiene que ser **la
 activa** de esa ventana.
 
 **Con un navegador propio sí se puede.** Los scripts con Playwright
-(`ver-lugares.mjs`, `ver-camaras.mjs`, `ver-pantallas.mjs`, `medir-fps.mjs`, `medir-hitos.mjs`) abren una pestaña única y
+(los `ver-*.mjs` y `medir-*.mjs` que lo usan: ver "Comandos" y [`scripts/README.md`](scripts/README.md)) abren una pestaña única y
 al frente, dibujan con la placa de verdad y sacan capturas. Contra `pnpm run
 preview` para medir; contra `dev` sólo para mirar.
 

@@ -138,7 +138,7 @@ que cae y el taco, con tope de tres por cuadro. Respeta el silencio de
 | `scripts/ver-pool.mjs` | capturas de escritorio y celular, y los fps jugando |
 
 Sólo `abierto.ts`, `ZonaPool.tsx` y `OfertaPool.tsx` entran en la carga
-inicial (unos 3 KB). El juego es un trozo aparte de 28 KB (11 KB comprimido)
+inicial (unos 3 KB). El juego es un trozo aparte de 30 KB (12 KB comprimido)
 que se baja con el primer hover o toque de la mesa.
 
 **La mesa no tiene ancla en `cuarto.glb`**: está horneada junto con todo, así

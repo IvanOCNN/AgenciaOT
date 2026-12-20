@@ -44,7 +44,8 @@ por el scroll.
 
 La escena 3D y su ambiente sonoro van completos en móvil. Lo que no va es la
 interacción: nada de hover ni de clics sobre los puestos. Eso queda para
-computadora.
+computadora. Hay una excepción: el pool (2026-12-18) y RUTA 12 (2026-12-20) se tocan con el
+dedo ([`pool.md`](pool.md), [`ruta.md`](ruta.md)); la inspección sigue siendo sólo de escritorio.
 
 *Por qué:* la mayoría del tráfico entra desde el teléfono, y ahí es donde más
 importa que la portada impresione. Degradar la imagen sería degradar justo lo
@@ -66,8 +67,8 @@ una biblioteca de nichos iluminados y la ciudad por los ventanales. Ver
 acomodarlo en código, mueble por mueble, y la gente lo atravesaba sin que se
 viera hasta abrir el sitio. El estudio se arma, se chequea y se hornea en
 Blender con scripts, y lo puede tocar cualquiera con Blender abierto —la
-modeladora incluida—. La cabaña sigue a mano con `?cabana` hasta que se retire
-su código.
+modeladora incluida—. La cabaña se retiró del código el 2026-12-15 (`?cabana`
+ya no existe).
 
 ### Cada uno hace algo distinto, y no siempre lo mismo
 
@@ -123,11 +124,11 @@ Fabri le pidió a la sesión coordinadora que decidiera lo que seguía abierto e
 [`pendientes.md`](pendientes.md). Cada punto se puede volver a abrir:
 
 - **Las texturas quedan como están.** Con PS1 se leen con el téxel más
-  cercano en un búfer de unos 540 de alto: subirles la resolución o volver a
+  cercano en un búfer de unos 540 de alto (hoy 720, ver [`escena.md`](escena.md#el-look-es-ps1)): subirles la resolución o volver a
   publicar los normal maps no se ve y se paga en placa. El contexto del estudio va
   en 19,4 de 32 MB (el tope es por contexto; los proyectos son otro, de 10,0), y
   ese margen queda para el teléfono, a dpr 2.
-- **Los modelos siguen en git plano.** El paquete pesa 468 MB. Git LFS no
+- **Los modelos siguen en git plano.** El paquete pesaba 468 MB al decidirlo; hoy, 519 MiB (`git count-objects -vH`). Git LFS no
   achica lo que ya está, complica el `git archive` con que se publica en
   Vercel y tiene cupo de descarga; reescribir con `git filter-repo` rompe los
   clones de los cuatro. Se revisa si pasa de 1 GB, el tamaño que GitHub
@@ -148,7 +149,7 @@ Fabri le pidió a la sesión coordinadora que decidiera lo que seguía abierto e
 cercanos que eligió Fabri el 2026-12-12 —el juego (a)—, más tres rincones:
 gamer, pool y la cocina, a la que desde el 2026-12-18 también se viaja. Ver [`camaras.md`](camaras.md).
 Las tres vistas de antes se eligieron mirándolas,
-con `scripts/ver-vistas.py`: abre el mismo modelo en Blender, para la cámara en
+con `scripts/ver-vistas.py` (se fue con la cabaña, el 2026-12-15): abre el mismo modelo en Blender, para la cámara en
 el mismo punto y saca una foto, con cubos de color donde caen las personas y los
 objetos que no están en el `.glb`. Eso destrabó lo que antes necesitaba ojos
 humanos, porque las herramientas de los agentes no ven el WebGL.

@@ -1,5 +1,5 @@
 import { NearestFilter, NearestMipmapNearestFilter, ShaderChunk } from 'three'
-import type { Material, Texture } from 'three'
+import type { Texture } from 'three'
 
 /**
  * El look de PlayStation: resolución de consola, color de 15 bits, texturas sin
@@ -131,10 +131,3 @@ export function texturaPs1(t: Texture) {
   t.needsUpdate = true
 }
 
-/** Sin normal map: la consola iluminaba por vértice, y leídos sin filtro hacen ruido. */
-export function materialPs1(m: Material) {
-  const conNormal = m as Material & { normalMap?: Texture | null }
-  if (!conNormal.normalMap) return
-  conNormal.normalMap = null
-  m.needsUpdate = true
-}

@@ -18,11 +18,11 @@ Lo que la escena completa no debería superar:
 | Triángulos por personaje | **< 65.000** | son *skinned*: se recalculan por frame |
 | Triángulos del espacio | **< 80.000** | geometría estática, más barata. El estudio tiene **136.360**: se pasa, y no se nota —ver abajo— |
 | Peso total de assets | **< 20 MB** | referencia: basement resuelve todo en 21,5 MB |
-| Memoria de video, texturas y búferes | **< 32 MB** | es lo que tira el `Context Lost`. **Decisión de Fabri del 2026-12-14**: cuenta también los búferes y sube a 32 cuando se vio que la escena ya ocupaba 37,6. Hoy va en **25,2 MB**, con las texturas PS1 —ver abajo—. Lo que quede libre es para los objetos héroe |
+| Memoria de video, texturas y búferes | **< 32 MB** | es lo que tira el `Context Lost`. **Decisión de Fabri del 2026-12-14**: cuenta también los búferes y sube a 32 cuando se vio que la escena ya ocupaba 37,6. Con las texturas PS1 iba en **25,2 MB** (2026-12-17); el contexto del estudio, el 2026-12-20, en **20,9 MB** —ver abajo—. Lo que quede libre es para los objetos héroe |
 | FPS en escritorio | **60** | llegamos (GTX 1050 Ti): 60 con 0,8 ms de render |
-| Draw calls | **< 60** | hoy **29** con el estudio. Con la cabaña eran 193, y era lo que frenaba con CPU lenta |
+| Draw calls | **< 60** | hoy **35** en Inicio con el estudio (2026-12-20; eran 29 el 2026-12-17). Con la cabaña eran 193, y era lo que frenaba con CPU lenta |
 
-Estado actual, con el estudio: 18 llamadas y 136.360 triángulos del espacio, y
+Estado actual (2026-12-20), con el estudio: 35 llamadas en Inicio y 139.292 triángulos del espacio en el `.glb`, y
 unos 31.000 por persona. La cabaña, que se retiró el 2026-12-16, tenía 63.914
 triángulos, 193 llamadas y 358.901 triángulos por cuadro.
 
@@ -513,7 +513,7 @@ Desde el 2026-12-01 va en KTX2: ver arriba.
 
 *Build de producción, misma placa y mismo tamaño que abajo, vista de inicio, con
 el servidor de desarrollo corriendo al lado. Entonces PS1 era opcional, con
-`?ps1`, y apuntaba a 240 de alto; hoy viene prendido y apunta a 540.*
+`?ps1`, y apuntaba a 240 de alto; hoy viene prendido y apunta a 720 (`ALTO_PS1`; fue 360 y 540).*
 
 | | fps | ms de render | llamadas | triángulos |
 |---|---|---|---|---|
@@ -688,7 +688,7 @@ de las 194, y dibujar era el 85% del cuadro. Lo resolvió el estudio, con 18.
 ### La carga: 33 MB de deploy y 10 s hasta ver la escena
 
 *18 de septiembre de 2026, build de producción, red emulada a 9 Mbps con 70 ms
-de latencia. Los hitos se miden mirando los píxeles, con `hitos.mjs`.*
+de latencia. Los hitos se miden mirando los píxeles, con `medir-hitos.mjs`.*
 
 | | antes | después |
 |---|---|---|
@@ -821,7 +821,7 @@ contra el esqueleto en cada frame. Cuatro de esas cinco cuentas no se veían.
 Esto también corrige el número de arriba: **los 63.014 con los que veníamos
 comparando eran la suma de los cinco LOD**, no el costo de un personaje. La
 comparación contra el modelo viejo de 250.000 medía otra cosa de la que
-creíamos. Ver [`personajes.md`](personajes.md#las-manos-tenian-dedos-de-mas).
+creíamos. Ver [`personajes.md`](personajes.md#las-manos-tenían-dedos-de-más).
 
 ### Las texturas de la cabaña, ya retirada
 
@@ -1048,7 +1048,7 @@ antes: el wireframe se sostiene mientras el resto todavía baja. Eso no es un
 detalle de implementación, es el efecto.
 
 El contorno se rehace con `pnpm run hornear:contorno`, y va **después** de
-`comprimir-cabana.mjs`: lee el `.glb` que se publica, no uno intermedio. Hay
+`comprimir-cabana.mjs` (script retirado con la cabaña): lee el `.glb` que se publica, no uno intermedio. Hay
 que rehacerlo cada vez que cambia `OCULTAR` — el que estuvo publicado un tiempo
 dibujaba en líneas los palets del altillo y los papeles de la mesa, muebles que
 la escena ya no muestra.

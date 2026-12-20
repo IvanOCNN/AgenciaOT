@@ -43,7 +43,7 @@ pegado al pecho.
 copiadas 3 mm hacia afuera y pintadas con el ojo cerrado, cuelgan del hueso
 `parpados`. Escalado a cero quedan adentro de la cabeza. En uno tapan los ojos:
 así duerme, al final de `acostarse` los va cerrando, y despierto parpadea
-(`PARPADEOS`, en `animar-gato.py`): una vez en `parado`, tres en `sentado` y
+(`PARPADEOS`, en `animar-gato.py`): una vez en `parado`, una en `sentarse`, tres en `sentado` y
 una en `lamerse`, cerrados 0,17 s. Lamiéndose, además, cierra los ojos durante
 la pasada por la cara (de 3,0 a 3,9 s). Caminando no parpadea, porque el clip dura
 1 s y parpadearía en cada paso. Al estirarse cierra los ojos mientras sostiene.
