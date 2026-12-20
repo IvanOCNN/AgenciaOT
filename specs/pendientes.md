@@ -16,16 +16,6 @@ borró de acá; lo que se decidió ese día está en
 
 ---
 
-## En curso
-
-Pedido de Fabri del 2026-12-20, en su sesión:
-
-- **Tres encuadres que tapan a la gente:** las lámparas de la cocina a
-  Fabricio en la cafetera, la trama del cono de luz a la cara de Iván desde
-  *equipo*, y el respaldo de la silla gamer al brazo de Nilo.
-
----
-
 ## Necesita a Fabri
 
 - **Mirarlo con ojos.** Todas las capturas las sacaron agentes con
