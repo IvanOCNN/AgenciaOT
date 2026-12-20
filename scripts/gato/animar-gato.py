@@ -254,7 +254,7 @@ def lamerse(t):
         k = math.sin(math.pi * ((cara * 2) % 1.0))
         muneca = muneca + V(-0.010, 0.018, 0.024) * k
         dedo = dedo + V(-0.018, 0.026, 0.036) * k
-        p['cabeza'] = (p['cabeza'][0] - 12 * k, 0, p['cabeza'][2] - 10 * k)
+        p['cabeza'] = (p['cabeza'][0] - 12 * k, p['cabeza'][1], p['cabeza'][2] - 10 * k)  # sin perder el ladeo
         p['oreja.R'] = (0, 0, -25 * k)
     muneca = alcanzable(muneca)
     dedo = muneca + (dedo - muneca).normalized() * 0.034
@@ -444,11 +444,11 @@ def seleccionar_deforman():
 
 
 #: Cuándo parpadea despierto, en segundos de cada clip. Caminando no: dura 1 s y
-#: parpadearía en cada paso. Lamiéndose cierra los ojos en la pasada por la cara.
+#: parpadearía en cada paso. Lamiéndose, además, los cierra en la pasada por la cara (`parpados`).
 PARPADEOS = {
     'parado': [1.1],
     'sentado': [0.7, 2.6, 2.85],
-    'lamerse': [0.3, 3.0, 3.45, 3.9],
+    'lamerse': [0.3],
     'sentarse': [0.9],
 }
 PARPADEO = 0.17  # lo que dura cerrado, como un gato que no tiene apuro
@@ -457,13 +457,16 @@ PARPADEO = 0.17  # lo que dura cerrado, como un gato que no tiene apuro
 def parpados(nombre, t):
     """
     Cuánto tapan los párpados: dormido, del todo; al acostarse se cierran al final;
-    estirándose, mientras sostiene; despierto, en los parpadeos. Es todo o nada: a
-    medias la cáscara queda adentro de la cabeza.
+    estirándose, mientras sostiene; lamiéndose, en la pasada por la cara; despierto, en
+    los parpadeos. Un valor intermedio no entorna el ojo: la cáscara queda adentro de la
+    cabeza hasta casi 1, así que la rampa de `acostarse` sólo la hace aparecer al final.
     """
     if nombre == 'durmiendo':
         return 1.0
     if nombre == 'acostarse':
         return max(0.001, suave((t - 1.0) / 0.5))
+    if nombre == 'lamerse' and 3.0 <= t < 3.9:
+        return 1.0
     if nombre == 'estirarse':
         return 1.0 if 0.75 < t < 1.75 else 0.001
     for p in PARPADEOS.get(nombre, ()):
