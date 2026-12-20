@@ -843,7 +843,7 @@ constructores: el brazo y la cápsula del tocadiscos flotaban sobre el disco y l
 perillas apenas tocaban la tapa; el rubik tenía astillas donde las pegatinas, al ras,
 peleaban con la cara del núcleo, y ahora son 26 piezas biseladas con ranura; los
 ojos del pato eran discos chatos sueltos de la curva y ahora apoyan en la cabeza,
-con su brillo. El estudio los toma en el próximo horneado.
+con su brillo. El estudio los tiene desde el horneado del 2026-12-20.
 
 Los ocho pósters también salen sueltos, como `poster-<cual>.glb`, con
 `scripts/posters-sueltos.mjs`. Usan el marco, el ancho y el perfil de

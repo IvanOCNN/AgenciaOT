@@ -12,10 +12,17 @@ function seDibuja(o: Object3D) {
   return true
 }
 
+function esGato(o: Object3D) {
+  for (let n: Object3D | null = o; n; n = n.parent) if (n.name === 'gato') return true
+  return false
+}
+
 /**
  * Con `?medir`, cuánto ocupa cada persona en pantalla: su caja en píxeles, el
  * porcentaje del alto y los píxeles por metro. Va al DOM (`#medir-camara`, en
  * JSON) porque es lo que un script puede leer: lo usa `scripts/ver-camaras.mjs`.
+ * El gato va aparte, como `gato`, con la matriz de la cámara (`vista`) para que
+ * `scripts/gato/medir-gato.mjs` proyecte la vuelta entera.
  */
 export function MedirCamara() {
   const get = useThree((s) => s.get)
@@ -46,10 +53,12 @@ export function MedirCamara() {
         const paso = Math.max(1, Math.floor(cuenta / MUESTRAS))
         // A quién pertenece: el puesto más cercano al primer vértice.
         o.getVertexPosition(0, v).applyMatrix4(o.matrixWorld)
-        const puesto = puestos.reduce<(typeof puestos)[number] | null>(
-          (m, p) => (!m || Math.hypot(p.en.x - v.x, p.en.z - v.z) < Math.hypot(m.en.x - v.x, m.en.z - v.z) ? p : m),
-          null,
-        )
+        const puesto = esGato(o)
+          ? { id: 'gato' }
+          : puestos.reduce<(typeof puestos)[number] | null>(
+              (m, p) => (!m || Math.hypot(p.en.x - v.x, p.en.z - v.z) < Math.hypot(m.en.x - v.x, m.en.z - v.z) ? p : m),
+              null,
+            )
         if (!puesto) return
         const c = cajas.get(puesto.id) ?? { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, bajo: Infinity, alto: -Infinity, centro: new Vector3(), n: 0 }
         cajas.set(puesto.id, c)
@@ -70,7 +79,7 @@ export function MedirCamara() {
         }
       })
 
-      const gente = [...cajas].map(([id, c]) => {
+      const medidas = [...cajas].map(([id, c]) => {
         const centro = c.centro.divideScalar(c.n)
         // Un metro vertical a la altura de la persona, en píxeles.
         const arriba = v.set(centro.x, centro.y + 0.5, centro.z).project(camera).y
@@ -97,7 +106,9 @@ export function MedirCamara() {
         fov: +camera.fov.toFixed(2),
         camara: camera.position.toArray().map((n) => +n.toFixed(3)),
         quieta,
-        gente,
+        gente: medidas.filter((m) => m.puesto !== 'gato'),
+        gato: medidas.find((m) => m.puesto === 'gato') ?? null,
+        vista: camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse).elements.map((n) => +n.toFixed(6)),
       })
     }
 
