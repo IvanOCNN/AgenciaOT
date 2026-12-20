@@ -457,7 +457,9 @@ def puesto(n, empty, p, mats, ocupado=True):
     # va el café de quien trabaja y el mate de la mesa de al lado.
     mundo = empty.matrix_world
     if n in (1, 3):
-        utileria.notebook(f'macbook{sufijo}', P(0.47, p['monitor_f'] - 0.08, p['tapa']), math.radians(-25), empty, col,
+        # De cara a la silla: girada -25° le daba la espalda, casi de perfil.
+        x_nb, f_nb = 0.47, p['monitor_f'] - 0.08
+        utileria.notebook(f'macbook{sufijo}', P(x_nb, f_nb, p['tapa']), math.atan2(x_nb, f_nb), empty, col,
                           mats['pantallas'], mats['teclados'])
         azulejo(bpy.data.objects[f'macbook{sufijo}_pantalla'], 4 + (n == 3))
     else:

@@ -749,6 +749,11 @@ El cartel `</>` que brilla en un nicho de la biblioteca (`cartel_codigo`) lo
 arma `biblioteca()`, en `armar-cuarto.py`, con las letras en relieve y no
 pintadas porque en el atlas un píxel es un centímetro.
 
+La notebook de las mesas 1 y 3 va a la izquierda del monitor y de cara a la silla:
+el giro sale de dónde está, `atan2(x, f)`, unos 36°. Hasta el 2026-12-20 iba a
+−25°, 61° corrida, y a Iván le daba la espalda casi de perfil. Él tipea en el
+teclado suelto, que no se movió.
+
 **Lo que cuelga de las paredes** (pedido de Fabri del 2026-12-18) se arma en
 `scripts/colgados.py`: los pósters y el neón del logo.
 
