@@ -2219,6 +2219,19 @@ pared, la frente) no cuenta como pelo, o el costado salía con rayas claras.
 Para que el degradé no salga escalonado, la cabeza se subdivide antes de
 pintar (`afinar`).
 
+### El surco de los dedos, pintado
+
+Con los dedos juntos —el asa del pocillo, el mouse— la mano se leía como un
+bloque, una manopla, aunque la malla tiene los cinco dedos: tipeando, con los
+dedos abiertos, se ven bien. Ni los pesos ni abrir los dedos lo arreglaban
+(en el mouse, abiertos hasta 24°, desde la cámara se tapan igual). Lo que lo
+arregla es la textura: `surco_de_dedos`, en `hornear-gente.py`, oscurece la piel
+en el costado de cada falange que mira al dedo de al lado, cada vez más hacia el
+lomo, y en el pliegue de la palma donde nace cada falange. Así, juntos, entre
+dedo y dedo queda una línea oscura. Va sutil (`SURCO`): que se lean los dedos,
+no dedos dibujados. La última falange no tiene hueso de punta, así que sigue la
+dirección de la anterior.
+
 ### La ropa y las zapatillas, medidas
 
 Las alturas de la ropa se miden en las fotos, en metros desde el piso: dónde
