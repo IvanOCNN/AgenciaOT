@@ -23,14 +23,6 @@
   .x6 { font-size: 48px; line-height: 72px; }
   .r { position: absolute; }
 
-  /* Hola, mundo */
-  #hola { left: 0; top: 192px; width: 128px; height: 192px; background: #efe6cf; color: #232a36; }
-  #hola .n { color: #e4572e; } #hola .v { color: #1f8a8a; } #hola .g { color: #8d8672; }
-
-  /* 404 */
-  #e404 { left: 128px; top: 192px; width: 128px; height: 192px; background: #e4572e; color: #f6ecd6; }
-  #e404 .y { color: #ffc93c; }
-
   /* Funciona en mi máquina */
   #funciona { left: 256px; top: 192px; width: 128px; height: 192px; background: #ffc93c; color: #232a36; }
 
@@ -38,56 +30,10 @@
   #bucle { left: 384px; top: 192px; width: 128px; height: 192px; background: #4b3a9b; color: #f2eee0; }
   #bucle .k { color: #ff6fae; } #bucle .f { color: #3ddc97; } #bucle .n { color: #ffd166; } #bucle .g { color: #a79fe0; }
 
-  /* Atajos */
-  #atajos { left: 0; top: 384px; width: 192px; height: 128px; background: #1f7a78; color: #f2eee0; }
-  #atajos .y { color: #ffd166; }
-  #atajos .fila { height: 14px; }
-  #atajos kbd { font: inherit; display: inline-block; height: 14px; line-height: 12px; padding: 0 3px; margin-right: 2px;
-    background: #f2eee0; color: #1f2a33; border-bottom: 2px solid #b9b29c; vertical-align: top; }
-  #atajos i { font-style: normal; margin-left: 2px; }
-
-  /* git */
-  #git { left: 192px; top: 384px; width: 192px; height: 128px; background: #efe6cf; color: #232a36; }
-  #git .n { color: #e4572e; } #git .v { color: #1f8a8a; } #git .g { color: #8d8672; }
-  #git .punto { width: 9px; height: 9px; border-radius: 50%; background: #efe6cf; border: 2px solid; }
-
   /* OT, en binario */
   #binario { left: 384px; top: 384px; width: 128px; height: 128px; background: #17483f; color: #2f7d68; }
   #binario .s { color: #00e5a0; }
 </style>
-
-<!-- ─── Hola, mundo ─────────────────────────────────────────────────────── -->
-<div class="p" id="hola" data-paleta="#efe6cf #232a36 #e4572e #1f8a8a #8d8672">
-  <div class="r" style="left:0;top:0;width:128px;height:6px;background:#e4572e"></div>
-  <div class="x2 n" style="left:8px;top:8px">&lt;/&gt;</div>
-  <div class="x1 g" style="left:74px;top:15px">lección 1</div>
-  <div class="x4" style="left:8px;top:28px">HOLA,</div>
-  <div class="x4" style="left:6px;top:66px">MUNDO</div>
-  <div class="r" style="left:8px;top:118px;width:112px;height:2px;background:#1f8a8a"></div>
-  <div class="x1" style="left:8px;top:124px"><span class="v">print</span>(<span class="n">"hola, mundo"</span>)</div>
-  <div class="x1" style="left:8px;top:135px"><span class="v">echo</span> <span class="n">"hola, mundo"</span></div>
-  <div class="x1" style="left:8px;top:146px"><span class="v">puts</span> <span class="n">"hola, mundo"</span></div>
-  <div class="x1" style="left:8px;top:157px"><span class="v">log</span>(<span class="n">"hola, mundo"</span>);</div>
-  <div class="r" style="left:8px;top:172px;width:112px;height:1px;background:#8d8672"></div>
-  <div class="x1 g" style="left:8px;top:175px">el primer programa</div>
-</div>
-
-<!-- ─── 404 ─────────────────────────────────────────────────────────────── -->
-<div class="p" id="e404" data-paleta="#e4572e #f6ecd6 #ffc93c #232a36 #5a3a22">
-  <div class="x2 y" style="left:13px;top:4px">error</div>
-  <div class="x6" style="left:13px;top:10px">404</div>
-  <!-- La taza vacía: vapor, cuerpo, asa y plato. -->
-  <div class="r" style="left:52px;top:84px;width:4px;height:8px;background:#f6ecd6"></div>
-  <div class="r" style="left:56px;top:78px;width:4px;height:8px;background:#f6ecd6"></div>
-  <div class="r" style="left:64px;top:86px;width:4px;height:8px;background:#f6ecd6"></div>
-  <div class="r" style="left:68px;top:80px;width:4px;height:8px;background:#f6ecd6"></div>
-  <div class="r" style="left:78px;top:104px;width:16px;height:18px;border:4px solid #f6ecd6"></div>
-  <div class="r" style="left:44px;top:98px;width:38px;height:30px;background:#f6ecd6"></div>
-  <div class="r" style="left:48px;top:102px;width:30px;height:4px;background:#5a3a22"></div>
-  <div class="r" style="left:36px;top:130px;width:56px;height:4px;background:#232a36"></div>
-  <div class="x2 c" style="top:138px">café no</div>
-  <div class="x2 c y" style="top:160px">encontrado</div>
-</div>
 
 <!-- ─── Funciona en mi máquina ──────────────────────────────────────────── -->
 <div class="p" id="funciona" data-paleta="#ffc93c #232a36 #d7263d #f6ecd6">
@@ -116,45 +62,6 @@
   <div class="x2" style="left:20px;top:118px"><span class="f">pool</span>();</div>
   <div class="x2" style="left:8px;top:142px">}</div>
   <div class="x1 g" style="left:8px;top:172px">// sin break</div>
-</div>
-
-<!-- ─── Atajos ──────────────────────────────────────────────────────────── -->
-<div class="p" id="atajos" data-paleta="#1f7a78 #f2eee0 #ffd166 #1f2a33 #b9b29c #17605e">
-  <div class="r" style="left:0;top:0;width:192px;height:26px;background:#17605e"></div>
-  <div class="x2 y" style="left:8px;top:1px">ATAJOS</div>
-  <div class="x1 d" style="right:8px;top:8px">mapa de bolsillo</div>
-  <div class="x1 fila" style="left:8px;top:34px"><kbd>Ctrl</kbd><kbd>C</kbd><i>copiar</i></div>
-  <div class="x1 fila" style="left:8px;top:57px"><kbd>Ctrl</kbd><kbd>V</kbd><i>pegar</i></div>
-  <div class="x1 fila" style="left:8px;top:80px"><kbd>Ctrl</kbd><kbd>Z</kbd><i>deshacer</i></div>
-  <div class="x1 fila" style="left:8px;top:103px"><kbd>Ctrl</kbd><kbd>S</kbd><i>guardar</i></div>
-  <div class="x1 fila" style="left:104px;top:34px"><kbd>Ctrl</kbd><kbd>F</kbd><i>buscar</i></div>
-  <div class="x1 fila" style="left:104px;top:57px"><kbd>Alt</kbd><kbd>Tab</kbd><i>saltar</i></div>
-  <div class="x1 fila" style="left:104px;top:80px"><kbd>F5</kbd><i>recargar</i></div>
-  <div class="x1 fila" style="left:104px;top:103px"><kbd>Esc</kbd><i>huir</i></div>
-</div>
-
-<!-- ─── git ─────────────────────────────────────────────────────────────── -->
-<div class="p" id="git" data-paleta="#efe6cf #232a36 #e4572e #1f8a8a #8d8672">
-  <div class="x1 g" style="left:8px;top:2px">$ git log --graph</div>
-  <!-- La rama principal y dos que salen y vuelven, como un mapa de subte. -->
-  <div class="r" style="left:12px;top:27px;width:168px;height:3px;background:#232a36"></div>
-  <div class="r" style="left:34px;top:28px;width:82px;height:21px;border:3px solid #e4572e;border-top:0;border-radius:0 0 10px 10px"></div>
-  <div class="r" style="left:92px;top:28px;width:66px;height:39px;border:3px solid #1f8a8a;border-top:0;border-radius:0 0 10px 10px"></div>
-  <div class="r punto" style="left:14px;top:24px;color:#232a36"></div>
-  <div class="r punto" style="left:31px;top:24px;color:#232a36"></div>
-  <div class="r punto" style="left:60px;top:24px;color:#232a36"></div>
-  <div class="r punto" style="left:89px;top:24px;color:#232a36"></div>
-  <div class="r punto" style="left:113px;top:24px;color:#232a36"></div>
-  <div class="r punto" style="left:155px;top:24px;color:#232a36"></div>
-  <div class="r punto" style="left:172px;top:24px;color:#232a36"></div>
-  <div class="r punto" style="left:52px;top:43px;color:#e4572e"></div>
-  <div class="r punto" style="left:76px;top:43px;color:#e4572e"></div>
-  <div class="r punto" style="left:120px;top:61px;color:#1f8a8a"></div>
-  <div class="x1" style="left:8px;top:11px">main</div>
-  <div class="x1 n" style="left:44px;top:52px">pool</div>
-  <div class="x1 v" style="left:104px;top:70px">arreglo</div>
-  <div class="x2" style="left:8px;top:80px">commit. push.</div>
-  <div class="x2 n" style="left:8px;top:102px">rezar.</div>
 </div>
 
 <!-- ─── OT, en binario ──────────────────────────────────────────────────── -->

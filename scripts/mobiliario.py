@@ -365,36 +365,3 @@ def puerta(nombre, lugar, giro, mats):
     T.caja(f'{nombre}_cartel', (0.42, 0.04, 0.16), (0, 0.05, alto + 0.26), acero, e, b=0.004)
     T.brillar(T.texto(f'{nombre}_salida', 'SALIDA', 0.085, (0, 0.072, alto + 0.26), acero, e, extruir=0.002), 'verde')
     return e
-
-
-def pintura(semilla, ancho=96, alto=128):
-    """Un cuadro abstracto inventado: planos de color, un círculo y un par de líneas."""
-    rng = np.random.default_rng(semilla)
-    paletas = [[(0.86, 0.82, 0.72), (0.78, 0.32, 0.12), (0.1, 0.16, 0.3), (0.9, 0.68, 0.25), (0.07, 0.07, 0.08)],
-               [(0.1, 0.13, 0.2), (0.85, 0.8, 0.7), (0.72, 0.25, 0.2), (0.25, 0.5, 0.5), (0.92, 0.6, 0.3)]]
-    p = paletas[semilla % len(paletas)]
-    y, x = np.mgrid[0:alto, 0:ancho]
-    px = np.ones((alto, ancho, 4), np.float32)
-    px[..., :3] = p[0]
-    for k in range(4):
-        x0, y0 = int(rng.integers(0, int(ancho * 0.6))), int(rng.integers(0, int(alto * 0.6)))
-        w, h = int(rng.integers(int(ancho * 0.2), int(ancho * 0.6))), int(rng.integers(int(alto * 0.15), int(alto * 0.5)))
-        px[(x >= x0) & (x < x0 + w) & (y >= y0) & (y < y0 + h), :3] = p[1 + k % 4]
-    cx, cy, r = rng.uniform(0.3, 0.7) * ancho, rng.uniform(0.3, 0.7) * alto, rng.uniform(0.14, 0.24) * ancho
-    px[np.hypot(x - cx, y - cy) < r, :3] = p[int(rng.integers(1, 5))]
-    px[np.abs((x - cx) * 0.6 + (y - cy)) < 1.2, :3] = p[4]
-    return px
-
-
-def cuadro(nombre, lugar, giro, ancho, alto, semilla, mats):
-    """Un cuadro grande, con su marco de hierro. La espalda en y 0.
-
-    El marco es una moldura con la tela hundida 1,4 cm, como los pósters. Era una
-    caja maciza con la tela a 1 mm de su frente: con PS1, desde el pool, el
-    hierro le ganaba el z-buffer en manchas y el cuadro salía negro."""
-    import colgados
-    e = T.vacio(nombre, lugar, giro)
-    colgados._marco(nombre, ancho, alto, 0.025, mats['acero'], e)
-    T.plano(f'{nombre}_tela', ancho, alto, (0, colgados.PAPEL, 0), T.mat_imagen(f'{nombre}_pintura', pintura(semilla)), e,
-            ot_resolucion=2.5)
-    return e

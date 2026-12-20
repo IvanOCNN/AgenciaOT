@@ -675,12 +675,12 @@ def teclados(semilla=31):
 
 
 #: Dónde cae cada póster en `posters`: (x, y, ancho, alto) en píxeles, la fila 0
-#: arriba. Los cuatro de arriba son de artistas, imágenes de terceros que eligió
-#: Fabri; el resto, de programación, propios.
+#: arriba. Los cuatro de arriba y Soda Stereo son de artistas, imágenes de terceros
+#: que eligió Fabri; el resto, de programación, propios.
 POSTERS = {
     'beatles': (0, 0, 128, 192), 'king-of-pop': (128, 0, 128, 192), 'nirvana': (256, 0, 128, 192), 'bieber': (384, 0, 128, 192),
-    'hola': (0, 192, 128, 192), 'e404': (128, 192, 128, 192), 'funciona': (256, 192, 128, 192), 'bucle': (384, 192, 128, 192),
-    'atajos': (0, 384, 192, 128), 'git': (192, 384, 192, 128), 'binario': (384, 384, 128, 128),
+    'soda': (0, 192, 256, 256), 'funciona': (256, 192, 128, 192), 'bucle': (384, 192, 128, 192),
+    'binario': (384, 384, 128, 128),
 }
 #: Las que no se pintan acá, y con qué se arman.
 DE_AFUERA = {'posters': 'node scripts/posters.mjs'}
