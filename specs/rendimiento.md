@@ -109,6 +109,11 @@ el archivo. En Inicio: 60 fps, 0,9 ms, 33 llamadas, 19,4 MB. El péndulo suma un
 suelto de 204 triángulos. Los traspasos siguen marcando sólo la pierna de Fabricio en
 el café.
 
+El tocadiscos, el Rubik y el pato arreglados, también en el estudio:
+`cuarto.166ab45ce2.glb`, 5,02 MB, 139.292 triángulos y 27 llamadas en el archivo. En
+Inicio: 60 fps, 1 ms, 35 llamadas; el contexto del estudio, 20,9 de 32 MB. Nadie
+atraviesa nada.
+
 ### El neón del logo y los pósters (2026-12-18)
 
 El logo en neón en lugar del cartel "OT WEB", once pósters enmarcados y el
