@@ -5,7 +5,7 @@ import { useAnimations, useTexture } from '@react-three/drei'
 import { revelarMateriales } from './revelado'
 import { CLIP_ALIASES, clipNameFromPath } from './clips'
 import { clipDePose, clipPropio, sinHuesosDeMas, stripRootMotion } from './clipsDePose'
-import { repetirDesdeBucle, volverAlBucle } from './bucleDeClip'
+import { arrancaDe, escucharReinicio, reiniciar, repetirDesdeBucle, volverAlBucle } from './bucleDeClip'
 import { PREFIJO_DE_COSA, cosasDeLasPistas } from './cosasDeClip'
 import { CosaDeClip } from './DeMano'
 import { ModelBoundary } from './ModelBoundary'
@@ -380,7 +380,15 @@ function acomodarPose(accion: AnimationAction, pose: CharacterAction, propio: bo
   const velocidad = propio ? VELOCIDAD_PROPIA : (VELOCIDAD_POR_POSE[pose] ?? VELOCIDAD_POSE)
   // Un clip propio va a su velocidad: el agua y el mate están medidos a ese ritmo.
   accion.setEffectiveTimeScale(propio ? velocidad : velocidad * (0.9 + Math.random() * 0.2))
-  accion.time = Math.random() * accion.getClip().duration
+}
+
+/**
+ * Después del `reset()`, que vuelve el tiempo a cero: antes iba antes, y el
+ * punto al azar se perdía siempre. Una pose compartida arranca en cualquier
+ * punto; un clip propio, en su principio (o en su `arranca`): cuenta algo.
+ */
+function ponerArranque(accion: AnimationAction, propio: boolean) {
+  accion.time = propio ? arrancaDe(accion) : Math.random() * accion.getClip().duration
 }
 
 /** Va después del `reset()`, que vuelve el tiempo a cero. En una función suelta por lo mismo que `acomodarPose`. */
@@ -771,12 +779,14 @@ function Rig({
       del selector de personaje, donde responde a una tecla y tiene que ir a
       tiempo.
     */
-    if (current && POSES_DE_PUESTO.includes(action)) acomodarPose(current, action, Boolean(propio))
+    const dePuesto = POSES_DE_PUESTO.includes(action)
+    if (current && dePuesto) acomodarPose(current, action, Boolean(propio))
 
     if (current && propio) repetirDesdeBucle(current)
 
     if (yaEntro.current) {
       current?.reset().fadeIn(0.25).play()
+      if (current && dePuesto) ponerArranque(current, Boolean(propio))
       if (current && propio) clavarClip(current)
     } else {
       // La primera: sin fundido y aplicada ya, para que no exista el cuadro en
@@ -784,6 +794,7 @@ function Rig({
       // es lo que escribe la pose sobre los huesos.
       yaEntro.current = true
       current?.reset().play()
+      if (current && dePuesto) ponerArranque(current, Boolean(propio))
       if (current && propio) clavarClip(current)
       mixer.update(0)
     }
@@ -814,6 +825,18 @@ function Rig({
   useFrame(() => {
     if (activeAction.current && propio) volverAlBucle(activeAction.current)
   })
+
+  // Al entrar la gente a la vista, y al elegir el lugar donde está, su clip vuelve a empezar.
+  useEffect(
+    () =>
+      escucharReinicio((cual) => {
+        const current = activeAction.current
+        if (!current || !propio || CLIP_FIJO !== null || (cual !== 'todos' && cual !== action)) return
+        reiniciar(current)
+        mixer.update(0)
+      }),
+    [action, propio, mixer],
+  )
 
   // Ciclo del idle: hace el gesto una vez, se congela en el primer fotograma
   // —que es la pose de pie natural— y espera antes de repetirlo.

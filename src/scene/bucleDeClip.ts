@@ -27,3 +27,36 @@ export function volverAlBucle(accion: AnimationAction) {
   accion.time = bucle
   accion.paused = false
 }
+
+/** Dónde empieza un clip propio: en `arranca`, si lo trae, o en cero. */
+export function arrancaDe(accion: AnimationAction): number {
+  const arranca: unknown = accion.getClip().userData.arranca
+  return typeof arranca === 'number' ? arranca : 0
+}
+
+/** Vuelve a empezar: del principio, aunque ya esté repitiendo el tramo de `bucle`. */
+export function reiniciar(accion: AnimationAction) {
+  accion.time = arrancaDe(accion)
+  accion.paused = false
+  accion.enabled = true
+}
+
+/**
+ * Pedir que los clips propios vuelvan a empezar: todos, cuando la gente entra
+ * a la vista con el barrido, o los de una acción, al elegir el lugar donde se
+ * ven. Montada invisible mientras el estudio baja, la gente ya iba por la mitad
+ * cuando aparecía: Fabricio salía sentado y no haciendo el café.
+ */
+type PedidoDeReinicio = (cual: string | 'todos') => void
+const escuchas = new Set<PedidoDeReinicio>()
+
+export function pedirReinicio(cual: string | 'todos') {
+  for (const f of escuchas) f(cual)
+}
+
+export function escucharReinicio(f: PedidoDeReinicio) {
+  escuchas.add(f)
+  return () => {
+    escuchas.delete(f)
+  }
+}

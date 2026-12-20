@@ -2715,6 +2715,13 @@ repite sólo el tramo sentado, de los 27 s al final (`BUCLE`, `REPITE`).
 - **`BUCLE` va en los extras del `.glb`**, y el sitio lo lee del clip
   (`bucleDeClip.ts`): el clip frena en su último cuadro y sigue desde ahí.
   Sin `bucle`, un clip da la vuelta entera como siempre.
+- **Al abrir la página está en la máquina, y Cocina lo vuelve a empezar.** La
+  gente monta invisible mientras baja el estudio, y su clip ya corría: cuando
+  aparecía, Fabricio iba por la mitad, o sentado. Ahora cada clip propio vuelve
+  a su principio cuando arranca el barrido (`pedirReinicio('todos')`, en
+  `CabinScene`), y el del café otra vez al tocar Cocina (`reinicia: 'cafe'`, en
+  `estudio.ts`): hace el café y después va a la banqueta. Un clip propio
+  arranca en cero, o en `arranca` si el `.glb` lo trae; con `?clip=` no se toca.
 
 - **La lechera tiene asa, y el asa mira hacia él.** Sin asa no había por dónde
   tomarla: entre los mangos de los grupos quedan 26 cm, y una mano de costado

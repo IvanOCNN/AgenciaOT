@@ -380,7 +380,10 @@ faltaba todo, y no es así:
   el cuadro en pose de reposo.
 - **Hay variación por persona.** Cada uno arranca en un punto al azar de su clip
   y a una velocidad entre 0,9 y 1,1 de la suya. Sin eso, los dos que tipean
-  tecleaban sincronizados como un espejo.
+  tecleaban sincronizados como un espejo. Sólo en las poses compartidas: un clip
+  propio cuenta algo y arranca en su principio (ver `specs/personajes.md`). Y
+  hasta el 2026-12-20 el punto al azar se ponía antes del `reset()`, que vuelve
+  el tiempo a cero: no se aplicaba nunca.
 - **Los bucles cierran limpios.** Comparando el primer y el último fotograma de
   cada pista de rotación en los siete clips, la diferencia es **0,0° en los
   siete**. No hay salto al repetir: la rigidez no viene de ahí.

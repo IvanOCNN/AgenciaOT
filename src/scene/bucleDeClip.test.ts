@@ -33,3 +33,28 @@ describe('el bucle de un clip propio', () => {
     expect(accion.time).toBeCloseTo(2)
   })
 })
+
+describe('volver a empezar', () => {
+  it('reiniciar lleva al principio aunque esté repitiendo, y `arranca` manda', async () => {
+    const { arrancaDe, reiniciar } = await import('./bucleDeClip')
+    const { mixer, accion } = armar(7)
+    mixer.update(10)
+    volverAlBucle(accion)
+    reiniciar(accion)
+    expect(accion.time).toBe(0)
+    accion.getClip().userData.arranca = 3
+    expect(arrancaDe(accion)).toBe(3)
+    reiniciar(accion)
+    expect(accion.time).toBe(3)
+  })
+
+  it('el pedido llega a quien escucha, hasta que deja de escuchar', async () => {
+    const { escucharReinicio, pedirReinicio } = await import('./bucleDeClip')
+    const recibidos: string[] = []
+    const dejar = escucharReinicio((cual) => recibidos.push(cual))
+    pedirReinicio('cafe')
+    dejar()
+    pedirReinicio('todos')
+    expect(recibidos).toEqual(['cafe'])
+  })
+})
