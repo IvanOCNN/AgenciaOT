@@ -27,7 +27,9 @@ Por teclado: un botón *Jugar al pool* invisible hasta que tiene el foco, abajo
 a la izquierda. Adentro, las flechas giran el taco (con Mayúscula, fino) y
 cambian la fuerza, Enter o espacio tiran, Tab da vueltas entre los botones del
 juego y Esc sale. Los avisos se leen en una región `aria-live`, y mientras
-se juega el resto del sitio (`#root`) queda `inert`.
+se juega el resto del sitio (`#root`) queda `inert`. Al cerrar, el foco vuelve al
+botón que lo abrió o, si ya no está —el flotante se desmonta al abrir—, al
+botón de teclado, que siempre está (`src/juegos/foco.ts`; vale para RUTA 12).
 
 Si el juego tarda en bajar se ve *Cargando el pool…* (Esc también sale); si no
 baja, se cierra solo y el estudio sigue.

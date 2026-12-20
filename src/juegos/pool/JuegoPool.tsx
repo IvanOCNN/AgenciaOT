@@ -9,6 +9,7 @@ import type { Modo } from './motor'
 import { sonar } from './sonido'
 import { aBufer, aMesa, calcularVista } from './vista'
 import type { Vista } from './vista'
+import { devolverFoco } from '../foco'
 
 /** La partida sigue aunque se cierre: al volver a la mesa, está como quedó. */
 let guardado: Motor | null = null
@@ -91,14 +92,13 @@ export default function JuegoPool() {
     // Lo de abajo no se lee ni se enfoca: el juego va por un portal, fuera de #root.
     const sitio = document.getElementById('root')
     if (sitio) sitio.inert = true
-    const volverA = document.activeElement instanceof HTMLElement ? document.activeElement : null
     raiz.current?.querySelector<HTMLButtonElement>('[data-primero]')?.focus({ preventScroll: true })
     return () => {
       html.style.overflow = antes
       if (sitio) sitio.inert = false
       // El motor se guarda entre aperturas: un arrastre a medias no queda cargado.
       guardado?.soltar()
-      volverA?.focus({ preventScroll: true })
+      devolverFoco('pool-oferta')
     }
   }, [])
 
@@ -252,7 +252,7 @@ export default function JuegoPool() {
         type="button"
         data-primero={fase !== 'menu' && fase !== 'fin' ? '' : undefined}
         onClick={cerrarPool}
-        className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 font-mono text-[11px] uppercase tracking-[0.22em] text-brand-cream/80 [text-shadow:0_1px_2px_rgba(0,0,0,0.8)] hover:text-brand-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-green-soft"
+        className="absolute left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 font-mono text-[11px] uppercase tracking-[0.22em] text-brand-cream/80 [text-shadow:0_1px_2px_rgba(0,0,0,0.8)] hover:text-brand-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-green-soft"
         // En el medio de la franja de arriba, entre los dos nombres.
         style={{ top: (vista.hudArriba / 2) * (vista.escala / (window.devicePixelRatio || 1)) }}
       >

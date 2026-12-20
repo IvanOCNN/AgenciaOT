@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { recordarFoco } from './foco'
 
 const ANCHO_BOTON = 210
 const BOTON =
@@ -26,6 +27,10 @@ interface PropsOferta {
  */
 export function Oferta({ oferta, retirar, abrir, cargar, texto, clase, fija = false }: PropsOferta) {
   const boton = useRef<HTMLButtonElement>(null)
+  const jugar = () => {
+    recordarFoco()
+    abrir()
+  }
 
   useEffect(() => {
     if (!oferta) return
@@ -68,7 +73,7 @@ export function Oferta({ oferta, retirar, abrir, cargar, texto, clase, fija = fa
         <button
           ref={boton}
           type="button"
-          onClick={abrir}
+          onClick={jugar}
           className={`${clase} ${BOTON} fixed left-0 top-0 z-40`}
           style={{ transform: `translate(${x}px, ${y}px)`, width: ANCHO_BOTON }}
         >
@@ -76,14 +81,15 @@ export function Oferta({ oferta, retirar, abrir, cargar, texto, clase, fija = fa
         </button>
       )}
       {fija ? (
-        <button type="button" onClick={abrir} className={`${clase}-fija ${BOTON} fixed bottom-16 left-6 z-30`}>
+        <button type="button" data-oferta={clase} onClick={jugar} className={`${clase}-fija ${BOTON} fixed bottom-16 left-6 z-30`}>
           {contenido}
         </button>
       ) : (
         <button
           type="button"
+          data-oferta={clase}
           onFocus={() => void cargar()}
-          onClick={abrir}
+          onClick={jugar}
           className="sr-only fixed bottom-16 left-6 z-30 font-mono text-[11px] uppercase tracking-[0.22em] text-brand-cream focus-visible:not-sr-only focus-visible:border focus-visible:border-brand-hair focus-visible:bg-black/80 focus-visible:px-3 focus-visible:py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-green-soft"
         >
           {texto}

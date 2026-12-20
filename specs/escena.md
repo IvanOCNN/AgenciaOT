@@ -838,7 +838,12 @@ una luz suave de arriba; el metal va a 0. Están en metros, apoyados en y 0, y e
 frente mira a +Z, como la espresso. Al sacarlos aparecieron dos errores de los
 constructores, que valían también para el estudio: la pantalla de la consola
 estaba hundida en el cuerpo inclinado, y la lente de la cámara era un disco
-gris sin vidrio.
+gris sin vidrio. Después la inspección marcó tres más, que se arreglaron en sus
+constructores: el brazo y la cápsula del tocadiscos flotaban sobre el disco y las
+perillas apenas tocaban la tapa; el rubik tenía astillas donde las pegatinas, al ras,
+peleaban con la cara del núcleo, y ahora son 26 piezas biseladas con ranura; los
+ojos del pato eran discos chatos sueltos de la curva y ahora apoyan en la cabeza,
+con su brillo. El estudio los toma en el próximo horneado.
 
 Los ocho pósters también salen sueltos, como `poster-<cual>.glb`, con
 `scripts/posters-sueltos.mjs`. Usan el marco, el ancho y el perfil de

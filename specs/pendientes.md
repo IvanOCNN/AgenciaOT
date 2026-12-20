@@ -81,14 +81,10 @@ Pedidos de Fabri del 2026-12-20, cada uno en su sesión:
 2. **Las zonas señalables del estudio.** Hoy a cada lugar se llega por el menú;
    tocar una zona del cuarto no lleva a ningún lado, salvo la mesa de pool y el
    monitor de la PC gamer.
-3. **El `<footer>` va dentro de `<main>`**, así que un lector de pantalla no
-   lo toma como pie del sitio. Sacarlo despega 90 px antes el panel `sticky`,
-   cuyo tope es el final de `main`; arreglarlo pide mover el `sticky` a otro
-   contenedor. Ver [`contenido.md`](contenido.md).
-4. **Sin JS hay un resumen, no el sitio.** El `<noscript>` de `index.html`
+3. **Sin JS hay un resumen, no el sitio.** El `<noscript>` de `index.html`
    repite a mano lo que dicen `services.ts` y `team.ts`. Lo de verdad es
    prerenderizar el HTML en el build.
-5. **Jugar al pool en línea contra otra persona.** Pide un servidor que arme
+4. **Jugar al pool en línea contra otra persona.** Pide un servidor que arme
    las partidas y haga de árbitro, con su propia revisión de seguridad: RLS
    para que cada uno vea sólo sus partidas, CORS sin `*`, límite de pedidos y
    nada de datos personales. Hoy el sitio no tiene backend, y no se arranca

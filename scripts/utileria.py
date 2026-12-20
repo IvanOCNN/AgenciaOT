@@ -380,13 +380,17 @@ def tocadiscos(nombre, lugar, giro, padre, col):
     cilindro(f'{nombre}_plato', 0.15, 0.012, (-0.04, 0, 0.086), metal, e, col, lados=32)
     cilindro(f'{nombre}_disco', 0.148, 0.003, (-0.04, 0, 0.0935), vinilo, e, col, lados=32)
     cilindro(f'{nombre}_etiqueta', 0.05, 0.004, (-0.04, 0, 0.094), etiqueta, e, col, lados=20)
+    import taller as T
     cilindro(f'{nombre}_eje_brazo', 0.012, 0.04, (0.15, 0.1, 0.1), metal, e, col, lados=12)
-    brazo = cilindro(f'{nombre}_brazo', 0.004, 0.22, (0.1, 0.02, 0.118), metal, e, col, lados=8,
-                     rot=(math.radians(90), 0, math.radians(-150)))
-    brazo.rotation_mode = 'XYZ'
-    caja(f'{nombre}_capsula', (0.02, 0.03, 0.012), (0.04, -0.08, 0.108), metal, e, col)
+    # El brazo baja del eje a la cápsula, y la púa apoya en el disco: antes flotaban 7 mm arriba.
+    T.tubo(f'{nombre}_brazo', [(0.15, 0.1, 0.114), (0.128, 0.03, 0.1125), (0.086, -0.044, 0.108), (0.052, -0.074, 0.1035)], 0.0035,
+           metal, e, col, lados=8)
+    caja(f'{nombre}_capsula', (0.022, 0.03, 0.008), (0.044, -0.082, 0.0993), metal, e, col, rot=(0, 0, math.radians(-35)))
+    negro = mat('tocadiscos_perilla', (0.03, 0.03, 0.03), 0.5)
     for k, x in enumerate((0.13, 0.17)):
-        cilindro(f'{nombre}_perilla_{k}', 0.012, 0.01, (x, -0.13, 0.085), metal, e, col, lados=12)
+        # Hundidas un milímetro en la tapa, con su arandela: apoyadas justo en el borde se leían sueltas.
+        cilindro(f'{nombre}_arandela_{k}', 0.016, 0.0025, (x, -0.13, 0.0805), metal, e, col, lados=16)
+        cilindro(f'{nombre}_perilla_{k}', 0.011, 0.012, (x, -0.13, 0.0855), negro, e, col, lados=16)
     return e
 
 
@@ -440,10 +444,31 @@ def pato(nombre, lugar, giro, padre, col, escala=1.0):
     cuerpo.location.z = 0
     cilindro(f'{nombre}_pico', 0.28 * s, 0.5 * s, (0, 1.25 * s, 1.95 * s), naranja, e, col, lados=10, r2=0.12 * s,
              rot=(math.radians(-90), 0, 0))
+    # Los ojos, medio hundidos en la superficie de la cabeza: se busca dónde está con un rayo
+    # desde su centro. Eran discos chatos mirando al frente, sueltos de la curva.
+    from mathutils.bvhtree import BVHTree  # pyright: ignore[reportMissingImports]
+    arbol = BVHTree.FromPolygons([v.co.copy() for v in cuerpo.data.vertices], [tuple(p.vertices) for p in cuerpo.data.polygons])
+    centro = Vector((0, 0.45 * s, 2.0 * s))
+    blanco = mat('pato_brillo', (0.95, 0.95, 0.95), 0.2)
     for lado in (-1, 1):
-        cilindro(f'{nombre}_ojo_{lado}', 0.09 * s, 0.05 * s, (lado * 0.35 * s, 1.05 * s, 2.3 * s), negro, e, col,
-                 lados=8, rot=(math.radians(-90), 0, 0))
+        rumbo = Vector((lado * 0.42, 0.78, 0.42)).normalized()
+        donde = arbol.ray_cast(centro, rumbo)[0] or centro + rumbo * 0.8 * s
+        ojo = esfera_chica(f'{nombre}_ojo_{lado}', 0.11 * s, donde - rumbo * 0.03 * s, negro, e, col, escala=(1, 1, 0.8))
+        ojo.rotation_euler = rumbo.to_track_quat('Z', 'Y').to_euler()
+        brillo = donde + rumbo * 0.055 * s + Vector((lado * -0.03 * s, 0, 0.05 * s))
+        esfera_chica(f'{nombre}_brillo_{lado}', 0.03 * s, brillo, blanco, e, col)
     return e
+
+
+def esfera_chica(nombre, r, lugar, material, padre, col, escala=(1, 1, 1)):
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=r)
+    for v in bm.verts:
+        v.co = Vector((v.co.x * escala[0], v.co.y * escala[1], v.co.z * escala[2]))
+    o = _objeto(nombre, bm, material, padre, col, lugar)
+    for p in o.data.polygons:
+        p.use_smooth = True
+    return o
 
 
 def joystick(nombre, lugar, giro, padre, col):
@@ -511,19 +536,27 @@ def cubo_rubik(nombre, lugar, giro, padre, col, lado=0.057):
     negro = mat('rubik_negro', (0.02, 0.02, 0.02), 0.4)
     colores = [mat(f'rubik_{k}', c, 0.35) for k, c in enumerate(
         [(0.9, 0.9, 0.9), (0.95, 0.8, 0.05), (0.8, 0.1, 0.08), (0.95, 0.4, 0.02), (0.05, 0.25, 0.8), (0.05, 0.6, 0.2)])]
-    caja(f'{nombre}_nucleo', (lado, lado, lado), (0, 0, lado / 2), negro, e, col, b=0.002)
     c = lado / 3
+    # Veintiséis piezas biseladas con su ranura, como uno de verdad: con un núcleo liso y las
+    # pegatinas al ras de su cara, se veían astillas donde las dos caras peleaban.
+    for i in (-1, 0, 1):
+        for j in (-1, 0, 1):
+            for k in (-1, 0, 1):
+                if i or j or k:
+                    bisel(caja(f'{nombre}_pieza_{i}{j}{k}', (0.97 * c,) * 3, (i * c, j * c, lado / 2 + k * c), negro, e, col),
+                          0.0014, 1)
     rng = np.random.default_rng(len(nombre))
     caras = [((0, 0, 1), 'z'), ((0, 1, 0), 'y'), ((1, 0, 0), 'x'), ((-1, 0, 0), 'x'), ((0, -1, 0), 'y')]
     for normal, eje in caras:
         for i in (-1, 0, 1):
             for j in (-1, 0, 1):
-                d = (0.86 * c, 0.86 * c, 0.002)
+                d = (0.84 * c, 0.84 * c, 0.0008)
                 if eje == 'y':
-                    d = (0.86 * c, 0.002, 0.86 * c)
+                    d = (0.84 * c, 0.0008, 0.84 * c)
                 elif eje == 'x':
-                    d = (0.002, 0.86 * c, 0.86 * c)
-                base = Vector(normal) * (lado / 2 + 0.001)
+                    d = (0.0008, 0.84 * c, 0.84 * c)
+                # Despegada dos décimas de la cara de la pieza.
+                base = Vector(normal) * (1.485 * c + 0.0006)
                 desp = {'z': Vector((i * c, j * c, 0)), 'y': Vector((i * c, 0, j * c)), 'x': Vector((0, i * c, j * c))}[eje]
                 p = base + desp + Vector((0, 0, lado / 2))
                 caja(f'{nombre}_{normal}_{i}_{j}', d, p, colores[int(rng.integers(6))], e, col)

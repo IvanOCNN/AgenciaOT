@@ -20,7 +20,8 @@ Taragüí.
 - **Parado en Gamer**, el mismo botón queda fijo abajo a la izquierda: es la
   señal de que ahí se juega, y el juego se baja apenas se llega.
 - Se sale con Esc o con "Salir". La carrera queda **en pausa** donde estaba y al
-  volver se sigue o se larga de nuevo.
+  volver se sigue o se larga de nuevo. El foco vuelve como en el pool
+  ([`pool.md`](pool.md)): al botón que lo abrió o al de la oferta.
 - Mientras se juega, la escena 3D no dibuja (`frameloop="never"`).
 - `?ruta=no` apaga la entrada.
 

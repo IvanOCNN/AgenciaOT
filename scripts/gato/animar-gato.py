@@ -216,10 +216,14 @@ BRAZO = 0.92 * (0.076 + 0.060)  # hasta dónde llega la muñeca desde el hombro,
 
 
 def cabeza_lamiendo(p, inclina, lame):
-    """La cabeza baja y gira a la mano derecha; `lame` es el lengüetazo, de 0 a 1."""
-    p['cuello'] = (-6 + 20 * inclina + 5 * lame, 0, -8 * inclina)
-    p['cabeza'] = (36 + 10 * inclina + 9 * lame, 0, -14 * inclina)
-    p['pecho'] = (16 + 6 * inclina, 0, -5 * inclina)
+    """
+    La cabeza baja, gira a la mano derecha y se ladea; `lame` es el lengüetazo, de 0 a 1.
+    Girada así, la boca sale al costado y la mano con ella: de frente se ven las dos
+    al lado del pecho, no una detrás de la otra.
+    """
+    p['cuello'] = (-6 + 18 * inclina + 5 * lame, 0, -20 * inclina)
+    p['cabeza'] = (36 + 8 * inclina + 9 * lame, 14 * inclina, -26 * inclina)
+    p['pecho'] = (16 + 6 * inclina, 0, -9 * inclina)
     return p
 
 
@@ -296,16 +300,22 @@ def estirarse(t):
     k = ida * (1 - vuelta)
     p = dict(PARADO)
     estirado = postura(
-        cadera_loc=V(0, 0.02, 0.012), cadera=(18, 0, 0), lomo=(8, 0, 0), pecho=(14, 0, 0),
-        cuello=(-34, 0, 0), cabeza=(-8, 0, 0),
+        cadera_loc=V(0, 0.02, 0.012), cadera=(26, 0, 0), lomo=(10, 0, 0), pecho=(16, 0, 0),
+        cuello=(-44, 0, 0), cabeza=(-10, 0, 0),
         cola1=(62, 0, 0), cola2=(10, 0, 0), cola3=(-4, 0, 0), cola4=(-10, 0, 0), cola5=(-16, 0, 0),
-        ik_mano__X=V(0.040, -0.300, 0.020), ik_dedo__X=V(0.040, -0.332, 0.008),
+        # El pecho baja y los codos quedan cerca del piso: el antebrazo se apoya plano y la
+        # mano, más corta que el brazo entero, deja doblar el codo. Estirada del todo parecía un palo.
+        ik_mano__X=V(0.042, -0.262, 0.016), ik_dedo__X=V(0.042, -0.294, 0.007), polo_del__X=V(0.06, 0.05, 0.16),
         oreja__L=(0, 0, -12), oreja__R=(0, 0, 12),
     )
     p = mezclar(PARADO, estirado, k)
     # Las manos se arrastran por el piso: van y vuelven sin levantarse más que un poco.
-    for lado in LADOS:
-        p[f'ik_dedo.{lado}'] = p[f'ik_dedo.{lado}'] + V(0, 0, 0.01 * math.sin(math.pi * k))
+    # Mientras sostiene, amasa: una mano y después la otra empujan y se encogen.
+    sostiene = suave((t - 0.7) / 0.3) * (1 - suave((t - 1.7) / 0.3))
+    for i, lado in enumerate(LADOS):
+        amasa = sostiene * max(0.0, math.sin(2 * math.pi * (t - 0.8) / 0.5 + math.pi * i))
+        p[f'ik_mano.{lado}'] = p[f'ik_mano.{lado}'] + V(0, -0.010 * amasa, 0.006 * amasa)
+        p[f'ik_dedo.{lado}'] = p[f'ik_dedo.{lado}'] + V(0, -0.006 * amasa, 0.01 * math.sin(math.pi * k))
     return p
 
 
@@ -433,12 +443,32 @@ def seleccionar_deforman():
             b.select = sel
 
 
+#: Cuándo parpadea despierto, en segundos de cada clip. Caminando no: dura 1 s y
+#: parpadearía en cada paso. Lamiéndose cierra los ojos en la pasada por la cara.
+PARPADEOS = {
+    'parado': [1.1],
+    'sentado': [0.7, 2.6, 2.85],
+    'lamerse': [0.3, 3.0, 3.45, 3.9],
+    'sentarse': [0.9],
+}
+PARPADEO = 0.17  # lo que dura cerrado, como un gato que no tiene apuro
+
+
 def parpados(nombre, t):
-    """Cuánto tapan los párpados: dormido, del todo; al acostarse se cierran al final."""
+    """
+    Cuánto tapan los párpados: dormido, del todo; al acostarse se cierran al final;
+    estirándose, mientras sostiene; despierto, en los parpadeos. Es todo o nada: a
+    medias la cáscara queda adentro de la cabeza.
+    """
     if nombre == 'durmiendo':
         return 1.0
     if nombre == 'acostarse':
         return max(0.001, suave((t - 1.0) / 0.5))
+    if nombre == 'estirarse':
+        return 1.0 if 0.75 < t < 1.75 else 0.001
+    for p in PARPADEOS.get(nombre, ()):
+        if p <= t < p + PARPADEO:
+            return 1.0
     return 0.001
 
 
