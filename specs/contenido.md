@@ -26,8 +26,8 @@ Lo que hicimos + Hablemos      cierran siempre
 ```
 
 **El hero va después del estudio** (2026-12-18, `sitio/Hero.tsx`): al abrir se ve
-el estudio, y al bajar el hero sube como párpado de abajo, con el mismo filo
-verde que el de arriba. Después sigue el panel. La marca y Contacto ya no van
+el estudio, y al bajar el hero sube mientras el estudio se deshace en
+cuadraditos. Después sigue el panel. La marca y Contacto ya no van
 en el hero ni en una barra del panel: están en la barra fija de arriba
 (`sitio/Barra.tsx`), con el menú de la escena al centro. Ver
 [camaras.md](camaras.md#el-menú). Se probó abrir con el
@@ -45,6 +45,20 @@ que aparece al bajar es el contenido de *ese* lugar. Se probó al revés —que 
 scroll fuera llevando la cámara de una vista a la otra— y no era lo pedido: la
 cabaña es el índice, no un riel.
 
+**Al bajar, el estudio se deshace en cuadraditos** (2026-12-20,
+`sitio/disolucion.ts`): es la entrada al revés, y va con el look PS1. Se lo
+comen desde abajo, por donde sube el hero, y uno de cada tres se prende en verde
+justo antes de irse. Es un lienzo de un píxel por cuadradito —56 por alto de
+pantalla, unos 5.000— que el CSS estira sin suavizar: no toca la escena ni su
+shader. Lo lleno va siempre por delante del borde del hero, que es recto y si no
+se vería. Con `prefers-reduced-motion` no hay cuadraditos: funde a negro.
+Termina en `CIERRE`, al 70% de una pantalla, y ahí la escena deja de dibujar. Al
+50%, lo que tardaba el ojo, quedaba un rato de pantalla negra antes del título.
+
+Reemplaza al cierre como un ojo, que a Iván no le gustaba. **El ojo sigue con
+`?ojo` para comparar**; cuando se decida, se borran `parpado.ts`, `Curva.tsx` y
+sus reglas de `index.css`. Los dos párrafos que siguen son de ese cierre.
+
 **Al bajar, la cabaña se cierra como un ojo** (2026-10-13). El panel que sube es
 el párpado de abajo, y uno de arriba baja al mismo ritmo, con el mismo borde
 verde: los dos se encuentran en el medio de la pantalla. Antes se cerraba sólo
@@ -60,8 +74,9 @@ los costados y al cerrar quedan planas. El trazo verde se apaga en el último
 15%: aplastado del todo quedaba en puntitos. Con la pantalla parada la curva
 va al 150% de ancho, con las puntas afuera, porque si no el ojo salía más alto
 que ancho.
-Con el ojo cerrado la escena deja de dibujar: el aviso de `publicarActo` ahora
-llega cuando el panel cruza la mitad, no cuando llega arriba. El contenido, a
+
+Cuando ya no se ve, la escena deja de dibujar: el aviso de `publicarActo` llega
+al terminar la disolución, no cuando el hero llega arriba. El contenido, a
 su vez, entra de a poco: cada bloque con `data-revela` aparece al entrar en
 pantalla, ver `sitio/revelar.ts`.
 
