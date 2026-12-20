@@ -162,7 +162,8 @@ def suelto(nombre):
 def hacer_chorro():
     """El chorro de agua del termo: un prisma fino de 1 m, de z 0 a z -1. Se estira con la escala."""
     bm = bmesh.new()
-    r = 0.0028
+    # Con 2,8 mm, desde la cámara del living no llegaba a un píxel: nadie veía que cebaba.
+    r = 0.0045
     aros = [[bm.verts.new((r * math.cos(a), r * math.sin(a), z)) for a in np.radians((0, 90, 180, 270))] for z in (0.0, -1.0)]
     for i in range(4):
         bm.faces.new((aros[0][i], aros[1][i], aros[1][(i + 1) % 4], aros[0][(i + 1) % 4]))
@@ -319,8 +320,9 @@ class Mate(Secuencia):
     FONDO = 0.345
     ANCHO_PIES = 0.27               # como en el video: rodillas abiertas, pies bien plantados
     LABIOS = Vector((0.0, 0.015, 0.143))
-    #: El mate de `poses-mpfb` mide 7 cm y en la mano no se leía: uno de calabaza mide 8 a 9.
-    ESCALA_MATE = 1.2
+    #: El mate de `poses-mpfb` mide 7 cm y en la mano no se leía: uno de calabaza mide 8 a 9. Con 1,2
+    #: (8,4 cm), desde la cámara del living un revisor que no sabía qué era no lo distinguía de la mano.
+    ESCALA_MATE = 1.4
     PUNTA = Vector((0.049, 0.0, 0.145)) * ESCALA_MATE   # la punta de la bombilla, en el mate
     BOCA_MATE = 0.070 * ESCALA_MATE
     # Las horas, en segundos.
@@ -620,7 +622,7 @@ class Mate(Secuencia):
     #: A Joaquín, el del sitio, el asa va de frente a la cámara del sillón: los dedos, desde el asa
     #: hacia el cuerpo del termo, van afuera con el termo parado y abajo con el termo volcado. Con
     #: los dedos hacia adelante el asa quedaba de canto y el cuerpo del termo tapaba la mano.
-    CEBADO_DE = {'joaquin': dict(VUELCO=72.0, ALTO_CEBA=0.17, ADELANTE_CEBA=0.31, LADO_CEBA=0.07, CHORRO=0.075,
+    CEBADO_DE = {'joaquin': dict(VUELCO=72.0, ALTO_CEBA=0.20, ADELANTE_CEBA=0.36, LADO_CEBA=0.0, CHORRO=0.075,
                                  CODO_CEBA=(0.36, 0.05, -0.16), TERMO_EN=(0.33, -0.28), HACIA_PARADO=(0.0, -1.0, 0.0),
                                  CODO_PARADO=(0.10, 0.0), HACIA_CEBA=(0.0, -1.0, 0.0), AGARRE='cuerpo')}
     _ceba = {**CEBADO, **CEBADO_DE.get(QUIEN, {})}
@@ -741,7 +743,8 @@ class Mate(Secuencia):
         print('  rodillas: ' + ', '.join(f'{l} {rod[l]["dobla"]:.0f}°, tobillo en ' + ' '.join(f'{v:.3f}' for v in rod[l]['punta']) for l in P.LADOS)
               + f'; separadas {(rod["Left"]["codo"] - rod["Right"]["codo"]).length * 100:.0f} cm; alto {rod["Left"]["codo"].z:.3f}')
         # Los agarres: el mate con la bombilla hacia la palma; el termo, del cuerpo.
-        self.agarrar(self.props['mate'], hacia=nv(0.80, 0.60, 0.0))
+        # Por tamaño: guardado para otro mate, la mano quedaba adentro.
+        self.agarrar(self.props['mate'], hacia=nv(0.80, 0.60, 0.0), clave=f'mate_{self.ESCALA_MATE:g}')
         if self.AGARRE_TERMO == 'cuerpo':
             self.agarrar_cuerpo()
         else:

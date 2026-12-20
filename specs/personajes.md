@@ -2559,9 +2559,17 @@ en bucle:
   - El termo es más ancho que el mate, así que el pulgar se prueba también
     abierto (`cruces` en `poses-mpfb.agarrar`) y queda a -60°. Con los cruces
     de siempre quedaba 30 mm adentro.
-- **El mate es un 20% más grande** que el de `poses-mpfb.py`
-  (`ESCALA_MATE`): con 7 cm la mano lo tapaba entero y en el sitio sólo se
-  veía la bombilla.
+- **El mate es un 40% más grande** que el de `poses-mpfb.py`
+  (`ESCALA_MATE`, 9,8 cm): con 7 cm la mano lo tapaba entero y en el sitio
+  sólo se veía la bombilla. Con 8,4, desde la cámara del living, dos revisores
+  que no sabían qué hacía Joaquín lo confundieron con la mano. El agarre se
+  guarda por tamaño (`mate_1.4` en `agarres-<quien>.json`): con el de otro
+  mate, la mano quedaba 14 mm adentro.
+- **Joaquín ceba con el mate adelante y en el medio** (`ALTO_CEBA` 0,20,
+  `ADELANTE_CEBA` 0,36, `LADO_CEBA` 0). Más abajo y a su izquierda, contra la
+  panza, el torso lo tapaba y no se veía dónde caía el agua.
+- **El chorro tiene 4,5 mm de radio** (`hacer_chorro`). Con 2,8 no llegaba a
+  un píxel desde el living y nadie veía que cebaba.
 - **El mate es de calabaza y propio** (`hacer_mate_de_calabaza`): panza
   ancha, cuello angosto, virola de alpaca, la yerba en montañita sobre el
   borde y la bombilla fina, clara, con el pico doblado. El de `poses-mpfb.py`,
