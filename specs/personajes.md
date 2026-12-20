@@ -2619,10 +2619,12 @@ en bucle (Joaquín, 26: ver más abajo):
   sorbo, baja el mate a la falda y espera, el segundo (2,4 s con la bombilla
   en la boca) y 8,8 s quieto antes de volver a cebar. En el sitio arranca en
   el primer sorbo, con el mate subiendo (`ARRANCA`, 6,4 s, en los extras del
-  `.glb`). El clip de Fabricio sale igual byte por byte. Lo que falta, según
-  la lectura en frío: los dos sorbos se ven a la misma altura, y de frente el
-  mate queda casi delante de la boca; unos centímetros más afuera lo dejarían
-  al costado.
+  `.glb`). El clip de Fabricio sale igual byte por byte.
+- **Los dos sorbos de Joaquín no son iguales** (`FORMA_SORBO`). El segundo lo
+  toma con el mentón más abajo y el pecho 5° más adelante: la boca queda 3,3
+  cm más baja. Y el mate va volcado 14° al costado, girando sobre la punta de
+  la bombilla, que sigue en los labios: de frente quedaba casi delante de la
+  boca, a 7 cm, y ahora queda a 11. `RUMBO_SORBO` no cambia.
 - **Joaquín toma con el mate a la derecha de la boca** (`RUMBO_SORBO` 0,7:
   la bombilla, unos 35° hacia su izquierda). Con el mate delante de la boca,
   desde el living le tapaba media cara. Ahora la bombilla cruza en diagonal
