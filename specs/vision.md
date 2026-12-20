@@ -117,6 +117,29 @@ de pie.
 No convive con la anterior. La landing clásica de `main` y el portfolio jugable
 de `fabri` quedaron retirados del código.
 
+### Lo que se decidió el 2026-12-20
+
+Fabri le pidió a la sesión coordinadora que decidiera lo que seguía abierto en
+[`pendientes.md`](pendientes.md). Cada punto se puede volver a abrir:
+
+- **Las texturas quedan como están.** Con PS1 se leen con el téxel más
+  cercano en un búfer de unos 540 de alto: subirles la resolución o volver a
+  publicar los normal maps no se ve y se paga en placa. El contexto del estudio va
+  en 19,4 de 32 MB (el tope es por contexto; los proyectos son otro, de 10,0), y
+  ese margen queda para el teléfono, a dpr 2.
+- **Los modelos siguen en git plano.** El paquete pesa 468 MB. Git LFS no
+  achica lo que ya está, complica el `git archive` con que se publica en
+  Vercel y tiene cupo de descarga; reescribir con `git filter-repo` rompe los
+  clones de los cuatro. Se revisa si pasa de 1 GB, el tamaño que GitHub
+  recomienda no superar.
+- **El mail queda a la vista, como `mailto:`.** Un estudio quiere que le
+  escriban; ofuscarlo con JS le complica copiarlo a quien sí escribe, y el
+  correo ya filtra el spam. Un formulario pediría backend.
+- **El grado PS1 va sin ACES, a propósito.** El punto 7 del QA del 2026-09-25,
+  que la pasada final no aplicaba tone mapping, se cerró en dos tiempos: el
+  tono `media` trae ACES desde el 2026-12-12, y el grado PS1 lo saca para no
+  llevar lo saturado al blanco. Ver [`imagen.md`](imagen.md).
+
 ---
 
 ## Abierto
@@ -129,10 +152,6 @@ con `scripts/ver-vistas.py`: abre el mismo modelo en Blender, para la cámara en
 el mismo punto y saca una foto, con cubos de color donde caen las personas y los
 objetos que no están en el `.glb`. Eso destrabó lo que antes necesitaba ojos
 humanos, porque las herramientas de los agentes no ven el WebGL.
-
-**Los escritorios del altillo.** La cabaña trae una cama ahí, que ya ocultamos.
-Falta el mobiliario de trabajo. Zeps3D —el mismo autor de la cabaña— vende
-"Personal Office" a 9,99 USD, que combinaría en estilo.
 
 **Qué pasa con el portfolio jugable.** El código se retiró de esta rama. Falta
 decidir si se archiva, si vuelve como página aparte o si se abandona.

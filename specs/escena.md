@@ -85,9 +85,9 @@ y con el tono `media`**. La trama cuantizaba todo el cuadro y se leía como
 grano; en la referencia sólo la llevan el vidrio y los conos de luz. Las
 medidas y las perillas están en [`imagen.md`](imagen.md).
 
-Con PS1, a 240 px de alto, todo lo que se medía en píxeles del búfer salía
-cuatro veces más grande en pantalla: los cuadraditos de la entrada medían 22 px
-contra los 9 de basement.
+Con PS1 a 240 px de alto, como fue hasta el 2026-12-17, todo lo que se medía
+en píxeles del búfer salía cuatro veces más grande en pantalla: los cuadraditos
+de la entrada medían 22 px contra los 9 de basement.
 
 **Cuesta nada medible.** Medido el 2026-10-13, todavía con la cabaña: build de
 producción, GTX 1050 Ti, 1600×900, 60 fps con y sin PS1, 3,1-3,2 ms de render.
@@ -95,7 +95,7 @@ Con la CPU ×4, 47 fps en los dos casos: el cuello eran las 185 llamadas de
 dibujo, no los píxeles.
 
 **La perilla es `ALTO_PS1`, en `ps1.ts`**: el alto al que apunta el búfer. Para
-probar sin tocar código, `?ps1=240`; `?sinps1` o `?ps1=0` lo apagan. Lo que
+probar sin tocar código, `?ps1=360`; `?sinps1` o `?ps1=0` lo apagan. Lo que
 hacía el efecto antes del 2026-12-17:
 
 *Decidido el 2026-09-25 y vigente hasta el 2026-10-13.* PlayStation, en
@@ -133,8 +133,9 @@ entre en un píxel del búfer.
 
 ### La nitidez a lo lejos era anisotropía
 
-*Vale sin PS1, que es lo de siempre desde el 2026-10-13.* Con `?ps1` las
-texturas van sin anisotropía a propósito: ver la sección de arriba.
+*Vale con `?sinps1`.* Con PS1, que viene prendido desde el 2026-12-17, las
+texturas van sin anisotropía a propósito (`texturaPs1`, en `ps1.ts`): ver
+[El look es PS1](#el-look-es-ps1).
 
 *"Lo de cerca se ve bien y lo de lejos se empasta"* tenía una causa concreta: la
 anisotropía estaba puesta **sólo en la textura de las caras**, en
@@ -273,8 +274,9 @@ atrás. Sobre una pared a 19 de 255 la de ellos sube a 47-51 y la nuestra a 53.
 La anterior prendía 3 píxeles de cada 9 —con PS1, 2 de cada 4 del búfer— con
 un 40% de negro entre rayas y la raya en 0,44, y se leía como una plancha
 blanca tapando el lugar: era el tono, no la escala. El borde bajó de 0,6 a 0,4.
-Con `?ps1` un píxel del búfer ya mide casi 4 CSS y la raya no puede ser más
-fina: cae a uno cada 4, el período de antes con la mitad de grosor.
+Con PS1 a 240 de alto, como era entonces, un píxel del búfer medía casi 4 CSS
+y la raya no podía ser más fina: caía a uno cada 4, el período de antes con la
+mitad de grosor.
 
 ### La cámara acompaña al mouse
 
@@ -747,6 +749,11 @@ El cartel `</>` que brilla en un nicho de la biblioteca (`cartel_codigo`) lo
 arma `biblioteca()`, en `armar-cuarto.py`, con las letras en relieve y no
 pintadas porque en el atlas un píxel es un centímetro.
 
+La notebook de las mesas 1 y 3 va a la izquierda del monitor y de cara a la silla:
+el giro sale de dónde está, `atan2(x, f)`, unos 36°. Hasta el 2026-12-20 iba a
+−25°, 61° corrida, y a Iván le daba la espalda casi de perfil. Él tipea en el
+teclado suelto, que no se movió.
+
 **Lo que cuelga de las paredes** (pedido de Fabri del 2026-12-18) se arma en
 `scripts/colgados.py`: los pósters y el neón del logo.
 
@@ -1080,11 +1087,11 @@ bordes (`Lienzo`), los cortes de cada hilada suman el ancho justo y las hebras
 de la madera vuelven a su altura. La trama Bayer es de 4 × 4 y todos los lados
 son múltiplos de 4.
 
-**Sin filtrar en `?ps1`.** El `.glb` las trae con lineal y mipmaps; el téxel
-más cercano lo pone `sinLuz`, en `Cuarto.tsx`, con `texturaPs1` cuando PS1 está
-prendido. Ese cambio es de la rama del look PS1 (2026-12-17): hasta juntarlas,
-en el sitio se agrandan con lineal. En Blender el nodo va en `Closest`, así que
-la foto de la vista muestra lo mismo que `?ps1`.
+**Sin filtrar con PS1.** El `.glb` las trae con lineal y mipmaps; el téxel más
+cercano lo pone `sinLuz`, en `Cuarto.tsx`, con `texturaPs1` cuando PS1 está
+prendido, que es la omisión. Con `?sinps1` se agrandan con lineal. En Blender
+el nodo va en `Closest`, así que la foto de la vista muestra lo mismo que el
+sitio.
 
 **Van en UASTC, no en ETC1S.** ETC1S trabaja por bloques de 4 × 4 con dos
 colores por bloque: a una textura de paleta corta le corría los colores y le
@@ -1221,6 +1228,12 @@ cono entero la tapaba siempre, por angosto que fuera. Se cortan a 1,48 m y el
 la v de vuelta en 0), así no terminan en un borde en el aire. El charco sobre la
 mesa y en el piso lo sigue poniendo el atlas. Un segundo cono, de la
 lámpara de pie hacia el techo, se probó y se sacó: tapaba la ventana.
+
+**Cerca de la lente se apagan** (2026-12-20): la densidad va de 0 a los 2 m de la
+cámara a entera a los 3,6. Desde *equipo*, que mira desde 1,8 m, el cono de la
+campana de adelante, a 1,3–2,6 m de la cámara, le punteaba la cara a quien se
+sienta; ahora le queda, a lo sumo, un cuarto de los puntos, y no le llega a la cara. Los planos de lejos no cambian, y en un viaje la cámara ya no atraviesa
+una cortina de puntos.
 
 **El halo.** Lo que brilla lleva una fuerza por color de la paleta (`FUERZAS`
 en `taller.py`), que viaja en el material `brilla` como `ot_fuerzas`.

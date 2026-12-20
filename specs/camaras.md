@@ -32,9 +32,9 @@ mantenerlas calibradas.
 | **Inicio** | el estudio desde la pared del frente, pasada la biblioteca, a 1,3 m y con 58°; la cocina queda afuera | la que más ocupa, ~190 px/m |
 | **Servicios** | el sillón de tres cuartos, desde al lado de la tele | sillón, 349 px/m |
 | **Equipo** | la isla de frente, desde arriba de los monitores, con la cocina atrás | isla, 379 px/m |
-| **Gamer** | quien juega, de perfil, con el pool, el estar y la ciudad atrás | gamer, 451 px/m |
+| **Gamer** | quien juega, de perfil, con el pool, el estar y la ciudad atrás | gamer, 405 px/m |
 | **Pool** | la mesa desde el lado del estar, con quien juega y la biblioteca al fondo | nadie: el pool está libre |
-| **Cocina** | desde arriba y por detrás de la barra, con lente largo; quien se hace el café | café, 323 px/m |
+| **Cocina** | desde el lado del estar, a 1,6 m y con lente largo: la barra, las banquetas y quien se hace el café | café, 402 px/m sentado |
 
 Las tres primeras abren su sección del sitio. Los **rincones** abren la de
 Inicio (`seccion: 'inicio'`): el sitio esconde todo si le publican una sección
@@ -58,6 +58,20 @@ monitor de adelante le tapaba medio cuerpo. Ahora va 95 cm arriba y mira 10 cm
 más abajo, y se le ven los antebrazos y las manos sobre el teclado. La cocina
 de fondo sigue entrando.
 
+Desde el 2026-12-20, además, los conos de luz se apagan cerca de la lente
+(ver "Los conos" en [`escena.md`](escena.md)). Desde esta altura, el cono de la
+campana de adelante quedaba entre la cámara y la cara de quien se sienta, y se
+la punteaba entera.
+
+### Gamer mira por encima del respaldo
+
+Hasta el 2026-12-20 la cámara iba a 1,3 m, por detrás y a la izquierda de quien
+juega. Desde ahí, el respaldo de la silla gamer le tapaba el brazo y el hombro.
+Ahora va a 2 m y mira 6 a 11 cm más abajo, apaisado y parado, desde el mismo lugar
+y con el mismo giro. El respaldo queda por debajo del hombro, y detrás siguen
+el pool, el estar y la ciudad. Más cerca no se podía, porque la pared está a
+86 cm del puesto.
+
 *Una nota sobre el celular:* en 390 × 844 el estudio va en una franja
 apaisada, a propósito (ver "Con la pantalla parada"). Las medidas "parado" que
 da `ver-camaras.mjs` sobre esa franja (80 a 92 px/m el 2026-12-19) no se
@@ -68,25 +82,25 @@ comparan con las de la tabla, que son de antes de la franja.
 Del 2026-12-17 al 18 fue una cámara fija de survival horror, alta en la esquina,
 a la que se entraba y de la que se salía cortando. A Fabri no le gustó el corte:
 desde el 2026-12-18 se llega viajando, con paralaje y balanceo, como a las
-demás. El plano también cambió: ahora es desde arriba, a 3,2 m y por detrás de
-la barra, con 35° —lente largo, a 5,7 m—. Entran la cocina entera, la barra,
-los ventanales y quien se hace el café, con la cabeza a la izquierda de los
-globos.
+demás. El plano también cambió. Desde el 2026-12-20 va del lado del estar, a
+1,6 m de alto, a 5,1 m del punto que mira y con 38° (lente largo). Entran la
+barra con sus tres banquetas, la heladera, los ventanales y quien se hace el
+café. Los globos cuelgan por encima de su cabeza.
 
-*Por qué mira más abajo (2026-12-19):* con 33°, mirando al alto de la barra y
-5° más a la derecha, la cámara cortaba a quien se sienta en la banqueta por las
-rodillas, y cuando estaba parado frente a la espresso uno de los globos le
-tapaba media cara. La cámara quedó a la misma altura: mira 50 cm más abajo
-(`altura` sube lo que baja el `offset`), 5° más a la izquierda (`giro` 0,36) y
-con 35°. Sentado, entra con los pies; parado, la cara queda libre.
+*Por qué bajó (2026-12-20):* desde 3,2 m los globos, a 1,75–1,98 m, caían a la
+altura de la cara de quien está parado en la espresso. Mirarlo 50 cm más abajo
+(2026-12-19) no alcanzó: con el reloj clavado en la espresso (`?clip=12`), el
+globo del medio le seguía tapando media cara. Desde 1,6 m los globos quedan por
+encima de la cabeza, y sentado en la banqueta entra con los pies. A cambio, la
+barra le tapa la cintura cuando está parado detrás.
 
-*Por qué se dejó la esquina:* el viaje desde Equipo subía de 1,3 a 3,1 m (hoy arranca a 1,8) y a
+*Por qué se dejó la esquina (2026-12-18):* el viaje desde Equipo subía de 1,3 a 3,1 m (hoy arranca a 1,8) y a
 mitad de camino cruza la altura de las dos lámparas negras del escritorio. No
 las tocaba —quedaba a 35 cm—, pero una pantalla negra a esa distancia tapaba
 medio cuadro. Ningún otro punto de la esquina las alejaba a más de 42 cm, y un
 viaje en grúa, que sube primero y después avanza, las dejaba igual en cuadro,
-vistas de arriba. Del lado de la barra el viaje pasa al norte de esa fila de
-lámparas, a más de 95 cm de cualquiera que entre en el cuadro.
+vistas de arriba. Desde el 2026-12-20 la cámara de la cocina va a 1,6 m y a
+más de 1,5 m de esa fila, y los viajes los chequea `encuadres.test.ts`.
 
 *Y por qué topar el arco:* el viaje de Pool a la cocina son 10,5 m, y el arco de
 0,18 m por metro lo subía a la altura de las vigas del techo, a 3,48. Ver
@@ -162,7 +176,8 @@ e **Inicio parado** se acerca a la isla: desde la biblioteca la gente quedaba a
 
 En **Servicios, Equipo y Gamer**, la persona principal a **330 px por metro o
 más** sobre la captura de 1600 × 900. Cámara baja —entre 1,1 y 1,3 m— y casi
-horizontal, salvo la cocina y Equipo (1,8 m desde el 2026-12-19), que miran desde arriba.
+horizontal, salvo Equipo (1,8 m desde el 2026-12-19) y Gamer (2 m desde el
+2026-12-20), que miran por encima de un monitor y de un respaldo.
 
 Ninguna cámara fuera del cuarto ni a menos de **0,3 m** de una malla o de una
 persona, con el paralaje en cada punta, y ningún viaje entre dos vistas a menos
@@ -208,7 +223,7 @@ pnpm exec vite build --outDir blender/salida/x/dist
 node scripts/con-preview.mjs blender/salida/x/dist -- node scripts/ver-lugares.mjs
 node scripts/con-preview.mjs blender/salida/x/dist -- node scripts/ver-camaras.mjs   # antes y ahora, con medidas
 node scripts/con-preview.mjs blender/salida/x/dist -- node scripts/ver-camaras.mjs plano \
-  prueba=puesto_cafe:-3.4,3.2,1.0:-5.9,0.95,-4.1:33:26 --parado                    # un encuadre suelto
+  prueba=puesto_cafe:-4.1,1.62,1.46:-5.9,1.0,-3.3:38:30 --parado                   # un encuadre suelto
 ```
 
 El modo `plano` recibe la cámara y el punto en coordenadas del mundo, saca la
@@ -244,9 +259,9 @@ del puesto.
 | inicio | la que más ocupa | 154 · 28% | 194 · 27% (2026-12-18; era 129 · 25%) | 54 · 10% | 113 · 20% |
 | servicios | sillón | 150 · 26% | 349 · 60% | 92 · 16% | 228 · 40% |
 | equipo | isla | 143 · 24% | 379 · 65%, con brazos y manos (2026-12-19; era 409 · 64%; pies fuera) | 87 · 16% | 271 · 49% |
-| gamer | gamer | — | 451 · 75% | — | 211 · 35% |
+| gamer | gamer | — | 405 · 54%, con el brazo libre (2026-12-20; era 451 · 75%) | — | 211 · 35% |
 | pool | gamer, al fondo | — | 119 · 18% | — | 74 · 12% (cortada) |
-| cocina | café | — | 323 · 52%, sentado y entero (2026-12-19; era 243 · 48%) | — | 135 · 28% |
+| cocina | café | — | 402 · 63% sentado; en la espresso, 223 · 44% (2026-12-20; era 323 · 52%) | — | 135 · 28% |
 
 **fps y memoria** (2026-12-17, GTX 1050 Ti, 1600 × 900, Blender cerrado): 60 fps
 y 30,7 de 32 MB, igual que antes. Los encuadres no agregan nada que dibujar: 28

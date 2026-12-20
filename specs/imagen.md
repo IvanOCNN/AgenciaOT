@@ -161,9 +161,9 @@ Sobre un tono, para probar un ajuste sin recompilar: `&exposicion=1.8`,
 
 *Desde el 2026-12-17 todo esto es `?sinps1`: la omisión es el look PS1, más
 abajo.* **El look nuevo es del estudio, que es donde se calibró.** La cabaña (`?cabana`)
-y el look PS1 (`?ps1`, que vive de su trama de 4×4) quedaban como estaban, salvo
-que la URL pida otra cosa: medido, `?ps1` da luma media 47,0 contra 46,9 de
-antes. `?sinpost` saca la pasada entera: queda el ACES de three a exposición 1,
+y el look PS1 (entonces `?ps1`, que vive de su trama de 4×4) quedaban como
+estaban, salvo que la URL pidiera otra cosa: medido, PS1 daba luma media 47,0
+contra 46,9 de antes. `?sinpost` saca la pasada entera: queda el ACES de three a exposición 1,
 más oscuro que `media`, sin trama ni FXAA. El tono ya
 trae ACES: `?aces` sólo hace algo donde no hay tono (`?tono=no`, la cabaña, PS1).
 
@@ -465,5 +465,5 @@ a 1600×900; ver [`rendimiento.md`](rendimiento.md#la-luz-en-charcos-con-conos-y
 ## Lo que no se probó
 
 - Un teléfono real y una pantalla de 10 bits.
-- El tono y el sin-trama pedidos a mano sobre `?ps1` y `?cabana` se abrieron una
+- El tono y el sin-trama pedidos a mano sobre PS1 y `?cabana` se abrieron una
   vez: compilan y dibujan sin errores en consola. No se miraron con cuidado.

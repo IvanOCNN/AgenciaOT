@@ -83,7 +83,7 @@ se pueden tratar igual.
 | `/img,/team,/video` | 1 semana | |
 | `/index.html` | `must-revalidate` | Es lo que apunta a todo lo demás. Si se cachea, el deploy no se ve. |
 
-**Las reglas de `vercel.json` no se superponen**: la de `escena` nombra `cuarto-*`, y la del hash, `cuarto.` más diez hexadecimales y `.glb`: un `cuarto.glb` suelto no se lleva el `immutable`. La documentación de Vercel no dice cuál gana cuando dos fijan el mismo header, así que no se deja a la suerte. Los patrones se probaron con `path-to-regexp` 6.1, el que usa Vercel; el header de verdad falta mirarlo con `curl -I` en el primer deploy.
+**Las reglas de `vercel.json` no se superponen**: la de `escena` nombra `cuarto-*`, y la del hash, `cuarto.` más diez hexadecimales y `.glb`: un `cuarto.glb` suelto no se lleva el `immutable`. La documentación de Vercel no dice cuál gana cuando dos fijan el mismo header, así que no se deja a la suerte. Los patrones se probaron con `path-to-regexp` 6.1, el que usa Vercel; el header de verdad se miró con `curl -I` el 2026-12-20: `public, max-age=31536000, immutable`.
 
 **Cómo sabe el sitio qué hash tiene el estudio.** `publicar-cuarto.mjs` escribe
 la ruta en `src/scene/cuarto-publicado.json` y borra el `.glb` anterior.

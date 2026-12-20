@@ -92,6 +92,9 @@ un gancho bajo el vidrio, a su izquierda, y desde esa cámara no se ven.
 `cuarto.2290ada4da.glb`, 4,68 MB. En Inicio: 60 fps, 1,2 ms, 30 llamadas,
 19,4 + 10,0 MB. "Nadie atraviesa nada".
 
+La notebook de Iván, girada para darle la cara (2026-12-20): `cuarto.94bfebc5ff.glb`,
+4,69 MB. En Inicio: 60 fps, 1,3 ms, 32 llamadas, 19,4 + 10,0 MB. "Nadie atraviesa nada".
+
 ### El neón del logo y los pósters (2026-12-18)
 
 El logo en neón en lugar del cartel "OT WEB", once pósters enmarcados y el
@@ -490,7 +493,8 @@ Desde el 2026-12-01 va en KTX2: ver arriba.
 ### Sin PS1 y sin personajes (2026-10-13)
 
 *Build de producción, misma placa y mismo tamaño que abajo, vista de inicio, con
-el servidor de desarrollo corriendo al lado.*
+el servidor de desarrollo corriendo al lado. Entonces PS1 era opcional, con
+`?ps1`, y apuntaba a 240 de alto; hoy viene prendido y apunta a 540.*
 
 | | fps | ms de render | llamadas | triángulos |
 |---|---|---|---|---|
@@ -600,7 +604,8 @@ de textura en WebGL y descuenta las que se borran.*
 
 Tres cambios:
 
-1. **Achicar para PS1.** A 240 de alto una textura de 1024 no aporta nada:
+1. **Achicar para PS1.** A 240 de alto, como era entonces, una textura de 1024
+   no aportaba nada:
    la cabaña va a 512, los objetos a 256 (la mesa de pool a 512, por el
    atlas), la gente a 512 y el atlas de luz a 1024.
 2. **KTX2** (`scripts/texturas-ktx2.mjs`): viaja comprimida y llega
@@ -904,7 +909,7 @@ PATH. En Windows no está en winget: se baja el instalador del release oficial.
 
 En orden de impacto esperado:
 
-La cola ordenada está en [`pendientes.md`](pendientes.md#del-qa-del-2026-09-25).
+La cola ordenada está en [`pendientes.md`](pendientes.md).
 Lo de rendimiento, en corto:
 
 1. Decidir qué pasa en teléfonos de gama baja, con métricas.

@@ -75,18 +75,19 @@ export const lugaresCuarto: Lugar[] = [
     parado: { fov: 26 },
   },
   {
-    // De perfil, con el pool, el estar y la ciudad detrás. 443 px/m.
+    // De perfil, con el pool, el estar y la ciudad detrás. 405 px/m. 70 cm
+    // más alta que antes: desde abajo el respaldo de la silla le tapaba el brazo.
     // Parada mira a la persona: apaisada está en el tercio derecho y no entraba.
     id: 'gamer',
     nombre: 'Gamer',
     detalle: 'La PC gamer, con la ciudad al fondo',
     seccion: 'inicio',
-    ancla: { objeto: 'puesto_gamer', offset: [0.8, 0.79, -0.97] },
+    ancla: { objeto: 'puesto_gamer', offset: [0.8, 0.682, -0.973] },
     distancia: 3.669,
-    altura: 0.25,
+    altura: 1.05,
     giro: -1.2663,
     fov: 42,
-    parado: { ancla: { objeto: 'puesto_gamer', offset: [0.5, 0.69, -0.02] }, distancia: 3.167, altura: 0.3, giro: -1.7775, fov: 36 },
+    parado: { ancla: { objeto: 'puesto_gamer', offset: [0.5, 0.63, -0.02] }, distancia: 3.167, altura: 1.05, giro: -1.7775, fov: 36 },
   },
   {
     // Desde el lado del estar, por sobre la mesa de pool: quien juega y la
@@ -104,20 +105,18 @@ export const lugaresCuarto: Lugar[] = [
     parado: { fov: 40 },
   },
   {
-    // Desde arriba y por detrás de la barra, con lente largo: la cocina entera y
-    // quien se hace el café, entre los globos. De la esquina de antes no se
-    // llegaba viajando sin pasar junto a las lámparas del escritorio. Mira 50 cm
-    // más abajo desde la misma altura y 5° más a la izquierda: sentado en la
-    // banqueta entra con los pies, y parado el globo ya no le tapa la cara.
+    // Desde el estar, a la altura de los ojos y con lente largo: la barra, las
+    // banquetas y quien se hace el café, con los globos por encima de su cabeza.
+    // Desde arriba, parado en la cafetera, un globo le tapaba la cara.
     id: 'cocina',
     nombre: 'Cocina',
     detalle: 'La cocina, con el café en marcha',
     seccion: 'inicio',
-    ancla: { objeto: 'puesto_cafe', offset: [-0.28, 0.45, -0.221] },
-    distancia: 5.677,
-    altura: 2.75,
-    giro: 0.36,
-    fov: 35,
-    parado: { fov: 26 },
+    ancla: { objeto: 'puesto_cafe', offset: [-0.28, 1.0, 0.326] },
+    distancia: 5.089,
+    altura: 0.62,
+    giro: 0.3615,
+    fov: 38,
+    parado: { fov: 30 },
   },
 ]
