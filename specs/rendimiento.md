@@ -103,6 +103,12 @@ Soda Stereo sobre una estantería baja, en lugar de cuatro pósters y el cuadro:
 Inicio: 60 fps, 1,5 ms, 32 llamadas, 19,4 MB. Los traspasos sólo marcan la pierna de
 Fabricio en la banqueta (0,4 cm), que viene de los personajes y no de este cambio.
 
+El regulador gótico con el péndulo suelto, y los libros, las tapas, la consola y la
+cámara retocados: `cuarto.84e989d1fc.glb`, 5,00 MB, 137.216 triángulos y 27 llamadas en
+el archivo. En Inicio: 60 fps, 0,9 ms, 33 llamadas, 19,4 MB. El péndulo suma un nodo
+suelto de 204 triángulos. Los traspasos siguen marcando sólo la pierna de Fabricio en
+el café.
+
 ### El neón del logo y los pósters (2026-12-18)
 
 El logo en neón en lugar del cartel "OT WEB", once pósters enmarcados y el

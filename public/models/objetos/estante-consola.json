@@ -1,0 +1,10 @@
+{
+ "id": "consola",
+ "caja": [
+  0.09,
+  0.151,
+  0.0603
+ ],
+ "triangulos": 340,
+ "textura": 512
+}

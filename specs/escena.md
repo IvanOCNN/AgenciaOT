@@ -802,6 +802,56 @@ teclado suelto, que no se movió.
     abstracto que el pilar tapaba desde el pool. Fabri los sacó el 2026-12-20:
     eran "cuatro cuadros juntos sin motivo".
 
+**El reloj es un regulador gótico** (2026-12-20, elegido por Fabri). Cuelga del
+pilar de la izquierda de la puerta, el que se ve desde el pool, con la base a
+1,55 m. Mide 1,09 m de alto y 0,40 de ancho, y es diseño propio en ese estilo:
+
+- La caja es alta y angosta, de roble casi negro (`roble_oscuro`).
+- Abajo tiene gotas torneadas. La puerta de vidrio tiene un arco ojival y un
+  trébol calado, y detrás se ven el fondo de terciopelo y el péndulo de latón.
+- Arriba van la esfera clara con números romanos (IIII en el 4) y agujas caladas
+  clavadas en las 10:09, columnas torneadas a los lados y de remate un frontón
+  con rosetón, crestería y tres pináculos.
+
+Se arma en `propios/cafe/reloj.py`. El péndulo va suelto (`ot_suelto`, nodo
+`suelto_pendulo`) para que el sitio lo haga oscilar: ver `specs/vida.md`.
+
+**Los libros y las tapas de disco**, el mismo día. Los libros son de tela gastada,
+en tonos apagados, y el lomo viene de tres maneras: dos filetes dorados, una
+etiqueta oscura o una faja clara. Las tapas inventadas se imprimen a cuatro
+tintas de una paleta, con una composición —un sol suizo, bandas, un retrato a dos
+tintas o anillos—, el título en renglones y el círculo gastado del disco. Antes
+eran un degradé al azar con una figura y se leían como relleno (`libros`, en
+`mobiliario.py`; `tapa_de_disco`, en `utileria.py`).
+
+**Los objetos de la biblioteca, sueltos** (2026-12-20, para la inspección). El
+tocadiscos, el pato, la consola, la cámara, Suzanne y el rubik salen además como
+`.glb` propios en `public/models/objetos/estante-<id>.glb`, cada uno con su
+`.json` de caja y triángulos. Se hacen con `scripts/objetos-estante.py`, que usa
+los mismos constructores y nombres que `biblioteca()`, y se empacan con
+`empacar-objeto.mjs`. Cada uno lleva una textura de 512² con color, oclusión y
+una luz suave de arriba; el metal va a 0. Están en metros, apoyados en y 0, y el
+frente mira a +Z, como la espresso. Al sacarlos aparecieron dos errores de los
+constructores, que valían también para el estudio: la pantalla de la consola
+estaba hundida en el cuerpo inclinado, y la lente de la cámara era un disco
+gris sin vidrio.
+
+Los ocho pósters también salen sueltos, como `poster-<cual>.glb`, con
+`scripts/posters-sueltos.mjs`. Usan el marco, el ancho y el perfil de
+`posters()`, pero el papel no sale de la lámina horneada: se toma la imagen
+original a 1024 px del lado largo, y los de programación se capturan de
+`lamina.html` a 8×. El marco va pintado en una franja de la misma textura.
+Además de la caja, el `.json` dice dónde va cada uno en el estudio:
+`posicion`, en coordenadas de three, que es (x, z, −y) de Blender, y
+`rotacionY`. La luz de cuadro no viaja con el póster, porque es del estudio.
+
+`objetos-estante.py` también saca, a 1024², el mate de Equipo (sólo el mate),
+la cafetera de goteo y una taza de latte nueva (`propios/cafe/taza_latte.py`).
+La taza es de gres carbón moteado y tiene plato y cucharita. La rosetta es una
+imagen dibujada con numpy, que la espuma lee por su propio UV, `arte`. La taza
+va en el lugar de la taza roja de la barra, que en el estudio sigue igual. Los
+lugares salen de `cuarto.blend`: la matriz de una pieza de cada objeto.
+
 Los dos pósters de antes, `poster_ot` y el `poster_hola` de letras en relieve
 sobre un degradé casi negro, se fueron.
 

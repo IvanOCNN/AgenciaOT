@@ -1,0 +1,19 @@
+{
+ "id": "poster-bucle",
+ "caja": [
+  0.504,
+  0.734,
+  0.034
+ ],
+ "triangulos": 28,
+ "textura": [
+  748,
+  1024
+ ],
+ "posicion": [
+  -0.45,
+  1.653,
+  4.983
+ ],
+ "rotacionY": 3.1416
+}

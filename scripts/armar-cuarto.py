@@ -672,8 +672,12 @@ def juegos(mats):
     mobiliario.lampara_pool('lampara_pool', POOL, 1.65, ALTO, mats, cono=mesa_pool.PANO)
     posters(mats)
     mobiliario.puerta('puerta', (3.2, -Y0, 0), 0, mats)
-    # El reloj, sobre el pilar de la izquierda de la puerta: apoyado en su cara, a 14 cm de la pared.
-    puesta(reloj.construir('reloj'), 'reloj', (-1.6, -Y0 + 0.14 + reloj.FONDO / 2), 2.45, math.pi, ot_resolucion=2.0)
+    # El regulador gótico, colgado del pilar de la izquierda de la puerta: el que se ve desde el pool.
+    # El péndulo va suelto, para que el sitio lo haga oscilar (`pendulo.ts`).
+    piezas = puesta(reloj.construir('reloj'), 'reloj', (-1.6, -Y0 + 0.14 + reloj.FONDO / 2), 1.55, math.pi, ot_resolucion=2.0)
+    for o in piezas:
+        if '_pendulo_' in o.name:
+            o['ot_suelto'] = 'pendulo'
     plantas.sansevieria('sansevieria_puerta', (1.2, -Y0 + 0.3, 0), mats, alto=0.95, hojas=14, semilla=3, radio=0.17, maceta_alto=0.34,
                         color='grafito')
     plantas.ficus('ficus_pool', (X0 - 0.55, -Y0 + 0.55, 0), mats, alto=1.75, semilla=4, color='barro')
@@ -702,7 +706,8 @@ def estante_frente(mats):
     mobiliario.libros('libros_frente_c', en(2, 0, -0.24, 0.08), 0, e, 11, 34)
     mobiliario.libros('libros_frente_d', en(3, 0, -0.24, 0.08), 0, e, 7, 35)
     mobiliario.libros('libros_frente_e', en(3, 0, 0.1, 0.08), 0, e, 3, 36, acostados=True)
-    plantas.potus('potus_frente', en(0, 1, 0.0, 0.1), 0, e, mats, guias=4, largo=0.45, semilla=6)
+    # Las guías cortas: más largas caían sobre los libros de abajo.
+    plantas.potus('potus_frente', en(0, 1, 0.0, 0.1), 0, e, mats, guias=3, largo=0.22, semilla=6)
     mobiliario.libros('libros_frente_f', en(1, 1, -0.24, 0.08), 0, e, 8, 37)
     utileria.vinilo_de_frente('tapa_frente', en(2, 1, 0.0, -0.08), 0, e, col, 44)
     mobiliario.libros('libros_frente_g', en(3, 1, -0.1, 0.08), 0, e, 5, 38, acostados=True)

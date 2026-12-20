@@ -1,0 +1,16 @@
+{
+ "id": "mate-equipo",
+ "caja": [
+  0.1561,
+  0.2526,
+  0.1411
+ ],
+ "triangulos": 6952,
+ "textura": 1024,
+ "posicion": [
+  0.5247,
+  0.74,
+  -0.8439
+ ],
+ "rotacionY": 3.6652
+}
