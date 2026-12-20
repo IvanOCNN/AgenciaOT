@@ -353,8 +353,25 @@ class Mate(Secuencia):
         # En el cuarto apoya en la mesa y no tiene fondo; levantado, se vería hueco.
         bm = bmesh.new()
         bm.from_mesh(termo.cosa.data)
-        borde = [e for e in bm.edges if e.is_boundary and all(v.co.z < 0.002 for v in e.verts)]
-        bmesh.ops.holes_fill(bm, edges=borde, sides=0)
+        # El pie es un aro y el hueco del medio queda unos milímetros más arriba.
+        borde = [e for e in bm.edges if e.is_boundary and all(v.co.z < 0.03 for v in e.verts)]
+        if borde:
+            print(f'  termo: el hueco del fondo a {max(v.co.z for e in borde for v in e.verts) * 1000:.1f} mm')
+        # Del glTF viene con los vértices partidos y el borde no cierra una vuelta, así que
+        # `holes_fill` no tapa nada: el disco se arma aparte, con los puntos del borde.
+        puntos = {}
+        for e in borde:
+            for v in e.verts:
+                puntos[(round(v.co.x, 5), round(v.co.y, 5))] = v.co.z
+        orden = sorted(puntos, key=lambda p: math.atan2(p[1], p[0]))
+        tapa = [bm.faces.new([bm.verts.new((x, y, puntos[(x, y)])) for x, y in orden])] if len(orden) > 2 else []
+        # Mirando abajo: el sitio no dibuja la cara de atrás, y con la normal adentro
+        # el fondo se veía hueco, con la remera a través.
+        for c in tapa:
+            c.normal_update()
+            if c.normal.z > 0:
+                c.normal_flip()
+        print(f'  termo: fondo de {len(tapa)} caras')
         bm.to_mesh(termo.cosa.data)
         bm.free()
         self.bandas_del_termo(termo.cosa.data)
