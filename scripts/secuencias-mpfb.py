@@ -661,13 +661,14 @@ class Mate(Secuencia):
     #: muñeca y 45 cm afuera, la manga se estiraba en una punta, como un ala.
     CEBADO = dict(VUELCO=94.0, ALTO_CEBA=0.23, ADELANTE_CEBA=0.27, LADO_CEBA=-0.03, CHORRO=0.048,
                   CODO_CEBA=(0.45, 0.05, 0.05), TERMO_EN=(0.31, -0.19), HACIA_PARADO=(0.25, -1.0, 0.0),
-                  CODO_PARADO=(-0.10, 0.06), HACIA_CEBA=(0.0, -1.0, -0.25), AGARRE='asa')
+                  CODO_PARADO=(-0.10, 0.06), HACIA_CEBA=(0.0, -1.0, -0.25), AGARRE='asa', ALINEA_CEBA=(0.0, 0.0, 0.0))
     #: A Joaquín, el del sitio, el asa va de frente a la cámara del sillón: los dedos, desde el asa
     #: hacia el cuerpo del termo, van afuera con el termo parado y abajo con el termo volcado. Con
     #: los dedos hacia adelante el asa quedaba de canto y el cuerpo del termo tapaba la mano.
     CEBADO_DE = {'joaquin': dict(VUELCO=72.0, ALTO_CEBA=0.15, ADELANTE_CEBA=0.38, LADO_CEBA=0.0, CHORRO=0.075,
                                  CODO_CEBA=(0.36, 0.05, -0.16), TERMO_EN=(0.33, -0.28), HACIA_PARADO=(0.0, -1.0, 0.0),
-                                 CODO_PARADO=(0.10, 0.0), HACIA_CEBA=(0.0, -1.0, 0.0), AGARRE='cuerpo')}
+                                 CODO_PARADO=(0.10, 0.0), HACIA_CEBA=(0.0, -1.0, 0.4), AGARRE='cuerpo',
+                                 ALINEA_CEBA=(1.0, 0.0, 0.10))}
     _ceba = {**CEBADO, **CEBADO_DE.get(QUIEN, {})}
     VUELCO, ALTO_CEBA, ADELANTE_CEBA = _ceba['VUELCO'], _ceba['ALTO_CEBA'], _ceba['ADELANTE_CEBA']
     LADO_CEBA, CHORRO, CODO_CEBA = _ceba['LADO_CEBA'], _ceba['CHORRO'], _ceba['CODO_CEBA']
@@ -677,6 +678,11 @@ class Mate(Secuencia):
     #: lo deja al lado de la cadera con el codo alto: se leía la mano en la cintura. Joaquín, junto a la
     #: rodilla y con el codo abajo, pegado. Entre las piernas chocaba con el mate al subir a tomar.
     TERMO_EN, HACIA_PARADO, CODO_PARADO = _ceba['TERMO_EN'], _ceba['HACIA_PARADO'], _ceba['CODO_PARADO']
+    #: Al cebar, cuánto va el codo del termo detrás de la mano (como en el sorbo del café), cuánto más
+    #: abajo de esa línea y cuánto afuera. Con el codo sólo afuera, la muñeca se desviaba 62 a 67° hacia
+    #: el meñique; justo detrás de la mano, el antebrazo entraba 6 cm en el torso al subir y bajar el termo.
+    #: Sólo a Joaquín: con 0, el codo va a CODO_CEBA, como antes.
+    ALINEA_CEBA = _ceba['ALINEA_CEBA']
     AGARRE_TERMO = _ceba['AGARRE']
 
     def mate_ahora(self):
@@ -738,7 +744,7 @@ class Mate(Secuencia):
         return {'Right': (Wd, self.polo_derecho('Right', Wd, Od, baja=0.08 + 0.10 * toma, afuera=0.06), Od),
                 'Left': (Wi, self.polo_derecho('Left', Wi, Oi, baja=self.CODO_PARADO[0] + (0.04 - self.CODO_PARADO[0]) * ceba,
                                                   afuera=self.CODO_PARADO[1]) * (1 - ceba)
-                         + (Wi + Vector(self.CODO_CEBA)) * ceba, Oi)}
+                         + (Wi + Vector(self.CODO_CEBA)).lerp(self.polo_derecho('Left', Wi, Oi, self.ALINEA_CEBA[1], self.ALINEA_CEBA[2]), self.ALINEA_CEBA[0]) * ceba, Oi)}
 
     def manos(self, t):
         suelta = {'Index': ((30, 40, 25), 0), 'Middle': ((35, 45, 25), 0), 'Ring': ((40, 50, 30), 2), 'Pinky': ((45, 55, 30), 4)}
@@ -1245,9 +1251,9 @@ class Cafe(Secuencia):
     por arriba y al sesgo, el pocillo del asa.
     """
 
-    puesto, accion, archivo, segundos = 'puesto_cafe', 'cafe', 'pose-cafe.glb', 55
+    puesto, accion, archivo, segundos = 'puesto_cafe', 'cafe', 'pose-cafe.glb', 35.4
     mano_siempre = True
-    miradas = (0.0, 0.5, 1.4, 2.1, 3.2, 4.6, 7.5, 11.9, 12.6, 13.7, 14.7, 16.2, 17.9, 19.3, 21.2, 23.1, 24.9, 26.7, 27.7, 28.5, 29.5, 31.4, 34.0, 36.7, 40.5, 43.1, 46.2, 51.3, 52.9)
+    miradas = (0.0, 0.5, 1.4, 2.1, 3.2, 4.6, 6.5, 7.5, 9.5, 10.2, 11.3, 12.3, 13.8, 15.5, 16.9, 18.8, 20.7, 22.5, 24.3, 25.3, 26.1, 27.0, 28.9, 31.4, 34.1, 35.4)
     medir = staticmethod(medir_cocina)
 
     ALTO_TAZA = 0.052               # entra bajo el pico, que deja 6,2 cm
@@ -1284,21 +1290,21 @@ class Cafe(Secuencia):
     TAZA_VA, TAZA_ANTES, TAZA_BAJO = 2.9, 3.6, 4.2          # el pocillo: al frente de la bandeja y bajo el pico
     SUELTA_I, CUELGA_I = 4.3, 5.6
     BOTON, APRETADO, VUELVE_D, CUELGA_D = 4.5, 4.8, 5.0, 6.1   # aprieta el botón y baja la mano
-    CAE, CORTA = 5.2, 10.4                                  # el café
-    BUSCA_I, TOMA_I = 10.6, 11.7                            # la izquierda vuelve al pocillo
-    SACA, ALZA, RECIBE, LLEVA = 12.3, 12.7, 13.3, 16.7      # lo saca, lo alza y lo tiene quieto para la leche
-    BUSCA_L, TOMA_L, SOBRE_L = 10.9, 12.6, 13.7             # la derecha va a la jarrita, la toma y la trae sobre el pocillo
-    VIERTE, CORTA_L = 14.1, 15.3                            # la leche
-    VUELVE_L, DEJA_L, CUELGA_L = 15.8, 16.8, 18.3           # la devuelve a la bandeja
-    SALE, CAMINA = 17.2, 8.2                                # rodea la isla
+    CAE, CORTA = 5.2, 8.0                                   # el café: de verdad tarda 25 s, y se lee en menos de 3
+    BUSCA_I, TOMA_I = 8.2, 9.3                              # la izquierda vuelve al pocillo
+    SACA, ALZA, RECIBE, LLEVA = 9.9, 10.3, 10.9, 14.3       # lo saca, lo alza y lo tiene quieto para la leche
+    BUSCA_L, TOMA_L, SOBRE_L = 8.5, 10.2, 11.3              # la derecha va a la jarrita, la toma y la trae sobre el pocillo
+    VIERTE, CORTA_L = 11.7, 12.9                            # la leche
+    VUELVE_L, DEJA_L, CUELGA_L = 13.4, 14.4, 15.9           # la devuelve a la bandeja
+    SALE, CAMINA = 14.8, 8.2                                # rodea la isla
     # Los giros grandes, casi en el lugar y al compás de los pasos: el pie que queda plantado no se tuerce más de 50°.
-    PIVOTES = ((1.5, 1.3), (1.3, 1.1))                      # al salir y al llegar, de ida y de vuelta (s)
-    SIENTA, DURA_SENTARSE = 26.0, 3.0
-    SORBOS = ((30.1, 1.1, 1.0, 1.1, 30.0), (35.1, 1.1, 1.2, 1.1, 38.0))   # empieza, sube, toma, baja; cuánto lo vuelca
-    PARA = 39.1
-    VUELVE = 42.3
-    AL_MANGO, EN_MANGO_2 = 50.6, 51.6
-    DESTRABA, BAJA_P, SALE_P, LISTO = 52.3, 52.6, 53.1, 53.8
+    PIVOTES = (1.5, 1.3)                                    # al salir y al llegar (s)
+    SIENTA, DURA_SENTARSE = 23.6, 3.0
+    #: El clip va una vez y queda sentado: de BUCLE al final, el sitio lo repite (va en el .glb). Sin
+    #: volver a la máquina dura 35 s y no 55. Lo que se mueve solo en el tiempo (el aire, la mirada
+    #: al estudio) tiene que dar vueltas enteras en ese tramo, que dura REPITE.
+    BUCLE, REPITE = 27.0, 8.4
+    SORBOS = ((27.8, 1.1, 1.0, 1.1, 30.0),)                  # empieza, sube, toma, baja; cuánto lo vuelca
 
     # --- las cosas
 
@@ -1306,7 +1312,8 @@ class Cafe(Secuencia):
         rig, m, L = self.rig, self.m, self.L
         self.listo = False
         self.tabla_z = self.despeje = None
-        self.rumbo = {'lleva': 30.0, 'descansa': 30.0, 'sorbo': 30.0, 'sorbo2': 30.0, 'espera': 30.0}
+        assert abs(self.BUCLE + self.REPITE - self.segundos) < 1e-6
+        self.rumbo = {'lleva': 30.0, 'descansa': 30.0, 'sorbo': 30.0, 'espera': 30.0}
         self.alza = {'lleva': 0.07, 'descansa': 0.17, 'espera': 0.13}
         self.c = None
         self.dedos_de = {}
@@ -1370,17 +1377,13 @@ class Cafe(Secuencia):
         A = self.C + Vector((0.0, self.DELANTE))
         puntos = [self.P0, (self.P0.x + 0.45, pasillo), (xc, pasillo), (xc, A.y), A]
         ida = caminar.Camino(puntos, [0, 0.30, 0.50, 0.50, 0])
-        self.ida = caminar.Paseo(ida, self.SALE, self.CAMINA, 0.0, math.pi, gira=1.5, pivote0=self.PIVOTES[0][0], pivote1=self.PIVOTES[0][1])
+        self.ida = caminar.Paseo(ida, self.SALE, self.CAMINA, 0.0, math.pi, gira=1.5, pivote0=self.PIVOTES[0], pivote1=self.PIVOTES[1])
         self.gs = self.ida.giro1
-        vuelta = caminar.Camino(list(reversed(puntos)), [0, 0.50, 0.50, 0.30, 0])
-        self.vuelta = caminar.Paseo(vuelta, self.VUELVE, self.CAMINA, self.gs, 0.0, gira=1.5, pivote0=self.PIVOTES[1][0], pivote1=self.PIVOTES[1][1])
-        print(f'  camino: {ida.largo:.2f} m en {self.CAMINA} s; llega mirando a {math.degrees(self.gs):.0f}° y vuelve a {math.degrees(self.vuelta.giro1):.0f}°')
+        print(f'  camino: {ida.largo:.2f} m en {self.CAMINA} s; llega mirando a {math.degrees(self.gs):.0f}°')
         parado = lambda paseo, T: {l: self.huella(l, *paseo.en(T), 0.0) for l in P.LADOS}
         self.pasos_ida = caminar.Pisadas(self.ida.en, parado(self.ida, self.SALE), self.caidas(self.ida, 'Left'), self.PASO,
                                          lambda l, p, g, T: self.huella(l, p, g, self.ida.anda(T)))
-        self.pasos_vuelta = caminar.Pisadas(self.vuelta.en, parado(self.vuelta, self.VUELVE), self.caidas(self.vuelta, 'Right'), self.PASO,
-                                            lambda l, p, g, T: self.huella(l, p, g, self.vuelta.anda(T)))
-        assert self.pasos_ida.caidas[-1][0] < self.SIENTA and self.pasos_vuelta.caidas[-1][0] < self.AL_MANGO + 0.3
+        assert self.pasos_ida.caidas[-1][0] < self.SIENTA
 
     def caidas(self, paseo, primero):
         """A qué hora cae cada pie: uno por paso, hasta que los dos caen donde la cadera ya paró."""
@@ -1401,10 +1404,8 @@ class Cafe(Secuencia):
     # --- el cuerpo
 
     def u_sienta(self, T):
-        """Cuánto lleva de sentarse: 0 de pie delante de la banqueta, 1 sentado. Pararse es lo mismo al revés."""
-        if T < self.PARA:
-            return min(max((T - self.SIENTA) / self.DURA_SENTARSE, 0.0), 1.0)
-        return min(max(1 - (T - self.PARA) / self.DURA_SENTARSE, 0.0), 1.0)
+        """Cuánto lleva de sentarse: 0 de pie delante de la banqueta, 1 sentado."""
+        return min(max((T - self.SIENTA) / self.DURA_SENTARSE, 0.0), 1.0)
 
     def sorbo_ahora(self, T):
         """Cuánto tiene el pocillo en la boca (0 a 1) y cuánto lo vuelca."""
@@ -1426,8 +1427,8 @@ class Cafe(Secuencia):
         m = self.m
         zp = self.z0 - 0.012
         c = dict(pelvis=1.0, ladea=0.0, tuerce=0.0, espina=(1.5, 2.5, 1.5), anda=0.0, balanceo=0.0, u=0.0, corre=0.0)
-        if T < self.SIENTA or T >= self.VUELVE:
-            paseo, pasos = (self.ida, self.pasos_ida) if T < self.SIENTA else (self.vuelta, self.pasos_vuelta)
+        if T < self.SIENTA:
+            paseo, pasos = self.ida, self.pasos_ida
             xy, g = paseo.en(T)
             anda = paseo.anda(T)
             lado, u = pasos.fase(T)
@@ -1461,7 +1462,7 @@ class Cafe(Secuencia):
             k = (T * FPS) % len(self.tabla_z)
             i = int(k)
             z = min(z, self.tabla_z[i] + (self.tabla_z[(i + 1) % len(self.tabla_z)] - self.tabla_z[i]) * (k - i))
-        aire = math.sin(2 * math.pi * T / 4.6)
+        aire = math.sin(2 * math.pi * T / (self.REPITE / 2))
         c['inclina'] = min(max((c['pelvis'] - 3.0) / 10.0, 0.0), 1.0)
         c.update(xy=xy, giro=g, z=z, aire=aire, R=rot(Z, math.degrees(g)), f=adelante3(g), l=izquierda3(g))
         return c
@@ -1491,7 +1492,7 @@ class Cafe(Secuencia):
     ADELANTA_MIRADA, MIRA_AL_FRENTE = 1.0, 0.4
     #: Mientras cae el café mira por encima del hombro hacia la isla: cuánto vuelve el pecho (Spine1 y Spine2).
     VUELVE_PECHO = (12.0, 14.0)
-    VISTAZO = (6.5, 7.1, 9.3, 9.9)
+    VISTAZO = (6.1, 6.6, 7.2, 7.7)
 
     def vistazo(self, T, c):
         """
@@ -1538,11 +1539,10 @@ class Cafe(Secuencia):
             return a(self.props['taza'].cosa.matrix_world.translation if not self.listo else self.taza_ahora(c)[0] + Z * self.ALTO_TAZA)
 
         def estudio():
-            ancho = math.sin(2 * math.pi * T / 23.0)
+            ancho = math.sin(2 * math.pi * T / self.REPITE)
             return a(Vector((c['xy'].x, c['xy'].y, 1.25)) + c['f'] * 4.0 + c['l'] * (-1.2 + 1.6 * ancho))
 
         frente = lambda: a(Vector((c['xy'].x, c['xy'].y, 1.42)) + c['f'] * 3.0)
-        grupo = a(Vector((m['grupo_x'], m['grupo_frente'], m['grupo_abajo'])))
         pasos = [(taza, self.TAZA_VA, self.TAZA_VA + 0.6), (a(m['boton']), self.BOTON - 0.35, self.BOTON - 0.05),
                  (taza, self.APRETADO + 0.1, self.CAE), (a(Vector((self.C.x, self.C.y, 1.15))), self.VISTAZO[0], self.VISTAZO[1]),
                  (taza, self.VISTAZO[2], self.VISTAZO[3]), (a(self.jarra0 + Z * 0.05), self.BUSCA_L, self.BUSCA_L + 0.5), (taza, self.SOBRE_L - 0.6, self.SOBRE_L),
@@ -1553,7 +1553,8 @@ class Cafe(Secuencia):
         # con la cabeza gacha se le tapaba la cara y se leía "derrumbado".
         for t0, sube, toma, baja, _ in self.SORBOS:
             pasos += [(frente, t0 + 0.2, t0 + sube), (estudio, t0 + sube + toma + 0.3, t0 + sube + toma + baja + 0.4)]
-        pasos += [(camino(self.vuelta), self.PARA + 1.6, self.VUELVE + 0.4), (grupo, self.vuelta.t1 - 0.6, self.vuelta.t1 + 0.2)]
+        # Al empezar mira el grupo, donde calza el portafiltro.
+        grupo = a(Vector((m['grupo_x'], m['grupo_frente'], m['grupo_abajo'])))
         return encadena(T, grupo, pasos)[0]
 
     # --- los pies
@@ -1615,8 +1616,6 @@ class Cafe(Secuencia):
     def pie_en(self, lado, T):
         if T < self.SIENTA:
             return self.pie_de_paso(lado, self.pasos_ida.pie(lado, T))
-        if T >= self.VUELVE:
-            return self.pie_de_paso(lado, self.pasos_vuelta.pie(lado, T))
         return self.pie_sentandose(lado, self.u_sienta(T))
 
     def piernas(self, t):
@@ -1649,9 +1648,7 @@ class Cafe(Secuencia):
         listo, frente, abajo = self.porta(g + 25, 0.045, 0.20, 0.20), self.porta(g + 10, 0.035, 0.17, 0.12), self.porta(g, 0.035)
         calza, trabado = self.porta(g), self.porta(0.0)
         return cadena(self.T, listo, [
-            (frente, 0.0, self.FRENTE), (abajo, self.FRENTE - 0.05, self.ABAJO), (calza, self.ABAJO, self.CALZA), (trabado, self.CALZA + 0.05, self.TRABA),
-            (calza, self.EN_MANGO_2 + 0.2, self.DESTRABA), (abajo, self.DESTRABA, self.BAJA_P), (frente, self.BAJA_P, self.SALE_P),
-            (listo, self.SALE_P - 0.05, self.LISTO)])
+            (frente, 0.0, self.FRENTE), (abajo, self.FRENTE - 0.05, self.ABAJO), (calza, self.ABAJO, self.CALZA), (trabado, self.CALZA + 0.05, self.TRABA)])
 
     def giro_taza(self, asa, vuelca=0.0, hacia=None):
         """El pocillo con el asa hacia `asa` y volcado `vuelca` grados hacia `hacia`."""
@@ -1702,10 +1699,8 @@ class Cafe(Secuencia):
                  (antes, self.TOMA_I + 0.1, self.SACA), (alto, self.SACA, self.ALZA), ((self.RECIBE_EN, bajo[1]), self.ALZA, self.RECIBE),
                  (lleva, self.CORTA_L + 0.7, self.LLEVA),
                  (descansa, self.SIENTA + 0.5 * self.DURA_SENTARSE, self.SIENTA + self.DURA_SENTARSE)]
-        for i, (t0, sube, toma, baja, vuelca) in enumerate(self.SORBOS):
-            clave = 'sorbo2' if i else 'sorbo'
-            pasos += [((lambda v=vuelca, k=clave: self.taza_en_la_boca(c, v, k)), t0, t0 + sube), (descansa, t0 + sube + toma, t0 + sube + toma + baja)]
-        pasos += [(lleva, self.PARA, self.PARA + 0.5 * self.DURA_SENTARSE), (espera, self.AL_MANGO - 3.6, self.AL_MANGO - 2.4)]
+        for t0, sube, toma, baja, vuelca in self.SORBOS:
+            pasos += [((lambda v=vuelca: self.taza_en_la_boca(c, v, 'sorbo')), t0, t0 + sube), (descansa, t0 + sube + toma, t0 + sube + toma + baja)]
         return encadena(T, espera, pasos)
 
     # El asa a su izquierda y apenas hacia la máquina: el antebrazo llega desde el hombro y no cruza el
@@ -1744,9 +1739,8 @@ class Cafe(Secuencia):
     def nivel(self, T):
         """Cuánto tiene el pocillo, de 0 a 1: el café primero, y la leche encima."""
         n = 0.7 * rampa(T, self.CAE + 0.2, self.CORTA) + 0.3 * rampa(T, self.VIERTE + 0.1, self.CORTA_L + 0.2)
-        for (t0, sube, toma, baja, _), queda in zip(self.SORBOS, (0.55, 0.0)):
-            n = min(n, 1.0 if T < t0 else queda + (n - queda) * (1 - rampa(T, t0 + sube, t0 + sube + toma)))
-        return n if T < self.SORBOS[-1][0] + 4.0 else 0.0
+        # Los sorbos no lo bajan: se repiten con el tramo sentado, y al volver a empezar el nivel saltaba.
+        return n
 
     # --- las manos
 
@@ -1786,7 +1780,9 @@ class Cafe(Secuencia):
 
     #: La mano en la cintura, mientras cae el café: la muñeca sobre el hueso de la cadera,
     #: desde el medio, arriba de la articulación y atrás (m, en el marco del cuerpo).
-    CINTURA = dict(afuera=0.27, arriba=0.12, atras=0.05)
+    CINTURA = dict(afuera=0.27, arriba=0.20, atras=-0.04)
+    #: Cuánto siguen los dedos en la cintura al antebrazo, de 0 (adelante y abajo) a 1.
+    CINTURA_SIGUE = 1.0
 
     def en_cintura(self, lado, c):
         """La mano apoyada en la cintura: los dedos adelante y abajo, la palma contra la cadera y el codo afuera."""
@@ -1794,8 +1790,27 @@ class Cafe(Secuencia):
         cadera = Vector((c['xy'].x, c['xy'].y, c['z']))
         W = cadera + c['R'] @ Vector((s * k['afuera'], k['atras'], k['arriba']))
         hombro = rig.pose_fk(H(lado + 'Arm')).translation
-        O = rig.orientacion_mano(lado, c['R'] @ nv(0.0, -0.8, -0.6), c['R'] @ Vector((-s, 0.0, 0.0)))
-        return (W, hombro + c['R'] @ Vector((s * 0.32, 0.12, -0.22)), O.to_quaternion())
+        polo = hombro + c['R'] @ Vector((s * 0.32, 0.12, -0.22))
+        # Los dedos siguen al antebrazo, con la palma en la cadera: lo que queda es extensión, como
+        # quien apoya la mano en la cintura. Con los dedos fijos adelante y abajo, la muñeca se
+        # desviaba 75° hacia el pulgar.
+        palma, dedos = c['R'] @ Vector((-s, 0.0, 0.0)), c['R'] @ nv(0.0, -0.8, -0.6)
+        f = W - self.codo_ik(lado, hombro, W, polo)
+        sigue = f - f.dot(palma) * palma
+        if sigue.length > 1e-4 and sigue.normalized().dot(dedos) > 0:
+            dedos = dedos.lerp(sigue.normalized(), self.CINTURA_SIGUE).normalized()
+        O = rig.orientacion_mano(lado, dedos, palma)
+        return (W, polo, O.to_quaternion())
+
+    def codo_ik(self, lado, hombro, W, polo):
+        """Dónde queda el codo entre `hombro` y la muñeca `W`, del lado de `polo`."""
+        a, b = self.rig.largo[H(lado + 'Arm')], self.rig.largo[H(lado + 'ForeArm')]
+        u = W - hombro
+        d = max(1e-4, min(u.length, a + b - 1e-4))
+        u = u.normalized()
+        x = (a * a - b * b + d * d) / (2 * d)
+        v = (polo - hombro) - (polo - hombro).dot(u) * u
+        return hombro + u * x + v.normalized() * math.sqrt(max(0.0, a * a - x * x))
 
     def en_muslo(self, c):
         """La derecha, sentado: apoyada en el muslo, cerca de la rodilla."""
@@ -1862,9 +1877,7 @@ class Cafe(Secuencia):
             (en_jarra, self.TOMA_L - 0.35, self.TOMA_L - 0.05),
             (antes_j, self.DEJA_L + 0.05, self.DEJA_L + 0.35), (frente_j, self.DEJA_L + 0.35, self.DEJA_L + 0.65), (lejos_j, self.DEJA_L + 0.6, self.DEJA_L + 0.95),
             (cuelga, self.DEJA_L + 0.9, self.CUELGA_L),
-            (sobre, S + 0.25 * D, S + 0.50 * D), (muslo, S + 0.82 * D, S + 0.97 * D),
-            (sobre, self.PARA + 0.03 * D, self.PARA + 0.18 * D), (cuelga, self.PARA + 0.50 * D, self.PARA + 0.75 * D),
-            (aparte, self.AL_MANGO, self.AL_MANGO + 0.55), (fuera, self.AL_MANGO + 0.45, self.EN_MANGO_2 - 0.3), (en_mango, self.EN_MANGO_2 - 0.3, self.EN_MANGO_2)])
+            (sobre, S + 0.25 * D, S + 0.50 * D), (muslo, S + 0.82 * D, S + 0.97 * D)])
 
     def codo(self, lado, c):
         """Hacia dónde va el codo: atrás y abajo del hombro, pegado al cuerpo, para pasar entre la isla y la heladera; sentado se abre más."""
@@ -1891,7 +1904,7 @@ class Cafe(Secuencia):
             # codo clavado, la muñeca doblaba 83° en el sorbo y 41° entre sorbos.
             # Sólo sentado: caminando con el pocillo, el codo bajo entraba 2,6 cm en el torso.
             S, D = self.SIENTA, self.DURA_SENTARSE
-            sentado = rampa(self.T, S + 0.5 * D, S + D) - rampa(self.T, self.PARA, self.PARA + 0.5 * D)
+            sentado = rampa(self.T, S + 0.5 * D, S + D)
             codo = codo.lerp(self.polo_derecho('Left', W, O, self.ALINEA_BAJA, 0.0), self.ALINEA_CODO * sentado)
             return (W, codo.lerp(self.polo('Left', W, O, c, 0.12, 0.08), lejos), O.to_quaternion())
 
@@ -1977,7 +1990,7 @@ class Cafe(Secuencia):
             return T <= self.SUELTA_I + 0.25 or T >= self.TOMA_I + 0.05
         if que == 'lechera':
             return self.TOMA_L <= T <= self.DEJA_L
-        return T <= self.TRABA or T >= self.EN_MANGO_2
+        return T <= self.TRABA
 
     def brazos(self, t):
         rig, c = self.rig, self.c
@@ -2026,8 +2039,7 @@ class Cafe(Secuencia):
             (PLANA, self.SUELTA_D - 0.1, self.SUELTA_D + 0.15), (APUNTA, self.SUELTA_D + 0.5, self.SUELTA_D + 1.1),
             (SUELTA, self.APRETADO + 0.3, self.CUELGA_D),
             (self.llega_j[1], self.BUSCA_L + 0.3, self.TOMA_L - 0.7), (SUELTA, self.DEJA_L + 0.7, self.CUELGA_L),
-            (EN_EL_MUSLO, S + 0.3 * D, S + 0.9 * D), (SUELTA, self.PARA + 0.2 * D, self.PARA + 0.7 * D),
-            (PLANA, self.AL_MANGO + 0.1, self.AL_MANGO + 0.6), (v['mango'], self.EN_MANGO_2 - 0.05, self.EN_MANGO_2 + 0.25)])
+            (EN_EL_MUSLO, S + 0.3 * D, S + 0.9 * D)])
         if self.prueba_j is not None:
             derecha = self.prueba_j[1]
         elif self.TOMA_L - 0.35 <= T <= self.DEJA_L + 0.35:
@@ -2225,7 +2237,7 @@ class Cafe(Secuencia):
 
     def tabular_alto(self):
         """Hasta qué alto puede subir la cadera en cada cuadro sin estirar de más ninguna pierna."""
-        n = self.segundos * FPS
+        n = round(self.segundos * FPS)
         self.tabla_z = None
         crudo = np.empty(n)
         for k in range(n):
@@ -2297,22 +2309,15 @@ class Cafe(Secuencia):
         self.tabular_alto()
         self.llegar_al_asa()
         # El pocillo: para dónde va el asa en cada momento.
-        # La espera va al llegar y al volver caminando: mirada sólo al llegar, al volver la muñeca doblaba 161°.
-        self.girar_taza('espera', (0.3, self.AL_MANGO - 2.0, self.AL_MANGO - 1.2), (0.08, 0.13, 0.18))
+        # Al empezar trae el pocillo en la mano, al costado.
+        self.girar_taza('espera', (0.3, 1.2, 2.2), (0.08, 0.13, 0.18))
         # Más bajo, al volver de la leche pasaba por la bandeja.
         self.girar_taza('lleva', self.LLEVA + 2.0, (0.08, 0.13))
-        # Sentado mira al living: el asa va adelante y a su izquierda, del lado que se ve. Con el
-        # asa a su izquierda, desde el living la mano se leía como un pellizco sobre la boca.
+        # Sentado, entre sorbos, el asa también va donde menos dobla la muñeca, entre todos los rumbos.
         self.girar_taza('descansa', self.SIENTA + self.DURA_SENTARSE + 0.3, self.DESCANSA_ALTOS)
-        # En el sorbo, el asa a su izquierda o un poco atrás: adelante, desde la cámara de la
-        # cocina la mano quedaba delante de la taza y se leía como una mano en la cara.
-        # A 0° la mano tapaba el asa entera y el pocillo se leía como un cuenco: va un poco
-        # adelante (RUMBO_SORBO), para que el asa asome del lado de la cámara de la cocina.
+        # En el sorbo, el asa va donde menos dobla la muñeca, entre todos los rumbos (RUMBO_SORBO).
+        # Fija para que asomara hacia la cámara de la cocina, la muñeca doblaba 83°.
         self.girar_taza('sorbo', self.SORBOS[0][0] + self.SORBOS[0][1] + 0.3, rumbos=RUMBO_SORBO)
-        # El segundo, más volcado, sube más la mano y el antebrazo tapaba medio pocillo. Con el asa
-        # más atrás (60°) el antebrazo entraba 6 cm en el torso: va casi igual que el primero.
-        s = self.SORBOS[1]
-        self.girar_taza('sorbo2', (s[0] + s[1] + 0.3, s[0] + s[1] + s[2]), rumbos=RUMBO_SORBO)
         # La jarrita sobre el pocillo: girada hacia donde menos dobla la muñeca, derecha y volcada.
         mejor = None
         for a in range(0, 91, 10):
@@ -2419,7 +2424,7 @@ SECUENCIAS = {'sillon': Mate, 'gamer': Jugar, 'isla': Tipear, 'cafe': Cafe}
 
 def hornear(pose):
     """Un cuadro por cuadro con la solución a mano, y la matriz de cada cosa en el puesto."""
-    rig, n = pose.rig, pose.segundos * FPS
+    rig, n = pose.rig, round(pose.segundos * FPS)
     cuadros, pistas, no_llega = [], {k: [] for k in pose.props}, {}
     for f in range(n):
         pose.evaluar(f / n)
@@ -2429,9 +2434,11 @@ def hornear(pose):
         cuadros.append(P.leer_bases(rig))
         for k, p in pose.props.items():
             pistas[k].append(pose.L.inv @ p.cosa.matrix_world)
-    cuadros.append(cuadros[0])
+    # El último cuadro cierra el bucle: el primero, o el de BUCLE si el clip repite sólo desde ahí.
+    vuelve = round(getattr(pose, 'BUCLE', 0.0) * FPS)
+    cuadros.append(cuadros[vuelve])
     for k in pistas:
-        pistas[k].append(pistas[k][0])
+        pistas[k].append(pistas[k][vuelve])
     for k, fs in no_llega.items():
         print(f'[hornear] AVISO: {", ".join(k)} no llega en {len(fs)} cuadros (del {fs[0]} al {fs[-1]})')
     return cuadros, pistas
@@ -2696,7 +2703,7 @@ def exportar(pose, cuadros, pistas):
             datos[k]['esc'] = [[e[0], e[2], e[1]] for e in esc]
     pistas_json = os.path.join(REVISION, f'{pose.accion}-pistas.json')
     with open(pistas_json, 'w', encoding='utf-8') as fh:
-        json.dump(dict(fps=FPS, props=datos), fh)
+        json.dump(dict(fps=FPS, props=datos, bucle=getattr(pose, 'BUCLE', None), arranca=getattr(pose, 'ARRANCA', None)), fh)
     node = shutil.which('node')
     if node is None or subprocess.run([node, 'scripts/pistas-de-props.mjs', ruta, pistas_json], cwd=RAIZ).returncode != 0:
         raise SystemExit('[clip] no se pudieron sumar las pistas de las cosas')
