@@ -599,7 +599,25 @@ def mat_pelo(o, med=None):
         claro = pf.get('claro', (0.12, 0.25))
         es_pelo = n.mate('DIVIDE', n.mate('SUBTRACT', claro[1], gris.outputs[0]), claro[1] - claro[0], use_clamp=True)
         f = n.mezcla(n.mate('MULTIPLY', p, es_pelo), f, de_foto)
-    n.color(n.mezcla(f, rgb(T['pelo'][0]), rgb(T['pelo'][1])))
+    color = n.mezcla(f, rgb(T['pelo'][0]), rgb(T['pelo'][1]))
+    # La raya: una línea del color del cuero, de la frente hacia la coronilla, a `x` del medio.
+    # En nodos y no en los vértices: entre columna y columna del pelo hay más de un centímetro.
+    raya = P['pelo'].get('raya')
+    if raya and med:
+        ojo = (Vector(med['ojo_i']) + Vector(med['ojo_d'])) / 2
+        frente = float(min(v.co.y for v in o.data.vertices))
+        linea = n.mate('SUBTRACT', 1.0, n.mate('DIVIDE', n.mate('ABSOLUTE', n.mate('SUBTRACT', x, ojo.x + raya['x'])), raya['ancho']),
+                       use_clamp=True)
+        hasta = n.mate('DIVIDE', n.mate('SUBTRACT', frente + raya['largo'], y), 0.02, use_clamp=True)
+        # Sólo lo que mira arriba: sobre el flequillo, que cuelga, la línea bajaba hasta la frente.
+        tc = n.nodo('ShaderNodeTexCoord')
+        nz = n.nodo('ShaderNodeSeparateXYZ')
+        n.une(tc.outputs['Normal'], nz.inputs[0])
+        arriba = n.mate('MULTIPLY', n.mate('DIVIDE', n.mate('SUBTRACT', z, ojo.z + 0.06), 0.02, use_clamp=True),
+                        n.mate('DIVIDE', n.mate('SUBTRACT', nz.outputs[2], 0.35), 0.2, use_clamp=True))
+        peso = n.mate('MULTIPLY', n.mate('MULTIPLY', linea, hasta), n.mate('MULTIPLY', arriba, raya.get('cuanto', 1.0)))
+        color = n.mezcla(peso, color, rgb(raya['color']))
+    n.color(color)
     poner(o, n)
 
 

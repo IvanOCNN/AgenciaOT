@@ -220,6 +220,32 @@ def pelo(cuerpo, med):
         adentro.append(len(verts))
         verts.append(Vector((0, cy, z_b)) + d * max(cuero(a, z_b) - 0.003, 0.01))
     print(f'[pelo] coronilla a {z_cap * 100:.1f} cm de los ojos; el cuero empuja {empuja} de {N * M} puntos, hasta {cuanto * 1000:.0f} mm')
+    # La capa de la nuca (`capas`): una tira de mechones más cortos, apenas afuera de la
+    # cáscara, que nace `alto` sobre el borde y cuelga en puntas. Con una sola cáscara la
+    # nuca se leía como un casco cortado a tijera.
+    capa = p.get('capas')
+    tira = []
+    if capa:
+        cols = sorted((j for j in range(N) if abs(-180 + 360 * j / N) >= capa['desde']), key=lambda j: (-180 + 360 * j / N) % 360)
+        largos, j = [], 0
+        while j < len(cols):
+            n = int(azar.randint(1, 3))
+            largo = azar.uniform(0.45, 1.0)
+            largos += [largo * (1 - 0.5 * abs(2 * (k + 0.5) / n - 1)) for k in range(n)]
+            j += n
+        for j, largo in zip(cols, largos):
+            a = -180 + 360 * j / N
+            d = Vector((math.sin(math.radians(a)), -math.cos(math.radians(a)), 0))
+            z_b = ojo.z + tabla(p['borde'], a) - tabla(p['puntas'], abs(a)) * baja[j]
+            mecha = 1 + p.get('mechas', 0.04) * sale[j]
+            z_top = ojo.z + tabla(p['borde'], a) + capa['alto']
+            z_bot = z_top - capa['largo'] * largo
+            col = []
+            for z, afuera in ((z_top + 0.01, -0.003), (z_top, capa['sale']), (z_bot, capa['sale'] * 1.8)):
+                v = punto(a, z, mecha, z - z_b)[0]
+                col.append(len(verts))
+                verts.append(v + d * afuera)
+            tira.append(col)
     polo = len(verts)
     verts.append(Vector((0, cy, ojo.z + z_cap)))
     for j in range(N):
@@ -228,6 +254,9 @@ def pelo(cuerpo, med):
             caras.append((grilla[j][i], grilla[k][i], grilla[k][i + 1], grilla[j][i + 1]))
         caras.append((grilla[j][M - 2], grilla[k][M - 2], polo))
         caras.append((adentro[j], adentro[k], grilla[k][0], grilla[j][0]))
+    for c0, c1 in zip(tira[:-1], tira[1:]):
+        for i in range(2):
+            caras.append((c0[i], c1[i], c1[i + 1], c0[i + 1]))
     me = bpy.data.meshes.new(f'{QUIEN}_pelo')
     me.from_pydata([tuple(v) for v in verts], [], caras)
     me.validate()

@@ -212,6 +212,10 @@ GENTE = {
                   # con grupos de tres que se apagaban arriba, era un casco con el flequillo a regla.
                   puntas=[(0, 0.036), (40, 0.03), (70, 0.018), (90, 0.012), (120, 0.028), (150, 0.036), (180, 0.034)],
                   parejo=0.0, columnas=48, filas=10, mechon=(1, 2), mechas=0.26, mechas_arriba=0.7,
+                  # La capa de la nuca: mechones más cortos que nacen 4 cm sobre el borde.
+                  capas=dict(desde=105, alto=0.04, largo=0.034, sale=0.004),
+                  # La raya, pintada: la línea del cuero a su derecha, de la frente hacia atrás.
+                  raya=dict(x=-0.03, largo=0.10, ancho=0.0035, color='#86604f', cuanto=0.8),
                   filo=[(0, 0.012), (60, 0.01), (90, 0.01), (180, 0.012)],
                   silueta=dict(
                       # El cráneo, más el espesor del pelo a cada ángulo (lo que dan las fotos).
@@ -258,7 +262,7 @@ GENTE = {
                             cordones=(0.07, 0.17), cordon_paso=0.02, cordon_ancho=0.028,
                             suela='#eceae4', suela_alto=0.03, media='#e8e6e0'),
         ),
-        baja=dict(cuerpo=dict(cabeza=1400, manos=900, resto=1500), pelo=1100, anteojos=0, ojos=0, short=420,
+        baja=dict(cuerpo=dict(cabeza=1400, manos=900, resto=1500), pelo=1200, anteojos=0, ojos=0, short=420,
                   remera=900, zapatillas=700,
                   tapado=[(0.645, 1.39), (0.0, 0.19)],
                   texel=dict(cara=1.8, cabeza=1.6, manos=1.3, cuerpo=1.0, pelo=0.9, ojos=1.5, short=0.6, remera=0.9,
@@ -291,6 +295,7 @@ GENTE = {
                   # Como Iván: mechones hasta la coronilla y el flequillo desparejo.
                   puntas=[(0, 0.034), (40, 0.028), (70, 0.017), (90, 0.012), (120, 0.028), (150, 0.038), (180, 0.036)],
                   parejo=0.0, columnas=48, filas=10, mechon=(1, 2), mechas=0.24, mechas_arriba=0.7,
+                  capas=dict(desde=105, alto=0.045, largo=0.036, sale=0.004),
                   filo=[(0, 0.01), (60, 0.008), (90, 0.008), (180, 0.012)],
                   silueta=dict(
                       # El cráneo, más el espesor del pelo a cada ángulo (lo que dan las fotos).
@@ -335,7 +340,7 @@ GENTE = {
                            medida=(0.05, 0.05))],
             tinta='#22262c',
         ),
-        baja=dict(cuerpo=dict(cabeza=1400, manos=900, resto=1900), pelo=1100, anteojos=0, ojos=0, short=420,
+        baja=dict(cuerpo=dict(cabeza=1400, manos=900, resto=1900), pelo=1200, anteojos=0, ojos=0, short=420,
                   remera=900, ojotas=320,
                   tapado=[(0.66, 1.415)],
                   texel=dict(cara=1.8, cabeza=1.6, manos=1.3, cuerpo=1.0, pelo=0.9, ojos=1.5, short=0.6, remera=0.9,
