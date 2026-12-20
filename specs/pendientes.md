@@ -106,7 +106,8 @@ KTX2 ya se usa) y el 11 (Fabricio sin los LOD de más, en
    mirando:** `?aces` aplica ACES en la pasada final. Si gana, se deja fijo; si
    no, se declara `NoToneMapping` y se deja escrito. *En el estudio quedó
    resuelto el 2026-12-12:* el tono `media` ya trae ACES
-   ([`imagen.md`](imagen.md)); esto vale para `?ps1` y `?tono=no`.
+   ([`imagen.md`](imagen.md)); esto vale para el look PS1, que es la
+   omisión, y para `?tono=no`.
 13. **El `<footer>` va dentro de `<main>`**, así que un lector de pantalla no
     lo toma como pie del sitio. Se probó sacarlo y **no conviene**: el panel
     de contenido es `sticky` y su tope es el final de `main`; con el pie
@@ -189,7 +190,6 @@ Blender, al estilo de basement, y desde el 2026-12-17 son la gente del sitio; lo
   [`personajes.md`](personajes.md#los-cuatro-sobre-mpfb)—.
 - **El tatuaje del antebrazo de Nilo**: su v3 no lo trae. Hace falta un primer
   plano del tatuaje para pintarlo.
-- **Que Fabri decida** si `?ps1` se prende en todo el sitio.
 
 Lo de abajo es el camino de antes, con Meshy y Rodin.
 
@@ -243,12 +243,14 @@ Salen de la auditoría del 2026-09-03, salvo la primera, que la abrió el paso a
 resolución completa del 2026-10-13. Todo lo que se podía cerrar sin decidir ya
 está cerrado; esto no, porque la respuesta no está en el código.
 
-- **Las texturas, ahora que no hay PS1.** Se achicaron para 240 px de alto —la
+- **Las texturas, con PS1 a 540.** *Escrito sin PS1; desde el
+  2026-12-17 vuelve a venir prendido, con el búfer cerca de 540: la pregunta
+  sigue, con menos peso.* Se achicaron para 240 px de alto —la
   cabaña a 512 y los objetos a 256— y los normal maps dejaron de publicarse. A
   resolución completa se nota de cerca. Recuperarlos acerca la calidad a
   basement y se paga en memoria de video, que con el estudio y la gente en
   KTX2 está en 15,5 MB contra un presupuesto de 20: hay lugar. Ver
-  [`escena.md`](escena.md#el-look-es-basement-y-ps1-queda-de-perilla).
+  [`escena.md`](escena.md#antes-el-look-de-basement-hoy-sinps1).
 
 - **Los modelos en git plano.** El `.git` pesa **155 MB** y cada `.fbx`
   re-exportado suma para siempre. Hay tres caminos: Git LFS de acá en adelante
