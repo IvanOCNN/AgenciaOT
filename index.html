@@ -185,27 +185,9 @@
   </head>
   <body>
     <div id="root"></div>
-    <!-- Lo que ve quien no ejecuta JS: un buscador que no renderiza, o alguien con JS apagado. -->
-    <noscript>
-      <main style="max-width: 40rem; margin: 3rem auto; padding: 0 1.25rem; color: #f2f2f0; font-family: sans-serif; line-height: 1.6">
-        <h1 style="font-size: 2rem; font-weight: 700">OT Web</h1>
-        <p>
-          Estudio de desarrollo argentino, de Chaco y Corrientes. Construimos software a medida,
-          e-commerce y herramientas operativas. Nuestro trabajo está en producción: el CRM de
-          Repuestos Requena, mobot, la tienda de CADAMA y OTPOS.
-        </p>
-        <h2 style="font-size: 1.15rem; font-weight: 700; margin-top: 1.5rem">Servicios</h2>
-        <ul style="list-style: disc; padding-left: 1.25rem">
-          <li>E-commerce: tiendas online con catálogo, carrito y pagos.</li>
-          <li>Software a medida: sistemas de gestión pensados para tu operación.</li>
-          <li>Integraciones: WhatsApp API, facturación ARCA, bots.</li>
-          <li>Mantenimiento: la evolución de lo que ya está andando.</li>
-        </ul>
-        <h2 style="font-size: 1.15rem; font-weight: 700; margin-top: 1.5rem">Equipo</h2>
-        <p>Ivan O. Connor, Fabricio Thompson, Joaquín Brocal y Danilo Agustín Benitez.</p>
-        <p>La portada es una escena 3D y necesita JavaScript.</p>
-      </main>
-    </noscript>
+    <!-- Lo que ve quien no ejecuta JS: un buscador que no renderiza, o alguien con JS apagado.
+         Lo escribe el build desde src/data/ (src/sitio/sinJs.ts). -->
+    <noscript></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

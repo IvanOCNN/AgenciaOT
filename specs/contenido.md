@@ -67,9 +67,14 @@ pantalla, ver `sitio/revelar.ts`.
 
 Las tres secciones están siempre en el DOM y sólo se muestra la elegida, para
 que el contenido siga siendo indexable — **una vez que corre el JS**: `#root`
-llega vacío. Para lo que no ejecuta JS, `index.html` trae un `<noscript>` con
-nombre, servicios y equipo; si cambian `services.ts` o `team.ts`, hay que
-tocarlo a mano.
+llega vacío. Para lo que no ejecuta JS —un buscador que no renderiza, alguien con
+JS apagado— el `<noscript>` de `index.html` trae el sitio en HTML estático:
+servicios y cómo trabajamos, los proyectos, el equipo y el correo. Lo escribe el
+build desde `src/data/` (`sitio/sinJs.ts`, cargado por el plugin `sin-js` de
+`vite.config.ts`), así no se toca a mano. La bajada es la `description` de la
+página. Sin scripts; el estilo va en un `<style>` propio, que la CSP permite
+(`style-src 'unsafe-inline'`), y toma las fuentes del CSS del sitio. Con JS el
+`<noscript>` no se parsea: no cuesta nada ni duplica el `<main>`.
 
 **Accesibilidad, lo que se arregló el 2026-09-25:** el timelapse de Equipo tiene
 botón de pausa (WCAG 2.2.2: lo que se mueve solo más de cinco segundos se tiene
