@@ -18,6 +18,8 @@ interface PropsOferta {
   clase: string
   /** Fija a la vista, como señal del lugar; si no, sólo aparece con el foco del teclado. */
   fija?: boolean
+  /** Una segunda acción en el botón flotante: ir al lugar de lo que se tocó, si no se está ahí. */
+  ir?: { texto: string; hacer: () => void }
 }
 
 /**
@@ -25,8 +27,8 @@ interface PropsOferta {
  * con un clic en otro lado o al mover la página. Hay otro para el teclado,
  * invisible hasta que tiene el foco, o fijo si el lugar lo pide.
  */
-export function Oferta({ oferta, retirar, abrir, cargar, texto, clase, fija = false }: PropsOferta) {
-  const boton = useRef<HTMLButtonElement>(null)
+export function Oferta({ oferta, retirar, abrir, cargar, texto, clase, fija = false, ir }: PropsOferta) {
+  const boton = useRef<HTMLDivElement>(null)
   const jugar = () => {
     recordarFoco()
     abrir()
@@ -57,7 +59,7 @@ export function Oferta({ oferta, retirar, abrir, cargar, texto, clase, fija = fa
   }, [fija, cargar])
 
   const x = oferta ? Math.max(8, Math.min(window.innerWidth - ANCHO_BOTON - 8, oferta.x - ANCHO_BOTON / 2)) : 0
-  const y = oferta ? Math.max(8, Math.min(window.innerHeight - 56, oferta.y + 14)) : 0
+  const y = oferta ? Math.max(8, Math.min(window.innerHeight - (ir ? 104 : 56), oferta.y + 14)) : 0
   const contenido = (
     <>
       <span aria-hidden="true" className="text-brand-green-soft">
@@ -70,15 +72,27 @@ export function Oferta({ oferta, retirar, abrir, cargar, texto, clase, fija = fa
   return (
     <>
       {oferta && (
-        <button
-          ref={boton}
-          type="button"
-          onClick={jugar}
-          className={`${clase} ${BOTON} fixed left-0 top-0 z-40`}
-          style={{ transform: `translate(${x}px, ${y}px)`, width: ANCHO_BOTON }}
-        >
-          {contenido}
-        </button>
+        <div ref={boton} className="fixed left-0 top-0 z-40 flex flex-col gap-1" style={{ transform: `translate(${x}px, ${y}px)`, width: ANCHO_BOTON }}>
+          <button type="button" onClick={jugar} className={`${clase} ${BOTON}`}>
+            {contenido}
+          </button>
+          {/* Un toque, una cosa: la mesa ofrece las dos y elige quien toca. */}
+          {ir && (
+            <button
+              type="button"
+              onClick={() => {
+                retirar()
+                ir.hacer()
+              }}
+              className={`${clase}-ir ${BOTON}`}
+            >
+              <span aria-hidden="true" className="text-brand-green-soft">
+                ▸
+              </span>
+              <span className="font-mono text-[11px] uppercase tracking-[0.22em]">{ir.texto}</span>
+            </button>
+          )}
+        </div>
       )}
       {fija ? (
         <button type="button" data-oferta={clase} onClick={jugar} className={`${clase}-fija ${BOTON} fixed bottom-16 left-6 z-30`}>
