@@ -22,7 +22,7 @@ import { conKTX2 } from '../cargadores'
 import { disponible, objetos } from '../../data/objetos'
 import type { ObjetoInspeccionable } from '../../data/objetos'
 import { ANCHO_FICHA, CONSULTA_QUIETO } from './activa'
-import { abrir, cerrar, girar, inspeccion, leerAbierto, leerPedidos, pedir, reiniciar, senalar, soltarSalvo, suscribir } from './estado'
+import { abrir, cerrar, girar, inspeccion, leerAbierto, leerPedidos, pedir, reiniciar, senalar, soltarSalvo, suscribir, TOPE_PEDIDOS } from './estado'
 import { anchoLibre, centroLibre, encuadre, luzDelVuelo, oscuridad, pasoResorte, quieto, seguirVelo } from './movimiento'
 import { compilar } from '../compilar'
 import { ModelBoundary } from '../ModelBoundary'
@@ -177,8 +177,10 @@ export function Inspeccion({ lugar, onIrAlEstante }: { lugar: Lugar; onIrAlEstan
     inspeccion.dibujar = progreso > 0.002
     const objetivo = oscuridad(progreso, !inspeccion.abierto)
     inspeccion.oscuro = quietoPedido || !inspeccion.dibujar ? objetivo : seguirVelo(inspeccion.oscuro, objetivo, dt)
-    if (soltar.current && progreso === 0 && !inspeccion.abierto) {
-      soltarSalvo((id) => aca.some((o) => o.id === id))
+    const sobran = inspeccion.pedidos.size > TOPE_PEDIDOS
+    if ((soltar.current || sobran) && progreso === 0 && !inspeccion.abierto) {
+      const recientes = [...inspeccion.pedidos].filter((id) => aca.some((o) => o.id === id)).slice(-TOPE_PEDIDOS)
+      soltarSalvo((id) => aca.some((o) => o.id === id) && recientes.includes(id))
       soltar.current = null
     }
   }, 0.5)
@@ -517,7 +519,8 @@ function Suelto({
     const libre = anchoLibre(size.width, ANCHO_FICHA)
     const e = encuadre(fov, aspecto, radio, ALTO_EN_PANTALLA, centroLibre(size.width, ANCHO_FICHA), libre)
     _destino.set(e.x, 0, -e.distancia).applyQuaternion(camera.quaternion).add(camera.position)
-    _qGiro.setFromEuler(_euler.set(PRESENTACION.x + giroX.current.valor, PRESENTACION.y + giroY.current.valor, 0, 'XYZ'))
+    const p = objeto.presentacion ?? PRESENTACION
+    _qGiro.setFromEuler(_euler.set(p.x + giroX.current.valor, p.y + giroY.current.valor, 0, 'XYZ'))
     _qDestino.copy(camera.quaternion).multiply(_qGiro)
 
     g.position.lerpVectors(_origen, _destino, s)

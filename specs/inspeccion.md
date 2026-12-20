@@ -98,6 +98,58 @@ textura pintada de 512², como el piloto de la espresso, en
 `public/models/objetos/estante-<id>.glb`. Los hace la sesión que tiene Blender,
 no ésta.
 
+## Los pósters
+
+Los ocho de `posters()` en `armar-cuarto.py` —Soda Stereo, King of Pop,
+Nirvana, The Beatles, Justin Bieber y los tres nuestros (`while (1)`,
+«Funciona en mi máquina» y `0x4F 0x54`)— se miran de cerca como la espresso:
+desde cualquier lugar del menú donde se vean, pasándoles por encima. Pedido de
+Fabri del 2026-12-20: grandes, nítidos, enmarcados y de frente.
+
+- **El modelo** lo hace `posters-sueltos.mjs` (la sesión de texturas): el mismo
+  marco y las mismas medidas que el horneado, pero el papel sale de la imagen
+  original a 1024 px del lado largo y no de la lámina de 512. Su `.json` dice
+  dónde va (`posicion`, el medio del .glb) y hacia dónde mira (`rotacionY`), y
+  `objetos.test.ts` chequea que `objetos.ts` diga lo mismo. La luz de cuadro
+  no viaja con él: es del estudio.
+- **Abierto va de frente** (`presentacion` en cero) y **gira medio radián para
+  cada lado** (`topeGiro`), arriba y abajo también: atrás no tiene nada. El
+  tope corta en el acto y no acumula, así que volver no pide deshacer lo que
+  se arrastró de más.
+- **Los datos son nuestros**: banda, año, medidas y marco, verificables; las
+  notas, en nuestra voz. De los artistas no se copia ningún texto: las imágenes
+  son las que eligió Fabri (`origen/posters/`).
+- **Cuatro en la placa, como mucho** (`TOPE_PEDIDOS`, en `estado.ts`). Los
+  pósters se tocan desde cualquier lugar, así que cambiar de lugar ya no los
+  suelta: el cursor que pasa por los ocho los pediría todos. Se queda con los
+  últimos cuatro pedidos —volver a pasarle por encima a uno lo lleva al
+  final— y suelta el resto recién cuando no hay nada abierto ni volando.
+- **De costado, el centro engaña**: desde Pool, Soda se ve muy de canto y con
+  el paralaje un póster angosto se corre de su centro. El cursor lo encuentra
+  igual —la caja recibe todo el póster—, pero los scripts aceptan `PUNTO=x,y`.
+- Con algo abierto o volando, **la mesa de pool no se toca**: arrastrar un
+  póster por delante del paño ofrecía jugar.
+
+## La cafetera, el mate y el latte
+
+Del mismo pedido: la cafetera de goteo de la mesada izquierda de la cocina
+(desde Cocina), el mate de la mesa del rincón (desde Equipo, con la yerba y la
+bombilla) y una taza de latte con rosetta (desde Cocina, en la barra). Los
+modelos los hizo la sesión de texturas, a 1024², y su `.json` dice dónde van,
+como el de los pósters: `objetos.test.ts` chequea los once.
+
+- **El mate y la taza se presentan desde arriba** (`presentacion`): lo que hay
+  que ver es la yerba y la rosetta. El mate, a tres cuartos, como la
+  referencia de Fabri (`19.png`).
+- **La taza no es la de la barra.** En el estudio sigue la taza roja y lisa;
+  la que vuela es la de latte. El corte queda tapado por el vuelo —la suelta
+  sale corrida hacia la cámara y gana desde el primer cuadro— y la ficha lo
+  cuenta como chiste: el dibujo dura lo que tarda en enfriarse. Si un horneado
+  pone la rosetta en la barra, la nota se cambia.
+- **El mate tiene dos renglones**, como la referencia: tipo y nombre
+  científico. La cuenta de cebados no tiene un número que se pueda verificar,
+  así que va en la nota y sin número.
+
 ### En el celular, no
 
 La señal no aparece y al estante no se llega. Con la pantalla parada el lienzo
@@ -114,14 +166,15 @@ escritorio parada en el estante, se ve Pool.
 | `src/scene/inspeccion/Inspeccion.tsx` | dentro del canvas: la caja que recibe el cursor, la escena suelta, las luces, el vuelo y el arrastre |
 | `src/scene/inspeccion/Ficha.tsx` | HTML: la etiqueta del cursor, los botones de teclado y la ficha |
 | `src/scene/inspeccion/movimiento.ts` | la cuenta pura: resorte, oscuridad, luz del vuelo y encuadre |
-| `src/scene/inspeccion/estado.ts` | lo que comparten la escena, `Post` y la ficha, fuera de React |
+| `src/scene/inspeccion/estado.ts` | lo que comparten la escena, `Post` y la ficha, fuera de React; el tope del giro y de los pedidos |
 | `src/scene/inspeccion/Marcas.tsx` | la señal de Pool, las marcas de los objetos y la vuelta, en HTML |
 | `src/scene/inspeccion/proyeccion.ts` | dónde cae cada señal en el lienzo; `Inspeccion` las mueve en cada cuadro |
 | `src/scene/estudio.ts` | `lugarEstante` y `senalEstante` |
 | `src/scene/llegada.ts` | si la cámara ya llegó: lo escribe `CamaraLugares` |
 | `src/scene/Post.tsx` | el velo y la escena suelta, entre la escena y el halo |
 | `scripts/ver-inspeccion.mjs` | capturas del recorrido entero (`--video`, `--quieto`) |
-| `scripts/medir-inspeccion.mjs` | peso en frío, llamadas y fps cerrada y abierta |
+| `scripts/medir-inspeccion.mjs` | peso en frío, llamadas y fps cerrada y abierta; un póster con `LUGAR` y `PUNTO` |
+| `public/models/objetos/poster-*.glb` | los pósters sueltos, con su `.json`: los hace `posters-sueltos.mjs` |
 | `scripts/ver-estante.mjs` | capturas de Pool, la señal, el estante, un objeto abierto y la vuelta |
 
 ## Cómo se dibuja
@@ -256,6 +309,21 @@ abierto:
 | peso en frío | 0 KB: cada uno se pide al pasarle por encima |
 | el peor caso | los seis pedidos y uno abierto: 1 MB menos que la espresso abierta, porque al entrar al estante se suelta la espresso |
 | placa | el estudio en 14,2 MB de texturas y 5,5 de búferes: 19,7 de 32 MB |
+
+**Los pósters, la cafetera, el mate y la taza**, medidos el 2026-12-20 igual,
+contra el build y sin Blender abierto:
+
+| | cerrada | abierta | el modelo | del hover a abierto |
+|---|---|---|---|---|
+| King of Pop, desde Pool | 60,1 fps, 22 llamadas | 60,1 fps, 1 | 562 KB | 1,5 s |
+| la taza, desde Cocina | 60,0 fps, 31 llamadas | 60,0 fps, 1 | 751 KB | 1,5 s |
+| el mate, desde Equipo | 60,1 fps, 37 llamadas | 60,0 fps, 1 | 580 KB | 1,5 s |
+
+| | |
+|---|---|
+| los ocho pósters, de a uno, y Soda abierto | quedan cuatro y suman 1,42 MB de texturas sobre Pool sin nada pedido |
+| placa | 15,3 MB de texturas y 5,5 de búferes: 20,8 de 32 MB |
+| el peor caso, sin medir | cuatro de 1024² pedidos en Cocina (espresso, cafetera, taza y un póster): unos 1,4 MB cada uno en la placa, 5,6 MB; con el estudio, unos 25 de 32 |
 
 ## El lugar de la espresso, y el ancla que falta
 

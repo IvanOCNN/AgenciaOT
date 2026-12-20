@@ -7,7 +7,9 @@
  *   URL=http://localhost:4184/ node scripts/medir-inspeccion.mjs [segundos] [objeto]
  *
  * Sin objeto, la espresso desde Equipo. Con uno del estante (`pato`,
- * `rubik`…), entra al estante por la señal de Pool y mide ahí.
+ * `rubik`…), entra al estante por la señal de Pool y mide ahí. Con otro
+ * (`poster-king-of-pop`, `taza-latte`), desde LUGAR (Pool por omisión); PUNTO=x,y pisa
+ * dónde se lo toca, porque de costado el paralaje lo corre.
  *
  * Los fps valen sólo con la placa libre: nada de Blender horneando al lado.
  * La memoria de video la da `medir-vram.mjs`.
@@ -17,9 +19,12 @@ import { chromium } from 'playwright'
 const URL = process.env.URL ?? 'http://localhost:4173/'
 const SEGUNDOS = Number(process.argv[2] ?? 6)
 const OBJETO = process.argv[3] ?? 'espresso'
-const EN_ESTANTE = OBJETO !== 'espresso'
+const EN_ESTANTE = ['tocadiscos', 'pato', 'consola', 'camara', 'suzanne', 'rubik'].includes(OBJETO)
+/** Los demás —pósters, cafetera, mate, taza— se llaman como su .glb y se tocan desde LUGAR. */
+const POSTER = OBJETO !== 'espresso' && !EN_ESTANTE
+const LUGAR = process.env.LUGAR ?? 'Pool'
 /** El archivo de su modelo, para contar lo que baja. */
-const MODELO = EN_ESTANTE ? `estante-${OBJETO}` : 'espresso-ot'
+const MODELO = POSTER ? OBJETO : EN_ESTANTE ? `estante-${OBJETO}` : 'espresso-ot'
 
 const nav = await chromium.launch({ args: ['--use-angle=default', '--enable-gpu', '--ignore-gpu-blocklist'] })
 const ctx = await nav.newContext({ viewport: { width: 1600, height: 900 } })
@@ -69,7 +74,7 @@ if (EN_ESTANTE) {
   await p.waitForTimeout(4000)
   // Se mueve con el paralaje: Playwright nunca la ve quieta.
   await p.getByRole('button', { name: /Ir al estante/ }).click({ force: true })
-} else await menu.getByRole('button', { name: 'Equipo', exact: true }).click()
+} else await menu.getByRole('button', { name: POSTER ? LUGAR : 'Equipo', exact: true }).click()
 await p.mouse.move(40, 860)
 await p.waitForTimeout(4000)
 
@@ -77,7 +82,9 @@ const enFrio = total()
 const modeloEnFrio = delModelo()
 const cerrada = await medir(SEGUNDOS)
 
-const punto = await p.evaluate((id) => window.__inspeccion.enPantalla(id), OBJETO)
+const punto = process.env.PUNTO
+  ? Object.fromEntries(process.env.PUNTO.split(',').map((v, i) => [i ? 'y' : 'x', Number(v)]))
+  : await p.evaluate((id) => window.__inspeccion.enPantalla(id), OBJETO)
 await p.mouse.move(punto.x, punto.y, { steps: 3 })
 const t0 = Date.now()
 await p.waitForFunction((id) => document.querySelector('canvas') && window.__inspeccion.estado.pedidos.has(id), OBJETO)

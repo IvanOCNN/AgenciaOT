@@ -14,6 +14,11 @@ import { lugarEstante, lugaresCuarto } from '../scene/estudio'
  */
 const io = () => new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder })
 const nodos = new Map<string, number[]>()
+/** Lo que dejan los scripts de la sesión de texturas junto a cada .glb; los que dicen dónde van traen `posicion`. */
+const jsonDeSueltos = import.meta.glob<{ id: string; posicion?: number[]; rotacionY?: number; caja: number[] }>(
+  '/public/models/objetos/*.json',
+  { eager: true, import: 'default' },
+)
 
 beforeAll(async () => {
   const doc = await io().read(`public${publicado.archivo}`)
@@ -52,7 +57,33 @@ describe('el lugar de los objetos', () => {
     const enEstante = objetos.filter((o) => disponible(o, lugarEstante)).map((o) => o.id)
     expect(enEstante).toHaveLength(6)
     expect(enEstante).not.toContain('espresso')
-    for (const l of lugaresCuarto) expect(objetos.filter((o) => disponible(o, l)).map((o) => o.id)).toEqual(['espresso'])
+    const delMenu = objetos.filter((o) => !o.donde).map((o) => o.id)
+    expect(delMenu).toContain('espresso')
+    expect(delMenu.filter((id) => id.startsWith('poster-'))).toHaveLength(8)
+    expect(delMenu).toEqual(expect.arrayContaining(['cafetera-filtro', 'mate-equipo', 'taza-latte']))
+    for (const l of lugaresCuarto) expect(objetos.filter((o) => disponible(o, l)).map((o) => o.id)).toEqual(delMenu)
+  })
+
+  it('cada suelto está donde dice su .json, si lo dice', () => {
+    let conLugar = 0
+    for (const o of objetos) {
+      const json = jsonDeSueltos[`/public${o.modelo.replace(/\.glb$/, '.json')}`]
+      if (!json?.posicion) continue
+      conLugar++
+      expect(json.id, o.id).toBe(o.id)
+      o.lugar.forEach((v, i) => expect(v, `${o.id} lugar ${i}`).toBeCloseTo(json.posicion![i], 3))
+      expect(o.giro, o.id).toBeCloseTo(json.rotacionY!, 3)
+      o.caja.forEach((v, i) => expect(v, `${o.id} caja ${i}`).toBeCloseTo(json.caja[i], 2))
+    }
+    // Los ocho pósters, la cafetera, el mate y la taza.
+    expect(conLugar).toBe(11)
+  })
+
+  it('los pósters van de frente y giran poco: atrás no tienen nada', () => {
+    for (const o of objetos.filter((x) => x.id.startsWith('poster-'))) {
+      expect(o.presentacion, o.id).toEqual({ x: 0, y: 0 })
+      expect(o.topeGiro, o.id).toBeLessThan(Math.PI / 2)
+    }
   })
 
   it('si el .glb ya trae el ancla, coincide con el número', () => {

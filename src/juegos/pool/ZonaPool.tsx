@@ -5,6 +5,13 @@ import { Raycaster, Vector3 } from 'three'
 import type { Material, Mesh, Object3D } from 'three'
 import { NOMBRE_ESPACIO } from '../../scene/anclas'
 import { MESA_EN_EL_ESTUDIO, abrirPool, cargarJuego, ofrecer, pool } from './abierto'
+import { inspeccion } from '../../scene/inspeccion/estado'
+
+/**
+ * Con algo de la inspección abierto, volando o recién cerrado, la mesa no se
+ * toca: arrastrar un póster delante del paño ofrecía jugar.
+ */
+const inspeccionando = () => inspeccion.abierto !== null || inspeccion.progreso > 0 || performance.now() - inspeccion.cerradoEn < 300
 
 /** Cada cuánto se pregunta, con el cursor encima, si algo del estudio la tapa. */
 const CADA_MS = 120
@@ -65,6 +72,12 @@ export function ZonaPool() {
 
   const mirar = (e: ThreeEvent<PointerEvent>, ya = false) => {
     if (pool.jugando) return
+    if (inspeccionando()) {
+      // Si la mano ya estaba por la mesa, que no quede sobre lo abierto.
+      encima.current = false
+      ponerCursor(lienzo, '')
+      return
+    }
     const ahora = performance.now()
     if (!ya && ahora - ultima.current < CADA_MS) return
     ultima.current = ahora
@@ -77,7 +90,7 @@ export function ZonaPool() {
     ponerCursor(lienzo, '')
   }
   const clic = (e: ThreeEvent<MouseEvent>) => {
-    if (pool.jugando || tapada(e, escena.getObjectByName(NOMBRE_ESPACIO))) return
+    if (pool.jugando || inspeccionando() || tapada(e, escena.getObjectByName(NOMBRE_ESPACIO))) return
     e.stopPropagation()
     void cargarJuego()
     ofrecer(e.nativeEvent.clientX, e.nativeEvent.clientY)

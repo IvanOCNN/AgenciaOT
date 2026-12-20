@@ -168,10 +168,33 @@ if (abiertos !== null) {
     estante = { n, suma: (await p.evaluate(() => window.__vram.texturas)) - antes }
   }
 }
+// Los pósters: se tocan desde cualquier lugar, así que el tope es de cuántos quedan pedidos (TOPE_PEDIDOS).
+// El cursor pasa por los ocho, de a uno, y se abre el más pesado.
+let posters = null
+if (abiertos !== null) {
+  await p.keyboard.press('Escape')
+  await p.waitForTimeout(500)
+  await p.keyboard.press('Escape')
+  await p.waitForTimeout(4000)
+  const antes = await p.evaluate(() => window.__vram.texturas)
+  posters = await p.evaluate(async () => {
+    const ins = window.__inspeccion
+    const ids = ['bucle', 'funciona', 'binario', 'beatles', 'nirvana', 'king-of-pop', 'bieber', 'soda'].map((c) => `poster-${c}`)
+    for (const id of ids) {
+      ins.pedir(id)
+      await new Promise((listo) => setTimeout(listo, 1500))
+    }
+    ins.abrir('poster-soda')
+    await new Promise((listo) => setTimeout(listo, 6000))
+    return [...ins.estado.pedidos]
+  })
+  posters = { quedan: posters, suma: (await p.evaluate(() => window.__vram.texturas)) - antes }
+}
 const v = await p.evaluate(() => ({ ...window.__vram, desconocidos: [...window.__vram.desconocidos] }))
 await nav.close()
 const mb = (b) => (b / 1048576).toFixed(1)
 if (abiertos !== null) console.log(`la espresso abierta suma ${(abiertos / 1048576).toFixed(2)} MB de texturas`)
+if (posters) console.log(`los ocho pósters, de a uno, y Soda abierto: quedan ${posters.quedan.length} (${posters.quedan.join(', ')}); suman ${(posters.suma / 1048576).toFixed(2)} MB sobre Pool sin nada pedido`)
 if (estante) console.log(`el estante con ${estante.n} pedidos y uno abierto, contra la espresso abierta: ${(estante.suma / 1048576).toFixed(2)} MB`)
 console.log(`texturas en la placa   ${mb(v.texturas)} MB  (${v.llamadas} reservas)`)
 console.log(`render targets        ${mb(v.bufers)} MB`)

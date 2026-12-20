@@ -143,7 +143,7 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?propia=0.25  cuánto de su color se ve sin luz (la omisión, 0,25)
 ?horneado=b  otro horneado del estudio, cuarto-b.glb, para comparar luces
 ?vida=no    como antes del 2026-12-14: sin autos ni ventanas, la tele con el Pong y sin tope de tiempo
-?inspeccion=no  sin mirar de cerca los objetos (la espresso y el estante, desde Pool); viene prendida, sólo en escritorio
+?inspeccion=no  sin mirar de cerca los objetos (la espresso, los pósters y el estante, desde Pool); viene prendida, sólo en escritorio
 ?pool=no    sin la entrada al pool, que viene prendida: tocar la mesa ofrece jugar
 ?muertos    con PS1, deja los píxeles muertos que `Post` rellena: ver specs/imagen.md
 ```
