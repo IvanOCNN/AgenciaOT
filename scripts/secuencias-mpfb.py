@@ -682,7 +682,7 @@ class Mate(Secuencia):
             # La bombilla a 5 mm de los labios, el mate volcado hacia la cara.
             cara = self.rig.pose_fk(H('Head'))
             labios = cara @ self.LABIOS + cara.to_3x3().normalized() @ Vector((0, 0, 0.005))
-            giro = marco((self.ajuste.get('sorbo_rumbo', 0.0), 1.0), self.INCLINA_MATE + self.EMPINA * self.bebe(T))
+            giro = marco((self.RUMBO_SORBO, 1.0), self.INCLINA_MATE + self.EMPINA * self.bebe(T))
             sorbo = (labios - giro @ self.PUNTA, giro.to_quaternion())
             vuelve = rampa(T, self.BAJA, self.YA)
             desde = (p, q) if vuelve == 0 else e['mate_falda']
@@ -695,6 +695,9 @@ class Mate(Secuencia):
         return p, q
 
     INCLINA_MATE = 14.0
+    #: La bombilla, al tomar, hacia su izquierda: el mate queda a la derecha de la boca. A Joaquín, con
+    #: el mate delante de la boca, desde la cámara del living le tapaba media cara.
+    RUMBO_SORBO = {'joaquin': 0.7}.get(QUIEN, 0.0)
 
     def termo_ahora(self):
         e = self.e
