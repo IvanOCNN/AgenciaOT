@@ -1918,6 +1918,8 @@ class Isla(Pose):
     """Sentado derecho, apenas hacia adelante; los antebrazos apoyados en la mesa y los dedos en la fila del medio."""
 
     momento = 0.3
+    #: La muñeca, sobre las teclas, al apoyar los dedos.
+    MUNECA_SOBRE = 0.020
 
     def preparar(self):
         m = self.m
@@ -2003,7 +2005,7 @@ class Isla(Pose):
         print(f'  cola {mm(d)} mm del asiento')
         # Los dedos apoyados, para hornear: los golpes los levantan.
         # La muñeca baja, casi a la altura de las teclas, y derecha.
-        alto = self.m['teclas_hi'][2] + 0.020
+        alto = self.m['teclas_hi'][2] + self.MUNECA_SOBRE
         self.apoyar_dedos('Left', self.yemas['Left'], teclado + mesa, antebrazo=mesa, muneca_z=alto, tope=12.0, curva_max=1.3)
         self.apoyar_dedos('Right', self.yemas['Right'], teclado + mesa, otra=self.kd_de(['LeftHand'] + de_la_mano('Left', 'Index') + de_la_mano('Left', 'Middle')),
                           antebrazo=mesa, muneca_z=alto, tope=12.0, curva_max=1.3)
