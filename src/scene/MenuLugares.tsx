@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { Lugar } from './lugares'
 import { ID_MENU } from '../sitio/saltos'
@@ -10,9 +10,6 @@ interface Props {
   /** Entra cuando la escena ya se ve; antes, invisible y fuera del Tab. */
   visible: boolean
 }
-
-/** Cuánto queda el cartel del lugar después de llegar, en milisegundos. */
-const CARTEL = 2_800
 
 /*
   Con las letras y el estilo de la landing: el PS1 queda en el render 3D
@@ -62,7 +59,6 @@ export function MenuLugares({ lugares, actual, onElegir, visible }: Props) {
           data-lugar={lugar.id}
           onClick={() => onElegir(lugar)}
           aria-current={activo ? 'true' : undefined}
-          title={lugar.detalle}
           className={[
             'py-1 font-mono text-[11px] uppercase tracking-[0.22em] transition-colors duration-200',
             'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-green-soft',
@@ -82,7 +78,7 @@ export function MenuLugares({ lugares, actual, onElegir, visible }: Props) {
       className={`relative transition-opacity duration-700 ease-out ${visible ? 'opacity-100' : 'opacity-0'}`}
     >
       <nav aria-label="Secciones" className={`flex flex-col items-center ${SOMBRA}`}>
-        {/* Dónde estás parado: el lector de pantalla lo anuncia; a la vista va el cartel. */}
+        {/* Dónde estás parado: sólo lo anuncia el lector de pantalla. */}
         <p aria-live="polite" className="sr-only">
           {actual.detalle}
         </p>
@@ -98,8 +94,6 @@ export function MenuLugares({ lugares, actual, onElegir, visible }: Props) {
             </>
           )}
         </div>
-
-        <Cartel lugar={actual} />
       </nav>
     </div>
   )
@@ -107,30 +101,4 @@ export function MenuLugares({ lugares, actual, onElegir, visible }: Props) {
   // Sin la barra del sitio (la escena sola), arriba a la derecha como antes.
   if (!barra) return <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex justify-end px-5 py-4 sm:px-8">{menu}</div>
   return createPortal(menu, barra)
-}
-
-/**
- * El nombre del lugar elegido mientras la cámara viaja, y que se va solo. No al
- * abrir la página: ahí el lugar es la portada y el cartel taparía la entrada.
- */
-function Cartel({ lugar }: { lugar: Lugar }) {
-  const [visible, setVisible] = useState<Lugar | null>(null)
-  const primero = useRef(lugar.id)
-
-  useEffect(() => {
-    if (lugar.id === primero.current) return
-    primero.current = ''
-    setVisible(lugar)
-    const irse = setTimeout(() => setVisible(null), CARTEL)
-    return () => clearTimeout(irse)
-  }, [lugar])
-
-  if (!visible) return null
-  return (
-    // Colgado debajo de la barra, sin empujarla.
-    <div aria-hidden="true" className="absolute left-1/2 top-full mt-3 w-max max-w-[min(22rem,calc(100vw-2.5rem))] -translate-x-1/2 text-center font-mono">
-      <p className="text-[10px] uppercase tracking-[0.24em] text-brand-green-soft">{visible.nombre}</p>
-      <p className="mt-1 text-[11px] leading-snug text-brand-cream/85">{visible.detalle}</p>
-    </div>
-  )
 }
