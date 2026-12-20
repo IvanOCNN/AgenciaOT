@@ -2964,6 +2964,12 @@ oscurece a los costados y en la corva (`pliegue`), con la normal de la pierna.
 En Blender se lee; en el sitio, con el LED y la luz en bandas, apenas: la
 pierna que cae al piso sigue siendo un tubo claro.
 
+**La luz de la pantalla de la gamer está en la pantalla** (`LucesDePuesto`,
+en `Cuarto.tsx`, a 0,8 m delante del puesto). A 0,46 m quedaba a unos 25 cm de
+la cara de Nilo, que juega inclinado: le quemaba el frente del pelo y la
+frente, y el revisor lo leyó como una vincha celeste. Desde la pantalla, con
+2,5 en vez de 1,4, la cara sigue azulada y el pelo queda oscuro.
+
 **Cada cara de la ropa mira para afuera** (`orientar`, en `hornear-gente.py`).
 El sitio no dibuja la cara de atrás de un triángulo, y Blender sí: la camisa de
 Nilo tenía 1.098 caras al revés —la espalda entera— y en Blender se veía
