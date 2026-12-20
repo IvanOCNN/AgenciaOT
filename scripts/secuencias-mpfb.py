@@ -377,22 +377,23 @@ class Mate(Secuencia):
         self.asa.cosa.hide_render = True
 
     #: Las bandas de acero cepillado del termo: (desde, hasta) en metros, sobre la base.
-    BANDAS_TERMO = ((0.0, 0.020), (0.236, 0.250))
-    ACERO = (0.62, 0.62, 0.64)
+    #: El anillo va en el pie de la tapa (el cuerpo termina a 27,5 cm): más abajo lo tapaba la
+    #: mano, que agarra a 23.
+    BANDAS_TERMO = ((0.0, 0.026), (0.276, 0.290))
+    #: Con 0,62 y 0,40 el acero salía blanco, como pintado.
+    ACERO = (0.26, 0.26, 0.28)
 
     def bandas_del_termo(self, me):
         """
         El cuerpo del termo es un torno sin anillos de punta a punta, y en la mano se leía
-        como un caño liso. Se corta en las bandas de `BANDAS_TERMO` y se pintan de acero
-        sobre la luz horneada: el pie y el anillo bajo el hombro, como un termo de verdad.
+        como un caño liso. Se corta en las bandas de `BANDAS_TERMO`, que llevan material de
+        acero: el pie y el anillo de la tapa, como un termo de verdad.
         """
         bm = bmesh.new()
         bm.from_mesh(me)
         r = float(max(math.hypot(v.co.x, v.co.y) for v in bm.verts if v.co.z < 0.02))
-        # Con el color en los vértices, cada borde lleva un segundo corte a 1,5 mm: si no, el
-        # acero se esfuma por toda la cara de al lado.
         for z0, z1 in self.BANDAS_TERMO:
-            for z in (z0 - 0.0015, z0, z1, z1 + 0.0015):
+            for z in (z0, z1):
                 if z <= 0.0:
                     continue
                 geo = bm.verts[:] + bm.edges[:] + bm.faces[:]
@@ -404,22 +405,32 @@ class Mate(Secuencia):
             return
 
         def en_banda(p):
-            return math.hypot(p.x, p.y) > r - 0.002 and any(z0 - 1e-4 <= p.z <= z1 + 1e-4 for z0, z1 in self.BANDAS_TERMO)
+            # La tapa tiene 4,0 cm de radio contra 4,3 del cuerpo: el margen la incluye.
+            return math.hypot(p.x, p.y) > r - 0.006 and any(z0 - 1e-4 <= p.z <= z1 + 1e-4 for z0, z1 in self.BANDAS_TERMO)
 
-        def pintar(dato, adentro):
-            if adentro:
-                c = dato.color
-                luz = (c[0] + c[1] + c[2]) / 3.0 * 2.6
-                dato.color = (self.ACERO[0] * luz, self.ACERO[1] * luz, self.ACERO[2] * luz, c[3])
+        # La luz horneada es la del termo parado en el cuarto, y en la mano gira con él: tomado
+        # del cuerpo, la cara sin luz quedaba hacia la cámara y el termo se veía casi negro. Se
+        # empareja hacia lo más claro, con un resto de la de antes para que no quede plano.
+        lum = np.array([sum(d.color[:3]) / 3.0 for d in capa.data])
+        alto = float(np.percentile(lum, 85))
 
-        if capa.domain == 'CORNER':
-            for f in me.polygons:
-                adentro = en_banda(f.center) and abs(f.normal.z) < 0.5
-                for li in f.loop_indices:
-                    pintar(capa.data[li], adentro)
-        else:
-            for v in me.vertices:
-                pintar(capa.data[v.index], en_banda(v.co))
+        def emparejar(dato):
+            c = dato.color
+            l = max(sum(c[:3]) / 3.0, 1e-5)
+            k = alto * (0.8 + 0.2 * min(l / alto, 1.0)) / l
+            dato.color = (c[0] * k, c[1] * k, c[2] * k, c[3])
+
+        for d in capa.data:
+            emparejar(d)
+
+        # Pintadas sobre la luz del cuarto no se leían: con la luz PS1 en escalones, el
+        # acero caía en el mismo que el azul. Van con material propio, que el sitio
+        # dibuja con el trato de quien lo lleva (`comoQuienLoLleva`).
+        me.materials.append(P.material('termo_acero', self.ACERO, rugosidad=0.35))
+        acero = len(me.materials) - 1
+        for f in me.polygons:
+            if en_banda(f.center) and abs(f.normal.z) < 0.5:
+                f.material_index = acero
 
     #: Del cuerpo, a qué altura sobre la base: a la del asa, que queda del otro lado. Más abajo el
     #: brazo no llegaba al termo parado en 287 de 420 cuadros.
@@ -431,14 +442,15 @@ class Mate(Secuencia):
         envolviéndolo, debajo del asa. El pico, del lado de la palma, como en `agarrar_asa`:
         así los estados (`desde_el_asa`) valen igual, con los dedos alrededor del termo en vez
         de por el hueco del asa. Desde la cámara del sillón el asa tapaba los dedos. El asa
-        va del lado opuesto a la palma, donde los dedos no llegan, y el pico hacia las yemas.
-        El termo es más ancho que el mate: el pulgar se prueba también abierto.
+        va del lado de la muñeca, que al cebar mira al pecho; del lado opuesto a la palma
+        colgaba abajo como un aro suelto. El termo es más ancho que el mate: el pulgar se
+        prueba también abierto.
         """
         rig, lado = self.rig, 'Left'
         self.evaluar(0.0)
         m3 = (rig.arm.matrix_world @ rig.pb[H(lado + 'Hand')].matrix).to_3x3().normalized()
-        d = m3 @ (rig.R[H(lado + 'Hand')].to_3x3().transposed() @ rig.marco_mano[lado][0])
-        self.agarrar(self.props['termo'], hacia=self.L.inv.to_3x3() @ d, clave='termo_cuerpo', alto_cosa=self.termo_alto,
+        n = m3 @ (rig.R[H(lado + 'Hand')].to_3x3().transposed() @ rig.marco_mano[lado][1])
+        self.agarrar(self.props['termo'], hacia=self.L.inv.to_3x3() @ n, clave='termo_cuerpo2', alto_cosa=self.termo_alto,
                      altos=self.ALTOS_CUERPO, cruces=(-60.0, -40.0, -20.0, 0.0, 20.0))
 
     def agarrar_asa(self):
