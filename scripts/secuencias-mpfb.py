@@ -353,10 +353,9 @@ class Mate(Secuencia):
         # En el cuarto apoya en la mesa y no tiene fondo; levantado, se vería hueco.
         bm = bmesh.new()
         bm.from_mesh(termo.cosa.data)
-        # El pie es un aro y el hueco del medio queda unos milímetros más arriba.
-        borde = [e for e in bm.edges if e.is_boundary and all(v.co.z < 0.03 for v in e.verts)]
-        if borde:
-            print(f'  termo: el hueco del fondo a {max(v.co.z for e in borde for v in e.verts) * 1000:.1f} mm')
+        # Partido como viene, también da borde la costura de la pared con el chaflán, a
+        # 3,5 mm y en 43 mm de radio: sólo el agujero, que está en z 0.
+        borde = [e for e in bm.edges if e.is_boundary and all(v.co.z < 0.001 for v in e.verts)]
         # Del glTF viene con los vértices partidos y el borde no cierra una vuelta, así que
         # `holes_fill` no tapa nada: el disco se arma aparte, con los puntos del borde.
         puntos = {}
@@ -371,7 +370,8 @@ class Mate(Secuencia):
             c.normal_update()
             if c.normal.z > 0:
                 c.normal_flip()
-        print(f'  termo: fondo de {len(tapa)} caras')
+        print(f'  termo: fondo de {len(tapa)} caras, {len(puntos)} puntos'
+              + (f' en {max(math.hypot(*p) for p in puntos) * 1000:.0f} mm de radio' if puntos else ''))
         bm.to_mesh(termo.cosa.data)
         bm.free()
         self.bandas_del_termo(termo.cosa.data)
@@ -1633,6 +1633,19 @@ class Cafe(Secuencia):
         O = rig.orientacion_mano(lado, c['R'] @ nv(s * 0.03, -0.14 - va * 1.5, -1.0), c['R'] @ Vector((-s, 0.0, 0.0)))
         return (W, hombro + c['R'] @ Vector((s * 0.14, 0.45, -0.28)), O.to_quaternion())
 
+    #: La mano en la cintura, mientras cae el café: la muñeca sobre el hueso de la cadera,
+    #: desde el medio, arriba de la articulación y atrás (m, en el marco del cuerpo).
+    CINTURA = dict(afuera=0.27, arriba=0.12, atras=0.05)
+
+    def en_cintura(self, lado, c):
+        """La mano apoyada en la cintura: los dedos adelante y abajo, la palma contra la cadera y el codo afuera."""
+        rig, s, k = self.rig, P.LADO[lado], self.CINTURA
+        cadera = Vector((c['xy'].x, c['xy'].y, c['z']))
+        W = cadera + c['R'] @ Vector((s * k['afuera'], k['atras'], k['arriba']))
+        hombro = rig.pose_fk(H(lado + 'Arm')).translation
+        O = rig.orientacion_mano(lado, c['R'] @ nv(0.0, -0.8, -0.6), c['R'] @ Vector((-s, 0.0, 0.0)))
+        return (W, hombro + c['R'] @ Vector((s * 0.32, 0.12, -0.22)), O.to_quaternion())
+
     def en_muslo(self, c):
         """La derecha, sentado: apoyada en el muslo, cerca de la rodilla."""
         rig = self.rig
@@ -1733,9 +1746,11 @@ class Cafe(Secuencia):
             return (W + Vector((0.05, 0.03, 0.0)), polo, q)
 
         cuelga = lambda: self.cuelga('Left', c)
+        # Mientras cae, la mano a la cintura: con los dos brazos colgando, de lejos parecía un maniquí.
+        cintura = lambda: self.en_cintura('Left', c)
         return encadena(self.T, en_taza, [
             (fuera, self.SUELTA_I + 0.25, self.SUELTA_I + 0.5), (delante, self.SUELTA_I + 0.45, self.SUELTA_I + 0.9),
-            (cuelga, self.SUELTA_I + 0.85, self.CUELGA_I),
+            (cuelga, self.SUELTA_I + 0.85, self.CUELGA_I), (cintura, self.CUELGA_I + 0.3, self.CUELGA_I + 1.2),
             (delante, self.BUSCA_I, self.BUSCA_I + 0.55), (fuera, self.BUSCA_I + 0.5, self.TOMA_I - 0.45), (en_taza, self.TOMA_I - 0.45, self.TOMA_I - 0.2)])
 
     def dedos_al_asa(self, falta):
