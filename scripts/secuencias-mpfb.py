@@ -1451,7 +1451,7 @@ class Cafe(Secuencia):
             toma, _ = self.sorbo_ahora(T)
             c['pelvis'] = tramos(u, [(0.0, 1.0), (0.22, 5.0), (0.45, 13.0), (0.60, 9.0), (0.85, 3.0), (1.0, -6.0)])
             c['espina'] = tuple(tramos(u, [(0.0, a), (0.45, b), (1.0, d_)]) - e * toma
-                                for a, b, d_, e in ((1.5, 5.0, 6.0, 2.0), (2.5, 5.0, 6.0, 2.0), (1.5, 3.0, 4.0, 1.0)))
+                                for a, b, d_, e in zip((1.5, 2.5, 1.5), (5.0, 5.0, 3.0), self.ESPINA_SENTADO, (2.0, 2.0, 1.0)))
             c['u'] = u
             if self.despeje is not None:
                 z += float(np.interp(u, self.grilla, self.despeje))
@@ -1536,8 +1536,10 @@ class Cafe(Secuencia):
                  (a(self.jarra0 + Z * 0.05), self.VUELVE_L + 0.2, self.VUELVE_L + 0.8), (camino(self.ida), self.SALE, self.SALE + 0.7),
                  (a(Vector((self.C.x, self.C.y, m['banqueta'].z))), self.ida.t1 - 0.5, self.ida.t1 + 0.2),
                  (estudio, self.SIENTA + 1.4, self.SIENTA + 2.6)]
+        # Sentado no mira el pocillo antes de alzarlo: desde la cámara de la cocina, que lo ve desde arriba,
+        # con la cabeza gacha se le tapaba la cara y se leía "derrumbado".
         for t0, sube, toma, baja, _ in self.SORBOS:
-            pasos += [(taza, t0 - 0.9, t0 - 0.3), (frente, t0 + 0.2, t0 + sube), (estudio, t0 + sube + toma + 0.3, t0 + sube + toma + baja + 0.4)]
+            pasos += [(frente, t0 + 0.2, t0 + sube), (estudio, t0 + sube + toma + 0.3, t0 + sube + toma + baja + 0.4)]
         pasos += [(camino(self.vuelta), self.PARA + 1.6, self.VUELVE + 0.4), (grupo, self.vuelta.t1 - 0.6, self.vuelta.t1 + 0.2)]
         return encadena(T, grupo, pasos)[0]
 
@@ -1658,8 +1660,15 @@ class Cafe(Secuencia):
         p = Vector((c['xy'].x, c['xy'].y, c['z'] + self.alza['espera'])) + c['f'] * 0.15 + c['l'] * 0.30
         return (p, self.giro_taza(self.asa_del_cuerpo(c, 'espera')))
 
+    #: Sentado, entre sorbos, el pocillo delante de la panza: a 15 cm de la cadera y 38 adelante quedaba
+    #: sobre la rodilla, y mirándolo, con la cabeza gacha, desde la cocina se leía "derrumbado".
+    DESCANSA_DELANTE = 0.28
+    #: La columna, ya sentado (Spine, Spine1, Spine2). Con 6, 6 y 4 se encorvaba 16° sobre el pocillo.
+    ESPINA_SENTADO = (1.5, 2.0, 1.5)
+    DESCANSA_ALTOS = (0.24, 0.28, 0.32)
+
     def taza_descansa(self, c):
-        p = Vector((c['xy'].x, c['xy'].y, c['z'] + self.alza['descansa'] + 0.03 * c['inclina'])) + c['f'] * (0.38 + 0.10 * c['inclina']) + c['l'] * 0.11
+        p = Vector((c['xy'].x, c['xy'].y, c['z'] + self.alza['descansa'] + 0.03 * c['inclina'])) + c['f'] * (self.DESCANSA_DELANTE + 0.10 * c['inclina']) + c['l'] * 0.11
         return (p, self.giro_taza(self.asa_del_cuerpo(c, 'descansa')))
 
     def taza_en_la_boca(self, c, vuelca, clave='sorbo'):
@@ -2271,7 +2280,7 @@ class Cafe(Secuencia):
         self.girar_taza('lleva', self.LLEVA + 2.0, (0.08, 0.13))
         # Sentado mira al living: el asa va adelante y a su izquierda, del lado que se ve. Con el
         # asa a su izquierda, desde el living la mano se leía como un pellizco sobre la boca.
-        self.girar_taza('descansa', self.SIENTA + self.DURA_SENTARSE + 0.3, (0.10, 0.15, 0.20), rumbos=range(-75, -14, 15))
+        self.girar_taza('descansa', self.SIENTA + self.DURA_SENTARSE + 0.3, self.DESCANSA_ALTOS, rumbos=range(-75, -14, 15))
         # En el sorbo, el asa a su izquierda o un poco atrás: adelante, desde la cámara de la
         # cocina la mano quedaba delante de la taza y se leía como una mano en la cara.
         # A 0° la mano tapaba el asa entera y el pocillo se leía como un cuenco: va un poco
