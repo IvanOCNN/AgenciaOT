@@ -65,6 +65,15 @@ export function Sitio() {
     { id: 'equipo', contenido: <Equipo /> },
   ]
 
+  // /30 eran 2,46:1, la mitad del mínimo. /50 pasa AA con 4,87:1 y el pie
+  // sigue leyéndose como pie, no como cuerpo de texto.
+  const textoPie = (
+    <p className="flex items-center gap-2 tipo-rotulo text-brand-cream/50">
+      <img loading="lazy" decoding="async" src="/img/marca.webp" alt="" className="w-5 opacity-70" aria-hidden="true" />
+      OT Web · Chaco y Corrientes, Argentina
+    </p>
+  )
+
   return (
     <>
       <a
@@ -120,17 +129,16 @@ export function Sitio() {
           {/* Por encima de la barra: cuando sube, tapa el panel entero. */}
           <div className="relative z-30 bg-black">
             <Contacto />
-
-            <footer className="px-5 pb-7 sm:px-7">
-              {/* /30 eran 2,46:1, la mitad del mínimo. /50 pasa AA con 4,87:1 y
-                  el pie sigue leyéndose como pie, no como cuerpo de texto. */}
-              <p className="flex items-center gap-2 tipo-rotulo text-brand-cream/50">
-                <img loading="lazy" decoding="async" src="/img/marca.webp" alt="" className="w-5 opacity-70" aria-hidden="true" />
-                OT Web · Chaco y Corrientes, Argentina
-              </p>
-            </footer>
+            {/* El lugar del pie: el panel se clava hasta el final de main, y sin
+                esto se despegaría antes. Es una copia invisible, así mide lo
+                mismo aunque el texto se parta; el pie va afuera, para los lectores. */}
+            <div aria-hidden="true" className="invisible px-5 pb-7 sm:px-7">
+              {textoPie}
+            </div>
           </div>
         </main>
+
+        <footer className="absolute inset-x-0 bottom-0 z-30 bg-black px-5 pb-7 sm:px-7">{textoPie}</footer>
         </div>
       </div>
 
