@@ -736,7 +736,9 @@ def cuello_camisa(o, cuerpo, m, yc):
             a, b_ = e.verts
             sig.setdefault(a, []).append(b_)
             sig.setdefault(b_, []).append(a)
-    inicio = min(sig, key=lambda v: v.co.z)          # el fondo de la V
+    # El fondo de la V, en el medio: un agujerito sin área en el pectoral (el de Nilo, a
+    # 1,275 m) queda más abajo y el cuello se armaba alrededor de él.
+    inicio = min((v for v in sig if abs(v.co.x) < 0.03), key=lambda v: v.co.z)
     lazo, antes = [inicio], None
     while True:
         cand = [w for w in sig[lazo[-1]] if w is not antes]

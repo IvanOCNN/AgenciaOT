@@ -369,6 +369,11 @@ GENTE = {
             'r-ear-trans-up': 0.03, 'head-scale-vert-incr': 0.25, 'l-ear-scale-incr': 0.07, 'r-ear-scale-incr': 0.07,
             'chin-bones-decr': 0.08, 'head-scale-depth-decr': 0.2, 'neck-scale-horiz-decr': 0.07,
             'forehead-scale-vert-incr': 0.12, 'nose-scale-depth-incr': 0.6, 'head-scale-horiz-decr': 0.1,
+            # El pecho de hombre: con el peso, el pectoral era una masa redonda y baja, con el
+            # pecho de arriba hundido, y bajo la camisa se leía como el de una mujer. Más
+            # músculo en el pectoral, el volumen arriba y sin punta: una placa que nace de la clavícula.
+            'torso-muscle-pectoral-incr': 0.5, 'breast-volume-vert-up': 0.5, 'breast-point-decr': 0.5,
+            'breast-trans-up': 0.3, 'measure-bust-circ-decr': 0.25,
         },
         pelo=dict(borde=[(-180, -0.055), (-160, -0.05), (-135, -0.03), (-112, 0.01), (-97, 0.034), (-86, 0.03),
                          (-76, 0), (-68, 0.008), (-58, 0.03), (-45, 0.044), (-25, 0.05), (0, 0.052), (25, 0.05),
