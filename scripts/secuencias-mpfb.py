@@ -1244,8 +1244,8 @@ class Cafe(Secuencia):
     El café entero. Traba el portafiltro, pone el pocillo bajo el pico, aprieta
     el botón y espera mientras cae. Saca el pocillo, lo corta con la leche de la
     jarrita, rodea la isla, se sienta en la banqueta corrida, de espaldas a la isla y de
-    cara al estudio, y lo toma en dos sorbos. Se para, vuelve a la máquina y
-    saca el portafiltro: ahí empieza de nuevo.
+    cara al estudio, y toma un sorbo. Va una vez: desde BUCLE, el sitio repite
+    el tramo sentado.
 
     Las manos y el pocillo, como en el video de referencia: el mango tomado
     por arriba y al sesgo, el pocillo del asa.
@@ -1300,6 +1300,8 @@ class Cafe(Secuencia):
     # Los giros grandes, casi en el lugar y al compás de los pasos: el pie que queda plantado no se tuerce más de 50°.
     PIVOTES = (1.5, 1.3)                                    # al salir y al llegar (s)
     SIENTA, DURA_SENTARSE = 23.6, 3.0
+    AL_ARO = 45.0                   # dónde apoya cada pie en el aro, desde el frente (°)
+    PELVIS_SENTADO = -1.0           # cuánto queda atrás la pelvis, ya sentado (°)
     #: El clip va una vez y queda sentado: de BUCLE al final, el sitio lo repite (va en el .glb). Sin
     #: volver a la máquina dura 35 s y no 55. Lo que se mueve solo en el tiempo (el aire, la mirada
     #: al estudio) tiene que dar vueltas enteras en ese tramo, que dura REPITE.
@@ -1448,11 +1450,14 @@ class Cafe(Secuencia):
             fondo = self.FONDO + self.ajuste.get('fondo', 0.0)
             # Se apoya en el borde con los pies en el piso, los sube al aro y recién ahí se corre al fondo:
             # con un pie todavía en el piso, el muslo de esa pierna cruzaba el borde del asiento.
-            d = tramos(u, [(0.0, self.DELANTE), (0.22, self.PEGADO), (0.50, self.MEDIO), (0.80, self.MEDIO), (0.97, fondo)])
+            # Se corre al fondo desde que sube el segundo pie: esperando a que llegara, en medio segundo se iba
+            # 9,5 cm atrás, y se leía encaramado en el borde y después un salto.
+            d = tramos(u, [(0.0, self.DELANTE), (0.22, self.PEGADO), (0.50, self.MEDIO), (0.66, self.MEDIO - 0.015), (0.97, fondo)])
             z = tramos(u, [(0.22, zp), (0.50, sentado)])
             xy = self.C + caminar.adelante(g) * d
             toma, _ = self.sorbo_ahora(T)
-            c['pelvis'] = tramos(u, [(0.0, 1.0), (0.22, 5.0), (0.45, 13.0), (0.60, 9.0), (0.85, 3.0), (1.0, -6.0)])
+            # Termina derecho: con la pelvis 6° atrás se leía echado contra un respaldo que no hay.
+            c['pelvis'] = tramos(u, [(0.0, 1.0), (0.22, 5.0), (0.45, 13.0), (0.60, 9.0), (0.85, 3.0), (1.0, self.PELVIS_SENTADO)])
             c['espina'] = tuple(tramos(u, [(0.0, a), (0.45, b), (1.0, d_)]) - e * toma
                                 for a, b, d_, e in zip((1.5, 2.5, 1.5), (5.0, 5.0, 3.0), self.ESPINA_SENTADO, (2.0, 2.0, 1.0)))
             c['u'] = u
@@ -1604,9 +1609,10 @@ class Cafe(Secuencia):
         a, b = (0.52, 0.66) if lado == 'Left' else (0.66, 0.80)
         k = caminar.suave((u - a) / (b - a))
         if k > 0:
-            # Los pies en el aro, a 36° del frente: más abiertos, las rodillas quedaban de par en par.
-            r = m['aro_radio']
-            en_aro = self.C + f * (r * 0.81 - 0.030) + l * s * r * 0.59
+            # Los pies en el aro, a AL_ARO del frente, al ancho de la cadera y con las rodillas encima (ver
+            # `piernas`). A 36° y con las rodillas 10 cm afuera, quedaban a 37 cm y los tobillos a 19: en X.
+            r, a = m['aro_radio'], math.radians(self.AL_ARO)
+            en_aro = self.C + f * (r * math.cos(a) - 0.030) + l * s * r * math.sin(a)
             arriba = Vector((en_aro.x, en_aro.y, m['aro'] + self.tobillo_z(lado))) + self.ajuste.get(('aro', lado), Vector())
             kz, kxy = caminar.suave(min(1.0, k * 1.6)), caminar.suave(max(0.0, (k - 0.25) / 0.75))
             tob = Vector((tob.x + (arriba.x - tob.x) * kxy, tob.y + (arriba.y - tob.y) * kxy, tob.z + (arriba.z - tob.z) * kz + 0.05 * math.sin(math.pi * k)))
@@ -1629,7 +1635,8 @@ class Cafe(Secuencia):
                 if lat < 0.10:
                     pie['tobillo'] = pie['tobillo'] + c['l'] * s * (0.10 - lat) * caminar.suave(min(pie['vuela'], 1 - pie['vuela']) / 0.25)
             g = c['giro'] * 0.5 + pie['giro'] * 0.5
-            polo = pie['tobillo'] + rot(Z, math.degrees(g)) @ Vector((s * (0.06 + 0.04 * c['u']), -0.55, 0.5))
+            # Sentado, la rodilla va sobre el tobillo: la canilla derecha, vista de frente.
+            polo = pie['tobillo'] + rot(Z, math.degrees(g)) @ Vector((s * (0.06 - 0.05 * c['u']), -0.55, 0.5))
             sal[lado] = (pie['tobillo'], polo, rig.orientacion_pie(lado, math.degrees(pie['giro']), pie['punta']))
         return sal
 
@@ -2395,7 +2402,7 @@ class Cafe(Secuencia):
             s = self.soluciones
             if T in ver:
                 donde = lambda h: ' '.join(f'{v:.3f}' for v in rig.pose_fk(H(h)).translation)
-                print(f'  {T:4.1f} s: cadera {donde("Hips")}; ' + '; '.join(f'{l} hombro {donde(l + "Arm")}, codo {donde(l + "ForeArm")}, muñeca {donde(l + "Hand")}, muslo {donde(l + "UpLeg")}, rodilla {donde(l + "Leg")}, tobillo {donde(l + "Foot")}' for l in P.LADOS)
+                print(f'  {T:4.1f} s: cadera {donde("Hips")}; ' + '; '.join(f'{l} hombro {donde(l + "Arm")}, codo {donde(l + "ForeArm")}, muñeca {donde(l + "Hand")}, muslo {donde(l + "UpLeg")}, rodilla {donde(l + "Leg")}, tobillo {donde(l + "Foot")}, punta {donde(l + "ToeBase")}' for l in P.LADOS)
                       + f'; giro {math.degrees(self.c["giro"]):.0f}°'
                       + '; portafiltro ' + ' '.join(f'{v:.3f}' for v in self.porta_ahora()[0]))
             print(f'  {T:4.1f} s: codos {s["RightForeArm"]["dobla"]:.0f}° y {s["LeftForeArm"]["dobla"]:.0f}°; muñecas '
