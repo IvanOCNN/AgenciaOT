@@ -272,9 +272,11 @@ function LucesDePuesto() {
       <pointLight position={[5.2, 0.8, -2.45]} intensity={2.5} distance={4} decay={2} color="#9fc0ff" />
       {/* La PC gamer: el rebote del LED rojo, que baña el piso bajo la mesa, y su pantalla.
           A 0,9 m y con 3, a 30 cm de las manos, la mano de quien juega parecía encendida;
-          va contra la pared y casi en el piso, lejos también de las rodillas. */}
+          va contra la pared y casi en el piso, lejos también de las rodillas. La pantalla,
+          en la pantalla: a 4,6 quedaba a 25 cm de la cara y el pelo de Nilo salía como una
+          vincha celeste. */}
       <pointLight position={[0, 0.2, 4.8]} intensity={1.2} distance={3} decay={2} color="#ff5038" />
-      <pointLight position={[0, 1.2, 4.6]} intensity={1.4} distance={2.5} decay={2} color="#8fb4ff" />
+      <pointLight position={[0, 1.15, 4.95]} intensity={2.5} distance={2.5} decay={2} color="#8fb4ff" />
       {/* La cocina: los globos de la isla. */}
       <pointLight position={[-5.45, 1.86, -2.69]} intensity={10} distance={6} decay={2} color="#ffb878" />
     </>
