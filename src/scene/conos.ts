@@ -40,6 +40,8 @@ const FRAGMENTO = /* glsl */ `
     float densidad = 0.2 * pow(1.0 - vUv.y, 2.0);
     // De perfil el cono se ve por la cara: más ralo, y la silueta no queda dura.
     densidad *= smoothstep(0.05, 0.7, abs(dot(normalize(vNormal), normalize(-vVista))));
+    // Cerca de la lente se apaga: un cono entre la cámara y alguien le punteaba la cara.
+    densidad *= smoothstep(2.0, 3.6, length(vVista));
     // Un punto por píxel CSS; con PS1, donde el píxel del búfer es más grande, uno por píxel del búfer.
     if (bayer4(gl_FragCoord.xy / max(uEscala, 1.0)) >= densidad * uAparece) discard;
     gl_FragColor = vec4(color * mix(0.8, 0.3, vUv.y), 1.0);
