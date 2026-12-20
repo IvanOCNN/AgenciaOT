@@ -2581,6 +2581,14 @@ en bucle:
 - **Mientras chupa, el mentón sube y el mate se empina** (`bebe`, `EMPINA`
   20° de más): con la bombilla en la boca la pose era la misma que bajando el
   mate, y desde el living un revisor en frío no distinguía el sorbo.
+- **Joaquín toma con el mate a la derecha de la boca** (`RUMBO_SORBO` 0,7:
+  la bombilla, unos 35° hacia su izquierda). Con el mate delante de la boca,
+  desde el living le tapaba media cara. Ahora la bombilla cruza en diagonal
+  y la cara queda libre. Al clip de Fabricio no se le cambió nada.
+- **El termo mide 35,7 cm, como uno de un litro, y queda así.** En la segunda
+  ronda se leyó "grande para la mano", pero achicarlo cambia el agarre y el
+  cebado de los dos clips. Las "manos de manopla" son de escala: a 352 px por
+  metro, un dedo de 1,8 cm son 6 px de pantalla y 4 del búfer PS1.
 - **La cebadora del termo es de acero y el pico, un 60% más grande**
   (`tapa_del_termo`, `PICO_TERMO`), sólo en el termo de la mano: desde el
   living era un caño azul con un punto rojo y se leía como una botella. Va con
