@@ -2845,8 +2845,12 @@ el mouse y la izquierda en WASD.
   traspaso era la corva contra el frente del asiento. Lo que lo arregla es
   correr la cadera hacia adelante hasta que las pantorrillas libran el asiento,
   y volver a sentarlo (`asentar_todo`, en `Jugar`).
-- **La panza libra la mesa por 11,6 mm** echando el tronco 4° atrás. Se busca
-  de a 1° hasta dejar 10 mm.
+- **La panza libra la mesa por 11,5 mm** echando el tronco 4° atrás. Se busca
+  de a 1° hasta dejar 10 mm, midiendo en 0 y 2,5 s; los picos de la jugada se
+  imprimen aparte (`la panza en los picos`): 13,5 mm metido (1,75 s), 10,7
+  en el choque (3,7 s) y 12,1 suelto (4,25 s). El chequeo de la secuencia
+  recorre igual el clip entero, un cuadro de cada tres, contra todos los
+  muebles.
 - **El mouse va en la mano.** Es un `prop_mouse` que viaja en el clip, y el
   del cuarto lleva `ot_suelto='mouse'`. El mouse es inalámbrico: el cable
   quedaba tirado donde estaba y la mano lo tocaba.
@@ -2857,9 +2861,14 @@ el mouse y la izquierda en WASD.
   el pico a 1,75 s, se mete en la pantalla (Spine1 8°, Spine2 5°, y los
   hombros suben); después se suelta y cae un poco atrás. En la segunda ronda
   de relevamiento, sin esto, estaba igual en cualquier momento y desde la
-  cámara de la gamer se leía como una estatua. Y en la pantalla corre un
-  juego de autos: el cuerpo se ladea con las curvas, una por lado en la vuelta
-  (`CURVA`, 4° en Spine2 y la mitad en Spine1). La panza sigue a 11,5 mm.
+  cámara de la gamer se leía como una estatua. Además se ladea de un lado y
+  del otro, una vez por vuelta (`CURVA`, 4° en Spine2 y la mitad en Spine1):
+  es decorativo, como quien dobla con el auto, y no sigue la ruta de la
+  pantalla, que tiene curvas de 48 a 125 s. Con eso solo, dos revisores lo
+  vieron "parejo, sin reacción": a los 3,5 s hay un choque (`respingo`), se
+  echa atrás de golpe, con los hombros arriba, y vuelve despacio en 0,8 s.
+  La mirada sigue en la pantalla: con la cara 10 cm más alta, giraba hacia la
+  cámara y parecía que miraba afuera.
 
 **El mouse no va en `REEMPLAZA`.** El cuarto horneado no lo trae: lo que lleva
 una mano (`ot_suelto_mano`) sale sólo en `sueltos.glb`, de donde lo toma

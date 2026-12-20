@@ -833,8 +833,9 @@ class Jugar(Secuencia, P.Gamer):
         r = self.ajuste.get('reclina', 0.0)
         rig.poner_cadera(c, [(X, 2.0 - r)])
         mete, suelta = self.ritmo(t)
-        for n, g in (('Spine', 3.0 - r + 1.5 * mete - 1.0 * suelta), ('Spine1', 4.0 + 0.5 * aire + self.METE[0] * mete - 1.5 * suelta),
-                     ('Spine2', 3.0 - 0.5 * aire + self.METE[1] * mete - 1.0 * suelta)):
+        salta = self.respingo(t)
+        for n, g in (('Spine', 3.0 - r + 1.5 * mete - 1.0 * suelta), ('Spine1', 4.0 + 0.5 * aire + self.METE[0] * mete - 1.5 * suelta - 6.0 * salta),
+                     ('Spine2', 3.0 - 0.5 * aire + self.METE[1] * mete - 1.0 * suelta - 4.0 * salta)):
             rig.girar(n, X, g)
         # En la tele corre un juego de autos: el cuerpo se va con las curvas, una por lado.
         curva = self.CURVA * math.sin(2 * math.pi * (t + 0.15))
@@ -842,8 +843,20 @@ class Jugar(Secuencia, P.Gamer):
         rig.girar('Spine2', Z, -2.0 + curva)
         for lado in P.LADOS:
             # Metido, los hombros suben y se juntan; al soltar, caen.
-            rig.girar(lado + 'Shoulder', Y, P.LADO[lado] * (1.0 - 0.3 * aire + 2.0 * mete - 1.0 * suelta))
-        rig.mirar(m['pantalla'] + Vector((0.03 * math.sin(2 * math.pi * t * 2), 0, 0.02 * suelta)))
+            rig.girar(lado + 'Shoulder', Y, P.LADO[lado] * (1.0 - 0.3 * aire + 2.0 * mete - 1.0 * suelta + 3.0 * salta))
+        rig.mirar(m['pantalla'] + Vector((0.03 * math.sin(2 * math.pi * t * 2), 0, 0.02 * suelta + 0.03 * salta)))
+
+    @staticmethod
+    def respingo(t):
+        """
+        Un choque en el juego, a los 3,5 s: se echa atrás de golpe, con los hombros arriba y
+        la cara alta, y vuelve despacio. Con el balanceo solo, dos revisores lo vieron
+        "parejo, sin reacción".
+        """
+        def suave(x):
+            x = min(max(x, 0.0), 1.0)
+            return x * x * (3 - 2 * x)
+        return suave((t - 0.70) / 0.04) - suave((t - 0.74) / 0.16)
 
     #: Cuánto se mete en la pantalla en lo tenso de la jugada: Spine1 y Spine2, en grados.
     METE = (8.0, 5.0)
@@ -926,6 +939,9 @@ class Jugar(Secuencia, P.Gamer):
         atras = self.holgura(self.evaluar(0.0), ['Hips', 'Spine', 'Spine1', 'Spine2'], respaldo)
         print(f'  corvas a {mm(d)} mm del asiento; la panza a {mm(panza)} mm de la mesa (echado {self.ajuste.get("reclina", 0.0):.0f}°); '
               f'la espalda a {mm(atras)} mm del respaldo')
+        # La búsqueda mide en 0 y 2,5 s; en los picos de la jugada (metido, el choque, suelto), aparte.
+        print('  la panza en los picos: ' + ', '.join(
+            f'{T} s {mm(self.holgura(self.evaluar(T / self.segundos), ["Spine", "Spine1", "Spine2"], mesa))} mm' for T in (1.75, 3.7, 4.25)))
         self.props['mouse'] = Prop(self.rig, 'mouse', self.cosa.cosa, 'Right')
         for T in (0.0, 1.2, 2.5, 3.7):
             self.evaluar(T / self.segundos)
