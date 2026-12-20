@@ -437,6 +437,42 @@ el precio de no tocar los ojos. El antes cambia de una corrida a otra porque la
 gente se reparte distinto en cada carga. Medido con Blender abierto: **60 fps**,
 1,2 ms de render, 38 llamadas, y la placa en 19,0 MB de 32.
 
+#### Los que el filtro no ve (2026-12-20)
+
+Fabri volvió a ver muchos. La medida de arriba cuenta solo puntos casi negros,
+de luma menor que 24, y de un solo píxel del búfer, que es lo mismo que saca
+`Post`: con ella, `main` daba de 0 a 5 por lugar. Los que se veían eran otros:
+puntos de uno o dos píxeles del búfer, la mitad o menos de oscuros que todo
+lo de alrededor, a cualquier luma. Contados así, en los seis lugares y en dos
+momentos de cada uno, separando con `?mascara` la gente, el vidrio y el resto:
+
+| lugar | vidrio antes → después | resto (sueltos + pares) | gente |
+|---|---|---|---|
+| inicio | 21–26 → 1–3 | 48 → 49 | 4–8 |
+| servicios | 165–149 → 29–21 | 53 → 37 | 5–7 |
+| equipo | 71–73 → 0–1 | 169 → 156 | 0–2 |
+| gamer | 51–57 → 1–4 | 52 → 66 | 4–8 |
+| pool | 0 → 0 | 69 → 47 | 0–1 |
+| cocina | 51–63 → 4 | 59 → 48 | 8–9 |
+
+- **Las gotas del vidrio, la mayoría.** Una gota limpia el empañado y deja ver
+  la ciudad nítida, más oscura que el velo. Se apagaban recién cuando medían
+  menos de un píxel, y en el medio quedaban de uno o dos. Ahora cada gota se
+  apaga según su radio en pantalla: a los 2,5 píxeles empieza a apagarse y a 1
+  ya no se ve (`aLaVista`, en `lluvia.ts`). De cerca siguen las gotas grandes y
+  las estelas.
+- **Las juntas del piso.** Son una raya de un téxel. Con el téxel más cercano y
+  el mipmap redondeado caían más finas que un píxel y salían en guiones. El piso
+  elige el mip medio nivel más grueso (`SESGO_MIP`, en `luzPorZonas.ts`;
+  `?sesgo=` lo prueba). Solo el piso: a los pósters les borraba el dibujo. De
+  cerca las juntas quedan tenues.
+- **El resto es detalle de verdad**: el texto de las pantallas, las teclas, los
+  frascos de la cocina, el canto de un monitor de espaldas.
+- **La gente no tiene muertos**: lo que cuenta son ojos, la carita de una remera
+  y el hueco entre dedos, igual antes y después.
+
+Medido con Blender cerrado: **60 fps**, 0,8 ms de render, 32 llamadas, 19,4 MB de placa.
+
 ### Lo que no convence
 
 - **Los parantes de los ventanales se cortan en guiones**: son más finos que un
