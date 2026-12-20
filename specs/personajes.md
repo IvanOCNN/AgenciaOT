@@ -2501,6 +2501,17 @@ en bucle:
 - **El mate es un 20% más grande** que el de `poses-mpfb.py`
   (`ESCALA_MATE`): con 7 cm la mano lo tapaba entero y en el sitio sólo se
   veía la bombilla.
+- **El mate es de calabaza y propio** (`hacer_mate_de_calabaza`): panza
+  ancha, cuello angosto, virola de alpaca, la yerba en montañita sobre el
+  borde y la bombilla fina, clara, con el pico doblado. El de `poses-mpfb.py`,
+  un torno parejo y naranja con una bombilla gruesa, se leía como un vaso con
+  sorbete. La boca, el alto y la punta de la bombilla no cambian, así que el
+  agarre y el sorbo tampoco.
+- **El termo lleva dos bandas de acero** (`bandas_del_termo`), en el pie y
+  bajo el hombro, pintadas sobre la luz horneada. Antes era un caño azul liso.
+  Cada borde lleva un segundo corte a 1,5 mm, porque con el color en los
+  vértices el acero se esfumaba por toda la cara de al lado. Al doble de la
+  luz se veían blancas, así que van a 2,6 veces el promedio del azul.
 
 | chequeo | |
 |---|---|
@@ -2510,8 +2521,8 @@ en bucle:
 | una cosa en otra (mate y termo) | 0,0 mm |
 | contra sí mismo | 0,0 mm |
 
-El clip pesa 60 KB con las tres cosas. El mate tiene 284 triángulos, el termo
-1.288 y el chorro 8.
+El clip pesa 60 KB con las tres cosas. El mate tiene 380 triángulos, el termo
+1.992 (las bandas de acero suman cortes a 1,5 mm) y el chorro 8.
 
 ### El reparto fijo: cada uno en su puesto, con su clip
 
