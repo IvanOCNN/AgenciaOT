@@ -2211,9 +2211,9 @@ pared, la frente) no cuenta como pelo, o el costado salía con rayas claras.
   rendija oscura en la coronilla o en la sien. Joaquín va con 0,24 e Iván con
   0,26.
 - **La raya va a su derecha** (a -26° y -28° en `borde`): ahí el borde sube a
-  5–5,6 cm sobre los ojos y del otro lado baja a 2,2–2,8, así que el flequillo
+  5–5,6 cm sobre los ojos y del otro lado baja a 2,2–3,2, así que el flequillo
   cae en diagonal y no corta la frente en una línea. **La nuca cuelga más y más
-  despareja**: puntas de hasta 3,8 cm entre 150° y 180°. Todavía es una sola
+  despareja**: puntas de 3,4 a 3,8 cm entre 150° y 180°. Todavía es una sola
   cáscara; capas de verdad pedirían un segundo manto debajo.
 - **El rapado de los costados y la nuca está pintado en la piel.** Es una
   franja oscura bajo el borde, con un degradé. Al principio no se veía con el
@@ -2235,7 +2235,9 @@ en el costado de cada falange que mira al dedo de al lado, cada vez más hacia e
 lomo, y en el pliegue de la palma donde nace cada falange. Así, juntos, entre
 dedo y dedo queda una línea oscura. Va sutil (`SURCO`): que se lean los dedos,
 no dedos dibujados. La última falange no tiene hueso de punta, así que sigue la
-dirección de la anterior.
+dirección de la anterior. La palma se toma del lado del pulgar: con el dedo vecino
+solo, el meñique, que mira al anular al revés que los otros, tenía el pliegue en el
+dorso.
 
 ### La ropa y las zapatillas, medidas
 

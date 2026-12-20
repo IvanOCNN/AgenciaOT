@@ -290,16 +290,19 @@ def surco_de_dedos(co, no, dom, hueso):
                 al = np.array(otro - h0)
                 al -= al.dot(eje) * eje
                 al /= max(np.linalg.norm(al), 1e-6)
-                # La palma: perpendicular al eje y al costado.
+                # La palma: perpendicular al eje y al costado, hacia donde queda el pulgar. Con el
+                # dedo vecino solo, el meñique (que mira al anular, al revés que los otros) y la
+                # mano izquierda (espejada) la tenían en el dorso.
                 palma = np.cross(eje, al)
+                pulgar = np.array(hueso(f'{lado}HandThumb2') - h0)
+                if palma.dot(pulgar) < 0:
+                    palma = -palma
                 nv = no[idx] - np.outer(no[idx] @ eje, eje)
                 nv /= np.maximum(np.linalg.norm(nv, axis=1), 1e-6)[:, None]
                 costado = np.abs(nv @ al) ** SURCO['curva'] * SURCO['costado']
-                # El pliegue: al nacer la falange, del lado de la palma (el signo se elige por mayoría).
+                # El pliegue: al nacer la falange, del lado de la palma.
                 t = (co[idx] - np.array(h0)) @ eje
                 lado_palma = nv @ palma
-                if lado == 'Left':
-                    lado_palma = -lado_palma
                 pliegue = np.clip(1 - np.abs(t) / SURCO['ancho'], 0, 1) * np.clip(lado_palma, 0, 1) * SURCO['pliegue']
                 s[idx] = np.maximum(costado, pliegue)
     print(f'[surco] {int((s > 0.05).sum())} vértices con surco, el más hondo {s.max():.2f}')
