@@ -79,18 +79,15 @@ así (2026-12-20).
 2. **Las zonas señalables del estudio.** Hoy a cada lugar se llega por el menú;
    tocar una zona del cuarto no lleva a ningún lado, salvo la mesa de pool, el
    monitor de la PC gamer y el estante de Pool.
-3. **Sin JS hay un resumen, no el sitio.** El `<noscript>` de `index.html`
-   repite a mano lo que dicen `services.ts` y `team.ts`. Lo de verdad es
-   prerenderizar el HTML en el build.
-4. **Jugar al pool en línea contra otra persona.** Pide un servidor que arme
+3. **Jugar al pool en línea contra otra persona.** Pide un servidor que arme
    las partidas y haga de árbitro, con su propia revisión de seguridad: RLS
    para que cada uno vea sólo sus partidas, CORS sin `*`, límite de pedidos y
    nada de datos personales. Hoy el sitio no tiene backend, y no se arranca
    sin el dominio ([`pool.md`](pool.md)).
-5. **El estudio no tiene horneados los arreglos de constructores** del
+4. **El estudio no tiene horneados los arreglos de constructores** del
    tocadiscos, el Rubik y el pato. Ya están en los modelos sueltos; el cuarto
    los toma en el próximo horneado.
-6. **Reservas menores del gato:** la pata fina al lamerse de costado, y que en
+5. **Reservas menores del gato:** la pata fina al lamerse de costado, y que en
    la vista de inicio se ve chico ([`gato.md`](gato.md)).
 
 `sfx.ts` no es código muerto: espera la decisión del sonido (ver
