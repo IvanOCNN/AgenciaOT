@@ -2798,6 +2798,15 @@ hundido en un asiento de 4 cm no pasa de 2 y no dice cuánto falta subir.
   el relevamiento lo leyó como un maniquí. Apoyarse en la mesada no se puede:
   delante de la máquina quedan 1,1 cm. La muñeca va 27 cm afuera del medio
   (`CINTURA`), sobre la musculosa: a 24, los dedos se metían 3 cm en la tela.
+- **Sentado, entre sorbos, el pocillo va delante de la panza**
+  (`DESCANSA_DELANTE` 28 cm y 24 cm sobre la cadera; elige el alto entre
+  `DESCANSA_ALTOS`). Antes iba a 38 cm y 15 de alto, sobre la rodilla, y
+  mirándolo con la cabeza gacha, en la tercera ronda se leyó "derrumbado". La
+  muñeca dobla 41° en vez de 24.
+- **Sentado va derecho** (`ESPINA_SENTADO`: 1,5, 2 y 1,5°; antes 6, 6 y 4) y
+  **no mira el pocillo antes de alzarlo**: va de mirar el estudio a mirar al
+  frente. Encorvado 16° y con la cabeza gacha, desde la cámara de la cocina,
+  que lo ve desde arriba, se le tapaba la cara.
 - **Y mira por encima del hombro, hacia la isla** (`vistazo`, de 6,5 a 9,9 s):
   el pecho se vuelve 26° (`VUELVE_PECHO`) y la cabeza va a la banqueta donde
   después se sienta. En la segunda ronda, de espaldas a la cámara de la cocina
