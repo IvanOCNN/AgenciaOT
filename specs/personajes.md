@@ -2217,6 +2217,10 @@ pared, la frente) no cuenta como pelo, o el costado salía con rayas claras.
   corrimiento se apaga del todo, y cerca de la coronilla (a menos de 6 cm) las
   vetas se funden con un ruido sin dirección, de poco contraste: con el de las
   vetas salía una roseta oscura.
+- **El tono claro de las vetas de Fabricio es `#3a2a1e`**, cerca del de
+  los otros tres. Con `#1b130d` su pelo caía entero en un solo escalón de la
+  luz PS1 y el relevamiento lo leyó como un casquete negro. Ahora se lee
+  castaño muy oscuro, con mechones. Ya tiene la coronilla nueva.
 - **El flequillo de Iván va en ola** (`ondas=0.5`): cada mechón sale la mitad
   de distinto respecto de sus vecinos. Visto desde arriba, eran dientes.
 - **La raya va a su derecha** (a -26° y -28° en `borde`): ahí el borde sube a

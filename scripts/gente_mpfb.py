@@ -140,7 +140,8 @@ GENTE = {
                                   cajas=[(576, 272, 616, 290), (442, 282, 466, 314), (708, 262, 740, 332),
                                          (574, 292, 586, 334), (606, 292, 620, 338), (524, 302, 572, 326),
                                          (609, 295, 648, 322), (696, 318, 716, 335), (474, 306, 516, 338)])),
-            pelo=('#070504', '#1b130d'), vetas=(16.0, 9.0),
+            # Lo claro de las vetas, alto: con '#1b130d' el pelo caía entero en un escalón de la luz PS1 y era un casquete.
+            pelo=('#070504', '#3a2a1e'), vetas=(16.0, 9.0),
             # El frente del pelo toma los mechones de la selfie: lo oscuro y lo claro
             # (`luz`, de gris lineal a cada tono) hasta `alto` sobre los ojos.
             pelo_foto=dict(luz=(0.01, 0.09), alto=0.10, ancho=0.075),
