@@ -3539,9 +3539,27 @@ la malla y en las UV.
   el codo quede al menos 12 cm por debajo del hombro y que la flexión
   del brazo izquierdo no supere los 90°. En cada sorbo la bombilla debe quedar a 2 mm o menos de la
   superficie de la cara sin cortarla. El punto más cercano medido fue
-  0,58 mm en Joaquín y 0,75 mm en la variante de Fabricio.
-- En la unión de la palma y el antebrazo izquierdos de Fabricio en el
-  sillón alternativo, el control de pliegues encontró una línea de contacto
-  de hasta 2,52 mm sin profundidad interior medible. Es un diagnóstico de
-  superficies vecinas en la muñeca. El control de manos con objetos pasó
-  en las cinco pistas.
+  0,52 mm en Joaquín y 0,81 mm en la variante de Fabricio.
+
+### Mano izquierda al cebar en el sillón
+
+`sorbo-mate.mjs` ajusta la muñeca de Joaquín y reparte el cierre del
+medio y del meñique entre sus dos primeras falanges. La palma y cada uno
+de los cinco dedos deben mantenerse a 2 mm o menos del cilindro durante
+todo el clip, incluso al levantar y bajar el termo. La mayor separación
+medida en las 6.241 muestras fue de 1,61 mm.
+
+En el reparto alternativo Fabricio sujeta el asa con el índice y el medio.
+Al cebar, el codo gira hasta 12° alrededor del eje que une el hombro con
+la muñeca. La mano conserva su orientación y posición en cada clave.
+Este movimiento evita que el antebrazo cruce la palma. En las 3.361
+muestras los dos dedos se mantuvieron a menos de 1,76 mm del asa.
+En ambos clips se conservan las pistas del mate, el termo y el agua.
+
+En el sillón, `--regresion` comprueba estos apoyos y los cruces de la
+muñeca izquierda en cada clave y al menos tres veces por intervalo. Un
+cruce entre la palma y el antebrazo falla aunque las caras compartan un
+vértice. También se comprueba el antebrazo contra el asa y el cilindro
+del termo. Los dos clips pasaron sin cruces de muñeca ni de manos con
+objetos. En Blender 5.3 el control a 30 Hz sobre los 1.202 cuadros del
+sillón tampoco encontró traspasos de cuerpo o muebles.
