@@ -99,8 +99,8 @@ export const ONDAS = /* glsl */ `
     float brillo = cresta * smoothstep(0.60, 0.86, ola * 0.62 + nube * 0.38);
     brillo *= (0.28 + 0.72 * hashCuad(celda + 19.7)) * 0.8 * legible;
 
-    // Los cinco grises eran lineales. El plano ahora se compone después de Post.
-    float gris = floor(brillo * 7.0) / 7.0 * 0.30;
+    // Aclarar la pared después de elegir el tono conserva el pulso de cada cuadrado.
+    float gris = floor(brillo * 7.0) / 7.0 * (horizontal ? 0.30 : 0.42);
     gl_FragColor = sRGBTransferOETF(vec4(vec3(gris), 1.0));
   }
 `

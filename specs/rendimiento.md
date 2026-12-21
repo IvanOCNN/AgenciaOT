@@ -1063,8 +1063,11 @@ Las aristas blancas se suavizan a la escala de la pantalla, sin la trama ni
 el filtro de píxeles muertos de la escena PS1. La onda se calcula en el centro
 de cada cuadrado sobre la obra. Conserva el ritmo de las dos ondas originales,
 el desfase de cada celda y los cinco grises. La curva depende de la superficie
-para que la perspectiva se lea también en el piso. Las crestas avanzan aunque
-la red tarde. Con movimiento reducido quedan quietas y se omite el barrido.
+para que la perspectiva se lea también en el piso. Después de elegir el tono
+de cada cuadrado, la escala de gris lineal es 0,42 en las caras verticales y
+0,30 en el piso y el techo. Así se distinguen mejor las ondas entre ventanales
+sin cambiar qué cuadrados se encienden ni cuánto duran. Las crestas avanzan
+aunque la red tarde. Con movimiento reducido quedan quietas y se omite el barrido.
 
 La precarga y el plano avanzan en paralelo. Se espera al montaje y la
 compilación de los integrantes y a la subida de las texturas del cuarto.
