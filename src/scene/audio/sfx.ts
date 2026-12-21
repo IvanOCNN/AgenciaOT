@@ -1,7 +1,7 @@
-import { FRECUENCIA_CARICIA, crearSintesisCaricia } from './ronroneo'
+import miau from './miau.mp3'
 
 /**
- * Efectos de sonido sintetizados con Web Audio — sin archivos de audio.
+ * Efectos sintetizados y una grabación del gato, mezclados con Web Audio.
  *
  * El AudioContext no puede crearse hasta que el usuario interactúa con la
  * página (política de autoplay de los navegadores), así que se crea perezoso
@@ -173,38 +173,32 @@ export function setMuted(value: boolean) {
 }
 
 let pararCaricia: (() => void) | null = null
-let muestra: AudioBuffer | null = null
-let sintesis: ReturnType<typeof crearSintesisCaricia> | null = null
+let archivo: Promise<ArrayBuffer> | undefined
+let muestra: Promise<AudioBuffer> | undefined
 
-export function prepararCaricia() {
-  if (muted || muestra || !window.requestIdleCallback) return
-  const preparar = (plazo: IdleDeadline) => {
-    if (muted || muestra) return
-    sintesis ??= crearSintesisCaricia()
-    if (!sintesis.preparar(plazo)) id = window.requestIdleCallback(preparar)
-  }
-  let id = window.requestIdleCallback(preparar)
-  return () => window.cancelIdleCallback(id)
+function cargarMiau() {
+  return archivo ??= fetch(miau).then(r => {
+    if (!r.ok) throw Error('No se pudo cargar el maullido')
+    return r.arrayBuffer()
+  }).catch(error => {
+    archivo = undefined
+    throw error
+  })
 }
 
-/** Se inicia en el mismo toque que sienta al gato, también en móviles. */
+export function prepararCaricia() {
+  if (!muted) void cargarMiau().catch(() => {})
+}
+
+/** El gesto desbloquea el audio. Un cambio de cámara puede cancelar incluso la descarga pendiente. */
 export function sonarCaricia(alTerminar: () => void) {
   pararCaricia?.()
   if (muted) return null
   const audio = ensureContext()
-  if (!audio || !master) return null
-  if (!muestra) {
-    const onda = (sintesis ?? crearSintesisCaricia()).terminar()
-    sintesis = null
-    muestra = audio.createBuffer(1, onda.length, FRECUENCIA_CARICIA)
-    muestra.getChannelData(0).set(onda)
-  }
-  const fuente = audio.createBufferSource()
-  fuente.buffer = muestra
-  const volumen = audio.createGain()
-  volumen.gain.value = .4
-  fuente.connect(volumen).connect(master)
-  // Un «ended» tardío de la caricia anterior no debe cortar la nueva.
+  const salida = master
+  if (!audio || !salida) return null
+
+  let cortar: (() => void) | undefined
   const terminar = () => {
     if (pararCaricia !== parar) return
     pararCaricia = null
@@ -213,16 +207,32 @@ export function sonarCaricia(alTerminar: () => void) {
   const parar = () => {
     if (pararCaricia !== parar) return
     terminar()
-    const ahora = audio.currentTime
-    volumen.gain.setTargetAtTime(0, ahora, .004)
-    fuente.stop(audio.state === 'running' ? ahora + .025 : ahora)
-  }
-  fuente.onended = () => {
-    fuente.disconnect()
-    volumen.disconnect()
-    terminar()
+    cortar?.()
   }
   pararCaricia = parar
-  fuente.start()
+
+  muestra ??= cargarMiau().then(datos => audio.decodeAudioData(datos)).catch(error => {
+    archivo = muestra = undefined
+    throw error
+  })
+  void muestra.then(buffer => {
+    if (pararCaricia !== parar) return
+    const fuente = audio.createBufferSource()
+    fuente.buffer = buffer
+    const volumen = audio.createGain()
+    volumen.gain.value = .4
+    fuente.connect(volumen).connect(salida)
+    cortar = () => {
+      const ahora = audio.currentTime
+      volumen.gain.setTargetAtTime(0, ahora, .004)
+      fuente.stop(audio.state === 'running' ? ahora + .025 : ahora)
+    }
+    fuente.onended = () => {
+      fuente.disconnect()
+      volumen.disconnect()
+      terminar()
+    }
+    fuente.start()
+  }).catch(terminar)
   return parar
 }

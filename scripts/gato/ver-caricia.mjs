@@ -19,7 +19,7 @@ try {
     // Guardar también las terminadas para detectar cualquier reinicio.
     window.caricias = []
     fuente.start = function (...args) {
-      if (this.buffer?.duration >= 2.3 && this.buffer.duration <= 2.6) {
+      if (this.buffer?.duration >= 1.25 && this.buffer.duration <= 1.4) {
         const registro = { fuente: this, fin: false, corte: false }
         window.caricias.push(registro)
         const detener = this.stop.bind(this)
@@ -68,6 +68,7 @@ try {
     await foto('gato-antes')
     assert.deepEqual(await sonido(), [])
     await tocar(false)
+    await p.waitForFunction(() => window.caricias.length === 1)
     const quieto = (await medir()).paseo
     assert.deepEqual(await sonido(), ['running'])
     await esperarFin(1, 3000)
@@ -84,6 +85,7 @@ try {
     }
     await tocar(true)
     await tocar(false)
+    await p.waitForFunction(() => window.caricias.length === 2)
     assert.deepEqual(await sonido(), ['fin', 'running'])
     // Simular el cambio en la misma pestaña sin congelar el reloj del test.
     await p.evaluate(() => {
@@ -99,6 +101,7 @@ try {
 
     await tocar(false)
     await tocar(true)
+    await p.waitForFunction(() => window.caricias.length === 3)
     assert.deepEqual(await sonido(), ['fin', 'corte', 'running'])
     const menu = p.getByRole('navigation', { name: 'Secciones', exact: true })
     for (const lugar of ['cocina', 'inicio']) {
