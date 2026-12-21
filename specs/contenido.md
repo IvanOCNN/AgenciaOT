@@ -252,8 +252,8 @@ Cómo está hecho, en `src/sitio/carrusel/`:
 - **Se recorre** arrastrando, con la rueda horizontal, con las flechas del
   teclado (Inicio vuelve al primero) o con los botones de la ficha. Tocar una
   tarjeta la trae al centro y abre su proyecto. Al soltar sigue de largo y se imanta a la
-  tarjeta más cercana. Quieta 1,8 s, deriva sola; se frena con el mouse encima
-  o con el foco.
+  tarjeta más cercana. Quieta 1,8 s, deriva sola; se frena con el foco del
+  teclado, pero no con el mouse encima (2026-12-20: se pidió que siga andando).
 - **La rueda vertical no la toma.** El original sí, pero ahí el carrusel es la
   página entera; acá encima del carrusel la rueda tiene que seguir bajando.
 - **Entra con la sección**: suben las tarjetas escalonadas, crecen y aparece la

@@ -278,7 +278,6 @@ export function crearMotor(
   let ultimoGesto = 0
   let imantado = true
   let arrastre: { id: number; x: number; desde: number; movio: boolean; ultimaX: number } | null = null
-  let encima = false
   let enfocado = false
   let pausado = false
   let activo = 0
@@ -527,7 +526,8 @@ export function crearMotor(
         objetivo += velocidad * dt * 60
         velocidad *= Math.pow(FRICCION, dt * 60)
       }
-      const deriva = quieto > ESPERA_DERIVA && !encima && !enfocado && !pausado && entrada !== -1
+      // El mouse encima no la frena: sigue andando. El foco del teclado, sí.
+      const deriva = quieto > ESPERA_DERIVA && !enfocado && !pausado && entrada !== -1
       if (deriva) {
         objetivo += DERIVA * dt * 60
         imantado = false
@@ -660,12 +660,9 @@ export function crearMotor(
     else return
     e.preventDefault()
   }
-  const entrar = () => (encima = true)
-  const salir = () => {
-    encima = false
-    gesto()
-  }
-  const foco = () => (enfocado = true)
+  // Sólo el foco del teclado: el clic también enfoca el lienzo, y no tiene que
+  // frenarlo. Tampoco el que devuelve la ventana del proyecto al cerrarse.
+  const foco = () => (enfocado = !pausado && lienzo.matches(':focus-visible'))
   const desenfoco = () => {
     enfocado = false
     gesto()
@@ -678,8 +675,6 @@ export function crearMotor(
   lienzo.addEventListener('lostpointercapture', soltar)
   lienzo.addEventListener('wheel', rueda, { passive: false })
   lienzo.addEventListener('keydown', tecla)
-  lienzo.addEventListener('pointerenter', entrar)
-  lienzo.addEventListener('pointerleave', salir)
   lienzo.addEventListener('focus', foco)
   lienzo.addEventListener('blur', desenfoco)
 
@@ -705,8 +700,6 @@ export function crearMotor(
       lienzo.removeEventListener('lostpointercapture', soltar)
       lienzo.removeEventListener('wheel', rueda)
       lienzo.removeEventListener('keydown', tecla)
-      lienzo.removeEventListener('pointerenter', entrar)
-      lienzo.removeEventListener('pointerleave', salir)
       lienzo.removeEventListener('focus', foco)
       lienzo.removeEventListener('blur', desenfoco)
       for (const m of mallas) m.material.dispose()
