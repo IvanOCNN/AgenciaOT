@@ -185,6 +185,7 @@ Dejan capturas en `blender/salida/` (no se versiona).
 | `ver-camaras.mjs` | los lugares de hoy contra `?camaras=antes` | [camaras](../specs/camaras.md) |
 | `ver-cerca.mjs` | cada sector de cerca, con tomas sueltas posibles | |
 | `ver-zonas.mjs` | las zonas señalables, desde cada lugar | [camaras](../specs/camaras.md) |
+| `ver-menu-juegos.mjs` | acceso a Estante en seis anchos y un juego por vista | [camaras](../specs/camaras.md) |
 | `ver-imagen.mjs` | la pasada final: variantes, tira de movimiento, máscara | [imagen](../specs/imagen.md) |
 | `ver-entrada.mjs` | graba la entrada y saca capturas a tiempos exactos | |
 | `ver-vida.mjs` | lo que se mueve solo, con y sin `?vida=no` | [vida](../specs/vida.md) |

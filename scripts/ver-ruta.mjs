@@ -33,10 +33,17 @@ const estado = (pagina = p) =>
     const c = j.carrera
     return { fase: j.fase, carrera: c.fase, pos: c.yo.pos.toFixed(1), x: c.yo.x.toFixed(2), v: c.yo.v.toFixed(1), t: c.t.toFixed(1) }
   })
+const irAGamer = async (pagina, tactil = false) => {
+  const boton = pagina.locator('button[data-lugar="gamer"]')
+  if (tactil) await boton.tap({ timeout: 60_000 })
+  else await boton.click({ timeout: 60_000 })
+  // La zona del monitor se monta recién al entrar en Gamer.
+  await pagina.waitForFunction(() => window.__ruta, null, { timeout: 40_000 })
+  await pagina.locator('.ruta-oferta-fija').waitFor({ state: 'visible' })
+}
 
 await p.goto(URL, { waitUntil: 'domcontentloaded' })
-await p.waitForFunction(() => window.__ruta, null, { timeout: 40_000 })
-await p.getByRole('button', { name: 'Gamer', exact: true }).first().click()
+await irAGamer(p)
 await p.waitForTimeout(3500)
 await sacar('0-gamer')
 
@@ -46,10 +53,10 @@ await p.mouse.move(monitor.x, monitor.y)
 await p.waitForTimeout(300)
 console.log('cursor', await p.evaluate(() => document.querySelector('canvas')?.style.cursor))
 await p.mouse.click(monitor.x, monitor.y)
-await p.waitForTimeout(400)
+await p.locator('.ruta-oferta').waitFor({ state: 'visible' })
 await sacar('1-oferta')
 
-await p.locator('.ruta-oferta').first().click()
+await p.locator('.ruta-oferta').click()
 await p.waitForFunction(() => window.__juegoRuta, null, { timeout: 10_000 })
 await p.waitForTimeout(1500)
 await sacar('2-menu')
@@ -91,9 +98,8 @@ const cel = await nav.newContext({ ...devices['Pixel 7 landscape'], reducedMotio
 const q = await cel.newPage()
 vigilar(q)
 await q.goto(URL, { waitUntil: 'domcontentloaded' })
-await q.waitForFunction(() => window.__ruta, null, { timeout: 40_000 })
-await q.waitForTimeout(2500)
-await q.evaluate(() => window.__ruta.abrir())
+await irAGamer(q, true)
+await q.locator('.ruta-oferta-fija').tap()
 await q.waitForFunction(() => window.__juegoRuta, null, { timeout: 10_000 })
 await q.waitForTimeout(500)
 await sacar('7-celular-menu', q)
@@ -112,9 +118,8 @@ const parado = await nav.newContext({ ...devices['Pixel 7'], reducedMotion: 'no-
 const r = await parado.newPage()
 vigilar(r)
 await r.goto(URL, { waitUntil: 'domcontentloaded' })
-await r.waitForFunction(() => window.__ruta, null, { timeout: 40_000 })
-await r.waitForTimeout(2500)
-await r.evaluate(() => window.__ruta.abrir())
+await irAGamer(r, true)
+await r.locator('.ruta-oferta-fija').tap()
 await r.waitForFunction(() => window.__juegoRuta, null, { timeout: 10_000 })
 await r.getByRole('button', { name: /Correr/ }).tap()
 await r.waitForTimeout(4500)

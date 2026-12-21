@@ -125,8 +125,8 @@ export const lugaresCuarto: Lugar[] = [
 ]
 
 /*
-  La biblioteca entera, de frente y a la altura del pecho. No está en el menú:
-  se llega desde Pool, por la señal, y se vuelve ahí. El ancla es
+  La biblioteca entera, de frente y a la altura del pecho. Está en el menú y también
+  se llega desde Pool por la señal. El ancla es
   `vista_inicio` corrida hasta el frente de la biblioteca —x −7,58, z 2—, que
   en `armar-cuarto.py` no tiene vacío propio. Ver `specs/inspeccion.md`.
 */
@@ -135,7 +135,7 @@ export const lugarEstante: Lugar = {
   nombre: 'Estante',
   detalle: 'La biblioteca, con lo que guardamos',
   seccion: 'inicio',
-  volverA: 'pool',
+  volverA: 'inicio',
   ancla: { objeto: 'vista_inicio', offset: [-9.08, 0.65, 3.5] },
   distancia: 4.0,
   altura: 0.3,

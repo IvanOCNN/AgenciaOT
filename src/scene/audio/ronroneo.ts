@@ -1,4 +1,4 @@
-export const FRECUENCIA_CARICIA = 16000
+export const FRECUENCIA_CARICIA = 32000
 const vuelta = 2 * Math.PI
 
 function rampa(t: number, inicio: number, fin: number) {
@@ -42,33 +42,40 @@ export function crearSintesisCaricia() {
     const vocal = rampa(t, .09, .25)
     const abierta = rampa(t, .22, .46)
     const cierre = rampa(t, .58, 1.08)
-    const hz = 329 + 249 * rampa(t, .04, .29) + 37 * rampa(t, .36, .48)
-      - 240 * rampa(t, .45, .94) - 96 * rampa(t, .91, 1.23)
-    temblor += .024 * (ruido() - temblor)
-    fase += vuelta / FRECUENCIA_CARICIA * (hz + (137 + 112 * cierre) * temblor
-      + 12 * Math.sin(35 * t + 1.3 * Math.sin(9 * t)))
-    // Pulsos de voz ricos en armónicos, con un poco de aire entre ellos.
-    const voz = Math.sin(fase) / (1.53 - 1.42 * Math.cos(fase))
-    const aire = voz + (.32 + .47 * cierre) * ruido()
+    const hz = 360 + 210 * rampa(t, .04, .29) + 37 * rampa(t, .36, .48)
+      - 158 * rampa(t, .45, .94) - 96 * rampa(t, .91, 1.23)
+    temblor += .012 * (ruido() - temblor)
+    fase += vuelta / FRECUENCIA_CARICIA * (hz + (90 + 56 * cierre) * temblor
+      + 7 * Math.sin(31 * t + 1.3 * Math.sin(9 * t)))
+    // Armónicos acotados para evitar el filo de los pulsos al abrir la boca.
+    let voz = 0, amplitud = 1
+    for (let k = 1; k <= 10; k++) {
+      voz += amplitud * Math.sin(k * fase)
+      amplitud *= .69
+    }
+    const aire = voz + (.11 + .19 * cierre) * ruido()
     const f1 = primero(aire, 405 + 235 * vocal + 590 * abierta - 770 * cierre)
     const f2 = segundo(aire, 3060 - 910 * abierta - 1010 * cierre)
     const f3 = tercero(aire, 4190 - 570 * abierta - 650 * cierre)
     const intensidad = rampa(t, 0, .105) * (.37 + .63 * vocal)
       * (1 - .38 * rampa(t, .4, .85)) * (1 - rampa(t, .78, 1.23))
-    return intensidad * (.12 * voz + .46 * f1 + vocal * (.43 * f2 + .19 * f3))
+    return intensidad * (.08 * voz + .34 * f1 + vocal * (.28 * f2 + .095 * f3))
   }
 
   const fin = (onda.length - 1) / FRECUENCIA_CARICIA
-  let siguiente = .82, fuerza = 0
+  let respiracion = 0, fuerza = .8, ritmo = 26
   function ronronear(t: number) {
     // Soplos irregulares sobre dos resonancias graves. Cada pulso cambia
     // de fuerza y separación a medida que se agota la respiración.
-    if (t >= siguiente) {
-      fuerza = .72 + .28 * ruido()
-      siguiente = t + 1 / (29 - 5 * (t - .82) + 3 * ruido())
+    respiracion += ritmo / FRECUENCIA_CARICIA
+    if (respiracion >= 1) {
+      respiracion -= 1
+      fuerza = .8 + .15 * ruido()
+      ritmo = 27 - 3 * (t - .82) + 1.5 * ruido()
     }
-    const pulso = fuerza * Math.exp(-95 * (siguiente - t))
-    const soplo = ruido() * (.06 + pulso)
+    // Cada soplo nace y se extingue sin saltos entre pulsos.
+    const pulso = fuerza * Math.sin(Math.PI * respiracion) ** 6
+    const soplo = ruido() * (.17 + .88 * pulso) + .12 * pulso
     const ronroneo = pecho(soplo, 103 + 12 * Math.sin(5 * t)) + .58 * garganta(soplo, 235)
     return rampa(t, .82, 1.21) * (1 - rampa(t, 1.69, fin)) * ronroneo
   }

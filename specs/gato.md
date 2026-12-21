@@ -21,6 +21,9 @@ recorrido desde el mismo punto. Se puede interrumpir una transición.
 
 Sólo el primer toque dispara un miau suave que sube y cae al cerrar la
 boca, con un ronroneo breve por detrás. El sonido completo dura 2,45 s.
+Se sintetiza a 32 kHz con diez armónicos de amplitud decreciente, menos
+ruido de aire y una envolvente suave por pulso. El pico de la muestra
+queda en 0,66 antes de la mezcla. El volumen general se conserva.
 El lamido sigue en silencio hasta el segundo toque. Soltar al gato, cambiar
 de cámara (incluso por corte), perder visibilidad, inspeccionar o silenciar
 los juegos corta el sonido. Volver a verlo o quitar el silencio no lo inicia,

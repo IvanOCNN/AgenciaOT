@@ -32,10 +32,17 @@ const motor = (pagina = p) => pagina.evaluate(() => {
   const m = window.__juegoPool.motor
   return { fase: m.fase, turno: m.partida.turno, aviso: m.partida.aviso, grupos: m.partida.grupos }
 })
+const irAPool = async (pagina, tactil = false) => {
+  const boton = pagina.locator('button[data-lugar="pool"]')
+  if (tactil) await boton.tap({ timeout: 60_000 })
+  else await boton.click({ timeout: 60_000 })
+  // La zona de la mesa se monta recién al entrar en Pool.
+  await pagina.waitForFunction(() => window.__pool, null, { timeout: 40_000 })
+  await pagina.locator('.pool-oferta-fija').waitFor({ state: 'visible' })
+}
 
 await p.goto(URL, { waitUntil: 'domcontentloaded' })
-await p.waitForFunction(() => window.__pool, null, { timeout: 40_000 })
-await p.getByRole('navigation', { name: 'Secciones', exact: true }).locator('button[data-lugar="pool"]').click()
+await irAPool(p)
 await p.waitForTimeout(3500)
 await sacar('0-estudio')
 
@@ -44,10 +51,10 @@ console.log('mesa en pantalla', mesa)
 await p.mouse.move(mesa.x, mesa.y)
 await p.waitForTimeout(300)
 await p.mouse.click(mesa.x, mesa.y)
-await p.waitForTimeout(400)
+await p.locator('.pool-oferta').waitFor({ state: 'visible' })
 await sacar('1-oferta')
 
-await p.getByRole('button', { name: 'Jugar al pool' }).first().click()
+await p.locator('.pool-oferta').click()
 await p.waitForFunction(() => window.__juegoPool, null, { timeout: 10_000 })
 await p.waitForTimeout(500)
 await sacar('2-menu')
@@ -113,9 +120,8 @@ const cel = await nav.newContext({ ...devices['Pixel 7'], reducedMotion: 'no-pre
 const q = await cel.newPage()
 vigilar(q)
 await q.goto(URL, { waitUntil: 'domcontentloaded' })
-await q.waitForFunction(() => window.__pool, null, { timeout: 40_000 })
-await q.waitForTimeout(2500)
-await q.evaluate(() => window.__pool.abrir())
+await irAPool(q, true)
+await q.locator('.pool-oferta-fija').tap()
 await q.waitForFunction(() => window.__juegoPool, null, { timeout: 10_000 })
 await q.getByRole('button', { name: '2 jugadores' }).tap()
 await q.getByRole('button', { name: /Listo/ }).tap()

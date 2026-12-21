@@ -25,7 +25,7 @@ zonas ya está y aguanta los planos cercanos. Las vistas viven en
 las tres de antes (`LUGARES_ANTES`, en `encuadres.ts`) para comparar, sin
 mantenerlas calibradas.
 
-### Seis lugares: tres secciones y tres rincones
+### Siete lugares, tres secciones y cuatro rincones
 
 | lugar | qué encuadra | persona principal, 1600 × 900 |
 |---|---|---|
@@ -35,13 +35,14 @@ mantenerlas calibradas.
 | **Gamer** | quien juega, de perfil, con el pool, el estar y la ciudad atrás | gamer, 405 px/m |
 | **Pool** | la mesa desde el lado del estar, con quien juega y la biblioteca al fondo | nadie: el pool está libre |
 | **Cocina** | desde el lado del estar, a 1,6 m y con lente largo: la barra, las banquetas y quien se hace el café | café, 402 px/m sentado |
+| **Estante** | la biblioteca de frente, también accesible desde Pool | vista de objetos |
 
 Las tres primeras abren su sección del sitio. Los **rincones** abren la de
 Inicio (`seccion: 'inicio'`): el sitio esconde todo si le publican una sección
 que no conoce, y si otra vía publica Inicio la cámara se queda en el rincón
 donde está.
 
-*Por qué estos rincones:* son los tres lugares del estudio con algo propio que
+*Por qué estos rincones:* son los lugares del estudio con algo propio que
 mirar y que ninguna sección mostraba de cerca. Gamer sale del Inicio de (b),
 que ya estaba calibrado; Pool y Cocina se calibraron el 2026-12-17.
 
@@ -227,7 +228,7 @@ Reemplaza a la barra que tenía el panel, que repetía las tres secciones.
 ### Tocar una zona lleva a su lugar (2026-12-20)
 
 Además del menú, se llega tocando el estudio: el sillón lleva a Servicios, los
-escritorios a Equipo, la PC gamer a Gamer, la mesa a Pool y la barra a Cocina.
+escritorios a Equipo, y la barra a Cocina.
 Habla como la señal `[Ir al estante]`: con el mouse encima, la mano y una
 etiqueta corta pegada a la flecha (`[Ir a Servicios]`), en la misma letra.
 Las etiquetas de navegación, incluida la señal del estante, llevan el texto
@@ -247,11 +248,9 @@ ninguno: desde ningún lugar una zona le gana a algo que se mira de cerca.
   `userData.conAccion` en la pieza o en un grupo padre. Si el rayo cruza uno delante de la caja o adentro, la
   zona no pone la mano ni hace nada. Uno detrás (un póster en la pared del
   fondo) no cuenta: el toque quedaría sin dueño.
-- **La mesa y el monitor ofrecen las dos cosas.** Tocarlos desde otro lugar abre
-  la oferta de siempre con un segundo botón, "Ir a Pool" o "Ir a Gamer"; ya
-  ahí, sólo "Jugar". Las acciones usan la misma tipografía y sombra de las
-  etiquetas, con los triángulos verdes y el área de toque transparente.
-  Así la mesa entera sigue siendo de jugar.
+- **Pool y Gamer se eligen sólo desde el menú superior.** Sólo en cada vista
+  se habilita su juego. El botón único queda abajo a la izquierda o junto
+  al toque, con fondo negro al 65 %. Estante también figura arriba.
 - **Un toque, una cosa.** Con una oferta abierta, tocar una zona sólo la
   cierra; un arrastre de más de 8 px mueve la página y no lleva a ningún lado.
   Con el dedo no hay etiqueta: quedaría colgada después de arrastrar.

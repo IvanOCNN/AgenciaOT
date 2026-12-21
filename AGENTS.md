@@ -25,10 +25,10 @@ Lo que hay hoy, en corto:
   ([`personajes.md`](specs/personajes.md)).
 - **El gato**, que da su vuelta por el estudio, se sienta, se lame y duerme
   ([`gato.md`](specs/gato.md)).
-- **Lugares y menú**: tres secciones (Inicio, Servicios, Equipo), tres rincones
-  (Gamer, Pool, Cocina) y el estante, fuera del menú. Las **zonas tocables**
-  —el sillón, los escritorios, la PC gamer, la mesa, la barra— llevan a cada
-  lugar ([`camaras.md`](specs/camaras.md)).
+- **Lugares y menú**: tres secciones (Inicio, Servicios, Equipo) y cuatro rincones
+  (Gamer, Pool, Cocina y Estante). Gamer y Pool se eligen sólo por el menú.
+  El sillón, los escritorios y la barra siguen siendo zonas tocables
+  ([`camaras.md`](specs/camaras.md)).
 - **Inspección**: la cafetera de filtro, el mate, la taza, los pósters y los
   objetos del estante se miran de cerca con su ficha; sólo en escritorio
   ([`inspeccion.md`](specs/inspeccion.md)).
@@ -268,7 +268,7 @@ src/
     Precompilar.tsx, compilar.ts   compilar los shaders antes del barrido, sin trabar el hilo
     cargadores.ts, precarga.ts, cargaColgada.ts   los loaders (Draco, KTX2), la precarga y la carga que se cuelga
     anclas.ts, useAncla.ts   ubicar cosas por el nombre de un nodo del .glb, sin coordenadas a mano
-    estudio.ts         los puestos y los lugares: tres secciones, tres rincones y el estante
+    estudio.ts         los puestos y los lugares: tres secciones y cuatro rincones
     lugares.ts         el tipo de un lugar
     encuadres.ts       cómo se mueve la cámara y sus cuentas; las vistas de ?camaras=antes
     CamaraLugares.tsx  lleva la cámara y el FOV de un lugar a otro: viaje, corte, balanceo

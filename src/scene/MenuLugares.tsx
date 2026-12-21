@@ -60,7 +60,7 @@ export function MenuLugares({ lugares, actual, onElegir, visible }: Props) {
           onClick={() => onElegir(lugar)}
           aria-current={activo ? 'true' : undefined}
           className={[
-            'py-1 font-mono text-[11px] uppercase tracking-[0.22em] transition-colors duration-200',
+            'py-1 font-mono text-[10px] uppercase tracking-[0.06em] sm:text-[11px] sm:tracking-[0.22em] transition-colors duration-200',
             'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-green-soft',
             // /60 llega a 6,59:1 sobre la escena: el 4,5:1 de WCAG AA con margen.
             activo ? 'text-brand-cream' : 'text-brand-cream/60 hover:text-brand-cream focus-visible:text-brand-cream',
@@ -83,12 +83,12 @@ export function MenuLugares({ lugares, actual, onElegir, visible }: Props) {
           {actual.detalle}
         </p>
 
-        <div ref={caja} onKeyDown={mover} className="pointer-events-auto flex flex-col items-center sm:flex-row sm:gap-0">
-          <ul className="flex flex-wrap items-center justify-center gap-x-4 sm:gap-x-5">{secciones.map(boton)}</ul>
+        <div ref={caja} onKeyDown={mover} className="pointer-events-auto flex flex-col items-center min-[900px]:flex-row">
+          <ul className="flex flex-wrap items-center justify-center gap-x-2 sm:gap-x-5">{secciones.map(boton)}</ul>
           {rincones.length > 0 && (
             <>
-              <span aria-hidden="true" className="hidden bg-brand-hair sm:mx-5 sm:block sm:h-3 sm:w-px" />
-              <ul aria-label="Rincones del estudio" className="flex flex-wrap items-center justify-center gap-x-4 sm:gap-x-5">
+              <span aria-hidden="true" className="hidden bg-brand-hair min-[900px]:mx-5 min-[900px]:block min-[900px]:h-3 min-[900px]:w-px" />
+              <ul aria-label="Rincones del estudio" className="flex flex-wrap items-center justify-center gap-x-2 sm:gap-x-5">
                 {rincones.map(boton)}
               </ul>
             </>

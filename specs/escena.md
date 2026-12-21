@@ -260,7 +260,7 @@ sola fuente de verdad.
 ### El menú de arriba
 
 A la derecha, Inicio, Servicios y Equipo, y desde el 2026-12-17, separados, los
-rincones: Gamer, Pool y Cocina. Va centrado en la barra fija del sitio, con las
+rincones Gamer, Pool, Cocina y Estante. Va centrado en la barra fija del sitio, con las
 letras de la landing (`MenuLugares.tsx`); se recorre también con Tab y las
 flechas. Hasta el 2026-12-17 fue una ventana de menú de PS1, con un cursor ▶ en
 el elegido y el cartel escrito de a una letra, y su rayado de abajo era el de ese

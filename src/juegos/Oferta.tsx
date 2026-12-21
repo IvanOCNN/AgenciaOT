@@ -4,7 +4,7 @@ import { recordarFoco } from './foco'
 
 const ANCHO_BOTON = 210
 const FOCO = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-green-soft'
-const BOTON = `flex min-h-11 items-center gap-2 px-3 py-2.5 text-brand-cream hover:text-brand-green-soft sombra-rotulo ${FOCO}`
+const BOTON = `flex min-h-11 items-center gap-2 bg-black/65 px-3 py-2.5 text-brand-cream hover:text-brand-green-soft sombra-rotulo ${FOCO}`
 
 interface PropsOferta {
   /** Dónde se tocó, en píxeles de la ventana; null, sin botón flotante. */
@@ -16,18 +16,13 @@ interface PropsOferta {
   texto: string
   /** Para los scripts que la buscan. */
   clase: string
-  /** Fija a la vista, como señal del lugar; si no, sólo aparece con el foco del teclado. */
-  fija?: boolean
-  /** Una segunda acción en el botón flotante: ir al lugar de lo que se tocó, si no se está ahí. */
-  ir?: { texto: string; hacer: () => void }
 }
 
 /**
  * El botón "Jugar…" que aparece donde se tocó lo que se juega. Se va con Esc,
- * con un clic en otro lado o al mover la página. Hay otro para el teclado,
- * invisible hasta que tiene el foco, o fijo si el lugar lo pide.
+ * con un clic en otro lado o al mover la página. En reposo queda abajo.
  */
-export function Oferta({ oferta, retirar, abrir, cargar, texto, clase, fija = false, ir }: PropsOferta) {
+export function Oferta({ oferta, retirar, abrir, cargar, texto, clase }: PropsOferta) {
   const boton = useRef<HTMLDivElement>(null)
   const jugar = () => {
     recordarFoco()
@@ -55,11 +50,12 @@ export function Oferta({ oferta, retirar, abrir, cargar, texto, clase, fija = fa
   }, [oferta, retirar])
 
   useEffect(() => {
-    if (fija) void cargar()
-  }, [fija, cargar])
+    void cargar()
+    return retirar
+  }, [cargar, retirar])
 
   const x = oferta ? Math.max(8, Math.min(window.innerWidth - ANCHO_BOTON - 8, oferta.x - ANCHO_BOTON / 2)) : 0
-  const y = oferta ? Math.max(8, Math.min(window.innerHeight - (ir ? 104 : 56), oferta.y + 14)) : 0
+  const y = oferta ? Math.max(8, Math.min(window.innerHeight - 56, oferta.y + 14)) : 0
   const contenido = (
     <>
       <span aria-hidden="true" className="text-brand-green-soft">
@@ -73,41 +69,16 @@ export function Oferta({ oferta, retirar, abrir, cargar, texto, clase, fija = fa
     <>
       {oferta && (
         <div ref={boton} className="fixed left-0 top-0 z-40 flex flex-col gap-1" style={{ transform: `translate(${x}px, ${y}px)`, width: ANCHO_BOTON }}>
-          <button type="button" onClick={jugar} className={`${clase} ${BOTON}`}>
+          <button type="button" onClick={jugar} data-oferta={clase} className={`${clase} ${BOTON}`}>
             {contenido}
           </button>
-          {/* Un toque, una cosa: la mesa ofrece las dos y elige quien toca. */}
-          {ir && (
-            <button
-              type="button"
-              onClick={() => {
-                retirar()
-                ir.hacer()
-              }}
-              className={`${clase}-ir ${BOTON}`}
-            >
-              <span aria-hidden="true" className="text-brand-green-soft">
-                ▸
-              </span>
-              <span className="font-mono text-[11px] uppercase tracking-[0.22em]">{ir.texto}</span>
-            </button>
-          )}
         </div>
       )}
-      {fija ? (
+      {!oferta && (
         <button type="button" data-oferta={clase} onClick={jugar} className={`${clase}-fija ${BOTON} fixed bottom-16 left-6 z-30`}>
           {contenido}
         </button>
-      ) : (
-        <button
-          type="button"
-          data-oferta={clase}
-          onFocus={() => void cargar()}
-          onClick={jugar}
-          className={`sr-only fixed bottom-16 left-6 z-30 font-mono text-[11px] uppercase tracking-[0.22em] text-brand-cream sombra-rotulo focus-visible:not-sr-only focus-visible:fixed focus-visible:min-h-11 focus-visible:px-3 focus-visible:py-2 ${FOCO}`}
-        >
-          {texto}
-        </button>
+
       )}
     </>
   )
