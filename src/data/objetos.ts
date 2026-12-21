@@ -394,3 +394,8 @@ export function objetoPorId(id: string | null): ObjetoInspeccionable | null {
 export function disponible(objeto: ObjetoInspeccionable, lugar: { id: string; volverA?: string }): boolean {
   return objeto.donde ? objeto.donde === lugar.id : !lugar.volverA
 }
+
+/** Fuera de escritorio: lo del estante, y el termo que Joaquín tiene en la mano en Servicios. */
+export function enCelular(objeto: ObjetoInspeccionable, lugar: { id: string }): boolean {
+  return objeto.donde ? objeto.donde === lugar.id : objeto.id === 'termo-equipo' && lugar.id === 'servicios'
+}

@@ -87,7 +87,6 @@ describe('puestos', () => {
     for (const p of puestos) {
       expect(p.ancla.objeto, `${p.id} sin ancla`).toBeTruthy()
       expect(p.accion, `${p.id} sin acción`).toBeTruthy()
-      expect(p.haciendo, `${p.id} sin descripción`).toBeTruthy()
     }
   })
 

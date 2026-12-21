@@ -1,21 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { team } from '../data/team'
-import { reparto } from '../scene/reparto'
 import { Terminal } from './Terminal'
 
 const rotulo = 'tipo-rotulo text-brand-cream/60'
 const tira = 'border-t border-brand-hair px-[clamp(18px,4vw,48px)]'
-const FICHAS = team.map((persona) => ({
-  persona,
-  haciendo: reparto.find((r) => r.datos.id === persona.id)?.puesto.haciendo,
-}))
 
-/**
- * Quiénes somos. Se toca una cara y se abre su ficha.
- *
- * El "en la escena" sale del sorteo de esta carga y no de una lista fija: dice
- * dónde está esa persona **ahora mismo** adentro de la escena.
- */
+/** Quiénes somos. Se toca una cara y se abre su ficha. */
 export function Equipo() {
   const [elegido, setElegido] = useState<string | null>(null)
   const cinta = useRef<HTMLVideoElement>(null)
@@ -42,7 +32,6 @@ export function Equipo() {
   }, [pausado])
 
   const quien = team.find((m) => m.id === elegido)
-  const donde = reparto.find((r) => r.datos.id === elegido)?.puesto
 
   return (
     <div id="equipo" className="bg-black">
@@ -108,7 +97,7 @@ export function Equipo() {
 
         {/* Toda la ficha vive adentro de la terminal; al cambiar de persona borra y reescribe sin remontar. */}
         <div className="min-w-0 lg:pt-[32px]">
-          <Terminal persona={quien} haciendo={donde?.haciendo} todos={FICHAS} />
+          <Terminal persona={quien} todos={team} />
         </div>
       </div>
 

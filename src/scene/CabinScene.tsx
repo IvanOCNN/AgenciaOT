@@ -30,7 +30,8 @@ import { Inspeccion } from './inspeccion/Inspeccion'
 import { FichaInspeccion } from './inspeccion/Ficha'
 import { MarcasInspeccion } from './inspeccion/Marcas'
 import { lugarEstante } from './estudio'
-import { CONSULTA_ESCRITORIO, PEDIDA as INSPECCION } from './inspeccion/activa'
+import { enCelular, objetos } from '../data/objetos'
+import { CONSULTA_ESCRITORIO, CONSULTA_PARADO, PEDIDA as INSPECCION } from './inspeccion/activa'
 import { useMedia } from './inspeccion/useMedia'
 import { ZonaPool } from '../juegos/pool/ZonaPool'
 import { CargandoPool, FallaPool, OfertaPool } from '../juegos/pool/OfertaPool'
@@ -224,13 +225,13 @@ export function CabinScene() {
   const jugandoRuta = useSyncExternalStore(suscribirRuta, leerJugandoRuta)
   const dibujando = aLaVista && enElActo && !jugando && !jugandoRuta
 
-  // Sólo en escritorio, y `?inspeccion=no` la apaga: ver specs/inspeccion.md.
+  // En escritorio, todo; en el teléfono, lo de `enCelular`. `?inspeccion=no` la apaga: ver specs/inspeccion.md.
   const escritorio = useMedia(CONSULTA_ESCRITORIO)
-  const vertical = useMedia('(width < 900px) and (orientation: portrait)')
+  const vertical = useMedia(CONSULTA_PARADO)
   const plano = useMemo(() => vertical && lugar.parado
     ? { ...lugar, ...lugar.parado, aspectoMinimo: 1 }
     : lugar, [vertical, lugar])
-  const inspeccionando = INSPECCION && escritorio && escenaLista && !sinPost
+  const inspeccionando = INSPECCION && (escritorio || objetos.some((o) => enCelular(o, lugar))) && escenaLista && !sinPost
   // El estante también se abre desde su señal en Pool.
   const irAlEstante = useCallback(() => elegirLugar(lugarEstante), [elegirLugar])
   // Las zonas del estudio llevan a un lugar del menú.

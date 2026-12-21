@@ -15,10 +15,10 @@ import type { Puesto } from './puestos'
  * Empty: `armar-cuarto.py` chequea el traspaso con esa pose.
  */
 export const puestosCuarto: Puesto[] = [
-  { id: 'puesto_isla', ancla: { objeto: 'puesto_isla' }, girarConElAncla: true, accion: 'trabajar', haciendo: 'Trabajando en la isla' },
-  { id: 'puesto_sillon', ancla: { objeto: 'puesto_sillon' }, girarConElAncla: true, accion: 'viendo', haciendo: 'En el sillón, mirando la tele' },
-  { id: 'puesto_gamer', ancla: { objeto: 'puesto_gamer' }, girarConElAncla: true, accion: 'jugando', haciendo: 'En la PC gamer' },
-  { id: 'puesto_cafe', ancla: { objeto: 'puesto_cafe' }, girarConElAncla: true, accion: 'cafe', haciendo: 'Haciéndose un café' },
+  { id: 'puesto_isla', ancla: { objeto: 'puesto_isla' }, girarConElAncla: true, accion: 'trabajar' },
+  { id: 'puesto_sillon', ancla: { objeto: 'puesto_sillon' }, girarConElAncla: true, accion: 'viendo' },
+  { id: 'puesto_gamer', ancla: { objeto: 'puesto_gamer' }, girarConElAncla: true, accion: 'jugando' },
+  { id: 'puesto_cafe', ancla: { objeto: 'puesto_cafe' }, girarConElAncla: true, accion: 'cafe' },
 ]
 
 /*

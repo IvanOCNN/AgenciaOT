@@ -30,7 +30,7 @@ Lo que hay hoy, en corto:
   El sillón, los escritorios y la barra siguen siendo zonas tocables
   ([`camaras.md`](specs/camaras.md)).
 - **Inspección**: la cafetera de filtro, el mate, la taza, los pósters y los
-  objetos del estante se miran de cerca con su ficha; sólo en escritorio
+  objetos del estante se miran de cerca con su ficha; en el celular, sólo el estante y el termo de Servicios
   ([`inspeccion.md`](specs/inspeccion.md)).
 - **Dos juegos** que se cargan perezosos: el **pool**, tocando la mesa
   ([`pool.md`](specs/pool.md)), y **RUTA 12**, tocando el monitor de la PC gamer
@@ -206,7 +206,7 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?ojo        al bajar, el cierre con los dos párpados de antes, para comparar
 ?vida=no    como antes del 2026-12-14: sin autos ni ventanas, la tele con el Pong y sin tope de tiempo
 ?inspeccion=no  sin mirar de cerca los objetos (la cafetera de filtro, el mate, la taza, los pósters y
-          el estante, al que se llega desde Pool); viene prendida desde el 2026-12-20, sólo en escritorio
+          el estante, al que se llega desde Pool); viene prendida desde el 2026-12-20; en el celular, sólo el estante y el termo de Servicios
 ?pool=no    sin la entrada al pool, que viene prendida: tocar la mesa ofrece jugar
 ?zonas=ver  las zonas que llevan a cada lugar (el sillón, los escritorios…), en líneas: ver specs/camaras.md
 ?ruta=no    sin la entrada a RUTA 12, el juego de la PC gamer: tocar el monitor ofrece jugar

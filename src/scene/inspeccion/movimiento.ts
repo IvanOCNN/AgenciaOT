@@ -63,12 +63,15 @@ export interface Encuadre {
   distancia: number
   /** Metros hacia la derecha de la cámara (negativo: a la izquierda). */
   x: number
+  /** Metros hacia arriba de la cámara. */
+  y: number
 }
 
 /**
  * Dónde va el objeto para que ocupe `alto` de la altura de la pantalla (y no
  * más de esa parte de `libre`, el ancho que no tapa la ficha) y su centro
- * caiga en `ndcX` (-1 borde izquierdo, 1 el derecho).
+ * caiga en `ndcX` (-1 borde izquierdo, 1 el derecho). `libreAlto` es la parte
+ * del alto que no tapa una ficha apoyada abajo: el centro sube a su medio.
  */
 export function encuadre(
   fovVertical: number,
@@ -77,11 +80,20 @@ export function encuadre(
   alto: number,
   ndcX: number,
   libre = 1,
+  libreAlto = 1,
 ): Encuadre {
   const tan = Math.tan((fovVertical * Math.PI) / 360)
   // Lo que pida más lejos: la altura, o el ancho que deja la ficha.
-  const distancia = Math.max(radio / (alto * tan), radio / (alto * libre * tan * aspecto))
-  return { distancia, x: ndcX * distancia * tan * aspecto }
+  const distancia = Math.max(radio / (alto * libreAlto * tan), radio / (alto * libre * tan * aspecto))
+  return { distancia, x: ndcX * distancia * tan * aspecto, y: (1 - libreAlto) * distancia * tan }
+}
+
+/**
+ * Cuánto hay que agrandar y alejar a la vez un objeto para que no lo corte el
+ * plano `cerca` de la cámara: en pantalla ocupa lo mismo.
+ */
+export function escalaSinCorte(distancia: number, radio: number, cerca: number) {
+  return Math.max(1, (cerca * 1.1) / (distancia - radio))
 }
 
 /**
@@ -92,7 +104,7 @@ export function centroLibre(anchoPantalla: number, anchoFicha: number) {
   return anchoLibre(anchoPantalla, anchoFicha) - 1
 }
 
-/** Qué parte del ancho de la pantalla no tapa la ficha, de 0,4 a 1. */
+/** Qué parte del ancho de la pantalla no tapa la ficha, de 0,4 a 1. Vale igual para el alto. */
 export function anchoLibre(anchoPantalla: number, anchoFicha: number) {
   if (anchoPantalla <= 0) return 1
   return 1 - Math.min(0.6, Math.max(0, anchoFicha / anchoPantalla))

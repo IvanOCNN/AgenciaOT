@@ -77,7 +77,7 @@ cocina.
 cámara viaja: los objetos pasan por debajo del cursor sin que nadie los busque.
 `CamaraLugares` deja en `llegada` si ya llegó.
 
-**Las cajas tienen 20 cm de lado como mínimo.** El cubo mide 6 cm y desde el
+**Las cajas tienen 20 cm de lado como mínimo** (en el celular, el nicho entero). El cubo mide 6 cm y desde el
 estante son 16 px: imposible de acertar.
 
 **Memoria.** Cada modelo se pide con el primer hover o foco, como la cafetera.
@@ -201,11 +201,35 @@ como el de los pósters: `objetos.test.ts` comprueba sus dimensiones y posicione
   científico. La cuenta de cebados no tiene un número que se pueda verificar,
   así que va en la nota y sin número.
 
-### En el celular, no
+### En el celular, el estante y el termo
 
-En móvil la vista Estante se abre desde el menú y se conserva al rotar el
-dispositivo. La inspección de objetos y la señal de Pool siguen disponibles
-sólo en escritorio.
+Pedido de Iván del 2026-12-21. En móvil la vista Estante se abre desde el menú,
+se conserva al rotar el dispositivo y **sus seis objetos se tocan**. En
+Servicios se toca el termo que Joaquín tiene en la mano. Los pósters, la
+cafetera, el mate, la taza, el termo de la mesa de Equipo y la señal de Pool
+siguen disponibles sólo en escritorio. La lista es `enCelular`, en `objetos.ts`.
+
+- **La zona es el nicho.** Con la biblioteca entera en 390 px, los 20 cm del
+  mínimo de escritorio son 13 px. Fuera de escritorio cada caja mide 66 cm de
+  lado (`ZONA_NICHO`), unos 44 px, y llega hasta el frente del mueble para que
+  los laterales no la tapen. La del termo pasa de 5 a 13 cm de radio.
+- **Con el teléfono parado la ficha es una hoja** desde el borde de abajo, de
+  hasta el 52% del alto, con el nombre y «Cerrar» fijos arriba. Con poco
+  texto crece hasta donde empieza el bloque de abajo (`#contenido`), con tope en
+  el 70%: más baja, el título del sitio asomaba detrás y se veía doble. Va en el `body`:
+  dentro del estudio la taparía el hero. Acostado sigue siendo el panel de la
+  derecha, de 400 px o la mitad del ancho.
+- **El objeto se centra en lo que la ficha deja libre.** La ficha mide cuánto
+  del lienzo tapa y lo deja en `inspeccion.tapado`; `encuadre` lo usa en los
+  dos ejes. Corrido hacia arriba se lo vería desde abajo —el tocadiscos quedaba
+  de canto—, así que se inclina ese mismo ángulo.
+- **Nada cruza el plano de corte.** La lente se abre hasta 100° parada, y el
+  cubo de 6 cm quedaba a menos de 10 cm de la cámara, con las caras cortadas.
+  `escalaSinCorte` lo aleja y lo agranda por igual: en pantalla ocupa lo mismo.
+- **El dedo gira el objeto y no mueve la página**: con algo abierto el lienzo
+  lleva `touch-action: none`. Un toque afuera cierra, con 12 px de tolerancia
+  en lugar de 5. No hay etiqueta con el nombre, ni `[Esc]`, ni «Volver al
+  inicio»: se vuelve por el menú.
 
 ## Dónde vive
 
@@ -218,7 +242,7 @@ sólo en escritorio.
 | `src/scene/inspeccion/estado.ts` | lo que comparten la escena, `Post` y la ficha, fuera de React; el tope del giro y de los pedidos |
 | `src/scene/inspeccion/Marcas.tsx` | la señal de Pool, las marcas de los objetos y la vuelta, en HTML |
 | `src/scene/inspeccion/proyeccion.ts` | dónde cae cada señal en el lienzo; `Inspeccion` las mueve en cada cuadro |
-| `src/scene/inspeccion/activa.ts` | si está prendida (`?inspeccion=no` la apaga), la consulta de escritorio y `ANCHO_FICHA` (400 px) |
+| `src/scene/inspeccion/activa.ts` | si está prendida (`?inspeccion=no` la apaga), las consultas de escritorio y de teléfono parado, y `ANCHO_FICHA` (400 px) |
 | `src/scene/inspeccion/filas.ts` | las filas de la ficha, a partir de los datos del objeto |
 | `src/scene/inspeccion/foco.ts` | devolver el foco a la marca o al botón cuando deja de estar `inert` |
 | `src/scene/inspeccion/useMedia.ts` | el hook que sigue una media query (escritorio, movimiento reducido) |
@@ -321,9 +345,10 @@ seis décimos del vuelo.
 ## Cuándo está
 
 Siempre salvo con `?inspeccion=no`, en el estudio, con la pasada final (no con
-`?sinpost`: la escena suelta la dibuja `Post`), en escritorio —puntero fino y
-1024 px o más— y recién con la escena a la vista. Si la ventana deja de ser
-escritorio con un objeto abierto, la vista se desmonta y todo vuelve a cero.
+`?sinpost`: la escena suelta la dibuja `Post`) y recién con la escena a la
+vista. En escritorio —puntero fino y 1024 px o más—, todos los objetos; fuera
+de ahí, sólo los de `enCelular`. Si la ventana deja de ser escritorio con un
+objeto de otro lugar abierto, la vista se desmonta y todo vuelve a cero.
 
 ## Lo que cuesta
 

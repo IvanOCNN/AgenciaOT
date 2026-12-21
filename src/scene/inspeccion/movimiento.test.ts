@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anchoLibre, centroLibre, encuadre, luzDelVuelo, oscuridad, pasoResorte, quieto, seguirVelo, vueloPoster } from './movimiento'
+import { anchoLibre, centroLibre, encuadre, escalaSinCorte, luzDelVuelo, oscuridad, pasoResorte, quieto, seguirVelo, vueloPoster } from './movimiento'
 import type { Resorte } from './movimiento'
 
 /** Corre el resorte `segundos` a pasos de `dt`, y guarda el camino. */
@@ -105,9 +105,28 @@ describe('encuadre', () => {
     expect(distancia).toBeGreaterThan(encuadre(75, aspecto, radio, 0.72, 0).distancia)
   })
 
+  it('con la ficha apoyada abajo sube al medio de lo libre y no la pisa', () => {
+    const radio = 0.2
+    const libreAlto = 0.6
+    const { distancia, y } = encuadre(75, 390 / 565, radio, 0.72, 0, 1, libreAlto)
+    const medio = distancia * Math.tan((75 * Math.PI) / 360)
+    expect(y / medio).toBeCloseTo(1 - libreAlto, 6)
+    expect((y - radio) / medio).toBeGreaterThan(1 - 2 * libreAlto)
+    expect((y + radio) / medio).toBeLessThan(1)
+  })
+
   it('con más FOV se acerca, para ocupar lo mismo', () => {
     expect(encuadre(100, 16 / 9, 0.65, 0.72, 0).distancia).toBeLessThan(encuadre(75, 16 / 9, 0.65, 0.72, 0).distancia)
   })
+})
+
+it('un objeto chico con lente ancha no cruza el plano de corte', () => {
+  // El cubo de Rubik en un teléfono parado: 5 cm de radio a 7 de la cámara.
+  const { distancia } = encuadre(98, 390 / 565, 0.052, 0.72, 0, 1, 0.65)
+  expect(distancia - 0.052).toBeLessThan(0.1)
+  const k = escalaSinCorte(distancia, 0.052, 0.1)
+  expect((distancia - 0.052) * k).toBeGreaterThan(0.1)
+  expect(escalaSinCorte(1, 0.2, 0.1)).toBe(1)
 })
 
 describe('centroLibre', () => {

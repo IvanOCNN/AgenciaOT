@@ -21,6 +21,4 @@ export interface Puesto {
   girarConElAncla?: boolean
   /** Qué animación usa. */
   accion: CharacterAction
-  /** Para la ficha del equipo, abajo. */
-  haciendo: string
 }
