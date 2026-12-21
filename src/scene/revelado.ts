@@ -6,6 +6,7 @@ export const entrada = {
   tiempo: { value: 0 },
   contorno: { value: 0 },
   resolucion: { value: new Vector2(1, 1) },
+  escala: { value: 1 },
   franja: { value: new Vector2(0, 1) },
   terminado: false,
 }
@@ -45,40 +46,62 @@ export const VERTICE_OBRA = /* glsl */ `
 
 export const ONDAS = /* glsl */ `
   varying vec3 vLugar;
-  uniform vec2 uResolucion;
-  uniform vec2 uFranja;
+  uniform float uEscala;
   uniform float uTiempo;
 
+  float hashCuad(vec2 p) {
+    return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+  }
+
+  float ruidoCuad(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(hashCuad(i), hashCuad(i + vec2(1.0, 0.0)), f.x),
+      mix(hashCuad(i + vec2(0.0, 1.0)), hashCuad(i + vec2(1.0, 1.0)), f.x),
+      f.y
+    );
+  }
+
   void main() {
-    // Apoyar la grilla en cada cara de la obra, incluso en el techo y el piso.
     vec3 n = abs(cross(dFdx(vLugar), dFdy(vLugar)));
-    vec2 cara = n.x > max(n.y, n.z) ? vLugar.zy : n.y > n.z ? vLugar.xz : vLugar.xy;
+    bool horizontal = n.y > max(n.x, n.z);
+    vec2 cara = horizontal ? vLugar.xz : n.x > n.z ? vLugar.zy : vLugar.xy;
+
+    // La grilla original de 7 cm sólo cambia de octava fuera de 4 a 36 px CSS.
+    float pixel = max(fwidth(cara.y), 1e-5) * uEscala;
+    float pxFijo = 0.07 / pixel;
+    float octava = clamp(0.0, ceil(log2(4.0 / pxFijo)), floor(log2(36.0 / pxFijo)));
+    float lado = 0.07 * exp2(clamp(octava, -6.0, 8.0));
     mat2 paso = mat2(dFdx(cara), dFdy(cara));
-    float area = abs(determinant(paso));
-    float frontal = 2.0 * area / max(dot(paso[0], paso[0]) + dot(paso[1], paso[1]), 1e-10);
-    // En superficies de canto un punto se estira hasta parecer otra arista.
-    if (frontal < 0.15) {
-      gl_FragColor = vec4(0.0);
-      return;
-    }
+    float frontal = 2.0 * abs(determinant(paso)) / max(dot(paso[0], paso[0]) + dot(paso[1], paso[1]), 1e-12);
+    float legible = smoothstep(1.5, 3.5, lado / pixel) * smoothstep(0.25, 0.5, frontal);
+    vec2 celda = floor(cara / lado);
+    vec2 centro = (celda + 0.5) * lado;
 
-    // Paso en metros, por octavas para mantener los puntos separados a distancia.
-    float pixel = sqrt(area);
-    float minimo = clamp(uResolucion.y / 130.0, 3.5, 6.0);
-    float lado = 0.05 * exp2(ceil(log2(minimo * pixel / 0.05)));
-    vec2 local = fract(cara / lado) - 0.5;
-    vec2 centro = gl_FragCoord.xy + vec2(0.0, uFranja.x) - inverse(paso) * (local * lado);
+    // La ola sube en diagonal por las paredes y se aleja por el piso.
+    // La dirección y la curva se miden en los dos ejes de cada superficie.
+    vec2 direccion = horizontal ? vec2(0.92, -0.39) : vec2(0.78, 0.63);
+    float transversal = dot(centro, vec2(-direccion.y, direccion.x));
+    float curva = horizontal
+      ? 0.85 * sin(transversal * 1.06) + 3.12
+      : 0.90 * sin(transversal * 1.24 - 1.8) + 0.80;
+    float avance = (dot(centro, direccion) + curva) * (6.2831853 / 2.6) - uTiempo * 1.35;
 
-    // El reloj y los arcos son comunes a todas las caras. Sólo se evalúa la
-    // cresta en el centro de la celda, así cada punto respira entero.
-    vec2 p = (centro - uResolucion * vec2(0.42, 0.50)) / uResolucion.y;
-    float radio = length(p * vec2(0.64, 1.0));
-    float distancia = abs(fract(radio / 0.345 - uTiempo * 0.40 + 0.5) - 0.5);
-    float cresta = 1.0 - smoothstep(0.015, 0.12, distancia);
-    vec2 borde = (abs(local) - 0.205) * lado / max(abs(paso[0]) + abs(paso[1]), vec2(1e-7));
-    float punto = 1.0 - smoothstep(-0.5, 0.5, max(borde.x, borde.y));
-    float gris = 0.58 * punto * cresta * smoothstep(0.15, 0.42, frontal);
-    gl_FragColor = vec4(vec3(gris), 1.0);
+    // Cada cuadrado conserva el desfase, las dos ondas y los claros del plano original.
+    float fase = avance + hashCuad(celda) * 2.2;
+    float ola = (0.5 + 0.5 * sin(fase)) * 0.62 + (0.5 + 0.5 * sin(fase * 0.41 + 1.7)) * 0.38;
+    float nube = ruidoCuad(centro * 0.313 + vec2(1.0, -1.0) + uTiempo * 0.22);
+    // Limitar la banda alrededor del desfase medio (2,2 / 2) deja la cresta fina
+    // y permite que los cuadrados sueltos se sigan apagando dentro de ella.
+    float cresta = smoothstep(0.67, 0.995, sin(avance + 1.1));
+    float brillo = cresta * smoothstep(0.60, 0.86, ola * 0.62 + nube * 0.38);
+    brillo *= (0.28 + 0.72 * hashCuad(celda + 19.7)) * 0.8 * legible;
+
+    // Los cinco grises eran lineales. El plano ahora se compone después de Post.
+    float gris = floor(brillo * 7.0) / 7.0 * 0.30;
+    gl_FragColor = sRGBTransferOETF(vec4(vec3(gris), 1.0));
   }
 `
 

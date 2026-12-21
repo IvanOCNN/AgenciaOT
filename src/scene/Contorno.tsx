@@ -52,7 +52,7 @@ function prepararPlano(original: Object3D) {
     polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
     vertexShader: VERTICE_OBRA,
     fragmentShader: ONDAS,
-    uniforms: { uResolucion: entrada.resolucion, uTiempo: entrada.tiempo, uFranja: entrada.franja },
+    uniforms: { uEscala: entrada.escala, uTiempo: entrada.tiempo },
   })
   const vidrio = new MeshBasicMaterial({ color: 0 })
   const tinta = new ShaderMaterial({
@@ -130,6 +130,7 @@ export function Contorno({ onListo }: { onListo: () => void }) {
   useLayoutEffect(() => {
     const { ancho, alto, altoFranja } = tamanoPlano(tamano.width, tamano.height)
     plano.destino.setSize(ancho, altoFranja)
+    entrada.escala.value = ancho / Math.max(1, tamano.width)
     entrada.resolucion.value.set(ancho, alto)
   }, [plano, tamano.width, tamano.height])
 

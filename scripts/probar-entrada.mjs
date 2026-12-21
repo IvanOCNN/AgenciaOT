@@ -11,6 +11,22 @@ const url = process.env.URL ?? 'http://localhost:4173/'
 const navegador = await chromium.launch({ args: ['--use-angle=default', '--enable-gpu', '--ignore-gpu-blocklist'] })
 const errores = []
 
+// En la zona cercana del piso una celda gris llena cubre varios píxeles.
+// Dos muestras de la espera distinguen la ola de los puntos chicos o fijos.
+async function cuadradosDelPiso(pagina) {
+  const captura = await pagina.locator('.escena-pixelada canvas').screenshot()
+  const { data, info: { width, height } } = await sharp(captura).greyscale().raw().toBuffer({ resolveWithObject: true })
+  const posiciones = new Set()
+  for (let y = Math.ceil(height * 0.66); y < height - 2; y += 3) {
+    for (let x = 10; x < width * 0.8; x += 3) {
+      const i = y * width + x
+      if (data[i] < 48 || data[i] > 140) continue
+      if ([-width, width, -4, -2, 2, 4].every(d => Math.abs(data[i + d] - data[i]) < 10)) posiciones.add(i)
+    }
+  }
+  return posiciones
+}
+
 // ?mascara pinta los vidrios rojos y los cuerpos azules. La captura también
 // conserva las aristas blancas donde el plano todavía tapa el estudio.
 async function contar(pagina) {
@@ -40,7 +56,13 @@ try {
   })
   await pagina.goto(url + '?mascara&entrada=0.5', { waitUntil: 'domcontentloaded' })
   await pedido
-  await pagina.waitForTimeout(9500)
+  await pagina.waitForTimeout(8100)
+  const antes = await cuadradosDelPiso(pagina)
+  await pagina.waitForTimeout(1400)
+  const despues = await cuadradosDelPiso(pagina)
+  const cambios = [...antes].filter(i => !despues.has(i)).length + [...despues].filter(i => !antes.has(i)).length
+  console.log('Muestras de cuadrados del piso', antes.size, despues.size, 'cambios', cambios)
+  assert.ok(cambios > 30, 'Faltan cuadrados grandes en movimiento sobre el piso')
   const espera = await contar(pagina)
   console.log('Durante la espera', espera)
   assert.ok(espera.lineas > 1000 && espera.gente === 0 && espera.ciudad === 0)
