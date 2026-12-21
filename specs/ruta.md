@@ -20,6 +20,9 @@ Taragüí.
   `setup_gamer.py`: si el setup se mueve en Blender, hay que moverla acá.
 - **Parado en Gamer**, el mismo botón queda fijo abajo a la izquierda: es la
   señal de que ahí se juega, y el juego se baja apenas se llega.
+- Las ofertas flotantes, la fija y la que aparece con el foco del teclado
+  comparten el estilo del pool: texto crema, sombra por glifo y área de toque
+  transparente, con contorno verde al tener el foco visible.
 - Se sale con Esc o con "Salir". La carrera queda **en pausa** donde estaba y al
   volver se sigue o se larga de nuevo. El foco vuelve como en el pool
   ([`pool.md`](pool.md)): al botón que lo abrió o al de la oferta.

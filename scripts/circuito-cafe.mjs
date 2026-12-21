@@ -177,7 +177,10 @@ function regreso(t) {
   // Entre heladera e isla se recoge el codo, pasada la esquina
   // vuelve a abrirse para dejar libre el paso de la rodilla.
   const pasillo = fase(t, 17.64, 18.4) * (1 - fase(t, 19.57, 20.1))
-  separar(p, (.14 - .102 * pasillo) * fase(t, 14.8, 15.15) * (1 - fase(t, 21.95, 22.55)))
+  // El tablero todavía queda al lado de la mano al doblar la esquina.
+  // Sólo abrir de nuevo cuando el brazo pasó el límite de la tapa.
+  const salidaIsla = .025 * fase(t, 19.05, 19.31) * (1 - fase(t, 19.54, 19.92))
+  separar(p, (.14 - .102 * pasillo + salidaIsla) * fase(t, 14.8, 15.15) * (1 - fase(t, 21.95, 22.55)))
   const retirar = fase(t, 22.3, 22.92) * (1 - fase(t, 23.12, 23.6))
   mano(p, 'Right', new Vector3(0, .048, -.185).multiplyScalar(retirar))
   // Antes de girar, levantar el pocillo para librar el mango.
@@ -188,12 +191,31 @@ function regreso(t) {
   return p
 }
 
+// Mientras cae el café, la izquierda acompaña el cambio de peso. El codo
+// cuelga debajo del hombro. Usar poses vecinas en el espacio del hombro
+// permite que la mano acompañe la mirada sin torcer la sisa de la musculosa.
+const suelta = pose(f(5.73))
+const recogida = pose(f(5.27))
+const alcanza = pose(f(8.67))
+const brazo = Object.keys(suelta).filter(n => /^Left(Arm|ForeArm|Hand.*)\.rotation$/.test(n))
+function esperarCafe(p, t) {
+  if (t < 5.8 || t > 8.67) return
+  const balanceo = .19 * fase(t, 5.82, 6.64) - .14 * fase(t, 6.9, 7.76)
+  const levantar = fase(t, 7.91, 8.67)
+  const peso = fase(t, 5.8, 5.95) * (1 - fase(t, 8.59, 8.67))
+  for (const n of brazo) {
+    const reposo = mezclar(suelta[n], recogida[n], balanceo)
+    p[n] = mezclar(p[n], mezclar(reposo, alcanza[n], levantar), peso)
+  }
+}
+
 const cuadros = Array.from({ length: reloj.getCount() }, (_, i) => {
   const p = pose(i)
   const t = i / 30
-  separar(p, .04 * fase(t, 17.1, 17.5) * (1 - fase(t, 18.05, 18.65)))
-  const retira = fase(t, 5.87, 6.16) * (1 - fase(t, 6.48, 6.98))
-  mano(p, 'Left', new Vector3(.014 * retira, 0, .006 * retira))
+  // La nueva pisada adelanta el muslo al pasar frente a la heladera.
+  // Abrir desde el primer paso del pasillo hasta dejar atrás la isla.
+  separar(p, .04 * fase(t, 16, 16.55) * (1 - fase(t, 19, 20.25)))
+  esperarCafe(p, t)
   sentarse(p, t)
   if (i >= f(29.2)) vaciar(p, fase(i / 30, 29.2, 30.15))
   return p

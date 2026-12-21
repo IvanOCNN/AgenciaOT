@@ -93,7 +93,7 @@ function SenalEstante({ onIr }: { onIr: () => void }) {
           ref={boton}
           type="button"
           onClick={onIr}
-          className={`pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-brand-cream hover:text-brand-green-soft focus-visible:text-brand-green-soft ${LETRA} ${PLACA} ${FOCO}`}
+          className={`pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap px-2 py-1 text-brand-cream hover:text-brand-green-soft focus-visible:text-brand-green-soft sombra-rotulo ${LETRA} ${FOCO}`}
         >
           [Ir al estante]
         </button>

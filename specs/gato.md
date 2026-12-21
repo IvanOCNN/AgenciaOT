@@ -11,12 +11,30 @@ lugares y se lame en todos. `?gato=no` lo saca.
 
 ---
 
+## Acariciar al gato
+
+Se toca el cuerpo visible con mouse o dedo. Un arrastre, un mueble
+interpuesto, un juego o la ficha de otro objeto no lo activan. El primer
+toque conserva su posición y rumbo, lo lleva a sentado y repite el clip
+de aseo. Un segundo toque lo devuelve a su pose anterior y reanuda el
+recorrido desde el mismo punto. Se puede interrumpir una transición.
+El ronroneo se sintetiza localmente y respeta el silencio de los juegos.
+Se apaga al soltarlo, al perder visibilidad y durante la inspección.
+Al llegar a otra cámara se vuelve a comprobar si algún mueble lo oculta.
+El navegador prepara el bucle de cuatro segundos a 12 kHz en un momento
+libre y abre el audio al tocar al gato. Para probar la ida y la vuelta se
+ejecuta `node scripts/con-preview.mjs dist -- node scripts/gato/ver-caricia.mjs`.
+Con `<carpeta> --corte` prueba además los cambios inmediatos de cámara al
+pedir movimiento reducido. En ambos casos se va a Cocina y se vuelve a
+Inicio durante la caricia para comprobar que el audio siga la visibilidad.
+
 ## El modelo
 
-Un atigrado gris pardo, con pechera, hocico y medias blancas. Tiene 854
-triángulos, 26 huesos y una textura pintada de 256 × 256 con una paleta de doce
-colores en tres luces. Pesa 18 KB de malla (Draco), 31 KB de textura (KTX2 UASTC,
-como los cuerpos PS1) y 158 KB de clips (meshopt, en dos pasadas).
+Un atigrado arena, con hocico claro, medias blancas, ojos grandes y cola alta.
+El cuello se ensancha hacia el pecho y comparte el giro entre la cabeza y el
+tronco. Tiene 1.168 triángulos y una textura de 256 × 256 con mechones, franjas
+y luces pintados en el atlas. Pesa 19,5 KiB de malla (Draco), 78 KiB de textura
+(KTX2 UASTC) y 158 KiB de clips (meshopt).
 
 Todo sale de tres scripts, en orden y en una sola instancia de Blender:
 
@@ -30,10 +48,9 @@ blender origen/gato/gato.blend --background --python scripts/gato/ver-gato.py --
 **La malla se arma por piezas** (cuerpo, cabeza, orejas, patas y cola), de anillos
 que siguen el perfil de un gato. Cada pieza tiene su
 lugar en el atlas. Se modela media y se espeja, salvo la cola. El
-pelaje se pinta por vértice de la pieza, no por píxel de pantalla: rayas de
-tigre cada 5 cm que se cortan en el flanco bajo, la raya del lomo, la "M" de la
-frente, anillos en la cola con la punta oscura y los ojos con iris, pupila y
-brillo. La luz va pintada (más clara arriba), como en la gente PS1.
+pelaje se pinta a partir de la posición del cuerpo en reposo. El atigrado de los
+flancos, las marcas de las mejillas, los anillos de la cola y los brillos de
+los ojos se mantienen sobre la piel al caminar y lamerse.
 
 El antebrazo es más grueso que el de un gato de verdad, un 20% desde el codo a la
 muñeca: al lamerse, con el codo doblado, el tubo fino se leía como un palito
@@ -111,27 +128,27 @@ escena.
 esquina redondeada por un arco. El rumbo nunca salta y el gato no gira en el
 lugar. Da la vuelta al estudio por el frente del gamer, el puff del pool, el
 claro de arriba de la mesa ratona, el borde de la alfombra grande y la entrada
-de la cocina, sin entrar. Son 28,0 m.
+de la cocina, sin entrar. Son 28,5 m.
 
 **Cinco paradas**, cada una sobre una recta:
 
 | parada | dónde (three) | qué hace |
 |---|---|---|
-| gamer | 0,92, 3,38 | se sienta, se lame, se echa y duerme 36 s, se levanta y se estira |
+| gamer | 1,08, 3,39 | se sienta, se lame, se echa y duerme 36 s, se levanta y se estira |
 | pool | 3,64, 1,88 | se sienta, se lame y sigue |
 | living | 5,15, −1,3 | se sienta y se lame dos veces, de cara al centro del estudio |
 | cocina | −3,47, −2,81 | se sienta, se lame, se levanta y se estira |
-| inicio | −1,58, 2,71 | se sienta y se lame dos veces, de perfil a la cámara de Inicio |
+| inicio | −1,52, 2,51 | se sienta y se lame dos veces, de tres cuartos a la cámara de Inicio |
 
-La vuelta entera dura 248 s, y el 61% de ese tiempo está quieto. Cada visita
-arranca al llegar a la parada de Inicio (`ARRANQUE`), a los 210,8 s de la vuelta.
+La vuelta entera dura 249,4 s, y el 61% de ese tiempo está quieto. Cada visita
+arranca al llegar a la parada de Inicio (`ARRANQUE`), a los 210,5 s de la vuelta.
 
 **Desde Inicio se veía chico.** Es la vista con que abre el sitio, y la medida
 dio entre 23 y 45 px de alto a 1600 × 900, porque la vuelta pasa lejos de esa
 cámara (living, pool, gamer). No se agrandó: la escala es la de un gato de
 verdad al lado de las sillas. Se le agregó una parada en el tramo que pasa más
-cerca, entre los escritorios y la gamer, y cada visita arranca ahí. Ahora mide
-99 px, sentado lamiéndose en primer plano. Después camina a la gamer, que también
+cerca, entre los escritorios y la gamer, y cada visita arranca ahí. Con la curva nueva se le ve el hocico y mide
+65 px en el cuadro de aseo medido a 1600 × 900. Después camina a la gamer, que también
 se ve desde Inicio, y se duerme.
 
 `scripts/gato/medir-gato.mjs` lo mide con `?medir` (el gato va aparte de la
@@ -180,12 +197,12 @@ Son tres comprobaciones, de la más rápida a la más fiel:
 3. **Blender, vértice por vértice**:
 
    ```bash
-   node scripts/gato/muestras-del-gato.mjs     # el estudio sin comprimir y 1238 muestras de la vuelta
+   node scripts/gato/muestras-del-gato.mjs 0.1  # el estudio sin comprimir y 2495 muestras de la vuelta
    blender --background --factory-startup --python scripts/gato/chequear-gato.py
    ```
 
    En cada muestra pone al gato con su clip y su segundo, y prueba cada vértice
-   con la regla de `chequear-traspaso.py`. **El 2026-12-20 no atraviesa nada.**
+   con la regla de `chequear-traspaso.py`. En las 2.495 muestras del recorrido del 2026-12-21 se registraron cero cruces.
    Para comprobar que el chequeo mira, `MUESTRAS=otro.json` prueba otras
    muestras. Un gato puesto adrede en la mesa ratona da "cabeza 3,0 cm
    adentro".
@@ -202,7 +219,7 @@ Se carga como la gente PS1: `PersonajeGLTFLoader` para el cuerpo,
 mismo material, con `LUZ_PROPIA_PS1` de color propio, y aparece con el barrido
 de la entrada (`revelarMateriales`). Va en su propio `<Suspense>`, así la gente
 no lo espera. La descarga arranca después de la de la gente (`precargarGato`):
-son 200 KB que no tienen que demorarla. Con `?sinps1` lleva el material común,
+son 256 KiB que no tienen que demorarla. Con `?sinps1` lleva el material común,
 como la gente.
 
 El mezclador no avanza solo. En cada cuadro, cada acción recibe el segundo y el

@@ -24,7 +24,10 @@ piezas de ningún juego existente.
    como estaba: al volver a la mesa sigue.
 
 Por teclado: un botón *Jugar al pool* invisible hasta que tiene el foco, abajo
-a la izquierda. Adentro, las flechas giran el taco (con Mayúscula, fino) y
+a la izquierda. Tanto éste como las ofertas flotantes usan texto crema con
+sombra por glifo y sin placa ni borde; el foco visible tiene contorno verde.
+Desde otro lugar, *Ir a Pool* tiene el mismo estilo. Adentro, las flechas giran
+el taco (con Mayúscula, fino) y
 cambian la fuerza, Enter o espacio tiran, Tab da vueltas entre los botones del
 juego y Esc sale. Los avisos se leen en una región `aria-live`, y mientras
 se juega el resto del sitio (`#root`) queda `inert`. Al cerrar, el foco vuelve al

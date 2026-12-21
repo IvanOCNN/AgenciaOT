@@ -90,7 +90,7 @@ const RADIO = 0.45
  * por detrás de la isla a la cocina y por el medio otra vez a la gamer.
  */
 export const CAMINO: Esquina[] = [
-  { x: -1.0, z: 3.0 },
+  { x: -0.72, z: 3.02 },
   { x: 3.55, z: 3.9, radio: 0.4 },
   { x: 3.7, z: 0.6 },
   // Frente al sillón da una vuelta en el claro de arriba de la mesa ratona: el hueco
@@ -103,7 +103,9 @@ export const CAMINO: Esquina[] = [
   { x: -2.7, z: -2.75 },
   { x: -4.0, z: -2.85, radio: 0.4 },
   { x: -3.8, z: 0.2 },
-  { x: -2.2, z: 2.4 },
+  // Entra de tres cuartos al primer plano, ya orientado hacia la cámara.
+  { x: -1.31, z: 2.06, radio: .38 },
+  { x: -1.84, z: 3.2, radio: .35 },
 ]
 
 const LAMERSE: Paso[] = [

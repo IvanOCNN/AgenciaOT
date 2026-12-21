@@ -93,7 +93,9 @@ it.each(modelos)('$modelPath conserva el rig, los dedos y los pies en sus clips'
   const p = piezas[0]
   expect(p.getAttribute('TEXCOORD_0')).toBeTruthy()
   expect(p.getAttribute('NORMAL')).toBeTruthy()
-  const usados = huesosConPeso(p, nodos[0].getSkin()!)
+  const skin = nodos[0].getSkin()!
+  const usados = huesosConPeso(p, skin)
+  const articulaciones = new Set(skin.listJoints().map(n => PropertyBinding.sanitizeNodeName(n.getName())))
   const ps1 = m.ps1?.modelPath === m.modelPath
   const reducido = !ps1 && (m.id === 'joaquin' || m.id === 'nilo')
   const dedos = reducido ? ['Index'] : ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']
@@ -104,7 +106,16 @@ it.each(modelos)('$modelPath conserva el rig, los dedos y los pies en sus clips'
     }
     for (const dedo of dedos) for (const n of [1, 2, 3]) requeridos.push(`${lado}Hand${dedo}${n}`)
   }
-  for (const hueso of requeridos) expect(usados.has('mixamorig' + hueso), hueso).toBe(true)
+  // La suela rígida de Fabricio sigue a Foot entero. Los huesos de la
+  // punta permanecen en el rig y en los clips, sin deformar la zapatilla.
+  const animados = new Set(usados)
+  for (const hueso of requeridos) {
+    const id = 'mixamorig' + hueso
+    const puntaRigida = ps1 && m.id === 'fabricio' && hueso.endsWith('ToeBase')
+    expect(articulaciones.has(id), hueso).toBe(true)
+    expect(usados.has(id), hueso).toBe(!puntaRigida)
+    animados.add(id)
+  }
 
   for (const ruta of [...(m.clipPaths ?? []), ...Object.values(m.clips ?? {})]) {
     const canales = docs.get(ruta)!.getRoot().listAnimations()[0].listChannels()
@@ -112,6 +123,6 @@ it.each(modelos)('$modelPath conserva el rig, los dedos y los pies en sus clips'
       PropertyBinding.sanitizeNodeName(c.getTargetNode()!.getName()) + '.' + c.getTargetPath(),
     ))
     expect(pistas.has('mixamorigHips.translation'), ruta).toBe(true)
-    for (const hueso of usados) expect(pistas.has(hueso + '.rotation'), `${ruta} · ${hueso}`).toBe(true)
+    for (const hueso of animados) expect(pistas.has(hueso + '.rotation'), `${ruta} · ${hueso}`).toBe(true)
   }
 })

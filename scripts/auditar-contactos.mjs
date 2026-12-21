@@ -4,7 +4,8 @@
 // Los tiempos son los de las pistas (el mate cambia de ritmo), incluido el final.
 // --intermedios agrega el punto medio de cada intervalo. Con =3 agrega
 // también los dos cuartos. En JSON las muestras extra llevan intermedio:true.
-// --regresion revisa los pares con una mano y el contacto al beber mate.
+// --regresion revisa los pares con una mano, los sorbos de mate y la postura
+// del brazo en la pausa de la extracción.
 // Falla ante cruces de palma o dedo con objetos, cabeza o prendas,
 // o si la bombilla no llega a la cara durante alguno de los sorbos.
 // Los cruces entre dedos se informan aparte y no cambian el código de salida.
@@ -117,12 +118,24 @@ async function preparar({ id, accion, altura, modelPath, ruta }) {
   const regiones = [...partes.values()].map(r => ({
     ...r, esMano: mano.test(r.nombre), arbol: construir(r.caras),
   }))
+  // La pose anterior plegaba el antebrazo sobre el bíceps aunque la
+  // palma quedara libre. Medir el ángulo real sobre la animación publicada.
+  const espera = regresion && accion === 'cafe'
+    ? ['Arm', 'ForeArm', 'Hand'].map(n => scene.getObjectByName('mixamorigLeft' + n))
+    : null
   return {
     nombre: id + '/' + accion, tiempos, regiones,
     posar(t) {
       action.time = t
       mixer.update(0)
       scene.updateMatrixWorld(true)
+      if (espera && t >= 6 && t <= 8) {
+        const [hombro, codo, mano] = espera.map(h => h.getWorldPosition(new Vector3()))
+        const flexion = codo.clone().sub(hombro).angleTo(mano.sub(codo))
+        if (hombro.y - codo.y < .12 || flexion > Math.PI / 2) {
+          throw Error(`Brazo izquierdo plegado mientras cae el café a los ${t.toFixed(3)} s`)
+        }
+      }
       for (const mover of actualizar) mover()
       for (const r of regiones) refit(r.arbol)
     },

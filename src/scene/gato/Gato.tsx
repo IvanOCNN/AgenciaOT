@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useFrame, useLoader } from '@react-three/fiber'
-import { AnimationMixer, CanvasTexture, Color, LoopRepeat, Mesh, MeshStandardMaterial, SRGBColorSpace } from 'three'
+import { useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber'
+import { AnimationMixer, CanvasTexture, Color, LoopRepeat, Mesh, MeshStandardMaterial, Ray, SRGBColorSpace, Vector3 } from 'three'
 import type { AnimationAction, Group, Object3D, Texture } from 'three'
 import { clone as clonarConHuesos } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { OptionalGLTFLoader, PersonajeGLTFLoader, TexturaLoader } from '../cargadores'
@@ -8,30 +8,39 @@ import { ARCHIVOS_GATO, clavado, GATO } from './archivos'
 import { useCompilado } from '../compilar'
 import { LUZ_PROPIA_PS1, PS1, texturaPs1 } from '../ps1'
 import { revelarMateriales } from '../revelado'
-import { relojTopado } from '../vida'
-import { altoDelPiso, ARRANQUE, armarHorario, DURACION, estadoDelGato } from './recorrido'
+import { topear } from '../vida'
+import { NOMBRE_ESPACIO } from '../anclas'
+import { llegada } from '../llegada'
+import { inspeccionando } from '../inspeccion/estado'
+import { ARRASTRE_PX, CON_ACCION, senalarZona } from '../zonas'
+import { ponerCursor, tapada } from '../../juegos/tapada'
+import { isMuted, prepararRonroneo, ronronear } from '../audio/sfx'
+import { paseo } from './caricia'
+import { altoDelPiso, ARRANQUE, armarHorario, DURACION } from './recorrido'
 import type { Clip } from './recorrido'
 
 /**
  * El gato del estudio: da vueltas por las zonas, se sienta, se lame, duerme
  * en el gamer y se estira. Dónde está y qué hace sale entero de
- * `estadoDelGato(t)`; acá sólo se lo pone en la escena. Ver `specs/gato.md`.
+ * `estadoDelGato(t)`. La caricia pausa ese recorrido. Ver `specs/gato.md`.
  */
 const horario = armarHorario()
 
-export function Gato() {
+interface Props { interactivo: boolean }
+
+export function Gato({ interactivo }: Props) {
   const [grupo, setGrupo] = useState<Group | null>(null)
   const compilado = useCompilado(grupo)
   if (!GATO) return null
   return (
     // El nombre lo busca `?medir`, que lo mide aparte de la gente.
     <group ref={setGrupo} name="gato" visible={compilado}>
-      <Cuerpo />
+      <Cuerpo interactivo={interactivo && compilado} />
     </group>
   )
 }
 
-function Cuerpo() {
+function Cuerpo({ interactivo }: Props) {
   const fuente = useLoader(PersonajeGLTFLoader, ARCHIVOS_GATO.cuerpo)
   const { animations } = useLoader(OptionalGLTFLoader, ARCHIVOS_GATO.clips)
   const textura = useLoader(TexturaLoader, ARCHIVOS_GATO.textura)
@@ -49,15 +58,14 @@ function Cuerpo() {
       // El tiempo lo pone el horario en cada cuadro: el mezclador no lo avanza.
       a.setLoop(LoopRepeat, Infinity)
       a.setEffectiveWeight(0)
-      a.play()
       acciones.set(clip.name as Clip, a)
     }
     return { mezclador, acciones }
   }, [escena, animations])
-  useEffect(() => () => {
-    mezclador.stopAllAction()
-    mezclador.uncacheRoot(escena)
-  }, [mezclador, escena])
+  useEffect(() => {
+    for (const a of acciones.values()) a.play()
+    return () => { mezclador.stopAllAction() }
+  }, [mezclador, acciones])
 
   // Como la gente PS1 (`CharacterModel`): la luz del cuarto lo asienta y parte de su color es propio.
   useLayoutEffect(() => {
@@ -82,19 +90,86 @@ function Cuerpo() {
     }
   }, [escena, textura])
 
-  // El reloj del gato, con su tope de paso.
-  const reloj = useMemo(() => relojTopado(), [])
-  // Cada visita arranca en la parada de Inicio, que es la vista con que abre el sitio.
-  const desde = horario.llegadas[ARRANQUE] ?? 0
+  const vuelta = useMemo(() => paseo(horario, horario.llegadas[ARRANQUE] ?? 0, clavado), [])
+  const pantalla = useMemo(() => new Vector3(), [])
+  const rayo = useMemo(() => new Ray(), [])
+  const tapado = useRef(false)
+  const vistaComprobada = useRef<string | null>(null)
+  useEffect(prepararRonroneo, [])
+  const lienzo = useThree(s => s.gl.domElement)
+  const estudio = useThree(s => s.scene)
+  const parar = useRef<(() => void) | null>(null)
+  const encima = useRef(false)
+  const salir = () => {
+    if (encima.current) ponerCursor(lienzo, '')
+    encima.current = false
+  }
+  const libre = (e: ThreeEvent<MouseEvent | PointerEvent>) =>
+    interactivo && llegada.quieta && !inspeccionando() && !tapada(e, estudio.getObjectByName(NOMBRE_ESPACIO))
+  const tocar = (e: ThreeEvent<MouseEvent>) => {
+    if (e.button !== 0 || e.delta > ARRASTRE_PX || !libre(e)) return
+    e.stopPropagation()
+    senalarZona(null)
+    vuelta.tocar()
+    // El toque ya comprobó la visibilidad sobre el punto exacto de la malla.
+    vistaComprobada.current = llegada.lugar
+    tapado.current = false
+    parar.current?.()
+    parar.current = vuelta.activo ? ronronear() : null
+  }
+  const entrar = (e: ThreeEvent<PointerEvent>) => {
+    if (e.pointerType !== 'mouse' || !libre(e)) return
+    e.stopPropagation()
+    senalarZona(null)
+    encima.current = true
+    ponerCursor(lienzo, 'pointer')
+  }
 
-  useFrame(({ clock }) => {
-    reloj.llegar(clock.elapsedTime)
-    const t = clavado ?? desde + reloj.t
-    const e = estadoDelGato(horario, t)
+  useEffect(() => {
+    const callar = () => {
+      parar.current?.()
+      parar.current = null
+    }
+    const ocultar = () => { if (document.hidden) callar() }
+    if (!interactivo) callar()
+    document.addEventListener('visibilitychange', ocultar)
+    return () => {
+      document.removeEventListener('visibilitychange', ocultar)
+      if (encima.current) ponerCursor(lienzo, '')
+      encima.current = false
+      callar()
+    }
+  }, [interactivo, lienzo])
+
+  useFrame(({ camera }, dt) => {
+    const e = vuelta.avanzar(topear(dt))
+    if (vuelta.activo) {
+      pantalla.set(e.x, altoDelPiso(e) + .17, e.z).project(camera)
+      const visible = interactivo && llegada.quieta && !document.hidden && !inspeccionando()
+        && Math.max(Math.abs(pantalla.x), Math.abs(pantalla.y), Math.abs(pantalla.z)) <= 1
+      // El gato acariciado no se traslada. Sólo hay que lanzar otro
+      // rayo al volver o al llegar a otra cámara, una vez por viaje.
+      // Con movimiento reducido se llega por corte, sin cuadros en viaje.
+      if (!visible) vistaComprobada.current = null
+      else if (vistaComprobada.current !== llegada.lugar) {
+        vistaComprobada.current = llegada.lugar
+        camera.getWorldPosition(rayo.origin)
+        rayo.direction.set(e.x, altoDelPiso(e) + .17, e.z).sub(rayo.origin)
+        const distance = rayo.direction.length()
+        rayo.direction.normalize()
+        tapado.current = tapada({ ray: rayo, distance }, estudio.getObjectByName(NOMBRE_ESPACIO))
+      }
+      if (!visible || tapado.current || isMuted()) {
+        parar.current?.()
+        parar.current = null
+      } else if (!parar.current) parar.current = ronronear()
+    }
     const g = lugar.current
     if (g) {
       g.position.set(e.x, altoDelPiso(e), e.z)
       g.rotation.y = e.rumbo
+      g.userData.acariciado = vuelta.activo
+      g.userData.gesto = e.capas[0].clip
     }
     for (const a of acciones.values()) a.setEffectiveWeight(0)
     for (const capa of e.capas) {
@@ -107,9 +182,12 @@ function Cuerpo() {
   })
 
   return (
-    <group ref={lugar}>
+    <group ref={lugar} name="recorrido_gato">
       <Sombra />
-      <primitive object={escena} />
+      {/* El rayo usa la piel animada. La sombra y el aire junto a la cola no reciben toques. */}
+      <group userData={{ [CON_ACCION]: true }} onClick={tocar} onPointerOver={entrar} onPointerOut={salir}>
+        <primitive object={escena} />
+      </group>
     </group>
   )
 }

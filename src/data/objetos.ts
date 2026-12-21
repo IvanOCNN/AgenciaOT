@@ -104,7 +104,7 @@ export const objetos: ObjetoInspeccionable[] = [
       { etiqueta: 'Pico', valor: 'Cebador' },
       { etiqueta: 'Color', valor: 'Azul noche' },
     ],
-    nota: 'La vuelta de **RUTA 12** también llegó al termo. Entre una carrera y otra, Joaquín se encarga de que no se corte la ronda.',
+    nota: 'Joaquín ceba y el termo va pasando de mano en mano. Dale una vuelta para encontrar los **14 stickers**, desde el Diego hasta Cerati.',
     modelo: '/models/objetos/prop-termo.glb',
     lugar: [0.6041, 0.74, -0.7584],
     giro: 0.5236,

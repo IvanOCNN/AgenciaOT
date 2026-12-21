@@ -1,3 +1,5 @@
+import { sintetizarRonroneo } from './ronroneo'
+
 /**
  * Efectos de sonido sintetizados con Web Audio — sin archivos de audio.
  *
@@ -164,7 +166,57 @@ export function isMuted() {
 
 export function setMuted(value: boolean) {
   muted = value
+  if (muted) pararRonroneo?.()
   if (typeof window !== 'undefined') {
     window.localStorage.setItem(MUTE_KEY, value ? '1' : '0')
   }
+}
+
+let pararRonroneo: (() => void) | null = null
+let muestra: AudioBuffer | null = null
+// El ronroneo se concentra por debajo de 1 kHz. A 12 kHz basta con
+// 48.000 muestras y el navegador interpola a la frecuencia de salida.
+const frecuencia = 12000
+let preparada: Float32Array | null = null
+
+export function prepararRonroneo() {
+  if (muted || muestra || preparada || !window.requestIdleCallback) return
+  const id = window.requestIdleCallback(() => {
+    if (!muted && !muestra) preparada = sintetizarRonroneo(frecuencia)
+  })
+  return () => window.cancelIdleCallback(id)
+}
+
+/** Se inicia en el mismo toque que sienta al gato, también en móviles. */
+export function ronronear() {
+  pararRonroneo?.()
+  if (muted) return null
+  const audio = ensureContext()
+  if (!audio || !master) return null
+  if (!muestra) {
+    const onda = preparada ?? sintetizarRonroneo(frecuencia)
+    preparada = null
+    muestra = audio.createBuffer(1, onda.length, frecuencia)
+    muestra.getChannelData(0).set(onda)
+  }
+  const fuente = audio.createBufferSource()
+  fuente.buffer = muestra
+  fuente.loop = true
+  const volumen = audio.createGain()
+  volumen.gain.value = 0
+  volumen.gain.setTargetAtTime(.72, audio.currentTime, .13)
+  fuente.connect(volumen).connect(master)
+  fuente.onended = () => {
+    fuente.disconnect()
+    volumen.disconnect()
+  }
+  fuente.start()
+  const parar = () => {
+    if (pararRonroneo !== parar) return
+    pararRonroneo = null
+    volumen.gain.setTargetAtTime(0, audio.currentTime, .045)
+    fuente.stop(audio.currentTime + .25)
+  }
+  pararRonroneo = parar
+  return parar
 }

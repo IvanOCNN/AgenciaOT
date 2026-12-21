@@ -230,6 +230,9 @@ Además del menú, se llega tocando el estudio: el sillón lleva a Servicios, lo
 escritorios a Equipo, la PC gamer a Gamer, la mesa a Pool y la barra a Cocina.
 Habla como la señal `[Ir al estante]`: con el mouse encima, la mano y una
 etiqueta corta pegada a la flecha (`[Ir a Servicios]`), en la misma letra.
+Las etiquetas de navegación, incluida la señal del estante, llevan el texto
+crema y una sombra oscura suave sobre cada glifo, sin placa ni borde. Los
+botones conservan su contorno de foco visible al navegar con teclado.
 
 Son cajas invisibles (`zonas.ts`, `ZonasLugar.tsx`) que envuelven cada
 mueble con lo que tiene encima: la lámpara del pool, la silla y la torre de la
@@ -246,7 +249,9 @@ ninguno: desde ningún lugar una zona le gana a algo que se mira de cerca.
   fondo) no cuenta: el toque quedaría sin dueño.
 - **La mesa y el monitor ofrecen las dos cosas.** Tocarlos desde otro lugar abre
   la oferta de siempre con un segundo botón, "Ir a Pool" o "Ir a Gamer"; ya
-  ahí, sólo "Jugar". Así la mesa entera sigue siendo de jugar.
+  ahí, sólo "Jugar". Las acciones usan la misma tipografía y sombra de las
+  etiquetas, con los triángulos verdes y el área de toque transparente.
+  Así la mesa entera sigue siendo de jugar.
 - **Un toque, una cosa.** Con una oferta abierta, tocar una zona sólo la
   cierra; un arrastre de más de 8 px mueve la página y no lleva a ningún lado.
   Con el dedo no hay etiqueta: quedaría colgada después de arrastrar.

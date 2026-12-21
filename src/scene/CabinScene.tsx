@@ -449,7 +449,7 @@ export function CabinScene() {
         {cuartoListo && (
           <Suspense fallback={null}>
             <group visible={entrando}>
-              <Gato />
+              <Gato interactivo={escenaLista && dibujando && !ajustando} />
             </group>
           </Suspense>
         )}

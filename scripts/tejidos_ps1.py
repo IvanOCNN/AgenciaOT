@@ -40,17 +40,6 @@ def tejido(quien, nombre, puntos, borde, bajo):
     def tinta(c, mascara):
         color[:] += (np.asarray(c) - color) * np.asarray(mascara)[..., None]
 
-    def parche(u, v, escala=1):
-        # Monograma bordado. Dos trazos anchos siguen legibles en la vista de Equipo.
-        u, v = u / escala, v / escala
-        marco = banda(u, 24) * banda(v, 16)
-        tinta(TINTA, marco)
-        tinta(ORO, banda(u, 21) * banda(v + 12, 1.7))
-        o = np.maximum(np.abs(u + 9), np.abs(v - 1))
-        marca = banda(o - 6, 2.4) + banda(u - 9, 2.5) * banda(v, 7)
-        marca += banda(u - 9, 7.5) * banda(v - 7, 2.4)
-        tinta(MARFIL, marco * np.minimum(marca, 1))
-
     # Variación pequeña y determinista de la fibra, en reposo. Evitar
     # motas aisladas de alto contraste que parpadean en los mipmaps.
     s = x + .71 * y
@@ -108,9 +97,6 @@ def tejido(quien, nombre, puntos, borde, bajo):
         tinta(TINTA, rampa((3.5-d)/2))
         tinta(MARFIL, rampa((.8-d)/1.6))
         luz += .07 * valle(d + 3, 1.6)
-        parche(x - 100, z - 1336 + 1000 * ~frente, .86)
-        parche(-x, z - 1281 + 1000 * ~dorso, 1.75)
-        parche(x + 120, h - 45 + 1000 * ~frente, .81)
 
     elif nombre == 'remera':
         manga = a > 184
@@ -126,7 +112,6 @@ def tejido(quien, nombre, puntos, borde, bajo):
             luz += .032 * np.sin(z * 1.8 + .035*s) * np.cos(s / 5)
             tinta((52, 65, 88), banda(borde, np.where(manga, 18, 16)))
             tinta((143, 154, 166), manga * banda(borde - 8, 2.6))
-            parche(x - 89, z - 1341 + 1000 * ~frente, 1.15)
         else:
             color[:] = (222, 216, 201)
             tinta((39, 45, 55), banda(borde, np.where(manga, 21, 16)))
@@ -141,7 +126,6 @@ def tejido(quien, nombre, puntos, borde, bajo):
             sonrisa = banda(np.hypot(x, v - 16) - 68, 4.7) * rampa((-16-v)/5)
             puntas = banda(np.hypot(a - 57, v + 21), 5)
             tinta((37, 31, 25), frente * np.maximum.reduce([banda(ojos, 18), sonrisa, puntas]))
-            parche(x - 133, h - 35 + 1000 * ~frente, .72)
         luz += coser(borde - np.where(manga, 21, 17)) + .046 * banda(borde, 15) * np.cos((s + z*.55)*1.6)
         luz -= .1 * valle(borde, 4)
         # Arruga del puño y costura bajo la manga.
@@ -189,7 +173,6 @@ def tejido(quien, nombre, puntos, borde, bajo):
             tinta(TINTA, lateral * banda(costura, 9))
             tinta((208, 206, 196), banda(h - 16, 6))
             tinta((128, 144, 158), banda(h - 29, 2))
-            parche(x + 137, h - 67 + 1000 * ~frente, .85)
         else:
             tinta((66, 80, 97), lateral * banda(costura, 8))
             tinta((117, 139, 162) if quien == 'ivan' else (91, 89, 82), banda(h - 19, 2))

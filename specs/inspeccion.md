@@ -139,6 +139,16 @@ Fabri del 2026-12-20: grandes, nítidos, enmarcados y de frente.
 
 ## La cafetera, el mate, el termo y el latte
 
+La ficha del mate recupera el perfil y la decoración anteriores al
+cambio de modelo. Conserva el fondo cerrado y la bombilla dentro de la
+yerba. Los termos de mano, mesa e inspección comparten las catorce
+calcomanías que eligió Fabri de su lámina. La impresión es un WebP sin
+pérdida de 512 × 512, compuesto antes de publicar. Durante la descarga el
+termo mantiene su azul. El frente muestra a Boca y Messi. Al girarlo se ven
+Cerati, Fernet, el Diego, Love Mate, AC/DC, Gardel, Back to the Future, AFA,
+la Libertadores, Deadpool, The Beatles y Playadito. La fuente está en
+`origen/texturas/lamina-stickers-termo.png`.
+
 La cafetera de goteo de la ficha tiene dos jarras, placas, controles
 y paneles esmaltados. El mate tiene una base cerrada y la bombilla
 entra por la yerba, por dentro de la virola. El termo abre la misma
