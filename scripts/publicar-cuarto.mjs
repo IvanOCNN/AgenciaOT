@@ -52,6 +52,7 @@ import { dedup, meshopt, prune } from '@gltf-transform/functions'
 import { encodeToKTX2 } from 'ktx2-encoder'
 import { MeshoptEncoder } from 'meshoptimizer'
 import sharp from 'sharp'
+import { agregarPeluche } from './kaneki-cuarto.mjs'
 
 const CARPETA = 'blender/salida/cuarto'
 const iVariante = process.argv.indexOf('--variante')
@@ -238,6 +239,10 @@ for (const malla of raiz.listMeshes())
     prim.setAttribute(`TEXCOORD_${canal}`, doc.createAccessor().setType('VEC2').setArray(valores).setBuffer(uv.getBuffer()))
     prim.setAttribute('_ZONA_LUZ', doc.createAccessor().setType('SCALAR').setArray(zona).setBuffer(uv.getBuffer()))
   }
+
+// El peluche trae su propia luz de Blender. Añadirlo después de limpiar
+// los colores del cuarto evita perder el bordado al rehacer el horneado.
+await agregarPeluche(doc, escena)
 
 // `prune` se lleva las imágenes de Blender que ya nadie nombra. `keepAttributes`
 // es imprescindible: sin eso borra el UV del atlas en las mallas `sup_*`.

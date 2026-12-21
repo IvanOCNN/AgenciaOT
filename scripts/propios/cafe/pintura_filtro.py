@@ -34,14 +34,6 @@ for i, nombre in enumerate(TINTAS):
     HOJAS[nombre] = (704 + i % 4 * 80, 872 + i // 4 * 50, 80, 50)
 
 
-def marca(px, x, y, ancho, tinta):
-    """Las dos piezas de la marca de OT (Marca.tsx), sobre la chapa."""
-    u, v = x * 313/ancho + 156.5, -y * 313/ancho + 118.5
-    for tri in (((206, 0), (313, 187), (159, 119)), ((0, 235), (201, 5), (104, 157))):
-        signos = [(u-a)*(d-b) - (v-b)*(c-a) for (a, b), (c, d) in zip(tri, tri[1:]+tri[:1])]
-        px[(np.min(signos, axis=0) >= 0) | (np.max(signos, axis=0) <= 0)] = tinta
-
-
 # Letras de la placa de serie y números de la escala impresa en cada jarra.
 LETRA = {
     'O': '75557', 'T': '72222', 'F': '74744', 'D': '65556', 'L': '44447',
@@ -67,8 +59,6 @@ def frente(px, u, v):
     px[(abs(y) > 36) & (abs(y) < 37.8) & (abs(x) < 149)] = (178, 122, 70)
     px[(abs(x) > 33) & (abs(x) < 34) & (abs(y) < 26)] = (154, 124, 88)
     crema = (248, 224, 176)
-    marca(px, x, y-5, 42, crema)
-    texto(px, x, y+19, 'DUO', 21, crema)
     for puesto in F.PUESTOS:
         centro = puesto * 1000
         dx = x-centro-23
@@ -116,18 +106,13 @@ def vidrio(px, u, v, nivel):
                 texto(px, d+7, z-13-k*10, str(k), 6, (252, 240, 202))
 
 
-def lateral(px, u, v, signo):
+def lateral(px, u, v):
     """Esmalte marfil, filetes y visor de agua sobre el tanque."""
     x, z = (u-.5)*493.1, v*450.2
     px[:] = (214, 196, 160)
     px += (16*v+6*np.cos(6*u+5*v))[..., None]
     px[(z > 332) & (z < 347)] = (141, 49, 25)
     px[(z > 321) & (z < 328)] = (217, 108, 36)
-    med = np.hypot(x-114, z-336)
-    px[med < 49] = (243, 214, 168)
-    px[med < 45] = (150, 82, 37)
-    px[med < 42] = (48, 53, 52)
-    marca(px, signo*(x-114), z-336, 60, (243, 209, 148))
     # El visor longitudinal con sus dos labios de goma y marcas grabadas.
     a = np.hypot(x-64, np.maximum(abs(z-177)-70, 0))
     px[a < 17] = (167, 146, 111)
@@ -152,8 +137,7 @@ def lateral(px, u, v, signo):
 def serie(px, u, v):
     px[:] = (46, 49, 49)
     tinta = (231, 218, 186)
-    marca(px, u-.195, (v-.67)*.55, .24, tinta)
-    texto(px, u-.625, (v-.70)*.55, 'OT-F2', .425, tinta)
+    texto(px, u-.625, (v-.70)*.55, 'F2', .425*7/19, tinta)
     texto(px, u-.65, (v-.48)*.55, '024-16', .22, tinta)
     barras = np.random.default_rng(109).integers(0, 2, 105)
     px[(u > .11) & (u < .89) & (v > .1) & (v < .33) & (barras[(u*104).astype(int)] > 0)] = tinta
@@ -168,7 +152,7 @@ def pintar_hoja(nombre, ancho, alto):
     elif nombre.startswith('vidrio'):
         vidrio(px, u, v, 93 if nombre == 'vidrio0' else 51)
     elif nombre in ('izquierda', 'derecha'):
-        lateral(px, u, v, -1 if nombre == 'izquierda' else 1)
+        lateral(px, u, v)
     elif nombre == 'etiqueta':
         serie(px, u, v)
     elif nombre in TINTAS:

@@ -82,7 +82,7 @@ function contacto(cabeza, mate, puntas, caras) {
   return { delta, punto }
 }
 
-async function preparar(io, raiz, caso, rutaClip = join(raiz, caso.ruta)) {
+export async function preparar(io, raiz, caso, rutaClip = join(raiz, caso.ruta)) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const cuerpo = await io.read(join(raiz, caso.modelPath))
   for (const ext of cuerpo.getRoot().listExtensionsUsed()) ext.dispose()
@@ -92,11 +92,16 @@ async function preparar(io, raiz, caso, rutaClip = join(raiz, caso.ruta)) {
   const caja = new Box3().setFromObject(scene)
   scene.scale.setScalar(caso.altura / caja.getSize(vector()).y)
   scene.position.y = -caja.min.y * scene.scale.y
-  const { scene: modelo } = await abrir(loader, join(raiz, 'models/objetos/prop-mate.glb'))
+  const prop = await io.read(join(raiz, 'models/objetos/prop-mate.glb'))
+  for (const textura of prop.getRoot().listTextures()) textura.dispose()
+  const { scene: modelo } = await loader.parseAsync((await io.writeBinary(prop)).slice().buffer, '')
   const punta = extremoBombilla(modelo)
   const mate = new Group()
   mate.name = 'prop_mate'
   scene.add(mate.add(modelo))
+  const chorro = new Group()
+  chorro.name = 'prop_chorro'
+  scene.add(chorro)
   const { animations: [clip] } = await abrir(loader, rutaClip)
   clip.tracks = clip.tracks.filter(p => {
     const [nodo, atributo] = p.name.split('.')
@@ -110,7 +115,7 @@ async function preparar(io, raiz, caso, rutaClip = join(raiz, caso.ruta)) {
     mixer.update(0)
     scene.updateMatrixWorld(true)
   }
-  return { scene, punta, mate, posar, caras }
+  return { scene, punta, mate, chorro, posar, caras, clip }
 }
 
 function girarEnMundo(h, giro) {
@@ -254,34 +259,43 @@ async function verificarContinuidad(io, entrada, salida) {
 
 // El auditor comprueba los cruces en cada clave. Medir también entre claves
 // de la animación publicada, cuando el mixer interpola las dos rotaciones.
-async function verificarSorbo(io, raiz, caso, archivo) {
-  const { scene, punta, mate, posar, caras } = await preparar(io, raiz, caso, archivo)
-  let minimo = Infinity, maximo = 0
+export function verificarSorbo({ scene, punta, mate, posar, caras }, caso, medir) {
+  const fallos = []
+  const cabeza = hueso(scene, 'Head')
+  const distancia = medir ?? (() => contacto(cabeza, mate, punta, caras).delta.length())
   for (const [inicio, fin] of casos[caso.id].sorbos) {
+    let minimo = Infinity, maximo = -Infinity, tMin, tMax
     const cuadros = Math.round((fin-inicio)*60)
     for (let i = 0; i <= cuadros; i++) {
       posar(inicio + i/60)
-      const mm = contacto(hueso(scene, 'Head'), mate, punta, caras).delta.length()*1000
-      minimo = Math.min(minimo, mm)
-      maximo = Math.max(maximo, mm)
+      const mm = distancia(cabeza, mate)*1000
+      assert(Number.isFinite(mm), 'Distancia al labio no finita')
+      if (mm < minimo) { minimo = mm; tMin = inicio + i/60 }
+      if (mm > maximo) { maximo = mm; tMax = inicio + i/60 }
     }
+    const informe = `${caso.id} ${inicio}–${fin} s: ${minimo.toFixed(3)} mm a ${tMin.toFixed(3)} s, ${maximo.toFixed(3)} mm a ${tMax.toFixed(3)} s`
+    console.log(informe)
+    if (minimo < .2 || maximo > 2) fallos.push(informe)
   }
-  assert(minimo > 0.2 && maximo < 2, 'Separación de la bombilla fuera del margen')
-  console.log('  extremos de la bombilla a 60 Hz:', minimo.toFixed(3), 'a', maximo.toFixed(3), 'mm')
+  assert(!fallos.length, 'Fuera de 0,2–2 mm: ' + fallos.join(' / '))
 }
 
-const [, , raiz, salida] = process.argv
-assert(raiz && salida, 'Uso: node scripts/agarre-mate.mjs <public> <salida>')
-assert(!(resolve(salida) + sep).toLowerCase().startsWith((resolve('public') + sep).toLowerCase()),
-  'La salida debe estar fuera de public')
-const io = await lector()
-for (const caso of propios.filter(c => c.accion === 'viendo')) {
-  const doc = await io.read(join(raiz, caso.ruta))
-  ajustar(doc, await preparar(io, raiz, caso), caso)
-  const bytes = await io.writeBinary(doc)
-  await mkdir(join(salida, caso.id), { recursive: true })
-  const archivo = join(salida, caso.id, 'pose-viendo.glb')
-  await writeFile(archivo, bytes, { flag: 'wx' })
-  await verificarContinuidad(io, join(raiz, caso.ruta), archivo)
-  await verificarSorbo(io, raiz, caso, archivo)
+async function main() {
+  const [, , raiz, salida] = process.argv
+  assert(raiz && salida, 'Uso: node scripts/agarre-mate.mjs <public> <salida>')
+  assert(!(resolve(salida) + sep).toLowerCase().startsWith((resolve('public') + sep).toLowerCase()),
+    'La salida debe estar fuera de public')
+  const io = await lector()
+  for (const caso of propios.filter(c => c.accion === 'viendo')) {
+    const doc = await io.read(join(raiz, caso.ruta))
+    ajustar(doc, await preparar(io, raiz, caso), caso)
+    const bytes = await io.writeBinary(doc)
+    await mkdir(join(salida, caso.id), { recursive: true })
+    const archivo = join(salida, caso.id, 'pose-viendo.glb')
+    await writeFile(archivo, bytes, { flag: 'wx' })
+    await verificarContinuidad(io, join(raiz, caso.ruta), archivo)
+    verificarSorbo(await preparar(io, raiz, caso, archivo), caso)
+  }
 }
+
+if (import.meta.main) await main()

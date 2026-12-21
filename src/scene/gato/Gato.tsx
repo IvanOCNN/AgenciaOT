@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber'
-import { AnimationMixer, CanvasTexture, Color, LoopRepeat, Mesh, MeshStandardMaterial, Ray, SRGBColorSpace, Vector3 } from 'three'
+import { AnimationMixer, CanvasTexture, Color, LoopRepeat, Mesh, MeshStandardMaterial, SRGBColorSpace, Vector3 } from 'three'
 import type { AnimationAction, Group, Object3D, Texture } from 'three'
 import { clone as clonarConHuesos } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { OptionalGLTFLoader, PersonajeGLTFLoader, TexturaLoader } from '../cargadores'
@@ -14,7 +14,7 @@ import { llegada } from '../llegada'
 import { inspeccionando } from '../inspeccion/estado'
 import { ARRASTRE_PX, CON_ACCION, senalarZona } from '../zonas'
 import { ponerCursor, tapada } from '../../juegos/tapada'
-import { isMuted, prepararRonroneo, ronronear } from '../audio/sfx'
+import { prepararCaricia, sonarCaricia } from '../audio/sfx'
 import { paseo } from './caricia'
 import { altoDelPiso, ARRANQUE, armarHorario, DURACION } from './recorrido'
 import type { Clip } from './recorrido'
@@ -92,10 +92,8 @@ function Cuerpo({ interactivo }: Props) {
 
   const vuelta = useMemo(() => paseo(horario, horario.llegadas[ARRANQUE] ?? 0, clavado), [])
   const pantalla = useMemo(() => new Vector3(), [])
-  const rayo = useMemo(() => new Ray(), [])
-  const tapado = useRef(false)
-  const vistaComprobada = useRef<string | null>(null)
-  useEffect(prepararRonroneo, [])
+  const vistaDelToque = useRef('')
+  useEffect(prepararCaricia, [])
   const lienzo = useThree(s => s.gl.domElement)
   const estudio = useThree(s => s.scene)
   const parar = useRef<(() => void) | null>(null)
@@ -111,11 +109,11 @@ function Cuerpo({ interactivo }: Props) {
     e.stopPropagation()
     senalarZona(null)
     vuelta.tocar()
-    // El toque ya comprobó la visibilidad sobre el punto exacto de la malla.
-    vistaComprobada.current = llegada.lugar
-    tapado.current = false
     parar.current?.()
-    parar.current = vuelta.activo ? ronronear() : null
+    if (vuelta.activo && !document.hidden) {
+      vistaDelToque.current = llegada.lugar
+      parar.current = sonarCaricia(() => { parar.current = null })
+    }
   }
   const entrar = (e: ThreeEvent<PointerEvent>) => {
     if (e.pointerType !== 'mouse' || !libre(e)) return
@@ -126,43 +124,27 @@ function Cuerpo({ interactivo }: Props) {
   }
 
   useEffect(() => {
-    const callar = () => {
-      parar.current?.()
-      parar.current = null
-    }
-    const ocultar = () => { if (document.hidden) callar() }
-    if (!interactivo) callar()
+    const ocultar = () => { if (document.hidden) parar.current?.() }
+    if (!interactivo) parar.current?.()
     document.addEventListener('visibilitychange', ocultar)
     return () => {
       document.removeEventListener('visibilitychange', ocultar)
       if (encima.current) ponerCursor(lienzo, '')
       encima.current = false
-      callar()
+      parar.current?.()
     }
   }, [interactivo, lienzo])
 
   useFrame(({ camera }, dt) => {
     const e = vuelta.avanzar(topear(dt))
-    if (vuelta.activo) {
+    // Sólo el toque inicia el audio. Un corte de cámara no pasa por un
+    // cuadro en movimiento, así que también se compara el lugar.
+    if (parar.current) {
       pantalla.set(e.x, altoDelPiso(e) + .17, e.z).project(camera)
-      const visible = interactivo && llegada.quieta && !document.hidden && !inspeccionando()
+      const visible = interactivo && llegada.quieta && llegada.lugar === vistaDelToque.current
+        && !document.hidden && !inspeccionando()
         && Math.max(Math.abs(pantalla.x), Math.abs(pantalla.y), Math.abs(pantalla.z)) <= 1
-      // El gato acariciado no se traslada. Sólo hay que lanzar otro
-      // rayo al volver o al llegar a otra cámara, una vez por viaje.
-      // Con movimiento reducido se llega por corte, sin cuadros en viaje.
-      if (!visible) vistaComprobada.current = null
-      else if (vistaComprobada.current !== llegada.lugar) {
-        vistaComprobada.current = llegada.lugar
-        camera.getWorldPosition(rayo.origin)
-        rayo.direction.set(e.x, altoDelPiso(e) + .17, e.z).sub(rayo.origin)
-        const distance = rayo.direction.length()
-        rayo.direction.normalize()
-        tapado.current = tapada({ ray: rayo, distance }, estudio.getObjectByName(NOMBRE_ESPACIO))
-      }
-      if (!visible || tapado.current || isMuted()) {
-        parar.current?.()
-        parar.current = null
-      } else if (!parar.current) parar.current = ronronear()
+      if (!visible) parar.current()
     }
     const g = lugar.current
     if (g) {

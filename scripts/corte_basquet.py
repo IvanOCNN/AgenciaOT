@@ -4,6 +4,7 @@ from math import atan2, exp, sin
 
 import bmesh
 import bpy
+from detalle_mangas import cerrar_short
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.geometry import barycentric_transform
@@ -172,3 +173,4 @@ def aplicar():
     objetos = bpy.data.objects
     musculosa(objetos['fabricio_musculosa'], objetos['fabricio_cuerpo'])
     short(objetos['fabricio_short'])
+    cerrar_short('fabricio')

@@ -19,7 +19,7 @@ import { chromium } from 'playwright'
 const URL = process.env.URL ?? 'http://localhost:4173/'
 const SEGUNDOS = Number(process.argv[2] ?? 6)
 const OBJETO = process.argv[3] ?? 'espresso'
-const EN_ESTANTE = ['tocadiscos', 'pato', 'consola', 'camara', 'suzanne', 'rubik'].includes(OBJETO)
+const EN_ESTANTE = ['tocadiscos', 'pato', 'consola', 'camara', 'suzanne', 'rubik', 'kaneki'].includes(OBJETO)
 /** Los demás —pósters, cafetera, mate, taza— se llaman como su .glb y se tocan desde LUGAR. */
 const POSTER = OBJETO !== 'espresso' && !EN_ESTANTE
 const LUGAR = process.env.LUGAR ?? 'Pool'

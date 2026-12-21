@@ -88,9 +88,9 @@ export const objetos: ObjetoInspeccionable[] = [
     nota:
       'La yerba sale de la tierra colorada de **Misiones y Corrientes**, a unas horas de este estudio. Se comparte, va pasando de mano en mano y nadie lleva la cuenta de los cebados. Lo único que no se negocia: **la bombilla no se mueve**.',
     modelo: '/models/objetos/mate-equipo.glb',
-    lugar: [0.5247, 0.74, -0.8439],
+    lugar: [0.4479, 0.74, -0.7616],
     giro: 3.6652,
-    caja: [0.156, 0.253, 0.141],
+    caja: [0.1054, 0.252, 0.1064],
     ancla: 'ancla_mate_equipo',
     // De tres cuartos y desde arriba: la yerba y la bombilla a la vista.
     presentacion: { x: 0.6, y: 0.55 },
@@ -98,13 +98,13 @@ export const objetos: ObjetoInspeccionable[] = [
   {
     id: 'termo-equipo',
     nombre: 'Termo',
-    que: 'El azul de la ronda de mate, con los stickers del estudio',
+    que: 'Negro mate, con pico rojo y siete stickers',
     datos: [
       { etiqueta: 'Altura', valor: '36 cm' },
       { etiqueta: 'Pico', valor: 'Cebador' },
-      { etiqueta: 'Color', valor: 'Azul noche' },
+      { etiqueta: 'Color', valor: 'Negro mate' },
     ],
-    nota: 'Joaquín ceba y el termo va pasando de mano en mano. Dale una vuelta para encontrar los **14 stickers**, desde el Diego hasta Cerati.',
+    nota: 'Dale una vuelta y contá los **siete stickers**. En el otro termo de la ronda hay siete más.',
     modelo: '/models/objetos/prop-termo.glb',
     lugar: [0.6041, 0.74, -0.7584],
     giro: 0.5236,
@@ -150,6 +150,26 @@ export const objetos: ObjetoInspeccionable[] = [
     giro: DE_FRENTE + 0.4,
     caja: [0.114, 0.1261, 0.1595],
     ancla: 'ancla_pato',
+    donde: 'estante',
+  },
+  {
+    id: 'kaneki',
+    nombre: 'Peluche de Kaneki',
+    que: 'El guardián del turno noche',
+    datos: [
+      { etiqueta: 'Personaje', valor: 'Ken Kaneki' },
+      { etiqueta: 'Serie', valor: 'Tokyo Ghoul' },
+      { etiqueta: 'Altura', valor: '36 cm, sentado' },
+    ],
+    nota:
+      'Lo sentamos al lado del pato para que le haga compañía en las guardias. Cuando el pato ya escuchó el mismo problema tres veces, **Kaneki lo mira con otros ojos**.',
+    modelo: '/models/objetos/estante-kaneki.glb',
+    lugar: enElEstante(4, 2),
+    aumento: 1.22,
+    giro: DE_FRENTE + 0.14,
+    presentacion: { x: 0.08, y: -0.12 },
+    caja: [0.291, 0.36, 0.2485],
+    ancla: 'ancla_kaneki',
     donde: 'estante',
   },
   {

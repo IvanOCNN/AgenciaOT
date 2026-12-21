@@ -1,5 +1,5 @@
 /**
- * node scripts/extraer-termo-equipo.mjs <cuarto-publicado.json> <carpeta-candidata> [cuarto-original.glb]
+ * node scripts/extraer-termo-equipo.mjs <cuarto-publicado.json> <carpeta-candidata> [cuarto-original.glb] [kaneki.json]
  *
  * Actualiza el cuarto ya publicado sin hornear, cuantizar ni pasar por
  * gltf-transform.write. El BIN original queda íntegro; se anexan el índice
@@ -13,8 +13,10 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve, sep } from 'node:path'
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer'
 import { Quaternion, Vector3 } from 'three'
+import { leerPeluche } from './kaneki-cuarto.mjs'
+import { objetoPorId } from '../src/data/objetos.ts'
 
-const [, , rutaManifiesto, salida, rutaOriginal] = process.argv
+const [, , rutaManifiesto, salida, rutaOriginal, rutaPeluche] = process.argv
 assert(rutaManifiesto && salida, 'Uso: node scripts/extraer-termo-equipo.mjs <manifiesto> <salida>')
 assert(!(resolve(salida) + sep).toLowerCase().startsWith((resolve('public') + sep).toLowerCase()), 'Usar una salida candidata')
 const manifiesto = JSON.parse(await readFile(rutaManifiesto, 'utf8'))
@@ -257,9 +259,20 @@ const cajaCuerpoMin=new Vector3(Infinity,Infinity,Infinity), cajaCuerpoMax=new V
 for(const i of cuerpoIds){cajaCuerpoMin.min(mate.puntos[i]);cajaCuerpoMax.max(mate.puntos[i])}
 const centroMate=cajaCuerpoMin.clone().add(cajaCuerpoMax).multiplyScalar(.5)
 centroMate.y=cajaCuerpoMin.y
+// El centro de la copa no incluye el extremo de la vieja bombilla.
+const fichaMate = objetoPorId('mate-equipo')
+const baseMate = new Vector3(...fichaMate.lugar)
+assert(Math.abs(centroMate.y - baseMate.y) < .0001)
+const anclaMate = gltf.nodes.push({
+  name: fichaMate.ancla, translation: baseMate.toArray(),
+  rotation: new Quaternion().setFromAxisAngle(vertical, fichaMate.giro).toArray(),
+}) - 1
+gltf.scenes[gltf.scene ?? 0].nodes.push(anclaMate)
 const direccion=new Vector3(Math.cos(220*Math.PI/180),0,-Math.sin(220*Math.PI/180)).applyAxisAngle(vertical,giro)
 const anterior=[[.024,.077],[.0505,.1275],[.078,.1795],[.097,.2155],[.107,.232],[.118,.244],[.130,.251]]
-const corregido=[[.008,.054],[.023,.1275],[.061,.1795],[.090,.2155],[.107,.232],[.118,.244],[.130,.251]]
+// El mismo perfil de Blender que usa mate-inspeccion.py en la ficha.
+const corregido=[[-.007652,.077],[.003082,.1275],[.014135,.1795],[.021787,.2155],
+  [.025294,.232],[.028301,.241834],[.032970,.250999]]
 const camino=pares=>pares.map(([r,h])=>centroMate.clone().addScaledVector(direccion,r).addScaledVector(vertical,h))
 const a=camino(anterior), b=camino(corregido)
 const tangente=(c,i)=>c[Math.min(i+1,c.length-1)].clone().sub(c[Math.max(0,i-1)]).normalize()
@@ -289,6 +302,64 @@ for(let i=0;i<mate.pos.a.count;i++)if(!idsBombilla.has(i)){
 mate.prim.attributes.POSITION=atributo(posiciones,mate.pos.paso,mate.pos.a,mate.pos.a.count,true)
 mate.prim.attributes.NORMAL=atributo(normales,normal.paso,normal.a,normal.a.count)
 
+// En Equipo el termo tapaba la copa y capturaba su clic. Correr toda
+// la pieza suelta sobre la madera mantiene la virola y el pie unidos.
+const trasladoMate = baseMate.clone().sub(centroMate)
+mate.nodo.translation = new Vector3(...mate.nodo.translation).add(trasladoMate).toArray()
+
+// El peluche comparte con los demás objetos del estante el material de luz
+// por vértice. Se anexa al horneado sin recodificar los atlas del estudio.
+if (rutaPeluche) {
+  const { vertices, normales, luz: colores, uv, indices, ficha, mapa, base } = await leerPeluche(rutaPeluche)
+  assert(!gltf.nodes.some(n => n.name === ficha.ancla))
+  const cantidad = vertices.length
+  assert(cantidad > 0 && cantidad < 65536 && normales.length === cantidad && colores.length === cantidad && uv.length === cantidad)
+  assert(indices.length && indices.length % 3 === 0 && indices.every(i => Number.isInteger(i) && i >= 0 && i < cantidad))
+
+  // Cada fila ocupa un múltiplo de cuatro bytes para meshopt. La escala
+  // uniforme del nodo devuelve las posiciones normalizadas a metros.
+  const escala = Math.max(...vertices.flat().map(Math.abs))
+  const posiciones = Buffer.alloc(8 * cantidad)
+  const direcciones = Buffer.alloc(8 * cantidad)
+  const luz = Buffer.alloc(8 * cantidad)
+  const texeles = Buffer.alloc(4 * cantidad)
+  for (let i = 0; i < cantidad; i++) {
+    for (let k = 0; k < 2; k++) texeles.writeUInt16LE(Math.round(uv[i][k] * 65535), 4*i + 2*k)
+    for (let k = 0; k < 3; k++) {
+      const p = vertices[i][k] / escala, n = normales[i][k], c = colores[i][k]
+      assert(Math.abs(p) <= 1 && Math.abs(n) <= 1.00001 && c >= 0 && c <= 1)
+      posiciones.writeInt16LE(Math.round(p * 32767), 8*i + 2*k)
+      direcciones.writeInt16LE(Math.round(n * 32767), 8*i + 2*k)
+      luz.writeUInt16LE(Math.round(c * 65535), 8*i + 2*k)
+    }
+  }
+  const vec3 = { type: 'VEC3', componentType: 5122, normalized: true }
+  const attributes = {
+    POSITION: atributo(posiciones, 8, vec3, cantidad, true),
+    NORMAL: atributo(direcciones, 8, vec3, cantidad),
+    TEXCOORD_0: atributo(texeles, 4, { type: 'VEC2', componentType: 5123, normalized: true }, cantidad),
+    COLOR_0: atributo(luz, 8, { ...vec3, componentType: 5123 }, cantidad),
+  }
+  // Separar el tejido de la luz conserva los ojos y los pespuntes incluso
+  // al simplificar la malla. El atlas de 512 se reserva para la inspección.
+  const bufferView = gltf.bufferViews.push({ buffer: 0, byteOffset: anexar(mapa), byteLength: mapa.length }) - 1
+  const source = gltf.images.push({ name: 'bordado', mimeType: 'image/png', bufferView }) - 1
+  const index = gltf.textures.push({ source }) - 1
+  const material = gltf.materials.push({
+    name: 'suelto_bordado', pbrMetallicRoughness: { baseColorTexture: { index }, metallicFactor: 0 },
+  }) - 1
+  const name = 'suelto_' + ficha.id
+  const mesh = gltf.meshes.push({
+    name, primitives: [{ attributes, mode: 4, material, indices: indice(indices, true) }],
+  }) - 1
+  const pieza = gltf.nodes.push({
+    ...base, name, mesh, scale: Array(3).fill(escala * ficha.aumento), extras: { ot_suelto_mano: false },
+  }) - 1
+  const ancla = gltf.nodes.push({ ...base, name: ficha.ancla }) - 1
+  gltf.scenes[gltf.scene ?? 0].nodes.push(pieza, ancla)
+  console.log('Peluche', cantidad, 'vértices y', indices.length / 3, 'triángulos')
+}
+
 // Exportar el BIN original intacto más los nuevos flujos. Los atlas, los
 // atributos de todos los demás nodos y sus extensiones conservan sus bytes.
 if(largo%4)bloques.push(Buffer.alloc(4-largo%4))
@@ -311,7 +382,7 @@ await writeFile(join(salida,'cuarto-publicado.json'),JSON.stringify({...manifies
 await writeFile(join(salida,'termo-equipo.json'),JSON.stringify(datosTermo,null,2)+'\n',{flag:'wx'})
 // Muestra de geometría real para validar la bombilla con BVH en Blender.
 const mallaMate={
-  vertices:mate.puntos.map((p,i)=>idsBombilla.has(i)?[0,1,2].map(k=>Math.max(-1,posiciones.readInt16LE(i*mate.pos.paso+k*2)/32767)*mate.nodo.scale[k]+mate.nodo.translation[k]):p.toArray()),
+  vertices:mate.puntos.map((p,i)=>idsBombilla.has(i)?[0,1,2].map(k=>Math.max(-1,posiciones.readInt16LE(i*mate.pos.paso+k*2)/32767)*mate.nodo.scale[k]+mate.nodo.translation[k]):p.clone().add(trasladoMate).toArray()),
   cuerpo:mate.lista.slice(0,952*3),yerba:mate.lista.slice(1240*3,1320*3),bombilla:mate.lista.slice(inicioBombilla),
 }
 await writeFile(join(salida,'validacion-mate.json'),JSON.stringify(mallaMate),{flag:'wx'})

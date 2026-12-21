@@ -18,15 +18,22 @@ interpuesto, un juego o la ficha de otro objeto no lo activan. El primer
 toque conserva su posición y rumbo, lo lleva a sentado y repite el clip
 de aseo. Un segundo toque lo devuelve a su pose anterior y reanuda el
 recorrido desde el mismo punto. Se puede interrumpir una transición.
-El ronroneo se sintetiza localmente y respeta el silencio de los juegos.
-Se apaga al soltarlo, al perder visibilidad y durante la inspección.
-Al llegar a otra cámara se vuelve a comprobar si algún mueble lo oculta.
-El navegador prepara el bucle de cuatro segundos a 12 kHz en un momento
-libre y abre el audio al tocar al gato. Para probar la ida y la vuelta se
+
+Sólo el primer toque dispara un miau suave que sube y cae al cerrar la
+boca, con un ronroneo breve por detrás. El sonido completo dura 2,45 s.
+El lamido sigue en silencio hasta el segundo toque. Soltar al gato, cambiar
+de cámara (incluso por corte), perder visibilidad, inspeccionar o silenciar
+los juegos corta el sonido. Volver a verlo o quitar el silencio no lo inicia,
+incluso si se lo acarició en silencio.
+
+~~Se repetía un ronroneo de cuatro segundos mientras se veía al gato.~~
+Parecía un ventilador y volvía a arrancar al volver a Inicio. Ahora el
+navegador sintetiza una sola muestra local a 16 kHz en un momento libre y
+abre el audio al tocar al gato. Para probar la ida y la vuelta se
 ejecuta `node scripts/con-preview.mjs dist -- node scripts/gato/ver-caricia.mjs`.
 Con `<carpeta> --corte` prueba además los cambios inmediatos de cámara al
 pedir movimiento reducido. En ambos casos se va a Cocina y se vuelve a
-Inicio durante la caricia para comprobar que el audio siga la visibilidad.
+Inicio durante la caricia para comprobar que el audio no vuelva a empezar.
 
 ## El modelo
 

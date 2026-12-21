@@ -1,5 +1,5 @@
-import { use, useEffect, useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { Suspense, use, useEffect, useMemo, useRef } from 'react'
+import { useFrame, useLoader } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import {
   CanvasTexture,
@@ -18,13 +18,13 @@ import type { Material, Object3D, Texture } from 'three'
 import { entrada, revelarMateriales } from './revelado'
 import { useCompilado } from './compilar'
 import { NOMBRE_ESPACIO } from './anclas'
-import { conKTX2 } from './cargadores'
+import { conKTX2, OptionalGLTFLoader } from './cargadores'
 import { vigilarDescarga } from './cargaColgada'
-import { estamparEnMesa } from './stickersTermo'
+import { aplicarStickersTermo, montarTermoMesa } from './stickersTermo'
 import { crearPantallas } from './pantallasVivas'
 import { crearVidrio, lluvia } from './lluvia'
 import { conos, crearCono } from './conos'
-import { REEMPLAZA, cosaEnUso } from './cosasDeClip'
+import { REEMPLAZA, cosaEnUso, modeloDeCosa } from './cosasDeClip'
 import { colgarPendulo, moverPendulo } from './pendulo'
 import { BLOOM, CONOS, GENTE_NUEVA, HORNEADO, SIN_POST } from './luz'
 import publicado from './cuarto-publicado.json'
@@ -60,7 +60,11 @@ interface Luz {
 function sinLuz(m: MeshStandardMaterial, pantallas: Texture, luz: Luz): Material {
   if (m.name === 'vidrio' && m.map) return crearVidrio(m.map)
   if (m.name === 'cono' && m.map) return crearCono(m.map)
-  if (m.name === 'suelto') return materialSuelto()
+  if (m.name === 'suelto' || m.name === 'suelto_bordado') {
+    const suelto = materialSuelto()
+    suelto.map = m.map
+    return suelto
+  }
   if (m.name === 'pantallas' || m.emissiveMap) {
     const fuerte = m.name === 'brilla' && BLOOM !== 'no' && !SIN_POST ? conFuerzas(m.emissiveMap, m.userData.ot_fuerzas) : null
     const b = new MeshBasicMaterial({ map: m.name === 'pantallas' ? pantallas : (fuerte ?? m.emissiveMap), toneMapped: false })
@@ -134,6 +138,37 @@ function esconderReemplazados(lista: { cosa: string; nodos: Object3D[] }[]) {
   for (const { cosa, nodos } of lista) for (const n of nodos) n.visible = !cosaEnUso(cosa)
 }
 
+/** La llegada del archivo opcional nunca detiene la entrada al estudio.
+ * Se conserva el termo horneado hasta tener la misma pieza que en el sillón.
+ */
+function TermoMesa({ cuarto }: { cuarto: Object3D }) {
+  const termo = useLoader(OptionalGLTFLoader, modeloDeCosa('termo'))
+  useEffect(() => {
+    const anterior = cuarto.getObjectByName('suelto_termo_equipo')
+    const padre = anterior?.parent
+    if (!anterior || !padre) return
+    const mesa = montarTermoMesa(cuarto, termo.scene)
+    if (!mesa) return
+    const materiales: MeshBasicMaterial[] = []
+    mesa.traverse(o => {
+      if (!(o instanceof Mesh)) return
+      o.material = materialSuelto()
+      materiales.push(o.material)
+    })
+    aplicarStickersTermo(mesa, undefined, true)
+    revelarMateriales(mesa, 'aparece')
+    return () => {
+      mesa.removeFromParent()
+      padre.add(anterior)
+      for (const m of materiales) {
+        m.map?.dispose()
+        m.dispose()
+      }
+    }
+  }, [cuarto, termo])
+  return null
+}
+
 /** El estudio, la portada: carga el .glb horneado y le pone la luz por zonas. */
 export function Cuarto({ onListo, ocultarConos = false }: { onListo?: () => void; ocultarConos?: boolean }) {
   const gltf = useGLTF(CUARTO, undefined, undefined, extender)
@@ -158,19 +193,14 @@ export function Cuarto({ onListo, ocultarConos = false }: { onListo?: () => void
   }, [onListo])
 
   useEffect(() => {
-    const hechos = new Map<Material | Mesh, Material>()
+    const hechos = new Map<Material, Material>()
     const luz: Luz = { atlas, manifiesto: scene.userData.ot_luz ?? { zonas: [], mallas: {} }, porCanal: new Map() }
     const originales = new Map<Mesh, Material>()
     const deCono: Mesh[] = []
     modelo.traverse((o: Object3D) => {
       if (!(o instanceof Mesh) || !(o.material instanceof MeshStandardMaterial)) return
-      // El termo comparte el material props con el resto del estudio,
-      // pero sólo su malla lleva el dibujo en el segundo canal UV.
-      const termo = Boolean(o.userData.ot_termo_equipo)
-      const clave = termo ? o : o.material
-      const previo = hechos.get(clave) ?? sinLuz(o.material, pantallas.textura, luz)
-      if (termo && previo instanceof MeshBasicMaterial) estamparEnMesa(o, previo)
-      hechos.set(clave, previo)
+      const previo = hechos.get(o.material) ?? sinLuz(o.material, pantallas.textura, luz)
+      hechos.set(o.material, previo)
       originales.set(o, o.material)
       o.material = previo
       if (previo.name === 'cono') {
@@ -198,7 +228,7 @@ export function Cuarto({ onListo, ocultarConos = false }: { onListo?: () => void
       for (const [malla, m] of originales) malla.material = m
       for (const m of hechos.values()) {
         // La paleta con fuerzas es nuestra; las demás texturas son del .glb.
-        if (m instanceof MeshBasicMaterial && (m.map instanceof DataTexture || m.map?.name === 'stickers-termo')) m.map.dispose()
+        if (m instanceof MeshBasicMaterial && m.map instanceof DataTexture) m.map.dispose()
         m.dispose()
       }
       // Las copias del atlas que prenden el `lightMap`; el atlas es del .glb.
@@ -230,7 +260,14 @@ export function Cuarto({ onListo, ocultarConos = false }: { onListo?: () => void
   })
 
   // Con el nombre del espacio: de ahí cuelgan las anclas de la gente y la cámara.
-  return <primitive ref={raiz} object={modelo} name={NOMBRE_ESPACIO} visible={false} />
+  return (
+    <>
+      <primitive ref={raiz} object={modelo} name={NOMBRE_ESPACIO} visible={false} />
+      <Suspense fallback={null}>
+        <TermoMesa cuarto={modelo} />
+      </Suspense>
+    </>
+  )
 }
 
 /**

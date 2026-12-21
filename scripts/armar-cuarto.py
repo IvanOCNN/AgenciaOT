@@ -421,6 +421,22 @@ def medida_del_puesto(medidas):
 
 
 def marcar_mate_termo_equipo(piezas, giro, padre, col):
+    # Al centrar el conjunto cambia el origen si la bombilla es más corta.
+    # Volver a apoyar cada recipiente por su propio eje sobre la mesa.
+    copa = Vector((0.4479, 0.7616, 0.74))
+    for sufijo, apoyo in (('_mate', copa), ('_termo', Vector((0.5959, 0.7711, 0.74)))):
+        cuerpo = next(o for o in piezas if o.name == 'mate_2' + sufijo)
+        puntos = [cuerpo.matrix_world @ v.co for v in cuerpo.data.vertices]
+        centro = (Vector(tuple(min(p[i] for p in puntos) for i in range(3))) +
+                  Vector(tuple(max(p[i] for p in puntos) for i in range(3)))) / 2
+        centro.z = min(p.z for p in puntos)
+        for o in piezas:
+            if ('_termo' in o.name) == (sufijo == '_termo'):
+                matriz = o.matrix_world.copy()
+                matriz.translation += apoyo - centro
+                o.matrix_world = matriz
+    T.vacio('ancla_mate_equipo', copa, giro + math.pi, col=col)
+    bpy.context.view_layer.update()
     termo = []
     for o in piezas:
         if '_termo' in o.name:

@@ -1,7 +1,6 @@
-"""Restaura la ficha desde el GLB pintado de 5848957, sin volver a hornearlo.
+"""Ajusta la bombilla sobre la copa pintada y cerrada del GLB de inspección.
 
-blender -b --factory-startup --python-exit-code 1 --python scripts/mate-inspeccion.py -- --salida blender/salida/rev14-3
-La salida contiene el GLB listo para publicar y su ficha de medidas.
+blender -b --factory-startup --python-exit-code 1 --python scripts/mate-inspeccion.py -- --salida blender/salida/parte15-3
 """
 import argparse
 from collections import Counter, defaultdict
@@ -18,19 +17,35 @@ RAIZ = Path(__file__).resolve().parents[1]
 INTERCAMBIO = ['node', 'scripts/mate-inspeccion-glb.mjs']
 
 
+def camino(cx, cz):
+    """Centros y tangentes en metros locales del GLB (Y arriba)."""
+    rumbo = math.radians(40)
+    radial = Vector((math.cos(rumbo), 0, -math.sin(rumbo)))
+    vertical = Vector((0, 1, 0))
+    inclinacion = math.radians(12)
+    base = Vector((cx, .113, cz))
+    for altura in (.077, .1275, .1795, .2155, .232):
+        centro = base + (altura - base.y) * (vertical + radial * math.tan(inclinacion))
+        yield centro, vertical * math.cos(inclinacion) + radial * math.sin(inclinacion)
+    # Arco tangente al tubo. Sólo se doblan los últimos dos tramos.
+    radio = .059
+    for grados in (22, 32):
+        angulo = math.radians(grados)
+        avance = radio * (math.cos(inclinacion) - math.cos(angulo))
+        alto = radio * (math.sin(angulo) - math.sin(inclinacion))
+        yield centro + radial * avance + vertical * alto, vertical * math.cos(angulo) + radial * math.sin(angulo)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--salida', type=Path, required=True)
     salida = parser.parse_args(sys.argv[sys.argv.index('--') + 1:]).salida.resolve()
     salida.mkdir(parents=True, exist_ok=True)
     datos = json.loads(subprocess.check_output(INTERCAMBIO, cwd=RAIZ))
-    posiciones, normales, uvs = (datos[k] for k in ('POSITION', 'NORMAL', 'TEXCOORD_0'))
+    posiciones, normales = datos['POSITION'], datos['NORMAL']
     escala, origen = datos['escala'], datos['origen']
-    # Ejes del GLB: Y vertical. Agrupar por posición reúne las costuras del atlas.
-    def metros(p):
-        return tuple(x * s + o for x, s, o in zip(p, escala, origen))
-
-    puntos = [metros(p) for p in posiciones]
+    assert len(set(escala)) == 1
+    puntos = [tuple(x*s+o for x, s, o in zip(p, escala, origen)) for p in posiciones]
     indices = datos['indices']
     caras = [indices[i:i+3] for i in range(0, len(indices), 3)]
     vecinos = defaultdict(set)
@@ -49,76 +64,70 @@ def main():
 
     cuerpo = componente(min(puntos, key=lambda p: p[1]))
     bombilla = componente(max(puntos, key=lambda p: p[1]))
-    resto = set(puntos) - cuerpo - bombilla
-    yerba = componente(max(resto, key=lambda p: p[1]))
+    yerba = componente(max(set(puntos) - cuerpo - bombilla, key=lambda p: p[1]))
     caras_cuerpo = [f for f in caras if puntos[f[0]] in cuerpo]
     caras_bombilla = [f for f in caras if puntos[f[0]] in bombilla]
     caras_yerba = [f for f in caras if puntos[f[0]] in yerba]
+    bordes = Counter(tuple(sorted((puntos[a], puntos[b]))) for f in caras_cuerpo
+                     for a, b in zip(f, f[1:] + f[:1]))
+    assert set(bordes.values()) == {2}, 'Hay un borde abierto en la copa'
+    pie = [p for p in cuerpo if p[1] < .001]
+    cx, cz = ((min(p[i] for p in pie) + max(p[i] for p in pie))/2 for i in (0, 2))
 
-    # Conservar la sección, el pico chato y su pintura. Retraer 12 mm los dos
-    # primeros anillos hacia el eje; los cinco anillos de arriba quedan fijos.
-    rumbo = math.radians(40)
-    for i, (x, y, z) in enumerate(puntos):
-        if (x, y, z) in bombilla and y < 0.135:
-            posiciones[i][0] -= 0.012 * math.cos(rumbo) / escala[0]
-            posiciones[i][2] += 0.012 * math.sin(rumbo) / escala[2]
+    # Las costuras del atlas duplican vértices: mover juntas todas sus copias.
+    copias = defaultdict(list)
+    for i, p in enumerate(puntos):
+        if p in bombilla:
+            copias[p].append(i)
+    orden = sorted(bombilla, key=lambda p: p[1])
+    assert len(orden) == 42
+    centros = []
+    for k, (destino, tangente) in enumerate(camino(cx, cz)):
+        anillo = orden[6*k:6*k+6]
+        centro = sum(map(Vector, anillo), Vector()) / 6
+        centros.append([copias[p][0] for p in anillo])
+        # Dos radios no paralelos definen el plano de la sección hexagonal.
+        radial = Vector(anillo[0]) - centro
+        costado = max((Vector(p)-centro for p in anillo), key=lambda v: radial.cross(v).length)
+        anterior = radial.cross(costado).normalized()
+        if anterior.y < 0:
+            anterior.negate()
+        # Al repetir sobre el GLB publicado, respetar el redondeo de sus anillos.
+        if (destino - centro).length < .000004 and (anterior - tangente).length < .003:
+            continue
+        giro = anterior.rotation_difference(tangente)
+        for p in anillo:
+            nuevo = destino + giro @ (Vector(p) - centro)
+            for i in copias[p]:
+                posiciones[i] = [(v-o)/s for v, o, s in zip(nuevo, origen, escala)]
+                normales[i] = list((giro @ Vector(normales[i])).normalized())
 
-    # Dos contornos abiertos en la copa: el pie y la pared bajo la yerba.
-    # Invertir el sentido de cada arista del borde da la normal saliente.
-    def lados(f):
-        a, b, c = f
-        return ((a, b), (b, c), (c, a))
-
-    def clave(a, b):
-        return tuple(sorted((puntos[a], puntos[b])))
-
-    usos = Counter(clave(a, b) for f in caras_cuerpo for a, b in lados(f))
-    borde = [(b, a) for f in caras_cuerpo for a, b in lados(f) if usos[clave(a, b)] == 1]
-    assert len(borde) == 56
-    pie = [puntos[a] for a, b in borde if puntos[a][1] < .001]
-    cx, cz = (sum(p[eje] for p in pie) / len(pie) for eje in (0, 2))
-    # Tomar cuero del interior de una isla del pie para pintar las caras nuevas.
-    muestra = next(f for f in caras_cuerpo if max(puntos[i][1] for i in f) < .003)
-    uv = [sum(uvs[i][eje] for i in muestra) / 3 for eje in (0, 1)]
-    for a, b in borde:
-        altura = 0 if puntos[a][1] < .001 else .040
-        centro = [(v - o) / s for v, o, s in zip((cx, altura, cz), origen, escala)]
-        pa, pb = (Vector(posiciones[i]) for i in (a, b))
-        normal = list((pb - pa).cross(Vector(centro) - pa).normalized())
-        f = list(range(len(posiciones), len(posiciones) + 3))
-        posiciones.extend([posiciones[a], posiciones[b], centro])
-        normales.extend([normal] * 3)
-        uvs.extend([uv] * 3)
-        indices.extend(f)
-        caras_cuerpo.append(f)
-
-    # Medir ya sobre la cuadrícula de 16 bits que realmente recibe el visor.
-    puntos = [metros([round(x * 32767) / 32767 for x in p]) for p in posiciones]
-    assert set(Counter(clave(a, b) for f in caras_cuerpo for a, b in lados(f)).values()) == {2}
-    def arbol(caras):
-        return BVHTree.FromPolygons(puntos, caras, all_triangles=True)
+    # Chequear después de cuantizar, sobre la misma grilla que verá el visor.
+    puntos = [tuple(round(v*32767)/32767*s+o for v, s, o in zip(p, escala, origen)) for p in posiciones]
+    def arbol(f):
+        return BVHTree.FromPolygons(puntos, f, all_triangles=True)
 
     tubo = arbol(caras_bombilla)
     assert not tubo.overlap(arbol(caras_cuerpo)), 'La bombilla atraviesa la copa'
     assert tubo.overlap(arbol(caras_yerba)), 'La bombilla no entra en la yerba'
-    # Comprobar el cruce con planos horizontales en toda la altura de la virola.
+    # Distancia radial conservadora al interior de la virola en toda su altura.
     radios = []
     for f in caras_bombilla:
-        for a, b in lados(f):
+        for a, b in zip(f, f[1:] + f[:1]):
             p, q = puntos[a], puntos[b]
-            for y in (.089, .1238):
-                if min(p[1], q[1]) <= y <= max(p[1], q[1]) and p[1] != q[1]:
-                    t = (y - p[1]) / (q[1] - p[1])
+            for y in (.089, .1238, p[1]):
+                if .089 <= y <= .1238 and min(p[1], q[1]) <= y <= max(p[1], q[1]) and p[1] != q[1]:
+                    t = (y-p[1])/(q[1]-p[1])
                     radios.append(math.hypot(p[0]+t*(q[0]-p[0])-cx, p[2]+t*(q[2]-p[2])-cz))
     holgura = .0466 * math.cos(math.pi / 28) - max(radios)
-    assert holgura > .003
-
+    assert holgura > .03
+    for anillo in centros:
+        print('Centro GLB:', tuple(round(sum(puntos[i][e] for i in anillo)/6, 6) for e in range(3)))
     subprocess.run([*INTERCAMBIO, str(salida / 'mate-equipo.glb')], cwd=RAIZ,
                    input=json.dumps(datos).encode(), check=True)
-    ficha = json.loads(subprocess.check_output(['git', 'show', '5848957:public/models/objetos/mate-equipo.json'], cwd=RAIZ))
-    caja = [round(max(eje) - min(eje), 4) for eje in zip(*puntos)]
-    assert caja == ficha['caja']
-    ficha['triangulos'] = len(indices) // 3
+    ficha = json.loads((RAIZ / 'public/models/objetos/mate-equipo.json').read_text(encoding='utf-8'))
+    ficha['caja'] = [round(max(eje) - min(eje), 4) for eje in zip(*puntos)]
+    assert len(indices) // 3 == ficha['triangulos']
     (salida / 'mate-equipo.json').write_text(json.dumps(ficha, indent=1), encoding='utf-8')
     print(f"Copa cerrada, bombilla dentro de la yerba, holgura mínima {holgura*1000:.2f} mm. {ficha}")
 

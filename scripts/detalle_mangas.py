@@ -153,6 +153,11 @@ def cerrar_pernera(obj, bm, cuerpo, piel, signo):
         return (centro - v.co).normalized() * .004 + Vector((0., 0., .002))
 
     vuelta = dar_vuelta(bm, bordes, doblar)
+    forrar_pernera(obj, bm, cuerpo, piel, bordes, corte, vuelta)
+
+
+def forrar_pernera(obj, bm, cuerpo, piel, bordes, corte, vuelta, sombra=None):
+    pesos = bm.verts.layers.deform.active
 
     # Copiar la orilla con sus pesos exactos. El corte es irregular y tiene
     # menos vértices que el short. El forro une ambos anillos sin tapar la pierna.
@@ -173,22 +178,120 @@ def cerrar_pernera(obj, bm, cuerpo, piel, signo):
     # Sólo las caras nuevas toman color del revés del dobladillo.
     uv = bm.loops.layers.uv.active
     for cara in forro:
-        muestra = next(muestras[v] for v in cara.verts if v in muestras)
-        for esquina, origen in zip(cara.loops, muestra.loops):
-            esquina[uv].uv = origen[uv].uv
+        muestra = sombra or next(muestras[v] for v in cara.verts if v in muestras)
+        if sombra:
+            a, b, c = [l[uv].uv.copy() for l in muestra.loops][:3]
+            puntos = (a, a.lerp(b, .45), b.lerp(c, .5), a.lerp(c, .45))
+        else:
+            puntos = [l[uv].uv for l in muestra.loops]
+        for esquina, punto in zip(cara.loops, puntos):
+            esquina[uv].uv = punto
         cara.material_index = muestra.material_index
         cara.smooth = True
 
 
-def short_joaquin():
-    obj = bpy.data.objects['joaquin_short']
-    cuerpo = bpy.data.objects['joaquin_cuerpo']
+def pernera_basquet(obj, bm, cuerpo, piel, signo):
+    """El short largo llega a la flexión de la rodilla, con el vivo ya pintado."""
+    lado = 'Left' if signo > 0 else 'Right'
+    muslo = 'mixamorig:' + lado + 'UpLeg'
+    pierna = 'mixamorig:' + lado + 'Leg'
+    centro = Vector((signo * .149, -.034, .55))
+
+    # El recorte original sube en zigzag bajo la tela. Cortar la piel
+    # en una sección completa antes de volver el dobladillo.
+    grupos = piel.verts.layers.deform.active
+    g = cuerpo.vertex_groups[muslo].index
+    zona = [f for f in piel.faces if all(signo * v.co.x > 0 for v in f.verts)
+            and min(v.co.z for v in f.verts) < .56 < max(v.co.z for v in f.verts)]
+    geom = set(zona) | {e for f in zona for e in f.edges} | {v for f in zona for v in f.verts}
+    bmesh.ops.bisect_plane(piel, geom=list(geom), plane_co=(0, 0, .56), plane_no=(0, 0, 1))
+    cubiertos = [v for v in piel.verts if .5601 < v.co.z < .73 and v[grupos].get(g, 0.) > .5]
+    bmesh.ops.delete(piel, geom=cubiertos, context='VERTS')
+
+    def boca(malla):
+        return [e for e in malla.edges if e.is_boundary and
+                all(v.co.x * signo > 0 and .49 < v.co.z < .59 for v in e.verts)]
+
+    bordes, corte = boca(bm), boca(piel)
+    anillo = {v for e in bordes for v in e.verts}
+
+    def ajustar(v, pesos, prenda, radio, alto, u):
+        r = v.co - centro
+        r.z = 0
+        r.normalize()
+        atras = transicion((r.y + .43) / 1.38)
+        p = centro + radio * r
+        p.z = alto
+        v.co = v.co.lerp(p, u)
+        v.co.z += .022 * atras * transicion((.655 - alto) / .09)
+        giro = .13 * (1 - atras)
+        for nombre, peso in ((muslo, 1 - giro), (pierna, giro)):
+            i = prenda.vertex_groups[nombre].index
+            v[pesos][i] = (1 - u) * v[pesos].get(i, 0.) + u * peso
+
+    # Redondear también la hilera de piel vecina. Si queda hundida,
+    # proyecta una punta oscura desde el dobladillo hasta la rótula.
+    for v in piel.verts:
+        if v.co.x * signo <= 0 or not .492 < v.co.z < .56 or v.is_boundary:
+            continue
+        r = v.co - centro
+        r.z = 0
+        v.co += (r.normalized() * .057 - r) * transicion((v.co.z - .492) / .046)
+    for v in {v for e in corte for v in e.verts}:
+        ajustar(v, grupos, cuerpo, .059, .568, 1.)
+    pesos = bm.verts.layers.deform.active
+    for v in bm.verts:
+        if signo * v.co.x <= 0 or v.co.z > .68:
+            continue
+        u = transicion((.68 - v.co.z) / .13)
+        alto = .546 if v in anillo else v.co.z
+        ajustar(v, pesos, obj, .077, alto, 1. if v in anillo else u)
+
+    # En la corva, repartir el giro entre los dos huesos a lo largo
+    # del pliegue. El gemelo no debe pasar al otro lado del forro.
+    for malla, capa, prenda in ((bm, pesos, obj), (piel, grupos, cuerpo)):
+        i, j = (prenda.vertex_groups[n].index for n in (muslo, pierna))
+        for v in malla.verts:
+            x, y, z = v.co
+            if x * signo <= 0 or not .32 < z < .74:
+                continue
+            # Reducir la variación del peso justo en el eje de flexión.
+            t = (.74 - z) / .42
+            giro = 1.5 * t - .5 * transicion(t)
+            u = transicion((y + .097) / .085)
+            w = v[capa]
+            total = w.get(i, 0.) + w.get(j, 0.)
+            w[j] = (1 - u) * w.get(j, 0.) + u * total * giro
+            w[i] = total - w[j]
+
+    def doblar(v):
+        r = centro - v.co
+        r.z = 0
+        return r.normalized() * .004 + Vector((0., 0., .002))
+
+    # El interior toma azul de la cara delantera, lejos de las rayas.
+    punto = Vector((signo * .15, -.13, .69))
+    sombra = min(bm.faces, key=lambda f: (f.calc_center_median() - punto).length)
+    vuelta = dar_vuelta(bm, bordes, doblar)
+    forrar_pernera(obj, bm, cuerpo, piel, bordes, corte, vuelta, sombra)
+
+
+def cerrar_short(quien):
+    obj = bpy.data.objects[quien + '_short']
+    cuerpo = bpy.data.objects[quien + '_cuerpo']
     bm, piel = bmesh.new(), bmesh.new()
     try:
         bm.from_mesh(obj.data)
         piel.from_mesh(cuerpo.data)
         for signo in (-1, 1):
-            cerrar_pernera(obj, bm, cuerpo, piel, signo)
+            if quien == 'fabricio':
+                pernera_basquet(obj, bm, cuerpo, piel, signo)
+            else:
+                cerrar_pernera(obj, bm, cuerpo, piel, signo)
+        if quien == 'fabricio':
+            piel.normal_update()
+            piel.to_mesh(cuerpo.data)
+            cuerpo.data.update()
         bm.normal_update()
         bm.to_mesh(obj.data)
         obj.data.update()
@@ -440,7 +543,7 @@ def aplicar(quien):
     if quien == 'ivan':
         ajustar_short(bpy.data.objects['ivan_short'])
     elif quien == 'joaquin':
-        short_joaquin()
+        cerrar_short(quien)
     ajustar_ruedo(obj, bm, quien)
     ajustar_costados(bm, quien)
     if quien == 'nilo':
