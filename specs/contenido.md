@@ -45,6 +45,15 @@ que aparece al bajar es el contenido de *ese* lugar. Se probó al revés —que 
 scroll fuera llevando la cámara de una vista a la otra— y no era lo pedido: la
 cabaña es el índice, no un riel.
 
+**El titular del hero se traza al pasar el mouse** (2026-12-20,
+`sitio/trazado.ts`): cerca del cursor el relleno se va y queda el contorno en
+puntos, con tres recuadros que lo enmarcan y dicen sus coordenadas. Sale del
+"Vector Wordmark" de Originkit, que hacía del texto una imagen en WebGL; acá el
+titular sigue siendo HTML, con su letra y su color, y se calan dos capas con
+`mask-image`. Los puntos se dibujan una vez, al primer hover, y el relleno se
+borra encima para que no se vean los cruces de Helvena. En reposo no hay
+máscara ni cuadros; sin mouse o con movimiento reducido, no hay efecto.
+
 **Al bajar, el estudio se deshace en cuadraditos** (2026-12-20,
 `sitio/disolucion.ts`): es la entrada al revés, y va con el look PS1. Se lo
 comen desde abajo, por donde sube el hero, y uno de cada tres se prende en verde

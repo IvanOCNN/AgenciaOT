@@ -285,6 +285,44 @@ body {
   }
 }
 
+/* El titular, trazado donde está el mouse: el relleno se va y asoma el contorno
+   en puntos. Las dos máscaras son la misma curva al revés. `trazado.ts` pone
+   `data-trazado` sólo mientras dura, así en reposo no hay máscara que pagar. */
+.trazado-puntos {
+  position: absolute;
+  /* Sobresale lo mismo que `SOBRA`, en trazado.ts. */
+  inset: -8px;
+  width: calc(100% + 16px);
+  height: calc(100% + 16px);
+  pointer-events: none;
+  visibility: hidden;
+}
+[data-trazado] > .trazado-lleno {
+  mask-image: radial-gradient(
+    circle var(--tr) at var(--tx) var(--ty),
+    rgb(0 0 0 / 0) 25%,
+    rgb(0 0 0 / 0.13) 50%,
+    rgb(0 0 0 / 0.27) 60%,
+    rgb(0 0 0 / 0.48) 70%,
+    rgb(0 0 0 / 0.72) 80%,
+    rgb(0 0 0 / 0.92) 90%,
+    rgb(0 0 0 / 1) 100%
+  );
+}
+[data-trazado] > .trazado-puntos {
+  visibility: visible;
+  mask-image: radial-gradient(
+    circle var(--tr) at calc(var(--tx) + 8px) calc(var(--ty) + 8px),
+    rgb(0 0 0 / 1) 25%,
+    rgb(0 0 0 / 0.87) 50%,
+    rgb(0 0 0 / 0.73) 60%,
+    rgb(0 0 0 / 0.52) 70%,
+    rgb(0 0 0 / 0.28) 80%,
+    rgb(0 0 0 / 0.08) 90%,
+    rgb(0 0 0 / 0) 100%
+  );
+}
+
 /* Barra de scroll al tono de la escena */
 ::-webkit-scrollbar {
   width: 10px;
