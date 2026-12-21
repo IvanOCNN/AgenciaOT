@@ -454,8 +454,10 @@ hilo principal.
 
 **Las ondas del plano.** Los cuadrados de 7 cm quedan fijos en cada cara de la
 obra. Se encienden enteros, cada uno con su desfase y su nivel de gris. El
-patrón se curva en los ejes de la superficie. En la pared forma arcos y en el
-piso se ve más tendido por la perspectiva. El vidrio queda limpio.
+patrón se curva en los ejes de la superficie. En la pared, la onda recorre
+los antepechos y sube por las columnas. La cresta se ensancha un poco para
+que se lea aun en los tramos angostos entre ventanas. El vidrio queda limpio.
+En el piso la onda se ve más tendida por la perspectiva.
 El contorno usa su propia resolución y líneas con
 bordes suavizados. El plano se retira sobre la imagen final, después de
 `Post`, para que el estilo PS1 se aplique sólo al estudio.

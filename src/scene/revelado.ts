@@ -82,25 +82,26 @@ export const ONDAS = /* glsl */ `
 
     // La ola sube en diagonal por las paredes y se aleja por el piso.
     // La dirección y la curva se miden en los dos ejes de cada superficie.
-    vec2 direccion = horizontal ? vec2(0.92, -0.39) : vec2(0.78, 0.63);
+    vec2 direccion = horizontal ? vec2(0.92, -0.39) : vec2(0.32, 0.95);
     float transversal = dot(centro, vec2(-direccion.y, direccion.x));
     float curva = horizontal
       ? 0.85 * sin(transversal * 1.06) + 3.12
-      : 0.90 * sin(transversal * 1.24 - 1.8) + 0.80;
+      : 0.60 * sin(transversal * 1.40 + 0.4) + 0.52;
     float avance = (dot(centro, direccion) + curva) * (6.2831853 / 2.6) - uTiempo * 1.35;
 
     // Cada cuadrado conserva el desfase, las dos ondas y los claros del plano original.
     float fase = avance + hashCuad(celda) * 2.2;
     float ola = (0.5 + 0.5 * sin(fase)) * 0.62 + (0.5 + 0.5 * sin(fase * 0.41 + 1.7)) * 0.38;
     float nube = ruidoCuad(centro * 0.313 + vec2(1.0, -1.0) + uTiempo * 0.22);
-    // Limitar la banda alrededor del desfase medio (2,2 / 2) deja la cresta fina
-    // y permite que los cuadrados sueltos se sigan apagando dentro de ella.
-    float cresta = smoothstep(0.67, 0.995, sin(avance + 1.1));
-    float brillo = cresta * smoothstep(0.60, 0.86, ola * 0.62 + nube * 0.38);
+
+    // En los paños angostos entre ventanas, los claros cortaban la onda en
+    // grupos aislados. Dejar una base sólo dentro de la cresta une el arco.
+    float cresta = smoothstep(horizontal ? 0.67 : 0.54, 0.995, sin(avance + 1.1));
+    float detalle = smoothstep(0.60, 0.86, ola * 0.62 + nube * 0.38);
+    float brillo = cresta * (horizontal ? detalle : mix(0.5, 1.0, detalle));
     brillo *= (0.28 + 0.72 * hashCuad(celda + 19.7)) * 0.8 * legible;
 
-    // Aclarar la pared después de elegir el tono conserva el pulso de cada cuadrado.
-    float gris = floor(brillo * 7.0) / 7.0 * (horizontal ? 0.30 : 0.42);
+    float gris = floor(brillo * 7.0) / 7.0 * (horizontal ? 0.30 : 0.48);
     gl_FragColor = sRGBTransferOETF(vec4(vec3(gris), 1.0));
   }
 `
