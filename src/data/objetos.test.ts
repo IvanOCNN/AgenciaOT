@@ -60,6 +60,19 @@ describe('el lugar de los objetos', () => {
     }
   })
 
+  it('Kaneki ocupa el nicho superior de la primera columna y es una sola pieza', async () => {
+    const kaneki = objetoPorId('kaneki')!
+    expect(kaneki.lugar[0]).toBeCloseTo(-7.78, 5)
+    expect(kaneki.lugar[1]).toBeCloseTo(2.27875, 5)
+    expect(kaneki.lugar[2]).toBeCloseTo(-0.21357143, 5)
+    const doc = await io().read(`public${publicado.archivo}`)
+    const nombres = doc.getRoot().listNodes().map((n) => n.getName())
+    expect(nombres.filter((n) => n === 'ancla_kaneki')).toHaveLength(1)
+    expect(nombres.filter((n) => n === 'suelto_kaneki')).toHaveLength(1)
+    expect(nombres).not.toContain('ancla_suzanne')
+    expect(nombres).not.toContain('suelto_suzanne')
+  })
+
   it('la cocina y el mate conservan las mallas que se ocultan durante el vuelo', () => {
     expect(nodos.has('ancla_mate_equipo')).toBe(true)
     for (const id of ['espresso', 'cafetera_filtro', 'mate_equipo', 'termo_equipo', 'taza_barra', 'portafiltro_0', 'portafiltro_1', 'portafiltro_2']) {
@@ -87,9 +100,8 @@ describe('el lugar de los objetos', () => {
 
   it('en el estante sólo lo del estante; en el menú, el resto', () => {
     const enEstante = objetos.filter((o) => disponible(o, lugarEstante)).map((o) => o.id)
-    expect(enEstante).toHaveLength(7)
-    expect(enEstante).toContain('kaneki')
-    expect(enEstante).not.toContain('espresso')
+    expect(enEstante.sort()).toEqual(['camara', 'consola', 'kaneki', 'pato', 'rubik', 'tocadiscos'])
+    expect(objetoPorId('suzanne')).toBeFalsy()
     const delMenu = objetos.filter((o) => !o.donde).map((o) => o.id)
     expect(delMenu).not.toContain('espresso')
     expect(delMenu.filter((id) => id.startsWith('poster-'))).toHaveLength(7)

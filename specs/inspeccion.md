@@ -5,7 +5,7 @@ cafetera de frente y de perfil, sola sobre negro y con su ficha al costado. El
 2026-12-14 dijo que se haga. La fase 1 fue **un objeto, la espresso, sólo en
 escritorio y detrás de `?inspeccion`**. La fase 2 (2026-12-20, pedida por Fabri
 de viva voz) suma **el estante**: una señal en Pool lleva a la biblioteca, y ahí
-hoy se pueden inspeccionar siete piezas. Desde la fase 2 está
+hoy se pueden inspeccionar seis piezas. Desde la fase 2 está
 **prendida por omisión**; `?inspeccion=no` la apaga.
 
 Las capturas de referencia están en
@@ -65,7 +65,7 @@ código: ningún valor de acá sale de ellos.
    (tipo, creador, año…) y una nota con humor, con algunas palabras en negrita
    (`**así**` en `objetos.ts`). El panel es negro entero: nada de la escena se
    transparenta detrás de la tabla. El estante tiene el pato de goma, el peluche
-   de Ken Kaneki, Suzanne, el cubo de Rubik, la consola portátil, el tocadiscos
+   de Ken Kaneki, el cubo de Rubik, la consola portátil, el tocadiscos
    y la cámara de rollo.
 
 **Quién se toca dónde.** Un objeto con `donde` se toca sólo en ese lugar.
@@ -90,8 +90,8 @@ caché de `useGLTF` para no volver a bajarla.
 para la altura de la base de cada pieza. El vuelo arranca centrado sobre
 los límites horizontales reales de la malla. Tanto el teclado como el puntero
 esperan a que termine el regreso para abrir otra pieza. La caja y el botón usan la
-misma distribución de siete columnas y tres filas abiertas (14 huecos libres) que `biblioteca()`, verificada contra
-las siete anclas del GLB en `objetos.test.ts`. La malla `suelto_<id>` se
+misma distribución de siete columnas y tres filas abiertas (15 huecos libres) que `biblioteca()`, verificada contra
+las seis anclas del GLB en `objetos.test.ts`. La malla `suelto_<id>` se
 oculta sólo cuando se dibuja el modelo de inspección y vuelve al aterrizar
 o desmontar la vista. Durante la descarga se sigue viendo la original.
 Cada pieza tiene una escala de exhibición (`aumento`) de entre 1,1 y 4,5.
@@ -101,13 +101,14 @@ vértice inferior sobre la madera, incluido el cuerpo del pato.
 Los objetos móviles reciben luz por vértice. Se excluyen del horneado de
 sombras sobre los muebles para que al levantarlos no quede la silueta fija.
 
-**Seis modelos sueltos** salen de los mismos constructores que usa
+**Cinco modelos sueltos** salen de los mismos constructores que usa
 `biblioteca()` (`utileria.pato`, `mobiliario.camara`…), con una sola
 textura pintada de 512², como el piloto de la espresso, en
 `public/models/objetos/estante-<id>.glb`. Los genera `objetos-estante.py`.
 
-**El peluche de Ken Kaneki** ocupa la columna 4 de la fila 2, contando desde
-cero. Se ve sentado al lado del pato, con el pelo en mechones de fieltro,
+**El peluche de Ken Kaneki** ocupa el nicho superior derecho de la biblioteca
+en el lugar de Suzanne (`enElEstante(0, 3)`). Su antiguo nicho junto al pato
+queda vacío. Se ve sentado, con el pelo en mechones de fieltro,
 un ojo gris y otro rojo. La pieza de 36 cm se muestra a escala 1,22 en el
 estante. El modelo de inspección se abre casi de frente, permite girarlo
 360° y se carga sólo al pasar el puntero o enfocar su botón. Se hizo en
@@ -147,12 +148,16 @@ Fabri del 2026-12-20: grandes, nítidos, enmarcados y de frente.
 ## La cafetera, el mate, el termo y el latte
 
 La bombilla del mate conserva un tramo recto inclinado 12° desde la yerba
-hasta la boquilla. Sólo se curva la punta. La mesa y la ficha conservan
-la misma silueta al girar el mate de perfil. En el sillón la mano usa la
+hasta la boquilla. Sólo se curva la punta. Queda apoyada por dentro de la
+virola con medio milímetro de margen para la cuantización. La vista inicial
+muestra el contacto de costado y el giro manual sigue libre. En el sillón la mano usa la
 misma malla y las mismas UV. Ver el ajuste de los dedos en [personajes](personajes.md).
 
-Los dos termos usan el modelo de la mano con cilindro, pie, tapa y asa
-negro mate y pico cebador rojo. La misma geometría de `prop-termo.glb`
+Los dos termos usan el mismo cilindro negro mate de 48 lados, con pie y
+tapa biselados, pulsador y un cebador rojo de labio ancho con canal hundido.
+La ficha se abre un poco desde arriba para ver la salida del agua.
+La impresión recorre los 240 mm de pared lisa, del pie al hombro,
+sin recortar la fila inferior. La misma geometría de `prop-termo.glb`
 ocupa el lugar del termo de referencia de la mesa. Mientras llega el archivo se ve el
 termo horneado y se puede entrar al estudio aunque la descarga falle. Cada inspección mantiene la impresión
 del objeto que se tocó, incluso después de visitar el otro puesto.

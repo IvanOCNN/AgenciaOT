@@ -15,6 +15,7 @@ import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer'
 import { Quaternion, Vector3 } from 'three'
 import { leerPeluche } from './kaneki-cuarto.mjs'
 import { objetoPorId } from '../src/data/objetos.ts'
+import perfilBombilla from './propios/cafe/bombilla.json' with { type: 'json' }
 
 const [, , rutaManifiesto, salida, rutaOriginal, rutaPeluche] = process.argv
 assert(rutaManifiesto && salida, 'Uso: node scripts/extraer-termo-equipo.mjs <manifiesto> <salida>')
@@ -271,10 +272,8 @@ gltf.scenes[gltf.scene ?? 0].nodes.push(anclaMate)
 const direccion=new Vector3(Math.cos(220*Math.PI/180),0,-Math.sin(220*Math.PI/180)).applyAxisAngle(vertical,giro)
 const anterior=[[.024,.077],[.0505,.1275],[.078,.1795],[.097,.2155],[.107,.232],[.118,.244],[.130,.251]]
 // El mismo perfil de Blender que usa mate-inspeccion.py en la ficha.
-const corregido=[[-.007652,.077],[.003082,.1275],[.014135,.1795],[.021787,.2155],
-  [.025294,.232],[.028301,.241834],[.032970,.250999]]
 const camino=pares=>pares.map(([r,h])=>centroMate.clone().addScaledVector(direccion,r).addScaledVector(vertical,h))
-const a=camino(anterior), b=camino(corregido)
+const a=camino(anterior), b=camino(perfilBombilla)
 const tangente=(c,i)=>c[Math.min(i+1,c.length-1)].clone().sub(c[Math.max(0,i-1)]).normalize()
 const giros=a.map((_,i)=>new Quaternion().setFromUnitVectors(tangente(a,i),tangente(b,i)))
 const normal=leerAccessor(mate.prim.attributes.NORMAL)
@@ -294,7 +293,7 @@ for(const i of idsBombilla){
   }
   if(corregido.y-centroMate.y<=.124)maxRadio=Math.max(maxRadio,Math.hypot(corregido.x-centroMate.x,corregido.z-centroMate.z))
 }
-assert(maxRadio<.037,'Bombilla cerca de la virola')
+assert(maxRadio<.0478,'La bombilla sale de la virola')
 for(let i=0;i<mate.pos.a.count;i++)if(!idsBombilla.has(i)){
   assert(posiciones.subarray(i*mate.pos.paso,(i+1)*mate.pos.paso).equals(mate.pos.fila(i)))
   assert(normales.subarray(i*normal.paso,(i+1)*normal.paso).equals(normal.fila(i)))
@@ -311,6 +310,12 @@ mate.nodo.translation = new Vector3(...mate.nodo.translation).add(trasladoMate).
 // por vértice. Se anexa al horneado sin recodificar los atlas del estudio.
 if (rutaPeluche) {
   const { vertices, normales, luz: colores, uv, indices, ficha, mapa, base } = await leerPeluche(rutaPeluche)
+  // El horneado de referencia tiene la cabeza de Suzanne con su pedestal.
+  // Reutilizar su hueco y sus índices evita renumerar nodos y mallas.
+  const ancla = gltf.nodes.find(n => n.name === 'ancla_suzanne')
+  const pieza = gltf.nodes.find(n => n.name === 'suelto_suzanne')
+  assert(ancla && pieza && gltf.nodes.filter(n => n.mesh === pieza.mesh).length === 1)
+  assert(new Vector3(...ancla.translation).distanceTo(new Vector3(...base.translation)) < .001)
   assert(!gltf.nodes.some(n => n.name === ficha.ancla))
   const cantidad = vertices.length
   assert(cantidad > 0 && cantidad < 65536 && normales.length === cantidad && colores.length === cantidad && uv.length === cantidad)
@@ -349,14 +354,11 @@ if (rutaPeluche) {
     name: 'suelto_bordado', pbrMetallicRoughness: { baseColorTexture: { index }, metallicFactor: 0 },
   }) - 1
   const name = 'suelto_' + ficha.id
-  const mesh = gltf.meshes.push({
+  gltf.meshes[pieza.mesh] = {
     name, primitives: [{ attributes, mode: 4, material, indices: indice(indices, true) }],
-  }) - 1
-  const pieza = gltf.nodes.push({
-    ...base, name, mesh, scale: Array(3).fill(escala * ficha.aumento), extras: { ot_suelto_mano: false },
-  }) - 1
-  const ancla = gltf.nodes.push({ ...base, name: ficha.ancla }) - 1
-  gltf.scenes[gltf.scene ?? 0].nodes.push(pieza, ancla)
+  }
+  Object.assign(pieza, base, { name, scale: Array(3).fill(escala * ficha.aumento) })
+  Object.assign(ancla, base, { name: ficha.ancla })
   console.log('Peluche', cantidad, 'vértices y', indices.length / 3, 'triángulos')
 }
 

@@ -4,7 +4,7 @@
  * Sólo lee los cuerpos, props y clips publicados.
  */
 import assert from 'node:assert/strict'
-import { Box3, Matrix4, Ray, Triangle, Vector3 } from 'three'
+import { Box3, Matrix4, Quaternion, Ray, Triangle, Vector3 } from 'three'
 import { preparar, verificarSorbo } from './agarre-mate.mjs'
 import { lector, propios } from './pies.ts'
 
@@ -199,6 +199,21 @@ function verificarLabio(preparado, caso, tapa) {
   assert(maxCentro <= .006, caso.id + ': la boquilla sale del radio de 6 mm')
 }
 
+function verificarPostura({ mate, clip, posar }, caso) {
+  // La orientación se mantiene también en las subidas, las bajadas y la
+  // espera. Ver sólo el instante en que toca el labio ocultaría un vuelco.
+  posar(0)
+  const inicial = mate.getWorldQuaternion(new Quaternion()).normalize()
+  const arriba = new Vector3(0, 1, 0)
+  assert(arriba.clone().applyQuaternion(inicial).angleTo(arriba) < .0001, 'Copa inclinada en reposo')
+  const giro = new Quaternion()
+  for (let i = 0; i <= Math.ceil(clip.duration*60); i++) {
+    posar(Math.min(clip.duration, i/60))
+    mate.getWorldQuaternion(giro).normalize()
+    assert(inicial.angleTo(giro) < .0001, `${caso.id}: el mate gira en ${i/60} s`)
+  }
+}
+
 function verificarCebada({ mate, chorro, clip, posar }, caso, superficies, prisma) {
   for (const pista of ['prop_mate.position', 'prop_mate.quaternion', 'prop_chorro.position',
     'prop_chorro.quaternion', 'prop_chorro.scale']) {
@@ -248,7 +263,8 @@ const casos = propios.filter(c => c.accion === 'viendo')
 assert.deepEqual(casos.map(c => c.id).sort(), ['fabricio','joaquin'])
 for (const caso of casos) {
   const preparado = await preparar(io, 'public', caso)
-  for (const comprobar of [() => verificarLabio(preparado, caso, tapa),
+  for (const comprobar of [() => verificarPostura(preparado, caso),
+    () => verificarLabio(preparado, caso, tapa),
     () => verificarCebada(preparado, caso, superficiesMate, agua)]) {
     try { comprobar() } catch (error) {
       console.error(error.message)

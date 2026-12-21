@@ -2668,36 +2668,19 @@ en bucle (Joaquín, 26: ver más abajo):
   sentado contra el respaldo: se inclina hacia el mate 2,2 veces lo de
   siempre (`SE_INCLINA`, unos 13°), y recién se endereza cuando el mate sube
   a la boca.
-- **Mientras chupa, el mentón sube y el mate se empina** (`bebe`, `EMPINA`
-  20° de más): con la bombilla en la boca la pose era la misma que bajando el
-  mate, y desde el living un revisor en frío no distinguía el sorbo. Sólo en
-  el clip de Fabricio.
-- **Joaquín toma derecho, por la bombilla.** El mate no se empina: `EMPINA`
-  4°, el mentón casi recto (`MENTON`, -0,10) y el pecho apenas atrás
-  (`ATRAS_SORBO`, 0,5). Con 20° y el mentón arriba se leía tomando de una
-  botella. Y toma como se toma un mate (`SORBOS_MATE`, 26 s): ceba, el primer
-  sorbo, baja el mate a la falda y espera, el segundo (2,4 s con la bombilla
-  en la boca) y 8,8 s quieto antes de volver a cebar. En el sitio arranca en
-  el primer sorbo, con el mate subiendo (`ARRANCA`, 6,4 s, en los extras del
-  `.glb`). El clip de Fabricio sale igual byte por byte.
-- **Los dos sorbos de Joaquín no son iguales** (`FORMA_SORBO`). El segundo lo
-  toma con el mentón más abajo y el pecho 5° más adelante: la boca queda 3,3
-  cm más baja. Y el mate va volcado 14° al costado, girando sobre la punta de
-  la bombilla, que sigue en los labios: de frente quedaba casi delante de la
-  boca, a 7 cm, y ahora queda a 11. `RUMBO_SORBO` no cambia.
-- **Joaquín toma con el mate a la derecha de la boca** (`RUMBO_SORBO` 0,7:
-  la bombilla, unos 35° hacia su izquierda). Con el mate delante de la boca,
-  desde el living le tapaba media cara. Ahora la bombilla cruza en diagonal
-  y la cara queda libre. Al clip de Fabricio no se le cambió nada.
+- **La copa permanece vertical y con rumbo fijo** en los dos clips del sillón,
+  tanto al cebar como al tomar y al bajar la mano. La inclinación de la pose
+  de entrada se reemplaza al generar los GLB con `sorbo-mate.mjs`. Joaquín
+  empieza a los 6,4 s de su vuelta de 26 s, con el mate subiendo. Toma de
+  7,7 a 9,3 s y de 13,6 a 16 s. En el segundo sorbo baja más el mentón.
+  La pose alternativa de Fabricio tiene un sorbo de 7,7 a 10,3 s.
 - **El termo mide 35,7 cm, como uno de un litro, y queda así.** En la segunda
   ronda se leyó "grande para la mano", pero achicarlo cambia el agarre y el
   cebado de los dos clips. Las "manos de manopla" son de escala: a 352 px por
   metro, un dedo de 1,8 cm son 6 px de pantalla y 4 del búfer PS1.
-- **La cebadora del termo es de acero y el pico, un 60% más grande**
-  (`tapa_del_termo`, `PICO_TERMO`), sólo en el termo de la mano: desde el
-  living era un caño azul con un punto rojo y se leía como una botella. Va con
-  el material del acero, así que no suma llamadas. Lo comparten los dos clips
-  del sillón: cambiarlo obliga a rehacer los dos, como `ESCALA_MATE`.
+- **El cebador** se modela en Blender con un labio rojo de 34 mm de ancho,
+  canal interior y pulsador trasero. El rebaje conserva el punto de salida
+  del chorro en los dos clips.
 - **El chorro tiene 4,5 mm de radio** (`hacer_chorro`). Con 2,8 no llegaba a
   un píxel desde el living y nadie veía que cebaba.
 - **El mate publicado sale de la ficha**. `hacer_mate_de_calabaza` queda como
@@ -2707,9 +2690,11 @@ en bucle (Joaquín, 26: ver más abajo):
   `sorbo-mate.mjs` ajusta el agarre de ambos clips del sillón. El índice
   se abre a la altura de la virola, el medio y el anular rodean el cono y
   el meñique queda debajo del pie. Se resuelve el codo derecho conservando
-  las longitudes del brazo. La muñeca y el mate giran juntos durante cada
-  sorbo. El blanco es la línea de la boca de cada cara, comprobada en
-  primeros planos de los clips, incluyendo ambos sorbos de Joaquín.
+  las longitudes del brazo. El codo baja hacia el costado y la muñeca
+  acompaña la copa hasta que la punta de la bombilla llega al labio.
+  `verificar-sorbo.mjs` mide la orientación en toda la vuelta a 60 Hz,
+  la distancia al labio durante los sorbos (0,52 a 1,17 mm) y el contacto
+  del agua con la yerba (97 muestras de chorro formado por clip).
 - **El termo de la escena y de la mano** comparte el mismo cuerpo negro
   y el pico rojo. Sólo varían las siete calcomanías de cada uno.
 - **El termo tiene fondo.** En el cuarto apoya en la mesa y no tenía: un
@@ -2728,8 +2713,7 @@ en bucle (Joaquín, 26: ver más abajo):
 | una cosa en otra (mate y termo) | 0,0 mm |
 | contra sí mismo | 0,0 mm |
 
-El clip pesa 60 KB con las tres cosas. El mate tiene 380 triángulos, el termo
-1.992 (las bandas de acero suman cortes a 1,5 mm) y el chorro 8.
+El mate de mano tiene 7.008 triángulos, el termo 3.932 y el chorro 8.
 
 ### El reparto fijo: cada uno en su puesto, con su clip
 

@@ -10,7 +10,7 @@ import { join } from 'node:path'
 import sharp from 'sharp'
 import { NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
-import { Box3, Group, Mesh, MeshBasicMaterial, RepeatWrapping, SRGBColorSpace, Vector3 } from 'three'
+import { Box3, Group, Mesh, MeshBasicMaterial, Raycaster, RepeatWrapping, SRGBColorSpace, Vector3 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'meshoptimizer'
 import {
@@ -131,15 +131,31 @@ for (let i = 0; i < g.index.count; i += 3) {
     const a = 2 * Math.PI * uv.getX(j)
     const p = puntos[j]
     assert(Math.hypot(p.x - 43 * Math.sin(a), p.z - 43 * Math.cos(a)) < .2)
-    assert(Math.abs(p.y - (266.1 - 270 * uv.getY(j) / altoImpresoTermo)) < .01)
+    const borde = p.y < 27 ? altoImpresoTermo : 0
+    assert(Math.abs(uv.getY(j) - borde) < .00001, 'La pared recorta la impresión')
+    assert(Math.abs(cuerpoFicha.geometry.attributes.uv.getY(j) - borde) < .00001)
     assert(Math.abs(cuerpoFicha.geometry.attributes.uv.getX(j) - uv.getX(j) + 135 / 360) < .00001)
   }
   caras++
 }
 
-assert.equal(caras, 72)
-const pico = puntos.map((p, i) => p.y > 344 ? i : -1).filter(i => i >= 0)
-assert(pico.length && pico.every(i => g.attributes.color.getX(i) > 4 * g.attributes.color.getY(i)), 'Pico sin color rojo')
+assert.equal(caras, 96)
+// El labio es rojo y el canal tiene sombra propia. El chorro de Joaquín
+// nace en el centro del rebaje delantero, en milímetros de espacio local.
+const salida = new Vector3(32.052419, 356.306750, .190616)
+const labio = puntos.filter((p, i) => {
+  if (p.y < 354) return false
+  assert(g.attributes.color.getX(i) > 4 * g.attributes.color.getY(i), 'Labio sin color rojo')
+  return true
+})
+assert(labio.some(p => p.distanceTo(salida) < .001), 'Cambió la salida del chorro')
+const cajaPico = new Box3().setFromPoints(labio)
+assert(cajaPico.max.z - cajaPico.min.z > 30, 'Boquilla angosta')
+assert(Math.abs(cajaPico.max.y - 357.1641) < .001)
+// La primera superficie bajo la abertura es su fondo, a 22 mm del borde.
+const rayo = new Raycaster(new Vector3(.012, .38, 0), new Vector3(0, -1, 0))
+const [fondo] = rayo.intersectObject(cuerpo)
+assert(fondo && Math.abs(fondo.point.y - .335) < .00001, 'Canal abierto o sin profundidad')
 const conFallo = await import('../src/scene/stickersTermo.ts?fallo')
 const fallida = copiarProp()
 conFallo.aplicarStickersTermo(fallida)
@@ -148,4 +164,4 @@ const respaldo = mapaFallido.image
 imagenes.at(-1).fallo()
 await Promise.resolve()
 assert.equal(mapaFallido.image, respaldo)
-console.log('Dos termos, dos fichas, 72 caras impresas, pico rojo, tapa negra y carga verificados.')
+console.log('Dos termos, dos fichas,', caras, 'caras impresas, pico rojo, canal, tapa negra y carga verificados.')

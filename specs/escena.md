@@ -756,7 +756,7 @@ entre los pies.
 **Las computadoras y el estante se modelan en Blender**, en `scripts/utileria.py`:
 monitor de 24" de bisel fino, teclado en cuña, mouse y notebook de 13",
 tocadiscos, vinilos con tapas inventadas, pato de goma, joystick,
-una consola portátil genérica, Suzanne en un pedestal, cubo Rubik y suculentas.
+una consola portátil genérica, el peluche de Kaneki, cubo Rubik y suculentas.
 El cartel `</>` se retiró al dejar sólo piezas inspeccionables en la biblioteca.
 
 La notebook de las mesas 1 y 3 va a la izquierda del monitor y de cara a la silla:
@@ -832,7 +832,7 @@ eran un degradé al azar con una figura y se leían como relleno (`libros`, en
 `mobiliario.py`; `tapa_de_disco`, en `utileria.py`).
 
 **Los objetos de la biblioteca, sueltos** (2026-12-20, para la inspección). El
-tocadiscos, el pato, la consola, la cámara, Suzanne y el rubik salen además como
+tocadiscos, el pato, la consola, la cámara y el rubik salen además como
 `.glb` propios en `public/models/objetos/estante-<id>.glb`, cada uno con su
 `.json` de caja y triángulos. Se hacen con `scripts/objetos-estante.py`, que usa
 los mismos constructores y nombres que `biblioteca()`, y se empacan con
@@ -964,10 +964,11 @@ haría quien modela.
 
 **La biblioteca es de nichos**, como la de basement: nogal, una luz cálida
 escondida arriba de cada nicho que le lava el fondo, y **una cosa por nicho**.
-Hay tres puertas abajo y dos filas abiertas de tres columnas. Abajo se
-inspeccionan el tocadiscos, el pato y la cámara. Arriba, Suzanne, la consola
+Hay siete columnas y tres filas abiertas. Abajo se inspeccionan el tocadiscos
+y la cámara. El pato queda en el centro. Arriba, Kaneki, la consola
 y el Rubik. Cada uno conserva su ancla y su malla con luz por vértice.
-El aumento de cada pieza se fija en `biblioteca()`. La base se mide
+El aumento se fija en `biblioteca()` salvo el de Kaneki, que se toma de
+`objetos.ts` al publicar. La base se mide
 después de girar y escalar el conjunto. La estantería baja bajo Soda Stereo
 es otro mueble. La espresso, la cafetera de filtro y el mate de la mesa
 también salen como mallas independientes con su luz por vértice.
@@ -1484,10 +1485,11 @@ de nombre, mide ése.
 
 ### Termo de la mesa y bombilla de Equipo
 
-El cuarto `2e82ffaff8` conserva el horneado anterior y agrega el peluche
-de Kaneki como malla independiente de 4.480 triángulos. `kaneki-estante.py`
-le da luz en Blender y `extraer-termo-equipo.mjs` anexa `suelto_kaneki`,
-`ancla_kaneki` y el bordado al archivo. La ubicación y la escala se toman de
+El cuarto `2453a1be31` conserva el horneado anterior y reemplaza a Suzanne
+por el peluche de Kaneki de 4.480 triángulos. `kaneki-estante.py` le da luz
+en Blender y `extraer-termo-equipo.mjs` reutiliza los índices de malla y
+nodos de Suzanne para `suelto_kaneki` y `ancla_kaneki`. Se conserva un solo
+peluche en la fila superior. La ubicación y la escala se toman de
 `objetos.ts`. El ancla `ancla_mate_equipo` queda en el eje de la copa.
 Se mueve junto con el mate 9 cm hacia −X y 11 cm hacia +Z en glTF para
 que la cámara de Equipo tenga línea de vista a los dos recipientes. La bombilla queda dentro de la virola y el termo
@@ -1497,8 +1499,10 @@ de UV. El segundo y el atributo `_termo_pared` se conservan en la malla de respa
 En el sitio, `montarTermoMesa` reemplaza esa pieza por una instancia de
 `prop-termo.glb` en el eje del cilindro y le aplica la impresión de Equipo.
 Si falla la descarga queda la pieza horneada. La bombilla sigue los mismos
-siete centros de la ficha en su plano local, con 12° de inclinación y un
-arco de radio 59 mm sólo en los dos segmentos de la boquilla.
+siete centros de la ficha en su plano local (`propios/cafe/bombilla.json`),
+con 12° de inclinación y un arco de radio 59 mm sólo en los dos segmentos
+de la boquilla. El tubo entra en la yerba junto al borde interno. El margen
+medido en Blender es de 0,55 mm en el cuarto y 0,54 mm en la ficha.
 
 Para reproducir el ajuste puntual se necesita el GLB original
 `cuarto.de9ee07f24.glb` de `5848957`, extraído con `git archive`.

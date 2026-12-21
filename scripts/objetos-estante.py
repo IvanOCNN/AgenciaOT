@@ -48,13 +48,13 @@ def _mats():
     return {'cromo': T.mat('cromo', (0.55, 0.56, 0.58), 0.3)}
 
 
-#: id: cómo se arma, con el nombre de `biblioteca()`.
+#: id: cómo se arma, con el nombre de `biblioteca()`. Kaneki se genera
+#: por separado con `peluche-kaneki.py`.
 OBJETOS = {
     'tocadiscos': lambda col: utileria.tocadiscos('tocadiscos', (0, 0, 0), 0, None, col),
     'pato': lambda col: utileria.pato('pato', (0, 0, 0), 0, None, col, escala=1.5),
     'consola': lambda col: utileria.consola_portatil('consola', (0, 0, 0), 0, None, col),
     'camara': lambda col: mobiliario.camara('camara', (0, 0, 0), 0, None, _mats()),
-    'suzanne': lambda col: utileria.busto_suzanne('suzanne', (0, 0, 0), 0, None, col),
     'rubik': lambda col: utileria.cubo_rubik('rubik', (0, 0, 0), 0, None, col),
 }
 

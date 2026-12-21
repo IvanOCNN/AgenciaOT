@@ -1,6 +1,6 @@
 /**
  * El recorrido del estante, en capturas: Pool con su señal, el viaje, el
- * estante sin cruces, cada pieza abierta, el giro de Kaneki y la vuelta a Pool.
+ * estante sin cruces, cada pieza abierta, el giro de Kaneki y la vuelta a Inicio.
  *
  *   URL=http://localhost:4184/ node scripts/ver-estante.mjs [carpeta] [objeto] [--video]
  *
@@ -20,7 +20,7 @@ const CARGA = 22_000
 /** Un viaje de cámara entre dos lugares, con margen. */
 const VIAJE = 4_000
 /** El nombre de la ficha de cada objeto del estante: es el de su botón. */
-const NOMBRES = { pato: 'Pato de goma', suzanne: 'Suzanne', rubik: 'Cubo de Rubik', consola: 'Consola portátil', tocadiscos: 'Tocadiscos', camara: 'Cámara de rollo', kaneki: 'Peluche de Kaneki' }
+const NOMBRES = { pato: 'Pato de goma', rubik: 'Cubo de Rubik', consola: 'Consola portátil', tocadiscos: 'Tocadiscos', camara: 'Cámara de rollo', kaneki: 'Peluche de Kaneki' }
 
 mkdirSync(salida, { recursive: true })
 const nav = await chromium.launch({ args: ['--use-angle=default', '--enable-gpu', '--ignore-gpu-blocklist'] })
@@ -67,8 +67,14 @@ await p.setViewportSize(PANTALLA)
 await p.waitForTimeout(800)
 
 const boton = p.getByRole('button', { name: `Mirar de cerca: ${NOMBRES[objeto] ?? objeto}`, exact: true })
-await p.keyboard.press('Tab')
-await boton.focus()
+// Tras el viaje, el foco puede estar en «Volver al inicio», después de las
+// seis piezas. Partir de la primera para no saltar al contenido de la web.
+await p.getByRole('list', { name: 'Objetos del estante' }).getByRole('button').first().focus()
+for (let i = 0; i < Object.keys(NOMBRES).length; i++) {
+  if (await boton.evaluate(el => el === document.activeElement)) break
+  await p.keyboard.press('Tab')
+}
+if (!await boton.evaluate(el => el === document.activeElement)) throw Error('No se llegó a ' + objeto + ' con Tab')
 await p.waitForTimeout(1_500)
 await foto('4-foco')
 await p.keyboard.press('Enter')
@@ -119,9 +125,10 @@ for (const id of Object.keys(NOMBRES)) {
   await p.waitForFunction(() => window.__inspeccion.estado.progreso === 0)
 }
 await p.keyboard.press('Escape')
-await p.waitForFunction(() => window.__inspeccion.enDestino('pool'))
+await p.waitForFunction(() => window.__inspeccion.enDestino('inicio'))
 await foto('7-de-vuelta')
-await senal.waitFor({ state: 'visible' })
+await menu.locator('button[data-lugar="estante"]').click()
+await p.waitForFunction(() => window.__inspeccion.enDestino('estante'))
 
 await ctx.close()
 await nav.close()

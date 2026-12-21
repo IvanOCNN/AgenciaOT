@@ -55,5 +55,7 @@ export default defineConfig({
   define: { __VERSIONES_MODELOS__: JSON.stringify(versiones) },
   plugins: [react(), tailwindcss(), diagnosticoEscena(), cuartoPublicado(), sinJs()],
   // Los worktrees y los archivos de despliegue contienen copias de otros commits.
-  test: { exclude: [...configDefaults.exclude, '.claude/**', 'blender/salida/deploy-*/**'] },
+  // Las salidas de Blender pueden contener copias de otros builds y sus
+  // pruebas, que apuntan al GLB de la versión que se estaba comparando.
+  test: { exclude: [...configDefaults.exclude, '.claude/**', 'blender/salida/**'] },
 })
