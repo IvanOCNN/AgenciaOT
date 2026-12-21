@@ -19,11 +19,11 @@ import {
 } from 'three'
 import type { Material } from 'three'
 import { conKTX2 } from '../cargadores'
-import { disponible, objetos } from '../../data/objetos'
+import { disponible, enCelular, objetos } from '../../data/objetos'
 import type { ObjetoInspeccionable } from '../../data/objetos'
-import { ANCHO_FICHA, CONSULTA_QUIETO } from './activa'
+import { CONSULTA_ESCRITORIO, CONSULTA_QUIETO } from './activa'
 import { abrir, cerrar, girar, inspeccion, leerAbierto, leerPedidos, pedir, reiniciar, senalar, soltarSalvo, suscribir, TOPE_PEDIDOS } from './estado'
-import { anchoLibre, centroLibre, encuadre, luzDelVuelo, oscuridad, pasoResorte, quieto, seguirVelo, vueloPoster } from './movimiento'
+import { anchoLibre, centroLibre, encuadre, escalaSinCorte, luzDelVuelo, oscuridad, pasoResorte, quieto, seguirVelo, vueloPoster } from './movimiento'
 import { compilar } from '../compilar'
 import { ModelBoundary } from '../ModelBoundary'
 import { cosaEnUso } from '../cosasDeClip'
@@ -52,8 +52,14 @@ const PRESENTACION = { y: 0.55, x: 0.28 }
 const GIRO_POR_PX = 0.008
 /** Menos que esto entre apretar y soltar es un clic, no un arrastre. */
 const CLIC_PX = 5
+/** Lo mismo con el dedo, que tiembla más. */
+const TOQUE_PX = 12
 /** El lado mínimo de la caja que recibe el cursor: el cubo mide 6 cm y a 4 m son 16 px. */
 const ZONA_MINIMA = 0.2
+/** El radio de la zona del termo con el dedo: a 5 cm serían unos 15 px de ancho. */
+const RADIO_DEDO = 0.13
+/** Con el dedo, el nicho casi entero: 66 cm son unos 44 px en un teléfono parado. */
+const ZONA_NICHO: [number, number, number] = [0.66, 0.66, 0.4]
 
 /**
  * Las tres luces, en metros respecto de la cámara (mira a -Z) y en unidades
@@ -87,7 +93,8 @@ export function Inspeccion({ lugar, onIrAlEstante }: { lugar: Lugar; onIrAlEstan
   // La misma ficha se abre desde la mesa de Equipo y desde la mano
   // de Joaquín en Servicios. En este último caso el blanco se mueve.
   const enSillon = lugar.id === 'servicios'
-  const aca = useMemo(() => objetos.filter((o) => disponible(o, lugar)), [lugar])
+  const escritorio = useMedia(CONSULTA_ESCRITORIO)
+  const aca = useMemo(() => objetos.filter((o) => (escritorio ? disponible : enCelular)(o, lugar)), [lugar, escritorio])
   // Al cambiar de lugar, lo de antes se suelta, pero recién cuando volvió a su sitio.
   const soltar = useRef<string | null>(null)
   useEffect(() => {
@@ -96,6 +103,7 @@ export function Inspeccion({ lugar, onIrAlEstante }: { lugar: Lugar; onIrAlEstan
 
   useEffect(() => {
     inspeccion.escena = escena
+    inspeccion.lienzo = gl.domElement
     // Para `scripts/ver-inspeccion.mjs`: el estado, y dónde cae cada objeto en pantalla.
     const ventana = window as unknown as Record<string, unknown>
     ventana.__inspeccion = {
@@ -118,6 +126,7 @@ export function Inspeccion({ lugar, onIrAlEstante }: { lugar: Lugar; onIrAlEstan
     }
     return () => {
       inspeccion.escena = null
+      inspeccion.lienzo = null
       delete ventana.__inspeccion
       reiniciar()
     }
@@ -154,15 +163,17 @@ export function Inspeccion({ lugar, onIrAlEstante }: { lugar: Lugar; onIrAlEstan
     }
     const arriba = (e: PointerEvent) => {
       if (!apretado) return
-      const clic = Math.hypot(e.clientX - apretado.x, e.clientY - apretado.y) < CLIC_PX
+      const clic = Math.hypot(e.clientX - apretado.x, e.clientY - apretado.y) < (e.pointerType === 'mouse' ? CLIC_PX : TOQUE_PX)
       if (lienzo.hasPointerCapture(apretado.id)) lienzo.releasePointerCapture(apretado.id)
       apretado = null
       lienzo.style.cursor = sobreElObjeto(e) ? 'grab' : 'zoom-out'
-      if (clic && !sobreElObjeto(e)) cerrar()
+      if (clic && e.type === 'pointerup' && !sobreElObjeto(e)) cerrar()
     }
     // Las teclas las atiende la ficha.
     const rueda = () => cerrar()
 
+    // Que el dedo gire el objeto y no arrastre la página, que lo cerraría.
+    ponerToque(lienzo, 'none')
     lienzo.addEventListener('pointerdown', abajo)
     lienzo.addEventListener('pointermove', mueve)
     lienzo.addEventListener('pointerup', arriba)
@@ -178,6 +189,7 @@ export function Inspeccion({ lugar, onIrAlEstante }: { lugar: Lugar; onIrAlEstan
       lienzo.removeEventListener('wheel', rueda)
       window.removeEventListener('scroll', rueda)
       lienzo.style.cursor = ''
+      ponerToque(lienzo, '')
     }
   }, [abierto, gl, camara])
 
@@ -255,6 +267,10 @@ function ponerCursor(lienzo: HTMLElement, cursor: string) {
   lienzo.style.cursor = cursor
 }
 
+function ponerToque(lienzo: HTMLElement, toque: string) {
+  lienzo.style.touchAction = toque
+}
+
 /** Mueve una señal a su punto, o la esconde y la saca del Tab si no se ve. */
 function ubicarMarca(nodo: HTMLElement, donde: { x: number; y: number } | null) {
   if (donde) nodo.style.transform = `translate(${donde.x}px, ${donde.y}px)`
@@ -303,9 +319,13 @@ function tapada(e: ThreeEvent<PointerEvent | MouseEvent>, espacio: Object3D | un
 function Zona({ objeto, enMano }: { objeto: ObjetoInspeccionable; enMano: boolean }) {
   // En la mesa hay unos 15 cm entre ejes. Las cajas de 20 cm se
   // pisaban y un clic en la bombilla podía abrir la ficha del termo.
-  const radio = objeto.id === 'mate-equipo' ? 0.065 : objeto.id === 'termo-equipo' ? 0.05 : 0
+  const escritorio = useMedia(CONSULTA_ESCRITORIO)
+  const radio = objeto.id === 'mate-equipo' ? 0.065 : objeto.id === 'termo-equipo' ? (escritorio ? 0.05 : RADIO_DEDO) : 0
   const [ancho, alto, fondo] = objeto.caja.map((m) => m * (objeto.aumento ?? 1))
   const [x, y, z] = objeto.lugar
+  const lados: [number, number, number] = !escritorio && objeto.donde
+    ? ZONA_NICHO
+    : [Math.max(ancho, ZONA_MINIMA), Math.max(alto, ZONA_MINIMA), Math.max(fondo, ZONA_MINIMA)]
   const lienzo = useThree((s) => s.gl.domElement)
   const escena = useThree((s) => s.scene)
   const ultima = useRef(0)
@@ -346,7 +366,8 @@ function Zona({ objeto, enMano }: { objeto: ObjetoInspeccionable; enMano: boolea
       e.stopPropagation()
       pedir(objeto.id)
     }
-    senalar(visible ? objeto.id : null)
+    // La etiqueta es de la flecha: con el dedo quedaría abajo de él.
+    senalar(visible && e.pointerType === 'mouse' ? objeto.id : null)
     ponerCursor(lienzo, visible ? 'pointer' : '')
   }
   const sale = () => {
@@ -366,8 +387,8 @@ function Zona({ objeto, enMano }: { objeto: ObjetoInspeccionable; enMano: boolea
   return (
     <mesh
       ref={caja}
-      position={[x, y + Math.max(alto, ZONA_MINIMA) / 2, z]}
-      rotation={[0, objeto.giro, 0]}
+      position={[x, y + lados[1] / 2, z]}
+      rotation={[0, lados === ZONA_NICHO ? Math.PI / 2 : objeto.giro, 0]}
       userData={{ [CON_ACCION]: true }}
       onPointerOver={(e) => mirar(e, true)}
       onPointerMove={(e) => mirar(e)}
@@ -375,7 +396,7 @@ function Zona({ objeto, enMano }: { objeto: ObjetoInspeccionable; enMano: boolea
       onClick={clic}
     >
       {radio ? <cylinderGeometry args={[radio, radio, alto, 16]} /> :
-        <boxGeometry args={[Math.max(ancho, ZONA_MINIMA), Math.max(alto, ZONA_MINIMA), Math.max(fondo, ZONA_MINIMA)]} />}
+        <boxGeometry args={lados} />}
       {/* No se dibuja, pero el rayo la encuentra: cero llamadas. */}
       <meshBasicMaterial visible={false} />
     </mesh>
@@ -641,7 +662,6 @@ function Suelto({
     else _origen.fromArray(objeto.lugar)
     const aumento = objeto.aumento ?? 1
     _origen.y += (objeto.caja[1] * aumento) / 2
-    g.scale.setScalar(1 + (aumento - 1) * (1 - s))
     _qOrigen.setFromEuler(_euler.set(0, objeto.giro, 0))
     if (original?.mano) {
       original.mano.localToWorld(_origen.copy(modelo.position).negate())
@@ -651,12 +671,18 @@ function Suelto({
     // A dónde va: delante de la cámara, en el medio de lo que no tapa la ficha.
     const fov = camera instanceof PerspectiveCamera ? camera.fov : 75
     const aspecto = size.width / Math.max(1, size.height)
-    const libre = anchoLibre(size.width, ANCHO_FICHA)
-    const e = encuadre(fov, aspecto, radio, ALTO_EN_PANTALLA, centroLibre(size.width, ANCHO_FICHA), libre)
-    _destino.set(e.x, 0, -e.distancia).applyQuaternion(camera.quaternion).add(camera.position)
+    const { ancho: tapaAncho, alto: tapaAlto } = inspeccion.tapado
+    const libre = anchoLibre(size.width, tapaAncho)
+    const e = encuadre(fov, aspecto, radio, ALTO_EN_PANTALLA, centroLibre(size.width, tapaAncho), libre, anchoLibre(size.height, tapaAlto))
+    // Con la lente ancha del teléfono, el cubo quedaba más cerca que el plano de corte.
+    const k = camera instanceof PerspectiveCamera ? escalaSinCorte(e.distancia, radio, camera.near) : 1
+    g.scale.setScalar(aumento + (k - aumento) * s)
+    _destino.set(e.x * k, e.y * k, -e.distancia * k).applyQuaternion(camera.quaternion).add(camera.position)
     const p = objeto.presentacion ?? PRESENTACION
     const frente = objeto.id === 'termo-equipo' && !enMano ? 0.81 : p.y
-    _qGiro.setFromEuler(_euler.set(p.x + giroX.current.valor, frente + giroY.current.valor, 0, 'XYZ'))
+    // Corrido hacia arriba se lo vería desde abajo: se inclina ese mismo ángulo.
+    const alza = Math.atan2(e.y, e.distancia)
+    _qGiro.setFromEuler(_euler.set(p.x + alza + giroX.current.valor, frente + giroY.current.valor, 0, 'XYZ'))
     _qDestino.copy(camera.quaternion).multiply(_qGiro)
 
     g.position.lerpVectors(_origen, _destino, s)

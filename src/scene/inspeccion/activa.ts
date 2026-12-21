@@ -2,8 +2,11 @@
 const valor = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('inspeccion')
 export const PEDIDA = valor !== 'no'
 
-/** Sólo escritorio: puntero fino y 1024 px o más. */
+/** Escritorio: puntero fino y 1024 px o más. Fuera de ahí, sólo lo de `enCelular`. */
 export const CONSULTA_ESCRITORIO = '(pointer: fine) and (min-width: 1024px)'
+
+/** El teléfono parado: la ficha es una hoja desde abajo y no un panel al costado. */
+export const CONSULTA_PARADO = '(width < 900px) and (orientation: portrait)'
 
 /** Sin vuelo: el objeto aparece en su lugar frente a la cámara. */
 export const CONSULTA_QUIETO = '(prefers-reduced-motion: reduce)'

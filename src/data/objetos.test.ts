@@ -4,7 +4,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import { dequantize } from '@gltf-transform/functions'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import publicado from '../scene/cuarto-publicado.json'
-import { disponible, objetoPorId, objetos } from './objetos'
+import { disponible, enCelular, objetoPorId, objetos } from './objetos'
 import { lugarEstante, lugaresCuarto } from '../scene/estudio'
 
 /**
@@ -107,6 +107,12 @@ describe('el lugar de los objetos', () => {
     expect(delMenu.filter((id) => id.startsWith('poster-'))).toHaveLength(7)
     expect(delMenu).toEqual(expect.arrayContaining(['cafetera-filtro', 'mate-equipo', 'termo-equipo', 'taza-latte']))
     for (const l of lugaresCuarto) expect(objetos.filter((o) => disponible(o, l)).map((o) => o.id)).toEqual(delMenu)
+  })
+
+  it('en el celular, lo del estante y el termo de Servicios; nada más', () => {
+    const tocables = (l: { id: string }) => objetos.filter((o) => enCelular(o, l)).map((o) => o.id)
+    expect(tocables(lugarEstante)).toEqual(objetos.filter((o) => disponible(o, lugarEstante)).map((o) => o.id))
+    for (const l of lugaresCuarto) expect(tocables(l), l.id).toEqual(l.id === 'servicios' ? ['termo-equipo'] : [])
   })
 
   it('cada suelto está donde dice su .json, si lo dice', () => {

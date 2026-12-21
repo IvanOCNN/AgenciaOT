@@ -1,6 +1,7 @@
 import type { Scene } from 'three'
 import { llegada } from '../llegada'
 import { cosaEnUso } from '../cosasDeClip'
+import { ANCHO_FICHA } from './activa'
 import { objetoPorId } from '../../data/objetos'
 
 /**
@@ -20,12 +21,16 @@ export const inspeccion = {
   oscuro: 0,
   /** La escena del objeto suelto, con sus luces. `Post` la dibuja encima. */
   escena: null as Scene | null,
+  /** El lienzo del estudio, para medir cuánto le tapa la ficha. */
+  lienzo: null as HTMLElement | null,
   /** Se dibuja la escena suelta: hay algo volando o abierto. */
   dibujar: false,
   /** Los modelos que ya se pidieron: se bajan al primer hover, no en la carga. */
   pedidos: new Set<string>(),
   /** Cuánto lo giró la persona, en radianes: el objeto lo sigue con su resorte. */
   giro: { y: 0, x: 0 },
+  /** Lo que la ficha le tapa al lienzo, en píxeles CSS: a la derecha y abajo. Lo mide `Ficha`. */
+  tapado: { ancho: ANCHO_FICHA, alto: 0 },
   /** Cuándo se cerró por última vez, en ms de `performance.now()`. */
   cerradoEn: -Infinity,
 }

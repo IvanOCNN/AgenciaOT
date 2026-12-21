@@ -1,13 +1,18 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
-import { disponible, objetoPorId, objetos } from '../../data/objetos'
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
+import { disponible, enCelular, objetoPorId, objetos } from '../../data/objetos'
+import type { ObjetoInspeccionable } from '../../data/objetos'
 import type { Lugar } from '../lugares'
-import { ANCHO_FICHA, CONSULTA_QUIETO } from './activa'
-import { abrir, cerrar, girar, leerAbierto, leerSenalado, pedir, senalar, suscribir } from './estado'
+import { ANCHO_FICHA, CONSULTA_ESCRITORIO, CONSULTA_PARADO, CONSULTA_QUIETO } from './activa'
+import { abrir, cerrar, girar, inspeccion, leerAbierto, leerSenalado, pedir, senalar, suscribir } from './estado'
 import { filasDeFicha } from './filas'
 import { enfocarCuandoSePueda } from './foco'
+import { useMedia } from './useMedia'
 
 /** Radianes por toque de flecha. */
 const GIRO_TECLA = 0.3
+/** Lo más que crece la hoja para tapar el texto de atrás, con la página ya corrida. */
+const TOPE_HOJA = 0.7
 
 const GIROS: Record<string, [number, number]> = {
   ArrowLeft: [-GIRO_TECLA, 0],
@@ -27,7 +32,38 @@ export function FichaInspeccion({ lugar }: { lugar: Lugar }) {
   const panel = useRef<HTMLDivElement>(null)
   // A dónde vuelve el foco al cerrar: el botón que la abrió, si fue por teclado.
   const volverA = useRef<HTMLElement | null>(null)
-  const deTeclado = objetos.filter((o) => disponible(o, lugar) && !o.donde)
+  // Parado, la ficha es una hoja desde abajo; si no, el panel de la derecha.
+  const hoja = useMedia(CONSULTA_PARADO)
+  const escritorio = useMedia(CONSULTA_ESCRITORIO)
+  const deTeclado = objetos.filter((o) => (escritorio ? disponible : enCelular)(o, lugar) && !o.donde)
+
+  // Cuánto del lienzo queda tapado: el objeto se centra en lo que sobra.
+  useLayoutEffect(() => {
+    const nodo = panel.current
+    const lienzo = inspeccion.lienzo
+    if (!nodo || !lienzo) return
+    const medir = () => {
+      // La hoja llega al menos hasta donde empieza el texto del sitio, o asomaría detrás.
+      const texto = document.getElementById('contenido')?.getBoundingClientRect().top
+      nodo.style.minHeight = hoja && texto !== undefined
+        ? `${Math.min(window.innerHeight * TOPE_HOJA, Math.ceil(window.innerHeight - texto) + 1)}px`
+        : ''
+      const f = nodo.getBoundingClientRect()
+      const l = lienzo.getBoundingClientRect()
+      inspeccion.tapado = hoja
+        ? { ancho: 0, alto: Math.max(0, l.bottom - (window.innerHeight - f.height)) }
+        : { ancho: f.width, alto: 0 }
+    }
+    medir()
+    const obs = new ResizeObserver(medir)
+    obs.observe(nodo)
+    obs.observe(lienzo)
+    window.addEventListener('resize', medir)
+    return () => {
+      obs.disconnect()
+      window.removeEventListener('resize', medir)
+    }
+  }, [objeto, hoja])
 
   useEffect(() => {
     if (!objeto) return
@@ -35,7 +71,7 @@ export function FichaInspeccion({ lugar }: { lugar: Lugar }) {
     cerrarBoton.current?.focus({ preventScroll: true })
     // Entra cuando el objeto ya va llegando; sin movimiento, de una.
     if (!window.matchMedia(CONSULTA_QUIETO).matches)
-      panel.current?.animate([{ opacity: 0, transform: 'translateX(16px)' }, { opacity: 1, transform: 'none' }], {
+      panel.current?.animate([{ opacity: 0, transform: window.matchMedia(CONSULTA_PARADO).matches ? 'translateY(24px)' : 'translateX(16px)' }, { opacity: 1, transform: 'none' }], {
         duration: 380,
         delay: 160,
         easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)',
@@ -66,6 +102,63 @@ export function FichaInspeccion({ lugar }: { lugar: Lugar }) {
     return () => window.removeEventListener('keydown', teclas)
   }, [objeto])
 
+  const ficha = (o: ObjetoInspeccionable) => (
+    <div
+      ref={panel}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ficha-nombre"
+      aria-describedby="ficha-que ficha-nota"
+      style={hoja ? undefined : { width: ANCHO_FICHA }}
+      className={`z-30 flex flex-col overflow-y-auto border-brand-hair bg-black text-brand-cream ${
+        hoja
+          ? 'fixed inset-x-0 bottom-0 max-h-[52svh] gap-4 overscroll-contain border-t px-[18px] pb-[max(20px,env(safe-area-inset-bottom))]'
+          : 'absolute inset-y-0 right-0 max-w-[50%] gap-6 border-l px-8 pb-10 pt-[11vh]'
+      }`}
+    >
+      {/* En la hoja, el nombre y la salida quedan a la vista aunque el texto se corra. */}
+      <div className={hoja ? 'sticky top-0 -mb-1 flex flex-row-reverse items-start justify-between gap-4 bg-black pb-1 pt-3' : 'contents'}>
+        <button
+          ref={cerrarBoton}
+          type="button"
+          onClick={cerrar}
+          className={`font-mono text-[11px] uppercase tracking-[0.22em] text-brand-cream/70 hover:text-brand-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-green-soft pointer-coarse:min-h-11 ${
+            hoja ? 'shrink-0' : 'self-start'
+          }`}
+        >
+          Cerrar <span aria-hidden="true" className="pointer-coarse:hidden">[Esc]</span>
+        </button>
+
+        <div className={hoja ? 'min-w-0 pt-2' : 'mt-[8vh]'}>
+          <h2 id="ficha-nombre" className={`font-display font-bold leading-[1.05] ${hoja ? 'text-[1.6rem]' : 'text-[2.1rem]'}`}>
+            {o.nombre}
+          </h2>
+          <p id="ficha-que" className="mt-2 font-mono text-[12px] text-brand-cream/70">
+            {o.que}
+          </p>
+        </div>
+      </div>
+
+      <dl className="font-mono text-[12px]">
+        {filasDeFicha(o).map(({ etiqueta, valor }) => (
+          <div key={etiqueta} className="grid grid-cols-[9rem_1fr] border-t border-brand-hair py-1.5 last:border-b">
+            <dt className="text-brand-cream/60">{etiqueta}</dt>
+            <dd>{valor}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <p id="ficha-nota" className="font-mono text-[12px] leading-relaxed text-brand-cream/85">
+        {conNegritas(o.nota)}
+      </p>
+
+      <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-brand-cream/60">
+        <span className="pointer-coarse:hidden">Arrastrá o usá las flechas para girar</span>
+        <span className="hidden pointer-coarse:inline">Arrastrá el objeto para girarlo</span>
+      </p>
+    </div>
+  )
+
   return (
     <>
       <EtiquetaCursor />
@@ -88,52 +181,8 @@ export function FichaInspeccion({ lugar }: { lugar: Lugar }) {
         </ul>
       )}
 
-      {objeto && (
-        <div
-          ref={panel}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="ficha-nombre"
-          aria-describedby="ficha-que ficha-nota"
-          style={{ width: ANCHO_FICHA }}
-          className="absolute inset-y-0 right-0 z-30 flex flex-col gap-6 overflow-y-auto border-l border-brand-hair bg-black px-8 pb-10 pt-[11vh] text-brand-cream"
-        >
-          <button
-            ref={cerrarBoton}
-            type="button"
-            onClick={cerrar}
-            className="self-start font-mono text-[11px] uppercase tracking-[0.22em] text-brand-cream/70 hover:text-brand-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-green-soft"
-          >
-            Cerrar <span aria-hidden="true">[Esc]</span>
-          </button>
-
-          <div className="mt-[8vh]">
-            <h2 id="ficha-nombre" className="font-display text-[2.1rem] font-bold leading-[1.05]">
-              {objeto.nombre}
-            </h2>
-            <p id="ficha-que" className="mt-2 font-mono text-[12px] text-brand-cream/70">
-              {objeto.que}
-            </p>
-          </div>
-
-          <dl className="font-mono text-[12px]">
-            {filasDeFicha(objeto).map(({ etiqueta, valor }) => (
-              <div key={etiqueta} className="grid grid-cols-[9rem_1fr] border-t border-brand-hair py-1.5 last:border-b">
-                <dt className="text-brand-cream/60">{etiqueta}</dt>
-                <dd>{valor}</dd>
-              </div>
-            ))}
-          </dl>
-
-          <p id="ficha-nota" className="font-mono text-[12px] leading-relaxed text-brand-cream/85">
-            {conNegritas(objeto.nota)}
-          </p>
-
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-brand-cream/60">
-            Arrastrá o usá las flechas para girar
-          </p>
-        </div>
-      )}
+      {/* La hoja va en el `body`: el hero, que sube sobre el estudio, la taparía. */}
+      {objeto && (hoja ? createPortal(ficha(objeto), document.body) : ficha(objeto))}
     </>
   )
 }

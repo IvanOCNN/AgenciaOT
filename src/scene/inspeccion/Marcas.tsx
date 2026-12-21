@@ -124,7 +124,7 @@ function MarcaObjeto({ objeto, lugar }: { objeto: ObjetoInspeccionable; lugar: s
   )
 }
 
-/** La vuelta a Inicio: el botón, y Esc cuando no hay nada abierto. */
+/** La vuelta a Inicio: el botón, y Esc cuando no hay nada abierto. Con el dedo se vuelve por el menú. */
 function Volver({ onVolver }: { onVolver: () => void }) {
   const abierto = useSyncExternalStore(suscribir, leerAbierto)
   const boton = useRef<HTMLButtonElement>(null)
@@ -153,7 +153,7 @@ function Volver({ onVolver }: { onVolver: () => void }) {
       ref={boton}
       type="button"
       onClick={onVolver}
-      className={`absolute bottom-6 left-6 z-20 flex items-center gap-2 text-brand-cream/80 hover:text-brand-cream focus-visible:text-brand-cream ${LETRA} ${SOMBRA} ${FOCO}`}
+      className={`absolute bottom-6 left-6 z-20 flex pointer-coarse:hidden items-center gap-2 text-brand-cream/80 hover:text-brand-cream focus-visible:text-brand-cream ${LETRA} ${SOMBRA} ${FOCO}`}
     >
       <span aria-hidden="true">◂</span> Volver al inicio <span aria-hidden="true" className="text-brand-cream/50">[Esc]</span>
     </button>
