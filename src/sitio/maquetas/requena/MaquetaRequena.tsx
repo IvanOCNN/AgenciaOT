@@ -34,9 +34,10 @@ const ANGOSTO = 640
  * Una versión chica y manejable del CRM de Repuestos Requena, con datos
  * inventados. Todo vive en memoria: nada sale a la red.
  */
-export default function MaquetaRequena() {
+export default function MaquetaRequena({ visible, onVista }: { visible: boolean; onVista: (vista: string) => void }) {
   const [estado, despachar] = useReducer(reducir, [...conversaciones, ...conversacionesExtra], estadoInicial)
   const [vista, setVista] = useState<Vista>('conversaciones')
+  useEffect(() => onVista(vista), [onVista, vista])
   const [abierto, setAbierto] = useState<string | null>(null)
   const [soloSinLeer, setSoloSinLeer] = useState(false)
   const [escribiendo, setEscribiendo] = useState<string | null>(null)
@@ -99,17 +100,18 @@ export default function MaquetaRequena() {
     [entra],
   )
 
-  // Cada tanto escribe alguien nuevo; con movimiento reducido, no.
+  // Conservamos la secuencia al salir de la ficha y al volver a ella.
+  const siguiente = useRef(0)
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    let i = 0
+    if (!visible || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const id = window.setInterval(() => {
-      if (document.hidden || i >= mensajesEntrantes.length) return
-      const m = mensajesEntrantes[i++]
+      if (document.hidden) return
+      const m = mensajesEntrantes[siguiente.current++]
+      if (!m) return window.clearInterval(id)
       entra(m.chat, m.texto)
     }, CADA)
     return () => window.clearInterval(id)
-  }, [entra])
+  }, [entra, visible])
 
   useEffect(() => {
     const t = timers.current

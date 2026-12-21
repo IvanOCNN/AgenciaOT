@@ -173,7 +173,7 @@ void main() {
 export interface Motor {
   /** Avanza o retrocede tantas tarjetas. */
   mover: (pasos: number) => void
-  /** Frena la deriva mientras hay algo abierto encima. */
+  /** Frena la deriva al llegar a la demo o ampliarla. */
   quieto: (si: boolean) => void
   destruir: () => void
 }
@@ -419,7 +419,10 @@ export function crearMotor(
     velocidad = 0
     objetivo = destino
     imantado = true
-    if (reducido) actual = objetivo
+    if (reducido || !corriendo) actual = objetivo
+    // Las flechas de la ficha siguen funcionando cuando el lienzo salió de
+    // vista y ya no hay un cuadro siguiente que pueda avisar el nuevo índice.
+    if (!corriendo) cuadroDe(0)
   }
 
   function colocar(dt: number) {
@@ -632,12 +635,14 @@ export function crearMotor(
     arrastre = null
     gesto()
     if (reducido) velocidad = 0
+    if (pausado && !toco) irA(Math.round(objetivo / paso) * paso)
     if (toco && e.type === 'pointerup') {
       velocidad = 0
-      // Tocar una tarjeta la trae al centro y abre su proyecto.
+      // Tocar una tarjeta la centra antes de bajar a la demo.
       const destino = tarjetaEn(e.clientX, e.clientY)
       if (destino) {
-        irA(Math.round((actual + destino.position.x) / paso) * paso)
+        actual = Math.round((actual + destino.position.x) / paso) * paso
+        irA(actual)
         onElegir(destino.userData.base % N)
       }
     }
@@ -656,8 +661,12 @@ export function crearMotor(
     if (e.key === 'ArrowRight') irA(Math.round(objetivo / paso) * paso + paso)
     else if (e.key === 'ArrowLeft') irA(Math.round(objetivo / paso) * paso - paso)
     else if (e.key === 'Home') irA(Math.round(actual / (N * paso)) * N * paso)
-    else if (e.key === 'Enter' || e.key === ' ') onElegir(activo)
-    else return
+    else if (e.key === 'Enter' || e.key === ' ') {
+      const indice = Math.round(objetivo / paso)
+      actual = indice * paso
+      irA(actual)
+      onElegir(((indice % N) + N) % N)
+    } else return
     e.preventDefault()
   }
   // Sólo el foco del teclado: el clic también enfoca el lienzo, y no tiene que
@@ -684,6 +693,7 @@ export function crearMotor(
     mover: (pasos) => irA(Math.round(objetivo / paso) * paso + pasos * paso),
     quieto(si) {
       pausado = si
+      if (si && !imantado && !arrastre) irA(Math.round(actual / paso) * paso)
       if (!si) gesto()
     },
     destruir() {

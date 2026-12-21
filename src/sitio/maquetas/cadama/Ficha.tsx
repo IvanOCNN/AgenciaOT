@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { producto, type Talle } from '../../../data/maquetas/cadama'
 import { SERIF } from './dibujo'
 import { MAXIMO, enStock, hayStock } from './estado'
@@ -16,6 +16,7 @@ const cuadro = `${foco} grid min-h-11 place-items-center border-[1.5px] text-[14
 
 export function Ficha({ id, ir, onAgregar }: Props) {
   const p = producto(id)
+  const idCantidad = useId()
   const [color, setColor] = useState(0)
   // Con un solo talle en stock no hay nada que elegir.
   const [talle, setTalle] = useState<Talle | null>(p.talles.length === 1 && enStock(p, p.talles[0]) ? p.talles[0] : null)
@@ -114,10 +115,10 @@ export function Ficha({ id, ir, onAgregar }: Props) {
 
           {conStock ? (
             <>
-              <p className="mt-5 text-[13px] font-extrabold text-[#3d0a17]" id="cantidad">
+              <p className="mt-5 text-[13px] font-extrabold text-[#3d0a17]" id={idCantidad}>
                 Cantidad
               </p>
-              <div role="group" aria-labelledby="cantidad" className="mt-2 flex items-center gap-3">
+              <div role="group" aria-labelledby={idCantidad} className="mt-2 flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => setCantidad((n) => Math.max(1, n - 1))}

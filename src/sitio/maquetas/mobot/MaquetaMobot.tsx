@@ -29,9 +29,10 @@ const ANGOSTO = 640
  * Una versión chica y manejable de mobot, el CRM inmobiliario, con datos
  * inventados. Todo vive en memoria: nada sale a la red.
  */
-export default function MaquetaMobot() {
+export default function MaquetaMobot({ visible, onVista }: { visible: boolean; onVista: (vista: string) => void }) {
   const [estado, despachar] = useReducer(reducir, undefined, () => estadoInicial(leads, unidades, miDia))
   const [vista, setVista] = useState<Vista>('inventario')
+  useEffect(() => onVista(vista), [onVista, vista])
   const [abierto, setAbierto] = useState<string | null>(null)
   const [torre, setTorre] = useState<Torre>('Torre A')
   const [elegida, setElegida] = useState<string | null>(null)
@@ -90,15 +91,17 @@ export default function MaquetaMobot() {
   )
 
   // Cada tanto otro asesor reserva o vende: la grilla es la misma para todos.
-  // Con movimiento reducido, no.
+  // Al volver a la ficha se retoma la secuencia donde quedó.
+  const siguiente = useRef(0)
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    let i = 0
+    if (!visible || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const id = window.setInterval(() => {
       if (document.hidden) return
+      let i = siguiente.current
       // Si la unidad ya la tocó el visitante, se salta a la siguiente.
       while (i < movimientosDeOtros.length && vivas.current.find((u) => u.id === movimientosDeOtros[i].unidad)?.estado !== 'disponible') i++
-      const m = movimientosDeOtros[i++]
+      const m = movimientosDeOtros[i]
+      siguiente.current = i + 1
       if (!m) return window.clearInterval(id)
       const u = vivas.current.find((x) => x.id === m.unidad)!
       despachar({ tipo: 'reservar', unidad: m.unidad, lead: null, por: m.asesor })
@@ -108,7 +111,7 @@ export default function MaquetaMobot() {
       avisar(`${asesores[m.asesor].nombre.split(' ')[0]} ${m.estado === 'vendida' ? 'vendió' : 'reservó'} el ${u.nombre} · ${u.torre}`)
     }, CADA)
     return () => window.clearInterval(id)
-  }, [avisar])
+  }, [avisar, visible])
 
   useEffect(() => {
     const t = timers.current

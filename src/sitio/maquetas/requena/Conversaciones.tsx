@@ -63,20 +63,20 @@ export function Conversaciones(p: Props) {
     />
   )
 
-  if (p.angosto) {
-    return chat ? <Charla key={chat.id} {...p} chat={chat} onVolver={() => {
-          volverARef.current = chat.id
-          p.setAbierto(null)
-        }} /> : lista
+  const volver = () => {
+    volverARef.current = p.abierto
+    p.setAbierto(null)
   }
 
+  // Al ampliar se puede cruzar el límite de 640 px. La charla mantiene el
+  // mismo padre y la misma clave para conservar el mensaje sin enviar.
+  const columnas = conPanel ? 'grid-cols-[276px_1fr_212px]' : 'grid-cols-[264px_1fr]'
   return (
-    <div className={`grid h-full min-h-0 ${conPanel ? 'grid-cols-[276px_1fr_212px]' : 'grid-cols-[264px_1fr]'}`}>
-      {lista}
+    <div className={`grid h-full min-h-0 ${p.angosto ? 'grid-cols-1' : columnas}`}>
+      {(!p.angosto || !chat) && lista}
       {chat ? (
-        // Cada chat arranca con la caja vacía.
-        <Charla key={chat.id} {...p} chat={chat} />
-      ) : (
+        <Charla key={chat.id} {...p} chat={chat} onVolver={p.angosto ? volver : undefined} />
+      ) : !p.angosto && (
         <div className="grid place-items-center text-[13px] text-[#5b6b80]">Elegí una conversación</div>
       )}
       {conPanel && chat && <Contacto chat={chat} despachar={p.despachar} />}
@@ -261,12 +261,11 @@ function Charla(p: Props & { chat: Chat; onVolver?: () => void }) {
   const idMenu = useId()
   const atendido = vendedor(chat.vendedor)
   const volver = useRef<HTMLButtonElement>(null)
-  const angosto = !!p.onVolver
 
   // En angosto la lista se desmonta al abrir el chat: el foco no puede quedar en el aire.
   useEffect(() => {
-    if (angosto) volver.current?.focus()
-  }, [angosto])
+    volver.current?.focus()
+  }, [])
 
   // Lo que entra en el chat abierto ya está leído.
   useEffect(() => {

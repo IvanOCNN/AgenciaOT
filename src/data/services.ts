@@ -12,10 +12,10 @@ export const services: Service[] = [
     title: 'E-commerce',
     description: 'Tiendas online con catálogo, carrito y pagos.',
     detail:
-      'Integración con MercadoPago y medios locales, y un panel para cargar productos sin depender de nosotros. La tienda queda atada al stock real: lo que se vende es lo que hay.',
+      'Conectamos la tienda con tu stock y Mercado Pago. Desde el panel podés cargar productos, cambiar precios y gestionar cada pedido.',
     incluye: [
       'Catálogo y control de stock',
-      'Checkout con MercadoPago',
+      'Cobros con Mercado Pago',
       'Panel de carga para el negocio',
       'Envíos y retiro en local',
     ],
@@ -24,7 +24,7 @@ export const services: Service[] = [
     title: 'Software a medida',
     description: 'Sistemas de gestión pensados para tu operación.',
     detail:
-      'Cuando ningún producto de estantería te sirve: relevamos cómo trabajás hoy y construimos exactamente eso. Primero el modelo de datos y los roles, después la pantalla.',
+      'Seguimos una operación con tu equipo, desde la primera consulta hasta el cierre. A partir de ese recorrido definimos qué datos necesita cada persona y qué tareas podemos automatizar.',
     incluye: [
       'Relevamiento de la operación',
       'Modelo de datos y migraciones',
@@ -34,9 +34,9 @@ export const services: Service[] = [
   },
   {
     title: 'Integraciones',
-    description: 'WhatsApp API, facturación ARCA, bots.',
+    description: 'WhatsApp, facturación electrónica y automatizaciones.',
     detail:
-      'Conectamos lo que ya usás para que dejes de copiar datos a mano. La atención por WhatsApp queda registrada y la factura sale con CAE en el mismo acto.',
+      'Conectamos tus sistemas para que cargues los datos una sola vez. Una consulta de WhatsApp puede iniciar una venta y, al cerrarla, podés emitir la factura con ARCA.',
     incluye: [
       'WhatsApp Cloud API oficial',
       'Facturación ARCA con CAE',
@@ -46,13 +46,13 @@ export const services: Service[] = [
   },
   {
     title: 'Mantenimiento',
-    description: 'Evolución de lo que ya está andando.',
+    description: 'Soporte y mejoras para sistemas en uso.',
     detail:
-      'Deploys, monitoreo y mejoras continuas. El software no se termina el día que sale a producción: mientras esté prendido, alguien tiene que estar mirándolo.',
+      'Monitoreamos el sistema, investigamos las alertas y publicamos mejoras en entregas cortas. También cuidamos los datos con copias de seguridad.',
     incluye: [
-      'Deploys y CI/CD',
+      'Publicaciones automatizadas',
       'Monitoreo y alertas',
-      'Backups y migraciones',
+      'Copias de seguridad y migraciones',
       'Mejoras por entregas cortas',
     ],
   },
@@ -63,22 +63,26 @@ export const proceso = [
   {
     titulo: 'Relevamiento',
     texto:
-      'Vemos cómo trabajás hoy y dónde se pierde el tiempo. De ahí sale el alcance.',
+      'Recorremos el trabajo diario con tu equipo y acordamos qué resolver primero.',
   },
   {
     titulo: 'Construcción',
     texto:
-      'Entregas cortas, por piezas que se prueban sueltas, con la gente que las va a usar.',
+      'Entregamos el sistema por partes. Quienes lo van a usar prueban cada avance y nos dicen qué ajustar.',
   },
   {
     titulo: 'Producción',
     texto:
-      'Sale a andar, se monitorea y se sigue mejorando. El soporte no termina con la entrega.',
+      'Ponemos el sistema en marcha, acompañamos a tu equipo y seguimos su funcionamiento.',
   },
 ]
 
+const email = 'otempresa@otempresa.com'
+
 export const contact = {
-  email: 'otempresa@otempresa.com',
+  email,
+  gmail: `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}`,
+  whatsapp: 'https://wa.me/5493624560824',
   linkedin: 'https://www.linkedin.com/company/ot-dev/',
   instagram: 'https://www.instagram.com/otdevr/',
 }

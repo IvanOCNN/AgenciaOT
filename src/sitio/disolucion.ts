@@ -1,47 +1,76 @@
 /**
- * Al bajar, el estudio se deshace en cuadraditos: los mismos con que se arma
- * en la carga, al revés. Se lo come desde abajo, por donde sube el hero.
+ * Al bajar, un frente negro va tapando el estudio desde abajo, por donde sube
+ * el hero. El filo forma pequeños escalones y líneas tenues, como un barrido
+ * de CRT. Depende sólo de cuánto se bajó, así vuelve por el mismo camino.
  *
- * Es un lienzo de **un píxel por cuadradito** que el CSS estira sin suavizar:
- * unos 5.000 píxeles por cuadro, sin tocar la escena ni su shader.
+ * El lienzo se dibuja a una columna por tramo de 48 px y una fila por cada
+ * 2 px CSS. Se estira sin suavizar sobre la escena.
  */
 
 /** Avance al que ya no queda nada del estudio: ahí la escena deja de dibujar (`data-fin-acto`). */
 export const CIERRE = 0.7
 
-/** Alto de la franja deshecha a medias, en pantallas. */
-const FRANJA = 0.75
+const ANCHO_COLUMNA = 48
+const ALTO_FILA = 2
 
-/** Cuadraditos que entran en el alto de la pantalla. */
-const FILAS = 56
-
-/**
- * Qué parte de los cuadraditos ya es negra, de 0 a 1.
- *
- * `altura` va de 0 (el piso de la pantalla) a 1 (el techo); `avance`, de 0 a 1,
- * es cuánto subió el hero. Lo lleno va siempre por delante del borde del hero:
- * si no, se vería su línea recta.
- */
-export function deshecho(altura: number, avance: number) {
+/** Cuántas filas negras hay desde abajo en cada columna del frente. */
+export function frente(columna: number, columnas: number, filas: number, avance: number) {
   if (avance <= 0) return 0
-  if (avance >= CIERRE) return 1
-  const lleno = avance / CIERRE
-  const franja = FRANJA * Math.min(1, avance / 0.2)
-  const t = Math.min(1, Math.max(0, (lleno + franja - altura) / franja))
-  return t * t * (3 - 2 * t)
-}
-
-/** Un número fijo por cuadradito, de 0 a 1: cada uno se va siempre en el mismo momento. */
-export function azar(x: number, y: number, semilla = 0) {
-  let h = Math.imul(x + 1, 374761393) ^ Math.imul(y + 1, 668265263) ^ Math.imul(semilla + 1, 2147483647)
-  h = Math.imul(h ^ (h >>> 13), 1274126177)
-  h = Math.imul(h ^ (h >>> 16), 2246822519)
-  return ((h ^ (h >>> 13)) >>> 0) / 4294967296
+  if (avance >= CIERRE) return filas
+  const t = avance / CIERRE
+  const x = (columna + 0.5) / columnas
+  // Una ondulación suave, partida en tramos. Se aplana en ambos extremos.
+  // Incluso en su punto más bajo el negro va por delante del hero.
+  const perfil = 0.5 + 0.3 * Math.sin(x * Math.PI * 4) + 0.2 * Math.cos(x * Math.PI * 6)
+  const relieve = Math.min(6, filas * 0.025) * Math.min(1, t * 8, (1 - t) * 8)
+  return Math.min(filas, Math.ceil(t * filas + relieve * perfil))
 }
 
 // ABGR, como los lee un Uint32Array sobre ImageData.
 const NEGRO = 0xff000000
-const VERDE = 0xffa0e500
+const VERDE = 0x00a0e500
+
+/** Las líneas del filo, desde el negro hacia la parte visible del estudio. */
+const LINEAS = [
+  { rgb: VERDE, alfa: 82 },
+  { rgb: 0, alfa: 72 },
+  { rgb: VERDE, alfa: 36 },
+  { rgb: 0, alfa: 0 },
+  { rgb: VERDE, alfa: 14 },
+]
+
+/** Pinta el mismo cuadro para un mismo avance, sin temporizadores ni azar. */
+export function dibujarBarrido(
+  pixeles: Uint32Array, columnas: number, filas: number, avance: number, reducido: boolean,
+) {
+  const t = Math.min(1, Math.max(0, avance / CIERRE))
+  if (t === 0 || t === 1) {
+    pixeles.fill(t === 1 ? NEGRO : 0)
+    return
+  }
+
+  if (reducido) {
+    // Fundido parejo y una fila negra de solape con el hero, sin filo animado.
+    pixeles.fill((Math.round(t * 255) << 24) >>> 0)
+    const borde = Math.max(0, filas - Math.ceil(avance * filas) - 1)
+    pixeles.fill(NEGRO, borde * columnas)
+    return
+  }
+
+  const base = filas - Math.ceil(t * filas)
+  pixeles.fill(0, 0, base * columnas)
+  pixeles.fill(NEGRO, base * columnas)
+
+  // El negro sube fila a fila. Las líneas se atenúan al aparecer y desaparecer.
+  const presencia = Math.min(1, t * 10, (1 - t) * 10)
+  const tintas = LINEAS.map(({ rgb, alfa }) => (Math.round(alfa * presencia) << 24) | rgb)
+  for (let x = 0; x < columnas; x++) {
+    const y = filas - frente(x, columnas, filas, avance)
+    for (let fila = y; fila < base; fila++) pixeles[fila * columnas + x] = NEGRO
+    for (let i = 0; i < tintas.length && i < y; i++)
+      pixeles[(y - 1 - i) * columnas + x] = tintas[i]
+  }
+}
 
 export function disolver(lienzo: HTMLCanvasElement, cabecera: HTMLElement) {
   const ctx = lienzo.getContext('2d')
@@ -62,21 +91,7 @@ export function disolver(lienzo: HTMLCanvasElement, cabecera: HTMLElement) {
     if (avance === dibujado || !imagen) return
     dibujado = avance
 
-    for (let y = 0; y < filas; y++) {
-      const parte = deshecho((filas - y - 0.5) / filas, avance)
-      for (let x = 0; x < columnas; x++) {
-        const i = y * columnas + x
-        // Con movimiento reducido no hay cuadraditos: se funde a negro parejo.
-        if (quieto.matches) {
-          pixeles[i] = (Math.round((avance / CIERRE) * 255) << 24) >>> 0
-          continue
-        }
-        const turno = azar(x, y)
-        // Uno de cada tres se prende en verde justo antes de irse.
-        const porIrse = parte > 0 && parte + 0.07 > turno && azar(x, y, 1) < 0.33
-        pixeles[i] = parte > turno || parte === 1 ? NEGRO : porIrse ? VERDE : 0
-      }
-    }
+    dibujarBarrido(pixeles, columnas, filas, avance, quieto.matches)
     ctx.putImageData(imagen, 0, 0)
   }
   const pedir = () => {
@@ -85,27 +100,34 @@ export function disolver(lienzo: HTMLCanvasElement, cabecera: HTMLElement) {
 
   const medir = () => {
     alto = cabecera.offsetHeight || 1
-    const lado = Math.max(1, Math.round(alto / FILAS))
-    columnas = Math.ceil(cabecera.offsetWidth / lado)
-    filas = Math.ceil(alto / lado)
-    if (!columnas) return
-    lienzo.width = columnas
-    lienzo.height = filas
-    lienzo.style.width = `${columnas * lado}px`
-    lienzo.style.height = `${filas * lado}px`
-    imagen = ctx.createImageData(columnas, filas)
-    pixeles = new Uint32Array(imagen.data.buffer)
+    columnas = Math.max(1, Math.ceil(cabecera.offsetWidth / ANCHO_COLUMNA))
+    filas = Math.ceil(alto / ALTO_FILA)
+    if (lienzo.width !== columnas || lienzo.height !== filas || !imagen) {
+      lienzo.width = columnas
+      lienzo.height = filas
+      imagen = ctx.createImageData(columnas, filas)
+      pixeles = new Uint32Array(imagen.data.buffer)
+    }
     // Cambiar el tamaño borra el lienzo: se repinta en el acto, sin cuadro vacío.
     dibujado = -1
+    cancelAnimationFrame(pedido)
     pintar()
+  }
+
+  const cambiarMovimiento = () => {
+    dibujado = -1
+    pedir()
   }
 
   const cinta = new ResizeObserver(medir)
   cinta.observe(cabecera)
   window.addEventListener('scroll', pedir, { passive: true })
+  quieto.addEventListener('change', cambiarMovimiento)
+  medir()
 
   return () => {
     window.removeEventListener('scroll', pedir)
+    quieto.removeEventListener('change', cambiarMovimiento)
     cinta.disconnect()
     cancelAnimationFrame(pedido)
   }

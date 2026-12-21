@@ -3,7 +3,7 @@ import { productos, type Producto } from '../../../data/maquetas/cadama'
 import { C, SERIF, pesos } from './dibujo'
 import { ORDENES, SIN_FILTROS, hayStock, listar, type Alcance, type Filtros, type Orden } from './estado'
 import { botonBordo, tituloDe, titular, type Vista } from './comun'
-import { Flores, Foto, Icono, foco } from './ui'
+import { Foto, Icono, foco } from './ui'
 
 export function Migas({ partes, ir }: { partes: Array<[string, Vista | null]>; ir: (v: Vista) => void }) {
   return (
@@ -85,17 +85,19 @@ export function Inicio({ ir }: { ir: (v: Vista) => void }) {
   ]
   return (
     <>
-      <section className="relative flex min-h-[300px] items-center p-4 @2xl:min-h-[340px] @2xl:p-7">
-        <Flores className="absolute inset-0 size-full" />
-        <div className="relative max-w-[390px] bg-[#f3e9e8] p-6 @2xl:p-9">
-          <p className="text-[11px] font-extrabold tracking-[0.25em] text-[#a51549]">ROPA Y BIJOUTERIE</p>
-          <h3 className={`${titular} mt-3 text-[27px] @2xl:text-[33px]`} style={{ fontFamily: SERIF }}>
+      <section className="relative min-h-[300px] overflow-hidden bg-[#f3e9e8] @2xl:flex @2xl:min-h-[340px] @2xl:items-center @2xl:p-7">
+        <div className="relative h-36 @2xl:absolute @2xl:inset-0 @2xl:h-auto">
+          <img src="/img/proyectos/cadama/portada-flores.webp" alt="" decoding="async" className="absolute inset-0 size-full object-cover object-[78%_center] @2xl:object-center" />
+        </div>
+        <div className="relative bg-[#f3e9e8] p-5 @2xl:max-w-[390px] @2xl:p-8 @2xl:shadow-[0_12px_30px_rgba(64,1,13,0.18)]">
+          <p className="hidden text-[11px] font-extrabold tracking-[0.25em] text-[#a51549] @2xl:block">ROPA Y BIJOUTERIE</p>
+          <h3 className={`${titular} text-[27px] @2xl:mt-3 @2xl:text-[33px]`} style={{ fontFamily: SERIF }}>
             Te ayudamos a sentirte única con nuestras prendas.
           </h3>
-          <p className="mt-3 text-[13.5px] leading-relaxed text-[#5a4045]">
+          <p className="mt-3 hidden text-[13.5px] leading-relaxed text-[#5a4045] @2xl:block">
             Ropa pensada para todos los cuerpos, con las medidas de cada prenda para que sepas cómo te va a quedar.
           </p>
-          <button type="button" onClick={() => ir({ tipo: 'listado', alcance: { tipo: 'ropa' } })} className={`${botonBordo} mt-5`}>
+          <button type="button" onClick={() => ir({ tipo: 'listado', alcance: { tipo: 'ropa' } })} className={`${botonBordo} mt-5 w-full @2xl:w-auto`}>
             Ver colección
           </button>
         </div>

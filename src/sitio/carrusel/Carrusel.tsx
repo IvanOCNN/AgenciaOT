@@ -11,9 +11,9 @@ export interface ControlCarrusel {
 interface Props {
   obras: Project[]
   onActivo: (indice: number) => void
-  /** Se tocó un proyecto: hay que abrirlo. */
+  /** Se eligió un proyecto para probarlo en la ficha. */
   onElegir: (indice: number) => void
-  /** Con la ventana del proyecto abierta, el carrusel no deriva. */
+  /** Mientras se prueba la demo, el carrusel no deriva. */
   quieto?: boolean
   ref?: Ref<ControlCarrusel>
 }
@@ -40,17 +40,29 @@ export function Carrusel({ obras, onActivo, onElegir, quieto = false, ref }: Pro
     motor.current?.quieto(quieto)
   }, [quieto])
 
+  // Sin WebGL también se sincroniza la ficha al deslizar con el dedo. La
+  // primera y la última tienen margen suficiente para centrarse.
+  function centro(caja: HTMLDivElement) {
+    const medio = caja.scrollLeft + caja.clientWidth / 2
+    const tarjetas = Array.from(caja.children) as HTMLElement[]
+    const distancia = (el: HTMLElement) => Math.abs(el.offsetLeft + el.offsetWidth / 2 - medio)
+    return tarjetas.reduce((mejor, el, i) => distancia(el) < distancia(tarjetas[mejor]) ? i : mejor, 0)
+  }
+
+  function centrar(caja: HTMLDivElement, indice: number) {
+    const destino = caja.children[indice] as HTMLElement
+    caja.scrollLeft = destino.offsetLeft - (caja.clientWidth - destino.offsetWidth) / 2
+    avisar.current(indice)
+  }
+
   useImperativeHandle(ref, () => ({
     mover(pasos) {
       if (motor.current) return motor.current.mover(pasos)
       // En el respaldo, los botones llevan la tira con scroll.
       const caja = tira.current
       if (!caja) return
-      const hijos = Array.from(caja.children) as HTMLElement[]
-      const ahora = hijos.findIndex((h) => h.offsetLeft + h.offsetWidth / 2 >= caja.scrollLeft + caja.clientWidth / 2)
-      const destino = (Math.max(0, ahora) + pasos + hijos.length) % hijos.length
-      caja.scrollTo({ left: hijos[destino].offsetLeft - (caja.clientWidth - hijos[destino].offsetWidth) / 2, behavior: 'smooth' })
-      avisar.current(destino)
+      const n = caja.children.length
+      centrar(caja, (centro(caja) + pasos + n) % n)
     },
   }))
 
@@ -104,13 +116,17 @@ export function Carrusel({ obras, onActivo, onElegir, quieto = false, ref }: Pro
     return (
       <div
         ref={tira}
-        className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-[10vw] py-6 sm:gap-3.5 sm:px-[max(50vw_-_380px,33.4vw)]"
+        onScroll={(e) => avisar.current(centro(e.currentTarget))}
+        className="relative flex h-full snap-x snap-mandatory items-center gap-2.5 overflow-x-auto px-[10vw] sm:gap-3.5 sm:px-[max(50vw_-_380px,33.35vw)]"
       >
         {respaldo.map((src, i) => (
           <button
             key={obras[i].id}
             type="button"
-            onClick={() => elegir.current(i)}
+            onClick={(e) => {
+              centrar(e.currentTarget.parentElement as HTMLDivElement, i)
+              elegir.current(i)
+            }}
             className="block w-[80vw] flex-none snap-center sm:w-[min(33.3vw,760px)]"
           >
             <img src={src} alt={`Ver ${obras[i].name}`} className="block w-full" />
@@ -126,7 +142,7 @@ export function Carrusel({ obras, onActivo, onElegir, quieto = false, ref }: Pro
       tabIndex={0}
       role="group"
       aria-roledescription="carrusel"
-      aria-label="Proyectos. Arrastrá o usá las flechas para recorrerlos, y Enter para abrir el del centro."
+      aria-label="Proyectos. Arrastrá o usá las flechas para recorrerlos y Enter para probar el del centro."
       className="block h-full w-full cursor-grab touch-pan-y outline-none select-none focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-brand-green-soft active:cursor-grabbing"
     />
   )

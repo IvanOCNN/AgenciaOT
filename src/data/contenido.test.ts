@@ -7,11 +7,8 @@ import { services, contact } from './services'
 /**
  * Que el contenido esté completo.
  *
- * La vista ya se defiende sola: la ventana del proyecto, en
- * `VentanaProyecto.tsx`, saltea el relato si el proyecto no lo tiene, así que
- * no rompe nada. **Y ese es justamente el problema:** no rompe, no avisa, y el
- * caso simplemente no aparece en el sitio. Un bloque roto se ve; uno que
- * falta, no.
+ * La ficha que acompaña a la demo lee el relato y la pista inicial por id.
+ * Cada proyecto publicado tiene que traer las dos cosas.
  */
 
 describe('proyectos', () => {
@@ -20,9 +17,14 @@ describe('proyectos', () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 
-  it('cada proyecto tiene su caso de estudio, o no se muestra', () => {
-    const sinCaso = projects.filter((p) => !caseStudies[p.id])
-    expect(sinCaso.map((p) => p.id)).toEqual([])
+  it('sólo publica las tres demos y reserva los enlaces para los sitios públicos', () => {
+    const ids = projects.map((p) => p.id)
+    expect(ids).toEqual(['repuestos-requena', 'mobot', 'cadama'])
+    expect(Object.keys(caseStudies).sort()).toEqual([...ids].sort())
+    expect(projects.filter((p) => p.url).map((p) => p.id)).toEqual(['mobot', 'cadama'])
+    for (const p of projects) {
+      if (p.url) expect(new URL(p.url).protocol).toBe('https:')
+    }
   })
 
   it('cada caso de estudio está completo', () => {
@@ -33,6 +35,11 @@ describe('proyectos', () => {
       expect(caso.problem, `${p.id} sin problema`).toBeTruthy()
       expect(caso.solution, `${p.id} sin solución`).toBeTruthy()
       expect(caso.why, `${p.id} sin por qué`).toBeTruthy()
+      expect(caso.screens[caso.initial], `${p.id} sin pista inicial`).toBeDefined()
+      for (const [titulo, pista] of Object.values(caso.screens)) {
+        expect(titulo).toBeTruthy()
+        expect(pista).toBeTruthy()
+      }
     }
   })
 
@@ -144,9 +151,12 @@ describe('servicios y contacto', () => {
     }
   })
 
-  it('el mail de contacto tiene forma de mail', () => {
-    // Es el único camino para que alguien escriba: si se rompe, no hay métrica
-    // que lo delate porque todavía no hay analítica.
+  it('Gmail abre un borrador para el estudio y WhatsApp usa el número internacional', () => {
     expect(contact.email).toMatch(/^[^@\s]+@[^@\s]+\.[^@\s]+$/)
+    const gmail = new URL(contact.gmail)
+    expect(gmail.origin).toBe('https://mail.google.com')
+    expect(gmail.searchParams.get('view')).toBe('cm')
+    expect(gmail.searchParams.get('to')).toBe(contact.email)
+    expect(contact.whatsapp).toMatch(/^https:\/\/wa\.me\/549\d{10}$/)
   })
 })

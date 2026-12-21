@@ -324,7 +324,7 @@ proyecto); y los fondos que rotan, al 80% del tamaño de la tarjeta
 (`ESCALA_FONDO`) y **sin mipmaps** (~1,5 MB cada uno a dpr 2): en la placa,
 **uno por proyecto**, el que se ve, y otro sólo desde 0,1 s antes de su
 fundido hasta que termina (`ANTICIPO`, en `motor.ts`). Los proyectos cambian a
-un cuarto de período uno del otro y esa ventana dura 0,7 s: las de dos
+un tercio de período uno del otro y esa ventana dura 0,7 s: las de dos
 proyectos seguidos no se pisan. Hoy tienen fondos Requena, mobot y CADAMA.
 
 **Medido el 2026-12-18** (1440 × 900, scroll hasta el carrusel y 14 s): a dpr 1,
@@ -347,7 +347,7 @@ texto no era opción: en la entrada las tarjetas se aplastan al 16% de alto y
 titilaría. Se bajó el anticipo a 0,1 s y los fondos al 80% de la tarjeta —van
 oscurecidos debajo del texto; a la mitad, la letra chica de una maqueta se
 borraba—. Quedó en **29,8 MB** de pico a dpr 2 (28,3 en reposo) y 11,2 a dpr 1.
-OTPOS con fondos sumaría ~1,5 MB.
+Desde el 2026-12-21 quedan tres portadas, todas con fondos.
 
 Los fondos que esperan turno no están en la placa. Las maquetas se dibujan
 cuando les toca, y las capturas quedan decodificadas en memoria común. Se sube

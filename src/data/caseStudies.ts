@@ -1,46 +1,61 @@
-/**
- * El relato de cada obra de la galería: qué problema había, cómo se resolvió
- * y por qué se tomó ese camino.
- *
- * Los de Requena, mobot y CADAMA están escritos sobre lo que cada sistema
- * realmente hace. mobot y OTPOS son productos propios y todavía les faltan
- * números de uso reales.
- */
+import type { ProjectId } from './projects'
+
+/** El caso y la explicación de cada pantalla de la demo, con datos de ejemplo. */
 export interface CaseStudy {
   problem: string
   solution: string
   why: string
-  /** Métricas verificables. Vacío mientras no haya datos reales medidos. */
-  metrics?: Array<{ value: string; label: string }>
+  initial: string
+  screens: Record<string, [titulo: string, pista: string]>
 }
 
-export const caseStudies: Record<string, CaseStudy> = {
+export const caseStudies: Record<ProjectId, CaseStudy> = {
   'repuestos-requena': {
     problem:
-      'La venta entraba toda por WhatsApp y varios vendedores atendían el mismo número. Dos personas contestaban al mismo cliente, otras consultas quedaban sin responder, y no había manera de saber si se estaba atendiendo bien ni de recuperar lo que se enfriaba.',
+      'Varios vendedores atendían el mismo WhatsApp. A veces dos respondían a la vez y otras consultas quedaban sin atender.',
     solution:
-      'Un CRM propio sobre la API oficial de WhatsApp: inbox en tiempo real donde tomar una conversación la asigna de forma atómica —el primero que la toma es el único que responde— y se libera sola a los 15 minutos sin actividad. Encima, un motor de auditoría con GPT-4o que puntúa cada conversación contra el protocolo de venta del negocio y marca en qué etapa se cayó.',
-    why: 'Ningún CRM de estantería entiende la ventana de 24 horas de Meta ni el protocolo de venta de una casa de repuestos. Construirlo a medida permitió que las reglas del negocio vivan en el sistema en vez de en la cabeza de cada vendedor.',
+      'Creamos una bandeja compartida que asigna cada chat a un vendedor. El equipo puede preparar presupuestos y ver a quién le debe una respuesta.',
+    why:
+      'Requena ya tenía su forma de vender. La IA revisa cada conversación con esos criterios y señala en qué paso se frenó la venta.',
+    initial: 'conversaciones',
+    screens: {
+      conversaciones: ['Conversaciones', 'Abrí un chat y escribí / para elegir una respuesta rápida. Podés cambiar la etapa de la venta desde la misma conversación.'],
+      presupuestos: ['Presupuestos IA', 'Filtrá por vendedor para ver qué repuestos cotizó, por qué importe y en qué conversación.'],
+      panel: ['Panel del día', 'Acá ves cómo viene la atención del día y qué conversaciones necesitan seguimiento.'],
+      auditoria: ['Auditoría', 'Revisá cómo respondió cada vendedor y marcá qué mensajes están bien y cuáles conviene corregir.'],
+    },
   },
   mobot: {
     problem:
-      'Las consultas llegaban por 5 a 10 canales y se perdían o se contestaban tarde. El estado real de cada unidad vivía en un Excel o en la cabeza del gerente: dos asesores podían ofrecer, o reservar, la misma. Y el seguimiento dependía de la memoria de cada vendedor: lo que nadie anotaba se enfriaba.',
+      'Las inmobiliarias recibían consultas por varios canales y llevaban las reservas en una planilla. Dos asesores podían ofrecer la misma unidad.',
     solution:
-      'Un CRM propio y multiempresa con tres pilares. Una bandeja única con deduplicación y reparto automático. Una grilla de inventario (proyecto → torre → piso → unidad) que cambia al instante para todos, con reservas que no se pueden duplicar y que vencen solas. Y un seguimiento con tareas, «Mi día», reglas y secuencias. Encima, WhatsApp por QR dentro de la ficha, cobro con Mercado Pago e IA que resume y sugiere respuestas.',
-    why: 'Un CRM genérico no entiende una torre con 108 unidades ni que una reserva tiene que vencer sola, y una planilla no le avisa a nadie. Construirlo a medida permitió que las reglas del negocio vivan en el sistema y no en la cabeza de cada asesor: quién ve qué, cuándo se libera una unidad y cuántos mensajes se pueden mandar sin perder el número.',
+      'Unificamos las consultas, asignamos un asesor a cada interesado y conectamos el seguimiento comercial con el inventario de cada torre.',
+    why:
+      'Cuando un asesor reserva un departamento, todo el equipo lo ve al instante. Si la reserva vence, la unidad vuelve a estar disponible.',
+    initial: 'inventario',
+    screens: {
+      inventario: ['Inventario', 'Elegí una unidad libre y reservala para un interesado. El cambio se refleja en la torre y en la ficha del cliente.'],
+      inicio: ['Mi día', 'Revisá las tareas pendientes y la actividad del equipo. Las cifras se actualizan con cada reserva y cada venta.'],
+      leads: ['Consultas', 'Abrí una conversación y probá la respuesta que sugiere la IA. Podés editarla antes de enviarla.'],
+      pipeline: ['Seguimiento', 'Mové una oportunidad de una etapa a otra con el selector o arrastrá su tarjeta. Cada columna muestra cuántas quedan.'],
+    },
   },
   cadama: {
     problem:
-      'CADAMA tiene una clientela fiel en su local, en su mayoría mujeres adultas que compran poco por internet. Necesitaba una tienda propia que se sintiera tan confiable como el mostrador, sin las comisiones ni las limitaciones de una plataforma genérica.',
+      'CADAMA quería que las clientas de su local en Resistencia pudieran elegir un talle y saber cuánto iban a pagar antes de confirmar la compra.',
     solution:
-      'Un checkout que muestra el precio final de cada forma de pago, integrado con Mercado Pago. Envíos según el código postal: retiro en el local, moto en el Gran Resistencia o Correo Argentino. Un portal donde la clienta pide el cambio y la solicitud llega al panel y por WhatsApp. Y un panel para manejar pedidos, caja, stock por talle, tarifas y descuentos sin ayuda técnica.',
-    why: 'Una plantilla no resuelve un precio distinto según cómo se paga, ni un envío gratis con umbrales por zona. Y está diseñada para quien compra poco por internet: letra base de 18 px, contraste de texto 7:1, botones de al menos 48 px de alto y textos sin tecnicismos.',
-  },
-  otpos: {
-    problem:
-      'Un comercio argentino necesita cobrar, facturar con ARCA e imprimir el ticket en el mismo acto. Cuando eso vive en tres programas distintos, cada venta se vuelve un trámite.',
-    solution:
-      'Una aplicación de escritorio que junta el punto de venta, la emisión de facturas A/B/C con CAE y la impresión térmica, más los reportes de cierre de caja.',
-    why: 'Es de escritorio y no web porque el comercio tiene que poder seguir vendiendo aunque se le caiga internet, y porque la impresora fiscal se conecta por USB.',
+      'Armamos una tienda con medidas por prenda, stock por talle y envío por código postal. Desde un panel, el local gestiona pedidos, precios y cambios.',
+    why:
+      'El total depende de la forma de pago y de la zona de entrega. Mostrar esas opciones juntas permite compararlas antes de decidir.',
+    initial: 'inicio',
+    screens: {
+      inicio: ['Tienda', 'Entrá a la colección o buscá una prenda. Podés recorrer la compra hasta la confirmación sin hacer un pago real.'],
+      listado: ['Catálogo', 'Filtrá por talle, color o precio para ver las prendas que coinciden con tu búsqueda.'],
+      filtros: ['Filtros', 'Combiná talles, colores y disponibilidad. El botón te indica cuántas prendas coinciden antes de aplicar los filtros.'],
+      producto: ['Ficha de producto', 'Elegí el color y el talle. La ficha muestra las medidas y marca qué opciones están agotadas.'],
+      carrito: ['Carrito', 'Cambiá las cantidades y fijate cuánto falta para alcanzar el envío gratis en tu zona.'],
+      compra: ['Pago y entrega', 'Probá un código postal y compará los totales según el envío y la forma de pago.'],
+      listo: ['Confirmación', 'El recorrido termina con el detalle del pedido de ejemplo. No se envió una orden al local ni se cobró la compra.'],
+    },
   },
 }

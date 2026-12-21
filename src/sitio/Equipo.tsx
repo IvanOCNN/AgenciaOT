@@ -56,8 +56,8 @@ export function Equipo() {
           somos
         </h2>
         <p className="self-end tipo-texto text-brand-cream/70">
-          Cuatro programadores del NEA argentino. Los mismos que ves trabajando ahí arriba, cada uno
-          en su puesto del estudio. Tocá una foto para ver quién es.
+          Somos una agencia de cuatro programadores del NEA argentino, los mismos que ves
+          trabajando en el estudio de arriba. Tocá una foto para conocernos.
         </p>
       </div>
 
@@ -125,27 +125,13 @@ export function Equipo() {
           <img loading="lazy" decoding="async"
             src="/img/mapa.webp"
             alt="Mapa de Argentina"
-            className="block h-[260px] w-auto max-w-full object-contain opacity-90"
+            className="block h-[292px] w-auto max-w-full object-contain opacity-90"
           />
         </div>
         <p className="tipo-texto text-brand-cream/70">
-          Resistencia y Corrientes como base, trabajo remoto para todo el país. La distancia dejó de
-          ser un problema hace rato: lo que importa es responder cuando algo se rompe.
+          Trabajamos desde Resistencia y Corrientes con equipos de todo el país.
+          Hablás directamente con quienes diseñan y desarrollan tu sistema.
         </p>
-      </div>
-
-      <div
-        data-revela
-        className={`revela ${tira} grid items-center gap-x-10 gap-y-7 pb-10 pt-[34px] sm:grid-cols-[repeat(auto-fit,minmax(240px,1fr))]`}
-      >
-        <h3 className="tipo-subtitulo break-words">
-          Una noche
-          <br />
-          cualquiera
-        </h3>
-        <div className="min-w-0 overflow-hidden border border-brand-hair sm:col-span-2">
-          <img loading="lazy" decoding="async" src="/img/equipo.webp" alt="El equipo trabajando" width={1600} height={900} className="block h-auto w-full" />
-        </div>
       </div>
 
       <div
@@ -159,8 +145,7 @@ export function Equipo() {
             en timelapse
           </h3>
           <p className="mt-4 tipo-texto text-brand-cream/70">
-            Un día entero comprimido: entradas, pantallas encendidas, reuniones cortas y el último
-            que apaga la luz.
+            Un día de trabajo, desde que llega el primero hasta que el último apaga la luz.
           </p>
         </div>
         <div className="relative min-w-0 overflow-hidden border border-brand-hair sm:col-span-2">

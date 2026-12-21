@@ -195,6 +195,7 @@ Dejan capturas en `blender/salida/` (no se versiona).
 | `ver-pool.mjs` | el pool: botón, menú, saque, vuelta | [pool](../specs/pool.md) |
 | `ver-ruta.mjs` | RUTA 12: señal, menú, carrera, vuelta | [ruta](../specs/ruta.md) |
 | `ver-carrusel.mjs` | el carrusel de «Lo que hicimos», en escritorio y celular | |
+| `ver-demos.mjs` | conversación, reserva, compra, ampliación y contacto en escritorio y celular sin WebGL | [contenido](../specs/contenido.md) |
 | `mouse-en-carga.mjs` | cursor sobre el estudio mientras carga; una captura por segundo | |
 | `carga-colgada.mjs` | qué hace la portada si el estudio no llega | |
 
