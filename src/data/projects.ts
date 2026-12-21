@@ -25,7 +25,7 @@ export interface Project {
    */
   images?: string[]
   /** Una maqueta dibujada en código (src/sitio/carrusel/maquetas/): sus pantallas rotan de fondo en lugar de `images`. */
-  maqueta?: 'requena'
+  maqueta?: 'requena' | 'cadama' | 'mobot'
   /** URL que se muestra en la barra del mockup. */
   browserUrl: string
 }
@@ -72,6 +72,7 @@ export const projects: Project[] = [
       { icon: 'CreditCard', text: 'Planes, prueba de 14 días y cobro mensual' },
     ],
     stack: ['Java 25', 'Spring Boot 4', 'Spring Modulith', 'PostgreSQL + PostGIS', 'Row-Level Security', 'Flyway', 'Keycloak', 'Redis', 'WebSocket / STOMP', 'JobRunr', 'S3', 'Evolution API', 'React 19', 'TypeScript', 'Vite', 'Tailwind 4', 'TanStack Query', 'Playwright', 'GitHub Actions', 'Railway'],
+    maqueta: 'mobot',
     browserUrl: 'mobot · Web',
   },
   {
@@ -92,6 +93,7 @@ export const projects: Project[] = [
     ],
     stack: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'PostgreSQL', 'Prisma', 'Mercado Pago', 'Railway', 'Cloudflare', 'Resend', 'Sentry'],
     client: 'CADAMA',
+    maqueta: 'cadama',
     browserUrl: 'CADAMA · Tienda online',
   },
   {

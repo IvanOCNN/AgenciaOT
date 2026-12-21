@@ -267,8 +267,15 @@ Cómo está hecho, en `src/sitio/carrusel/`:
     de su sistema dibujadas en código con datos inventados. Hoy, Repuestos
     Requena (`carrusel/maquetas/requena.ts`, con los datos de
     `data/maquetas/requena.ts`): Conversaciones, Presupuestos IA, Panel del día
-    y Auditoría, en el tema claro del CRM. Se dibujan en una vista lógica de
-    1040 × 638, la proporción del hueco debajo de la barra.
+    y Auditoría, en el tema claro del CRM. Y CADAMA
+    (`carrusel/maquetas/cadama.ts`, con `data/maquetas/cadama.ts`): inicio,
+    catálogo, producto, carrito lateral y pago, con los colores de la tienda.
+    Y mobot (`carrusel/maquetas/mobot.ts`, con `data/maquetas/mobot.ts`): la
+    grilla de unidades de una torre, el pipeline, la bandeja con la
+    conversación y el resumen de la IA, y el inicio con «Mi día», en el tema
+    oscuro del sistema. Sus leads, asesores y la torre son inventados: las
+    capturas del sistema tienen contactos reales de WhatsApp. Se dibujan en una vista lógica de 1040 × 638, la proporción del hueco
+    debajo de la barra.
   - **Capturas**, si no: `images`, recortadas tipo cover y pegadas arriba.
 
   Sin ninguna de las dos, queda sólo la tipográfica.
@@ -342,8 +349,8 @@ no se usan.
 **El texto de cada sección.** Los datos están, falta la redacción de la landing
 en sí: el titular, la bajada, los llamados a la acción.
 
-**Los fondos de los otros proyectos.** Repuestos Requena tiene su maqueta;
-mobot, CADAMA y OTPOS siguen tipográficos. Para cada uno se elige: otra maqueta
+**Los fondos de los otros proyectos.** Repuestos Requena, mobot y CADAMA
+tienen su maqueta; OTPOS sigue tipográfico. Para cada uno se elige: otra maqueta
 en `carrusel/maquetas/`, o capturas en `public/img/proyectos/<id>/01.webp`,
 `02.webp`… —1440 × 950, de la misma proporción que la tarjeta— con sus rutas
 en `images`. El carrusel las rota sin tocar código.

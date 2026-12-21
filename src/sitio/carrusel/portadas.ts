@@ -1,4 +1,6 @@
 import type { Project } from '../../data/projects'
+import { ALTO as ALTO_CADAMA, ANCHO as ANCHO_CADAMA, PANTALLAS_CADAMA, dibujarCadama } from './maquetas/cadama'
+import { ALTO as ALTO_MOBOT, ANCHO as ANCHO_MOBOT, PANTALLAS_MOBOT, dibujarMobot } from './maquetas/mobot'
 import { ALTO as ALTO_REQUENA, ANCHO as ANCHO_REQUENA, PANTALLAS_REQUENA, dibujarRequena } from './maquetas/requena'
 
 /**
@@ -77,6 +79,8 @@ const deCaptura = (img: HTMLImageElement): Fondo => (g, y0) => {
 /** Las maquetas dibujadas en código; cada pantalla es un fondo. */
 const MAQUETAS: Record<NonNullable<Project['maqueta']>, { ancho: number; alto: number; pantallas: number; dibujar: typeof dibujarRequena }> = {
   requena: { ancho: ANCHO_REQUENA, alto: ALTO_REQUENA, pantallas: PANTALLAS_REQUENA, dibujar: dibujarRequena },
+  mobot: { ancho: ANCHO_MOBOT, alto: ALTO_MOBOT, pantallas: PANTALLAS_MOBOT, dibujar: dibujarMobot },
+  cadama: { ancho: ANCHO_CADAMA, alto: ALTO_CADAMA, pantallas: PANTALLAS_CADAMA, dibujar: dibujarCadama },
 }
 
 /** La pantalla `k` de una maqueta, a todo el hueco de debajo de la barra. */
