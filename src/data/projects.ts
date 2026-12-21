@@ -67,7 +67,7 @@ export const projects: Project[] = [
     ],
     stack: ['React', 'Spring Boot', 'PostgreSQL', 'PostGIS', 'Redis', 'WebSocket'],
     url: 'https://web-production-5216d6d6.up.railway.app/',
-    images: ['/img/recorrido/mobot/torre.webp'],
+    images: ['/img/recorrido/mobot/torre.webp', '/img/recorrido/mobot/edificio.webp', '/img/recorrido/mobot/grilla.webp'],
     browserUrl: 'mobot · Web',
   },
   {

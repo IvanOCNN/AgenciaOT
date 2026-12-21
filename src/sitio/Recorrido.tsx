@@ -21,7 +21,7 @@ const centros: Record<ProjectId, Record<string, [number, number]>> = {
     'presupuestos-ia': [27, 32],
     'panel-del-dia': [24, 30],
   },
-  mobot: { torre: [79, 59], libre: [79, 59], vendida: [79, 59], bloqueada: [79, 59] },
+  mobot: { torre: [79, 59], edificio: [18, 35], grilla: [48, 68], bandeja: [74, 50], leads: [54, 45] },
   cadama: {
     inicio: [25, 60],
     catalogo: [16, 70],

@@ -342,7 +342,14 @@ tiene métricas verificables, no muestra métricas.
 
 Las tres fichas de proyecto usan WebP en public/img/recorrido, con datos de
 prueba. Requena se captura desde su frontend con respuestas locales ficticias.
-La torre y sus cuatro estados vienen de la demo pública de mobot. La tienda
+De mobot se ven cinco pantallas (2026-12-21): la portada con la torre, la
+sección de desarrolladoras y la bandeja de consultas salen de su página pública,
+a 1600 × 1025; el inventario, con la 4C reservada, y Leads —la lista, el chat de
+WhatsApp y la ficha— salen del frontend del CRM con respuestas locales
+ficticias, como Requena. Cuentan una sola historia: Lucía pregunta por la 4C,
+Ana se la reserva y la torre la muestra en naranja. Reemplazan a los cuatro estados de la torre, que eran casi la
+misma imagen. Las del panel con contadores en cero o contactos de prueba no se
+usan. Su portada en el carrusel rota tres: torre, edificio e inventario. La tienda
 corresponde al frontend de CADAMA con productos de prueba.
 
 Recorrido.tsx vincula las pantallas con botones sobre los controles originales.
@@ -355,7 +362,7 @@ conservan como referencia fuera del recorrido.
 ## Abierto
 
 **Los fondos de futuros proyectos.** Repuestos Requena, mobot y CADAMA
-usan una captura de su recorrido como portada. Para cada nuevo proyecto se elige otra maqueta
+usan capturas de su recorrido como portada: mobot rota tres y los otros, una. Para cada nuevo proyecto se elige otra maqueta
 en `carrusel/maquetas/`, o capturas en `public/img/proyectos/<id>/01.webp`,
 `02.webp`… —1440 × 950, de la misma proporción que la tarjeta— con sus rutas
 en `images`. El carrusel las rota sin tocar código.

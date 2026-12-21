@@ -8,12 +8,8 @@ const crm: Zonas = {
   'presupuestos-ia': [2.22, 26.44, 4.44, 4.89],
   'panel-del-dia': [2.22, 33.33, 4.44, 4.89],
 }
-const torre: Zonas = {
-  torre: [83.8, 48.7, 6.4, 6.8],
-  libre: [83.8, 40.8, 6.4, 6.8],
-  vendida: [76.7, 40.8, 6.4, 6.8],
-  bloqueada: [83.8, 64.3, 6.4, 6.8],
-}
+// El logo de mobot, arriba a la izquierda, vuelve a la portada.
+const inicioMobot: Zonas = { torre: [8.4, 4.5, 9.6, 5.4] }
 
 export interface CaseStudy {
   problem: string
@@ -48,10 +44,11 @@ export const caseStudies: Record<ProjectId, CaseStudy> = {
       'Cuando un asesor reserva un departamento, todo el equipo lo ve al instante. Si la reserva vence, la unidad vuelve a estar disponible.',
     initial: 'torre',
     screens: {
-      torre: ['4C · Reservada', 'Tocá las unidades marcadas de la torre. La 4C tiene una reserva que vence en 48 horas si no se confirma.', torre],
-      libre: ['5C · Disponible', 'Tres personas consultaron por esta unidad. Sigue disponible hasta que un asesor registre la reserva.', torre],
-      vendida: ['5B · Vendida', 'La venta quedó confirmada. El asesor conserva los contactos para ofrecerles otras unidades.', torre],
-      bloqueada: ['2C · Bloqueada', 'El equipo retiró esta unidad de la venta. Los asesores ven que todavía no pueden ofrecerla.', torre],
+      torre: ['Portada', 'La portada muestra una torre en vivo. Tocá la 4C, que está reservada, para leer la charla con su interesada.', { leads: [83.8, 48.7, 6.4, 6.8], grilla: [65, 26, 8, 5], edificio: [21.6, 64.4, 13.8, 6] }],
+      edificio: ['Desarrolladoras', 'Cada negocio ve lo suyo. Tocá «Desarrolladora» para entrar al inventario de un edificio.', { ...inicioMobot, grilla: [12.9, 47.4, 17, 5.4], bandeja: [34, 19.7, 60, 13] }],
+      grilla: ['Inventario', 'La torre entera, piso por piso. La 4C está en naranja porque Lucía la reservó: si no se confirma en 48 horas, se libera sola. Tocala para leer la charla.', { torre: [2.8, 21, 3.2, 5.2], leads: [48.2, 66.7, 13.4, 7.4] }],
+      bandeja: ['Consultas', 'WhatsApp, formularios, correo y planillas llegan a una sola bandeja. Tocá la consulta de Lucía para seguirla.', { ...inicioMobot, leads: [74.3, 36.3, 43, 9] }],
+      leads: ['Leads', 'A la izquierda, los interesados; al medio, el WhatsApp con Lucía; a la derecha, su ficha con el resumen de la IA y la etapa de la venta. Tocá el mensaje de la 4C para ver el inventario.', { torre: [2.8, 21, 3.2, 5.2], grilla: [56.4, 36.4, 32, 9.2] }],
     },
   },
   cadama: {
