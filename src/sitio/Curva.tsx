@@ -12,7 +12,7 @@ export function Curva({ lado }: { lado: 'arriba' | 'abajo' }) {
       aria-hidden="true"
       viewBox="0 0 100 100"
       preserveAspectRatio="none"
-      className={`curva pointer-events-none absolute left-0 h-[50dvh] w-full text-brand-green-soft portrait:-left-1/4 portrait:w-[150%] ${
+      className={`curva pointer-events-none absolute left-0 h-[calc(var(--alto-estudio)/2)] w-full text-brand-green-soft portrait:-left-1/4 portrait:w-[150%] ${
         arriba ? 'top-full origin-top' : 'bottom-0 origin-bottom'
       }`}
     >

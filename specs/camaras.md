@@ -77,11 +77,6 @@ para incluir el cuadro de código sobre el monitor. El respaldo queda por debajo
 el pool, el estar y la ciudad. Más cerca no se podía, porque la pared está a
 86 cm del puesto.
 
-*Una nota sobre el celular:* en 390 × 844 el estudio va en una franja
-apaisada, a propósito (ver "Con la pantalla parada"). Las medidas "parado" que
-da `ver-camaras.mjs` sobre esa franja (80 a 92 px/m el 2026-12-19) no se
-comparan con las de la tabla, que son de antes de la franja.
-
 ### La cocina se alcanza viajando
 
 Del 2026-12-17 al 18 fue una cámara fija de survival horror, alta en la esquina,
@@ -161,15 +156,9 @@ es el que sabe cuánto dura cada viaje; en un corte llega de golpe.
 la cámara tiene que estar a 1,78 m de la persona, adentro de los muebles y con
 la cara deformada por el gran angular. Con 40° alcanza con 3,75 m.
 
-**Con la pantalla parada** el lienzo es una franja 16:9 al medio de la pantalla
-(2026-12-18, en `CabinScene.tsx`), así que el aspecto siempre es apaisado y se
-ve el mismo cuadro que en la PC. `fovVertical` sigue abriendo el ángulo si un
-lienzo llegara a quedar parado, pero hoy no pasa.
+### Con la pantalla parada
 
-### Parado, un lugar podía traer otro encuadre (sin uso desde el 2026-12-18)
-
-Con la franja apaisada esto ya no se aplica; los datos quedan por si se vuelve
-a un lienzo parado. `Lugar.parado` pisaba el ancla, la distancia, la altura, el giro o el FOV cuando
+En vertical por debajo de 900 px se usa todo el ancho y se deja visible el comienzo del texto bajo la escena. `Lugar.parado` reemplaza el ancla, la distancia, la altura, el giro o el FOV cuando
 la ventana es más alta que ancha. Ahí `fov` son los grados que entran **de
 costado**. Si cambia el ancla del primero, trae su propio `miraHorneada`.
 
@@ -205,7 +194,9 @@ mundo, no del puesto: si un puesto **rota**, hay que recalibrar.
 
 ### El menú
 
-`MenuLugares.tsx`: las tres secciones y, separados por una raya, los rincones,
+Por debajo de 900 px la barra reúne la marca, el sonido del estudio y los juegos y el botón Menú. El diálogo de pantalla completa destaca la vista activa. Elegir un lugar cierra el menú y vuelve a la escena con el movimiento de cámara habitual. Proyectos y Contacto llevan al contenido. Escape devuelve el foco al botón.
+
+En escritorio, `MenuLugares.tsx`: las tres secciones y, separados por una raya, los rincones,
 con las letras de la landing —JetBrains Mono a 11 px en caja alta— y una sombra
 suave para leerse sobre cualquier vista. Se recorre con Tab o con las flechas.
 El detalle del lugar ("El estar, con la tele") sólo lo anuncia el lector de
@@ -328,9 +319,6 @@ mirarlo de cerca.
 de antes; el de ahora (2026-12-18) sale de otro lugar, sin la cocina, con 58°,
 y parado desde otro más. Sin comparar contra la captura de referencia.
 
-**Inicio en un teléfono parado.** Desde que la portada va en una banda
-apaisada, el teléfono muestra el encuadre apaisado y no `parado`. Sin revisar
-si `parado` sigue haciendo falta.
 
 **El balanceo y la inclinación, en una pantalla de verdad.** Se midieron en
 números y en tiras de cuadros, no mirándolos en movimiento. Tampoco en un

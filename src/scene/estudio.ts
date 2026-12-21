@@ -57,7 +57,8 @@ export const lugaresCuarto: Lugar[] = [
     altura: 0.35,
     giro: -0.7454,
     fov: 38,
-    parado: { fov: 26 },
+    // Misma posición de cámara, con la mirada sobre el mate y el termo.
+    parado: { ancla: { objeto: 'puesto_sillon', offset: [-0.202, 0.83, 0.212] }, distancia: 3.568, giro: -0.8747, fov: 26 },
   },
   {
     // De frente, por sobre los monitores, con la cocina y quien se hace el café atrás.
@@ -89,7 +90,7 @@ export const lugaresCuarto: Lugar[] = [
     giro: -1.416,
     fov: 42,
     aspectoMinimo: 1.65,
-    parado: { ancla: { objeto: 'puesto_gamer', offset: [0.5, 0.63, -0.02] }, distancia: 3.167, altura: 1.05, giro: -1.7775, fov: 36 },
+    parado: { ancla: { objeto: 'puesto_gamer', offset: [0.389, 0.63, 0.509] }, distancia: 3.213, altura: 1.05, giro: -1.9464, fov: 37 },
   },
   {
     // Desde el lado del estar, por sobre la mesa de pool: quien juega y la
@@ -104,7 +105,7 @@ export const lugaresCuarto: Lugar[] = [
     altura: 1.05,
     giro: 2.3562,
     fov: 55,
-    parado: { fov: 40 },
+    parado: { ancla: { objeto: 'vista_inicio', offset: [3.555, -0.15, 4.755] }, distancia: 3.132, giro: 2.4714, fov: 45 },
   },
   {
     // Desde el estar, a la altura de los ojos y con lente largo: la barra, las

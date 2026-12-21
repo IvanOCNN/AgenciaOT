@@ -38,7 +38,7 @@ export function Presentacion() {
 
   const controles = (
     <div className="flex shrink-0 items-center gap-2">
-      <span className="mr-2 tipo-rotulo tabular-nums text-brand-cream/65">
+      <span data-contador-proyecto className="mr-1 tipo-rotulo tabular-nums text-brand-cream/65 md:mr-2">
         <span className="text-brand-green-soft">{String(activo + 1).padStart(2, '0')}</span>
         {' / '}{String(projects.length).padStart(2, '0')}
       </span>

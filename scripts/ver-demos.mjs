@@ -16,6 +16,8 @@ for (const [nombre, width, height, sinGL] of [
   ['tablet', 1024, 768, true],
   ['celular', 375, 812, true],
 ]) {
+  if (process.env.VISTA_DEMOS && nombre !== process.env.VISTA_DEMOS) continue
+  const movil = width < 768
   const nav = await chromium.launch({
     executablePath: process.env.CHROMIUM,
     args: sinGL ? ['--disable-webgl'] : ['--use-angle=default', '--enable-gpu', '--ignore-gpu-blocklist'],
@@ -33,7 +35,7 @@ for (const [nombre, width, height, sinGL] of [
   const tocar = (el) => sinGL ? el.tap() : el.click()
   const ficha = p.locator('#proyectos article')
   const link = ficha.getByRole('link', { name: 'Ver el sitio' })
-  const pista = ficha.locator('aside[aria-label="Sobre el proyecto"] [aria-live]')
+  const pista = movil ? ficha.locator('[role="region"][aria-label^="Demo interactiva"] p[aria-live]') : ficha.locator('aside[aria-label="Sobre el proyecto"] [aria-live]')
   const demo = ficha.getByRole('region', { name: /Demo interactiva/ })
   const mostrar = async (nombre) => {
     await ficha.getByRole('heading', { name: nombre, exact: true, level: 3 }).waitFor()
@@ -71,8 +73,34 @@ for (const [nombre, width, height, sinGL] of [
       }
       const img = demo.locator('img')
       const inicial = await img.getAttribute('src')
+      if (movil) {
+        assert.ok(await img.evaluate(el => el.clientWidth > innerWidth), 'El detalle móvil arranca ampliado')
+        const visor = demo.getByRole('region', { name: /^Captura ampliada/ })
+        await visor.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+        const rect = await visor.boundingBox()
+        const antes = await visor.evaluate(el => el.scrollLeft)
+        const cdp = await p.context().newCDPSession(p)
+        const x = rect.x + rect.width * 0.72
+        const y = rect.y + rect.height * 0.3
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+        const sentido = antes > 40 ? 1 : -1
+        for (let i = 1; i <= 8; i++) {
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + sentido * i * 8, y }] })
+          await p.waitForTimeout(45)
+        }
+        await p.waitForTimeout(110)
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+        await cdp.detach()
+        await p.waitForFunction((x0) => Math.abs(document.querySelector('[aria-label^="Captura ampliada"]').scrollLeft - x0) > 20, antes)
+        assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+      }
       const acceso = demo.locator('button[aria-label^="Abrir "]').first()
-      if (sinGL) await tocar(acceso)
+      if (sinGL) {
+        await acceso.scrollIntoViewIfNeeded()
+        await p.waitForTimeout(350)
+        await tocar(acceso)
+        await p.waitForFunction((src) => document.querySelector('[aria-label^="Demo interactiva"] img')?.getAttribute('src') !== src, inicial)
+      }
       else {
         await acceso.press('Enter')
         assert.ok(await demo.locator('[data-vista]:focus').count())
@@ -87,12 +115,19 @@ for (const [nombre, width, height, sinGL] of [
       const ancho = await ventana.locator('img').evaluate(el => el.clientWidth)
       await tocar(boton('Zoom +'))
       assert.ok(await ventana.locator('img').evaluate(el => el.clientWidth) > ancho)
-      await tocar(boton('Ajustar'))
+      if (movil) {
+        await tocar(boton('Completa'))
+        assert.equal(await boton('Completa').getAttribute('aria-pressed'), 'true')
+        assert.ok(await ventana.locator('img').evaluate(el => el.clientWidth <= innerWidth))
+        await tocar(boton('Detalle'))
+        assert.equal(await boton('Detalle').getAttribute('aria-pressed'), 'true')
+        assert.ok(await ventana.locator('img').evaluate(el => el.clientWidth > innerWidth))
+      } else await tocar(boton('Ajustar'))
       await foto(nombre.split(' ')[0] + '-ampliada')
       await p.keyboard.press('Escape')
       await ventana.waitFor({ state: 'hidden' })
       assert.equal(await ampliar.evaluate(el => document.activeElement === el), true)
-      for (const opcion of await demo.getByRole('group').locator('button').all()) {
+      for (const opcion of await demo.getByRole('group', { name: 'Pantallas' }).locator('button').all()) {
         await tocar(opcion)
         await img.evaluate(img => img.decode())
         assert.equal(await img.getAttribute('alt'), await opcion.textContent())

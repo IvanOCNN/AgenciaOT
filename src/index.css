@@ -97,11 +97,60 @@
   --tipo-cta: 11px;
   --tipo-rotulo: 10px;
 
-  /* La barra fija de arriba (`Barra.tsx`): en celular el menú va en dos renglones. */
-  --alto-barra: 64px;
-  @media (width >= 40rem) {
+  --alto-estudio: 100dvh;
+  --alto-barra: 56px;
+  @media (width >= 900px) {
     --alto-barra: 72px;
   }
+}
+
+@media (width < 900px) {
+  :root {
+    --tipo-texto: 14px;
+    --tipo-cta: 13px;
+  }
+  #estudio [data-oferta].pool-oferta-fija,
+  #estudio [data-oferta].ruta-oferta-fija {
+    position: absolute;
+    bottom: 1rem;
+    left: 1rem;
+  }
+  #contenido, #servicios, #equipo { scroll-margin-top: var(--alto-barra); }
+  #contenido > section[aria-labelledby="titular"] {
+    min-height: 0;
+    padding-block: 1.5rem 2rem;
+    border-top: 1px solid var(--color-brand-hair);
+  }
+  #contenido > section[aria-labelledby="titular"] > div:first-child { margin-top: 0; }
+  #contenido > section[aria-labelledby="titular"] svg { display: none; }
+  #titular {
+    font-size: clamp(2rem, 10.8vw, 5rem);
+    line-height: .95;
+    letter-spacing: -.045em;
+  }
+  #titular span { padding-left: 0; }
+  #contenido a[href="#estudio"] { display: none; }
+  #estudio:not([data-seccion="inicio"]) #contenido > section[aria-labelledby="titular"],
+  #secciones { display: none; }
+  #servicios, #equipo > div:first-child {
+    border-top: 1px solid var(--color-brand-hair);
+    padding-top: 1.5rem;
+    row-gap: 1rem;
+  }
+  #servicios > div:first-child h2, #equipo h2 {
+    font-size: clamp(2rem,10.4vw,4.5rem);
+    letter-spacing: -.04em;
+  }
+  #equipo h2 br { display: none; }
+  #servicios > div:first-child p, #equipo > div:first-child p {
+    color: var(--color-brand-cream);
+    line-height: 1.6;
+  }
+}
+
+@media (width < 900px) and (orientation: portrait) {
+  /* Dejar asomar la sección elegida sin que Safari cambie la cámara al ocultar la barra. */
+  :root { --alto-estudio: min(76svh, calc(145vw + var(--alto-barra))); }
 }
 
 /* Los saltos a un ancla no caen debajo de la barra fija. */

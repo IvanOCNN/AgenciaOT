@@ -13,7 +13,7 @@ interface Props {
 }
 
 const accion =
-  'inline-flex min-h-11 items-center justify-center gap-2 border border-brand-cream/25 px-4 tipo-cta transition-colors hover:border-brand-green-soft hover:text-brand-green-soft focus-visible:outline-brand-green-soft'
+  'inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 border border-brand-cream/25 px-3 text-center tipo-cta leading-normal transition-colors hover:border-brand-green-soft hover:text-brand-green-soft focus-visible:outline-brand-green-soft max-md:text-xs md:min-h-11 md:flex-none md:px-4'
 
 export function VentanaProyecto({ obra, ampliada, onAmpliar, controles }: Props) {
   const ventana = useRef<HTMLDialogElement>(null)
@@ -69,7 +69,7 @@ export function VentanaProyecto({ obra, ampliada, onAmpliar, controles }: Props)
 
   return (
     <>
-      <div className="mb-5 flex flex-wrap gap-3 sm:mb-7">
+      <div className="mb-5 flex flex-wrap gap-2 sm:mb-7 sm:gap-3">
         <button type="button" onClick={() => onAmpliar(true)} aria-haspopup="dialog" className={accion}>
           <svg aria-hidden viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-4">
             <path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5" />
@@ -91,7 +91,7 @@ export function VentanaProyecto({ obra, ampliada, onAmpliar, controles }: Props)
           className="min-h-64 min-w-0 [&_.overscroll-contain]:overscroll-y-auto"
         />
         <aside aria-label="Sobre el proyecto" className="grid min-w-0 gap-5 sm:grid-cols-2 lg:grid-cols-1">
-          <div aria-live="polite" aria-atomic="true" className="border-l-2 border-brand-green-soft pl-4 sm:col-span-2 lg:col-span-1">
+          <div aria-live="polite" aria-atomic="true" className="hidden border-l-2 border-brand-green-soft pl-4 md:block sm:col-span-2 lg:col-span-1">
             <p className="tipo-rotulo text-brand-green-soft">{titulo}</p>
             <p className="mt-2 tipo-texto text-brand-cream">{pista}</p>
           </div>
@@ -109,18 +109,18 @@ export function VentanaProyecto({ obra, ampliada, onAmpliar, controles }: Props)
         aria-label={`Demo de ${obra.name}`}
         onClose={() => onAmpliar(false)}
         onClick={(e) => { if (e.target === e.currentTarget) onAmpliar(false) }}
-        className="m-auto max-h-dvh w-full max-w-none overscroll-contain bg-brand-ink text-brand-cream backdrop:bg-black/85 sm:max-h-[96dvh] sm:w-[min(92vw,80rem)] sm:border sm:border-brand-hair"
+        className="m-auto h-dvh max-h-dvh w-full max-w-none overscroll-contain bg-brand-ink text-brand-cream backdrop:bg-black/85 md:h-auto md:max-h-[96dvh] md:w-[min(92vw,80rem)] md:border md:border-brand-hair"
       >
         <div>
-          <div className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-brand-ink p-3 sm:px-5">
+          <div className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 border-b border-brand-hair bg-brand-ink p-3 md:flex-nowrap md:gap-3 md:border-0 md:px-5">
             <span className="min-w-0 break-words tipo-rotulo" aria-live="polite">{obra.name}</span>
-            <div className="flex items-center gap-3">
+            <div className="ml-auto flex shrink-0 items-center gap-2 max-md:[&_[data-contador-proyecto]]:hidden md:gap-3">
               {controles}
               <button type="button" onClick={() => onAmpliar(false)} aria-label="Cerrar demo" className="grid size-11 place-items-center border border-brand-hair hover:text-brand-green-soft">✕</button>
             </div>
           </div>
-          <p aria-live="polite" className="px-5 pb-3 tipo-texto">{pista}</p>
-          <div ref={enVentana} className="sm:px-5 sm:pb-5" />
+          <p aria-live="polite" className="hidden px-5 pb-3 tipo-texto md:block">{pista}</p>
+          <div ref={enVentana} className="min-w-0 px-2 pb-6 pt-2 md:px-5 md:pb-5 md:pt-0" />
         </div>
       </dialog>
 

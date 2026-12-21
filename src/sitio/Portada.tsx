@@ -22,7 +22,7 @@ const CabinScene = lazy(() =>
  */
 function Cargando() {
   return (
-    <div className="relative h-[100dvh] w-full bg-black">
+    <div className="relative h-full w-full bg-black">
       <Cortina />
     </div>
   )

@@ -33,9 +33,19 @@ const motor = (pagina = p) => pagina.evaluate(() => {
   return { fase: m.fase, turno: m.partida.turno, aviso: m.partida.aviso, grupos: m.partida.grupos }
 })
 const irAPool = async (pagina, tactil = false) => {
-  const boton = pagina.locator('button[data-lugar="pool"]')
+  const movil = pagina.viewportSize().width < 900
+  const dialogo = pagina.locator('dialog#menu-movil[open]')
+  if (movil) {
+    const abrir = pagina.locator('button[aria-label="Abrir menú"]')
+    if (tactil) await abrir.tap({ timeout: 60_000 })
+    else await abrir.click({ timeout: 60_000 })
+    await dialogo.waitFor({ state: 'visible' })
+  }
+  const menu = movil ? dialogo : pagina.locator('nav[aria-label="Secciones"]:visible')
+  const boton = menu.locator('button[data-lugar="pool"]')
   if (tactil) await boton.tap({ timeout: 60_000 })
   else await boton.click({ timeout: 60_000 })
+  if (movil) await dialogo.waitFor({ state: 'hidden' })
   // La zona de la mesa se monta recién al entrar en Pool.
   await pagina.waitForFunction(() => window.__pool, null, { timeout: 40_000 })
   await pagina.locator('.pool-oferta-fija').waitFor({ state: 'visible' })

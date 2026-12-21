@@ -51,7 +51,7 @@ export function Equipo() {
         className="revela grid gap-x-10 gap-y-7 px-[clamp(18px,4vw,48px)] pb-11 pt-10 sm:grid-cols-[repeat(auto-fit,minmax(280px,1fr))]"
       >
         <h2 className="tipo-titulo break-words">
-          Quiénes
+          Quiénes{' '}
           <br />
           somos
         </h2>

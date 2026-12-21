@@ -1,11 +1,13 @@
 import { useSyncExternalStore } from 'react'
 import { actoVivo, escucharActo, publicarSeccion } from './seccionActiva'
 import { ID_MENU, escucharSinEscena, haySinEscena, saltarA } from './saltos'
+import { MarcaMovil, MenuMovil } from './MenuMovil'
+import { irAAnclaMovil, useMenuMovil } from './navegacionMovil'
 
 const SECCIONES = [
-  { id: 'inicio', rotulo: 'Inicio' },
-  { id: 'servicios', rotulo: 'Servicios' },
-  { id: 'equipo', rotulo: 'Equipo' },
+  { id: 'inicio', nombre: 'Inicio' },
+  { id: 'servicios', nombre: 'Servicios' },
+  { id: 'equipo', nombre: 'Equipo' },
 ]
 
 /**
@@ -19,21 +21,33 @@ const SECCIONES = [
 export function Barra({ seccion }: { seccion: string }) {
   const enLaEscena = useSyncExternalStore(escucharActo, actoVivo)
   const sinEscena = useSyncExternalStore(escucharSinEscena, haySinEscena)
+  const movil = useMenuMovil()
   const costado = `transition-opacity duration-500 ${enLaEscena ? 'opacity-0' : 'pointer-events-auto opacity-100'}`
 
   return (
     <div
-      className={`pointer-events-none fixed inset-x-0 top-0 z-40 grid h-[var(--alto-barra)] grid-cols-[auto_1fr_auto] items-center gap-3 border-b px-4 transition-colors duration-500 sm:grid-cols-[1fr_auto_1fr] sm:px-7 ${
-        enLaEscena ? 'border-transparent bg-transparent' : 'border-brand-hair bg-black'
+      className={`pointer-events-none fixed inset-x-0 top-0 z-40 grid h-[var(--alto-barra)] grid-cols-[1fr_auto] items-center gap-3 border-b px-4 transition-colors duration-500 min-[900px]:grid-cols-[1fr_auto_1fr] min-[900px]:px-7 ${
+        enLaEscena ? 'border-brand-hair bg-black min-[900px]:border-transparent min-[900px]:bg-transparent' : 'border-brand-hair bg-black'
       }`}
     >
-      <div inert={enLaEscena} className={`flex items-center gap-3 ${costado}`}>
-        <img src="/img/marca.webp" alt="OT Web" className="block w-6 sm:w-[30px]" />
-        <span className="hidden tipo-rotulo sm:inline">OT Web</span>
-      </div>
+      {movil ? <MarcaMovil /> : (
+        <div inert={enLaEscena} className={`flex items-center gap-3 ${costado}`}>
+          <img src="/img/marca.webp" alt="" className="block w-[30px]" />
+          <span className="tipo-rotulo">OT Web</span>
+        </div>
+      )}
 
-      <div id={ID_MENU} className="min-w-0">
-        {sinEscena && (
+      <div id={ID_MENU} className="min-w-0 justify-self-end min-[900px]:justify-self-center">
+        {sinEscena && (movil ? (
+          <MenuMovil
+            secciones={SECCIONES}
+            actual={seccion}
+            onElegir={id => {
+              publicarSeccion(id)
+              irAAnclaMovil(id === 'inicio' ? 'contenido' : id)
+            }}
+          />
+        ) : (
           <nav aria-label="Secciones" className="pointer-events-auto flex justify-center gap-1">
             {SECCIONES.map((s) => (
               <button
@@ -49,17 +63,17 @@ export function Barra({ seccion }: { seccion: string }) {
                   s.id === seccion ? 'text-brand-cream' : 'text-brand-cream/60'
                 }`}
               >
-                {s.rotulo}
+                {s.nombre}
               </button>
             ))}
           </nav>
-        )}
+        ))}
       </div>
 
       <a
         inert={enLaEscena}
         href="#contacto"
-        className={`justify-self-end border border-brand-cream/20 px-3 py-2 tipo-cta text-brand-cream/70 hover:border-brand-green-soft hover:text-brand-green-soft sm:px-4.5 sm:py-2.5 ${costado}`}
+        className={`hidden justify-self-end border border-brand-cream/20 px-4.5 py-2.5 tipo-cta text-brand-cream/70 hover:border-brand-green-soft hover:text-brand-green-soft min-[900px]:block ${costado}`}
       >
         Contacto
       </a>

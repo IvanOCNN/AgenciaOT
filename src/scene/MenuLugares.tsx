@@ -1,7 +1,10 @@
+import { isMuted, setMuted } from './audio/sfx'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { Lugar } from './lugares'
 import { ID_MENU } from '../sitio/saltos'
+import { MenuMovil } from '../sitio/MenuMovil'
+import { useMenuMovil } from '../sitio/navegacionMovil'
 
 interface Props {
   lugares: Lugar[]
@@ -35,6 +38,7 @@ const SOMBRA = '[text-shadow:0_1px_2px_rgba(0,0,0,0.8)]'
  */
 export function MenuLugares({ lugares, actual, onElegir, visible }: Props) {
   const [barra] = useState(() => document.getElementById(ID_MENU))
+  const movil = useMenuMovil()
   const secciones = lugares.filter((l) => (l.seccion ?? l.id) === l.id)
   const rincones = lugares.filter((l) => (l.seccion ?? l.id) !== l.id)
 
@@ -98,7 +102,47 @@ export function MenuLugares({ lugares, actual, onElegir, visible }: Props) {
     </div>
   )
 
+  // En el teléfono, cada elección de cámara vuelve al estudio. El salto al
+  // contenido de una sección sigue siendo el comportamiento de escritorio.
+  if (movil && barra) return createPortal(
+    <div className="flex items-center gap-3">
+      <SonidoMovil />
+      <MenuMovil
+        cargando={!visible}
+        secciones={secciones}
+        rincones={rincones}
+        actual={actual.id}
+        detalle={actual.detalle}
+        onElegir={id => {
+          const elegido = lugares.find(l => l.id === id)
+          if (!elegido) return
+          onElegir(elegido)
+          requestAnimationFrame(() => window.scrollTo({ top: 0 }))
+        }}
+      />
+    </div>,
+    barra,
+  )
+
   // Sin la barra del sitio (la escena sola), arriba a la derecha como antes.
   if (!barra) return <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex justify-end px-5 py-4 sm:px-8">{menu}</div>
   return createPortal(menu, barra)
+}
+
+
+function SonidoMovil() {
+  const [silencio, guardar] = useState(isMuted)
+  return (
+    <button type="button" aria-label="Sonido" aria-pressed={!silencio}
+      className="pointer-events-auto flex size-11 items-center justify-center gap-[3px]"
+      onClick={() => {
+        setMuted(!silencio)
+        guardar(!silencio)
+      }}>
+      {[7, 16, 10, 5, 12].map(alto => (
+        <span key={alto} className="w-[2px] bg-current motion-safe:transition-all"
+          style={{ height: silencio ? 3 : alto, opacity: silencio ? 0.6 : 1 }} />
+      ))}
+    </button>
+  )
 }

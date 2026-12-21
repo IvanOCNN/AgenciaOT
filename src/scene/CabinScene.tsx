@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import { Cuarto, CuartoLuces } from './Cuarto'
 import { Entrada } from './Entrada'
@@ -226,6 +226,10 @@ export function CabinScene() {
 
   // Sólo en escritorio, y `?inspeccion=no` la apaga: ver specs/inspeccion.md.
   const escritorio = useMedia(CONSULTA_ESCRITORIO)
+  const vertical = useMedia('(width < 900px) and (orientation: portrait)')
+  const plano = useMemo(() => vertical && lugar.parado
+    ? { ...lugar, ...lugar.parado, aspectoMinimo: 1 }
+    : lugar, [vertical, lugar])
   const inspeccionando = INSPECCION && escritorio && escenaLista && !sinPost
   // El estante también se abre desde su señal en Pool.
   const irAlEstante = useCallback(() => elegirLugar(lugarEstante), [elegirLugar])
@@ -296,11 +300,9 @@ export function CabinScene() {
   return (
     <div
       ref={contenedor}
-      className={`escena-pixelada ${PS1.activo ? 'escena-ps1 ' : ''}relative flex h-[100dvh] w-full items-center overflow-hidden bg-black`}
+      className={`escena-pixelada ${PS1.activo ? 'escena-ps1 ' : ''}relative flex h-full w-full items-center overflow-hidden bg-black`}
     >
-      {/* Con la pantalla parada, el estudio va en una franja 16:9 al medio: el
-          mismo cuadro que en la PC, sin cortar los costados. */}
-      <div className="relative h-full w-full portrait:h-auto portrait:aspect-video">
+      <div className="relative h-full w-full min-[900px]:portrait:h-auto min-[900px]:portrait:aspect-video">
       <Canvas
         // Ya en su sitio desde el primer cuadro: es `lugarInicial.miraHorneada`
         // más su distancia. CamaraLugares la reconfirma cuando el ancla
@@ -335,7 +337,7 @@ export function CabinScene() {
         <fog attach="fog" args={PS1.activo && PS1.niebla ? ['#0d1626', PS1.niebla.cerca, PS1.niebla.lejos] : ['#0d1626', 30, 130]} />
 
         {/* Fuera de `?ajustar` el FOV lo lleva <CamaraLugares>, con el reloj de su viaje. */}
-        {ajustando && <FovAdaptable lugar={lugar} />}
+        {ajustando && <FovAdaptable lugar={plano} />}
         <CuartoLuces />
 
         <Suspense fallback={null}>
@@ -397,9 +399,9 @@ export function CabinScene() {
 
         {/* Fuera del Suspense: la cámara tiene que mandar aunque algo no cargue. */}
         {ajustando ? (
-          <AjustarCamara lugar={lugar} onValores={setMedidas} />
+          <AjustarCamara lugar={plano} onValores={setMedidas} />
         ) : (
-          <CamaraLugares lugar={lugar} activo={dibujando} />
+          <CamaraLugares lugar={plano} activo={dibujando} />
         )}
         {/*
           En desarrollo siempre, y en la versión compilada cuando la URL lo pide
