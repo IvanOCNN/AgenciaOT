@@ -185,7 +185,7 @@ Dejan capturas en `blender/salida/` (no se versiona).
 | `ver-camaras.mjs` | los lugares de hoy contra `?camaras=antes` | [camaras](../specs/camaras.md) |
 | `ver-cerca.mjs` | cada sector de cerca, con tomas sueltas posibles | |
 | `ver-zonas.mjs` | las zonas señalables, desde cada lugar | [camaras](../specs/camaras.md) |
-| `ver-menu-juegos.mjs` | acceso a Estante en seis anchos y un juego por vista | [camaras](../specs/camaras.md) |
+| `ver-menu-juegos.mjs` | menú, enlaces y acceso a Estante en nueve anchos y un juego por vista | [camaras](../specs/camaras.md) |
 | `ver-imagen.mjs` | la pasada final: variantes, tira de movimiento, máscara | [imagen](../specs/imagen.md) |
 | `ver-entrada.mjs` | graba la entrada y saca capturas a tiempos exactos | |
 | `probar-entrada.mjs` | demora una textura y comprueba la ciudad y los personajes a mitad del barrido, además del móvil con movimiento reducido | |
@@ -235,6 +235,6 @@ Los de red y fps van contra `pnpm run preview` (no `dev`).
 - Con `node scripts/con-preview.mjs dist -- node` se pueden ejecutar también `scripts/gato/ver-caricia.mjs` (mouse, sonido, toque y reanudación) y `scripts/ver-letreros.mjs` (rótulos y apertura de juegos).
 - Para el mate del sillón, ejecutar `node scripts/mate-de-mano.mjs` luego de publicar el de inspección. Para reproducir el ajuste del agarre, extraer con `git archive db6895d` las dos poses `public/models/poses/{fabricio,joaquin}/pose-viendo.glb` y ejecutar `node scripts/sorbo-mate.mjs <public extraído> <salida>` una sola vez sobre esas poses. Copiar los dos clips a sus respectivas carpetas. Comprobar con `node scripts/verificar-sorbo.mjs` y `auditar-contactos.mjs`.
 - Para el peluche, ejecutar `node scripts/peluche-kaneki.mjs`, luego en Blender `peluche-kaneki.py` y `kaneki-estante.py`, en ese orden. El encabezado de cada script incluye los comandos de exportación. Conservar `blender/salida/kaneki/` hasta publicar el cuarto.
-- `node scripts/termo-cebador.mjs [ruta a Blender]` modela el termo de la mano, mesa e inspección. Verifica las aristas del GLB comprimido antes de publicarlo. Comprobar el labio y el canal con `ver-stickers-termo.mjs`.
+- `node scripts/termo-cebador.mjs [ruta a Blender]` modela el termo de la mano, mesa e inspección. Verifica las aristas del GLB comprimido antes de publicarlo. Para rehacer sólo el agua ejecutar `blender -b --factory-startup -P scripts/secuencias-mpfb.py -- --solo-chorro`. Comprobar el pico, el paso del agua y las estrías con `node scripts/ver-stickers-termo.mjs blender/salida/termo`.
 - `extraer-termo-equipo.mjs` separa el termo, apoya la bombilla en la virola y sustituye a Suzanne por Kaneki en el horneado de referencia. El perfil común de mesa, ficha y mano está en `propios/cafe/bombilla.json` (radio y altura en metros, inclinación en grados). Ver [escena](../specs/escena.md).
 - `node scripts/con-preview.mjs dist -- node scripts/ver-puntos.mjs <carpeta> [ancho alto]` mide dos cuadros de cada vista con el detector histórico de píxeles.

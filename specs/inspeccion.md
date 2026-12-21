@@ -153,8 +153,10 @@ virola con medio milímetro de margen para la cuantización. La vista inicial
 muestra el contacto de costado y el giro manual sigue libre. En el sillón la mano usa la
 misma malla y las mismas UV. Ver el ajuste de los dedos en [personajes](personajes.md).
 
-Los dos termos usan el mismo cilindro negro mate de 48 lados, con pie y
-tapa biselados, pulsador y un cebador rojo de labio ancho con canal hundido.
+Los dos termos usan el mismo cilindro negro mate de 48 lados. La tapa
+escalonada lleva una banda estriada y un borde liso que rodea una cavidad.
+En el centro de la tapa asoma la base redondeada del pico rojo. El tubo
+recto e inclinado termina en un labio circular con el interior en sombra.
 La ficha se abre un poco desde arriba para ver la salida del agua.
 La impresión recorre los 240 mm de pared lisa, del pie al hombro,
 sin recortar la fila inferior. La misma geometría de `prop-termo.glb`

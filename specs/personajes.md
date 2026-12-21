@@ -2674,15 +2674,17 @@ en bucle (Joaquín, 26: ver más abajo):
   empieza a los 6,4 s de su vuelta de 26 s, con el mate subiendo. Toma de
   7,7 a 9,3 s y de 13,6 a 16 s. En el segundo sorbo baja más el mentón.
   La pose alternativa de Fabricio tiene un sorbo de 7,7 a 10,3 s.
-- **El termo mide 35,7 cm, como uno de un litro, y queda así.** En la segunda
+- **El termo mide 36 cm con el pico, como uno de un litro.** En la segunda
   ronda se leyó "grande para la mano", pero achicarlo cambia el agarre y el
   cebado de los dos clips. Las "manos de manopla" son de escala: a 352 px por
   metro, un dedo de 1,8 cm son 6 px de pantalla y 4 del búfer PS1.
-- **El cebador** se modela en Blender con un labio rojo de 34 mm de ancho,
-  canal interior y pulsador trasero. El rebaje conserva el punto de salida
-  del chorro en los dos clips.
-- **El chorro tiene 4,5 mm de radio** (`hacer_chorro`). Con 2,8 no llegaba a
-  un píxel desde el living y nadie veía que cebaba.
+- **El cebador** se modela en Blender con una base roja redondeada en
+  el hueco de la tapa y un tubo inclinado. El centro de la boca circular
+  coincide con el origen del chorro de los dos clips.
+- **El chorro tiene 1,6 mm de radio** (`hacer_chorro`). El pico va inclinado
+  39° y el agua cae vertical. Al proyectar las cuatro esquinas sobre la boca,
+  el radio máximo a 240 Hz es de 3,08 mm para Joaquín y 2,20 mm para
+  Fabricio. Ambos quedan dentro del conducto de 3,5 mm de radio.
 - **El mate publicado sale de la ficha**. `hacer_mate_de_calabaza` queda como
   referencia para generar la pose inicial. `mate-de-mano.mjs` conserva todas
   las caras de la copa, la yerba, la virola y la bombilla de `mate-equipo.glb`.
@@ -2713,7 +2715,7 @@ en bucle (Joaquín, 26: ver más abajo):
 | una cosa en otra (mate y termo) | 0,0 mm |
 | contra sí mismo | 0,0 mm |
 
-El mate de mano tiene 7.008 triángulos, el termo 3.932 y el chorro 8.
+El mate de mano tiene 7.008 triángulos, el termo 6.200 y el chorro 8.
 
 ### El reparto fijo: cada uno en su puesto, con su clip
 
