@@ -203,6 +203,7 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?clip=12.6   clava los clips propios en ese segundo, para comparar con el render de Blender
 ?propia=0.6  cuánto de su color ve un cuerpo PS1 sin luz (la omisión, 0,6; de 0 a 1)
 ?horneado=b  otro horneado del estudio, cuarto-b.glb, para comparar luces
+?ojo        al bajar, el cierre con los dos párpados de antes, para comparar
 ?vida=no    como antes del 2026-12-14: sin autos ni ventanas, la tele con el Pong y sin tope de tiempo
 ?inspeccion=no  sin mirar de cerca los objetos (la cafetera de filtro, el mate, la taza, los pósters y
           el estante, al que se llega desde Pool); viene prendida desde el 2026-12-20, sólo en escritorio

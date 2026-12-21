@@ -31,8 +31,8 @@ export function escucharSeccion(f: Escucha) {
 /* ── Si el acto sigue en pantalla ────────────────────────────────────────── */
 
 /** La escena es `sticky` y nunca sale de vista, así que su observador no la
- *  apaga nunca. El sitio avisa cuándo ya no se ve: el panel la tapa hasta la
- *  mitad y el párpado de arriba, el resto. */
+ *  apaga nunca. El sitio avisa cuándo ya no se ve: los cuadraditos se la comen
+ *  antes de que el hero la tape, ver `disolucion.ts`. */
 type Aviso = (vivo: boolean) => void
 
 let vivo = true

@@ -1,9 +1,18 @@
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react'
 import { projects } from '../data/projects'
 import { caseStudies } from '../data/caseStudies'
 
-// Va en su propio chunk: sólo se baja al abrir Requena.
+// Cada maqueta va en su propio chunk: sólo se baja al abrir su proyecto.
 const MaquetaRequena = lazy(() => import('./maquetas/requena/MaquetaRequena'))
+const MaquetaCadama = lazy(() => import('./maquetas/cadama/MaquetaCadama'))
+const MaquetaMobot = lazy(() => import('./maquetas/mobot/MaquetaMobot'))
+
+/** La demo de cada proyecto que tiene una, con lo que se le indica al visitante. */
+const DEMOS: Record<string, { pista: string; demo: ReactNode }> = {
+  'repuestos-requena': { pista: 'Elegí un chat, escribí, usá "/" para respuestas rápidas', demo: <MaquetaRequena /> },
+  cadama: { pista: 'Buscá, filtrá, elegí talle y terminá la compra', demo: <MaquetaCadama /> },
+  mobot: { pista: 'Reservá una unidad, arrastrá leads en el pipeline y contestá con la IA', demo: <MaquetaMobot /> },
+}
 
 interface Props {
   /** El proyecto abierto, o `null` con la ventana cerrada. */
@@ -47,6 +56,7 @@ export function VentanaProyecto({ indice, onCerrar, onMover }: Props) {
 
   const obra = indice === null ? null : projects[indice]
   const caso = obra ? caseStudies[obra.id] : undefined
+  const demo = obra ? DEMOS[obra.id] : undefined
   const partes: Array<[string, string]> = caso
     ? [
         ['El problema', caso.problem],
@@ -105,16 +115,16 @@ export function VentanaProyecto({ indice, onCerrar, onMover }: Props) {
               </a>
             )}
 
-            {obra.id === 'repuestos-requena' && (
+            {demo && (
               <section aria-labelledby="maqueta-titulo" className="mt-9">
                 <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
                   <h3 id="maqueta-titulo" className="tipo-rotulo text-brand-green-soft">Probalo</h3>
-                  <p className="tipo-rotulo text-brand-cream/55">Elegí un chat, escribí, usá "/" para respuestas rápidas</p>
+                  <p className="tipo-rotulo text-brand-cream/55">{demo.pista}</p>
                 </div>
                 <Suspense
                   fallback={<div className="h-[min(660px,85dvh)] animate-pulse rounded-xl border border-brand-hair bg-white/5 motion-reduce:animate-none" />}
                 >
-                  <MaquetaRequena />
+                  {demo.demo}
                 </Suspense>
               </section>
             )}

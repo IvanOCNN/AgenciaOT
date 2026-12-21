@@ -207,7 +207,12 @@ mundo, no del puesto: si un puesto **rota**, hay que recalibrar.
 `MenuLugares.tsx`: las tres secciones y, separados por una raya, los rincones,
 con las letras de la landing —JetBrains Mono a 11 px en caja alta— y una sombra
 suave para leerse sobre cualquier vista. Se recorre con Tab o con las flechas.
-Al viajar sólo cambia el estado activo del botón. No se superponen carteles ni títulos emergentes al estudio. En Equipo se oculta la malla de conos punteados para despejar la cocina. Las lámparas conservan la luz horneada.
+El detalle del lugar ("El estar, con la tele") sólo lo anuncia el lector de
+pantalla: al viajar sólo cambia el estado activo del botón, y no se superponen
+carteles ni títulos emergentes al estudio. Hubo un cartel que lo mostraba 2,8 s
+al elegir y un `title` al pasar el mouse: Iván los sacó el 2026-12-20, porque
+sobraban. En Equipo se oculta la malla de conos punteados para despejar la
+cocina. Las lámparas conservan la luz horneada.
 
 **Va centrado en la barra fija del sitio** (`sitio/Barra.tsx`, 2026-12-18):
 la escena lo monta ahí con un portal, y así sigue a mano al

@@ -78,7 +78,7 @@ export function MenuLugares({ lugares, actual, onElegir, visible }: Props) {
       className={`relative transition-opacity duration-700 ease-out ${visible ? 'opacity-100' : 'opacity-0'}`}
     >
       <nav aria-label="Secciones" className={`flex flex-col items-center ${SOMBRA}`}>
-        {/* Dónde estás parado: el lector de pantalla lo anuncia; a la vista va el cartel. */}
+        {/* Dónde estás parado: sólo lo anuncia el lector de pantalla. */}
         <p aria-live="polite" className="sr-only">
           {actual.detalle}
         </p>

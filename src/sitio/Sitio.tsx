@@ -9,8 +9,12 @@ import { escucharSeccion, seccionActual, publicarActo } from './seccionActiva'
 import { revelar } from './revelar'
 import { altoDelPanel } from './altoDelPanel'
 import { parpado } from './parpado'
+import { CIERRE, disolver } from './disolucion'
 import { Barra } from './Barra'
 import { Curva } from './Curva'
+
+/** `?ojo`: el cierre de antes, con los dos párpados, para comparar. */
+const OJO = new URLSearchParams(window.location.search).has('ojo')
 
 /**
  * La landing: el estudio clavado arriba y, encima, el panel con el contenido
@@ -29,10 +33,10 @@ export function Sitio() {
   useEffect(() => escucharSeccion(setSeccion), [])
 
   // La escena es sticky y nunca sale de vista: hace falta avisarle cuándo la
-  // tapa el bloque de abajo para que deje de dibujar. Con el párpado de arriba
-  // eso pasa a mitad de camino: cuando el panel llega al medio, el ojo ya se
-  // cerró. La marca está a media altura y se mira contra la ventana entera:
-  // sale por arriba justo ahí, y no hay otro borde que cruzar. Con una franja
+  // tapa el bloque de abajo para que deje de dibujar. Eso pasa antes de que el
+  // hero llegue arriba: en `CIERRE` los cuadraditos ya se comieron todo. La
+  // marca está a esa altura y se mira contra la ventana entera: sale por
+  // arriba justo ahí, y no hay otro borde que cruzar. Con una franja
   // de media pantalla, un salto que la pasaba de largo —Inicio desde Contacto—
   // no avisaba nada y la escena quedaba congelada a la vista.
   //
@@ -48,7 +52,12 @@ export function Sitio() {
   }, [])
 
   const cabecera = useRef<HTMLElement>(null)
-  useEffect(() => (cabecera.current ? parpado(cabecera.current) : undefined), [])
+  const lienzo = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    if (!cabecera.current) return
+    if (OJO) return parpado(cabecera.current)
+    return lienzo.current ? disolver(lienzo.current, cabecera.current) : undefined
+  }, [])
 
   // Un solo observador para todo `main`, no sólo para el panel: contacto es
   // hermano y sus bloques se quedaban invisibles. Los ocultos no intersecan y
@@ -87,23 +96,32 @@ export function Sitio() {
 
       <div className="bg-black text-brand-cream">
         <div id="estudio" className="relative">
-        <div data-fin-acto className="pointer-events-none absolute inset-x-0 top-[50dvh] h-px" aria-hidden="true" />
+        <div data-fin-acto className="pointer-events-none absolute inset-x-0 h-px" style={{ top: `${OJO ? 50 : CIERRE * 100}dvh` }} aria-hidden="true" />
 
         <header ref={cabecera} className="sticky top-0 z-0 h-[100dvh]">
           <Portada />
-          {/* El párpado de arriba; el de abajo es el hero. El filo de cada uno
-              es una curva, y las dos se ven iguales al encontrarse. */}
-          <div aria-hidden="true" className="parpado pointer-events-none absolute inset-x-0 top-0 z-30 h-1/2 overflow-x-clip bg-black">
-            <Curva lado="arriba" />
-          </div>
+          {OJO ? (
+            // El párpado de arriba; el de abajo es el hero. El filo de cada uno
+            // es una curva, y las dos se ven iguales al encontrarse.
+            <div aria-hidden="true" className="parpado pointer-events-none absolute inset-x-0 top-0 z-30 h-1/2 overflow-x-clip bg-black">
+              <Curva lado="arriba" />
+            </div>
+          ) : (
+            // Los cuadraditos que se comen el estudio al bajar: `disolucion.ts`.
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
+              <canvas ref={lienzo} className="absolute bottom-0 left-0 max-w-none [image-rendering:pixelated]" />
+            </div>
+          )}
         </header>
 
         <main id="contenido" ref={cuerpo} className="relative z-10">
-          {/* Al abrir se ve el estudio; bajando, el hero sube y lo tapa. Su filo
-              curvo va afuera del hero, que recorta lo que se le sale. */}
-          <div className="relative h-0 overflow-x-clip">
-            <Curva lado="abajo" />
-          </div>
+          {/* Al abrir se ve el estudio; bajando, el hero sube y lo tapa. Con `?ojo`,
+              su filo curvo va afuera del hero, que recorta lo que se le sale. */}
+          {OJO && (
+            <div className="relative h-0 overflow-x-clip">
+              <Curva lado="abajo" />
+            </div>
+          )}
           <Hero />
 
           {/* Donde termina el hero: lo que mide la barra fija, para que el

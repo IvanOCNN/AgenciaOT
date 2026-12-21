@@ -11,7 +11,7 @@ const SECCIONES = [
 /**
  * La barra de arriba, fija en toda la página: el menú al centro, y la marca y
  * Contacto a los costados. Sobre el estudio es transparente y sólo se ve el
- * menú; cuando el ojo se cierra, toma fondo y aparecen los costados.
+ * menú; cuando el estudio terminó de irse, toma fondo y aparecen los costados.
  *
  * El menú lo pone la escena, que es la que sabe de lugares. Sin WebGL o con la
  * escena caída va uno de respaldo con las tres secciones.

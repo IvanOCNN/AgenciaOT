@@ -261,16 +261,16 @@ sola fuente de verdad.
 
 A la derecha, Inicio, Servicios y Equipo, y desde el 2026-12-17, separados, los
 rincones: Gamer, Pool y Cocina. Va centrado en la barra fija del sitio, con las
-letras de la landing y un cartel con el nombre y el detalle del lugar al
-elegirlo (`MenuLugares.tsx`); se recorre también con Tab y las flechas. Hasta el
-2026-12-17 fue una ventana de menú de PS1, con un cursor ▶ en el elegido y el
-cartel escrito de a una letra, y su rayado de abajo era el de ese panel. Ver
-[`camaras.md`](camaras.md#el-menú). A la
+letras de la landing (`MenuLugares.tsx`); se recorre también con Tab y las
+flechas. Hasta el 2026-12-17 fue una ventana de menú de PS1, con un cursor ▶ en
+el elegido y el cartel escrito de a una letra, y su rayado de abajo era el de ese
+panel. Ver [`camaras.md`](camaras.md#el-menú). A la
 izquierda vivía el logo, que
 apuntaba a `/ot-logo-reverse.svg` —borrado en `ab1b5b0`— y se veía como imagen
 rota con el `alt` al lado; después, el rótulo de dónde estás parado
 (`lugar.detalle`), que se sacó el 2026-12-03 porque sobraba a la vista; volvió
-el 2026-12-17 como el cartel que aparece al elegir un lugar y se va solo. El lector de
+el 2026-12-17 como un cartel al elegir un lugar, y se sacó otra vez el
+2026-12-20. El lector de
 pantalla lo anuncia al cambiar de lugar.
 Inicio pasó a la lista porque sin el logo no quedaba forma de volver desde el
 teclado. Mientras carga, el menú es invisible **e `inert`**: antes se podía

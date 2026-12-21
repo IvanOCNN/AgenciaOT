@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { services, proceso } from '../data/services'
+import { TiraStack } from './TiraStack'
 
 /** Qué hacemos: los servicios, de a uno abierto; cómo trabajamos y qué queda del lado del cliente. */
 export function Servicios() {
-  const [abierto, setAbierto] = useState<number | null>(0)
+  const [abierto, setAbierto] = useState<number | null>(null)
 
   return (
     <div id="servicios" className="bg-black px-[clamp(18px,4vw,48px)] pb-[72px] pt-10">
@@ -50,7 +51,16 @@ export function Servicios() {
                     aria-hidden="true"
                     className="relative grid size-11 flex-none place-items-center border border-brand-cream/20 tipo-texto text-brand-cream/70 transition-colors duration-300 group-hover:border-brand-cream group-hover:text-brand-cream group-focus-visible:border-brand-cream group-focus-visible:text-brand-cream"
                   >
-                    {abierta ? '−' : '+'}
+                    {/* Apunta hacia abajo; abierta, se da vuelta. */}
+                    <svg
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={1.5}
+                      className={`size-4 transition-transform duration-300 motion-reduce:transition-none ${abierta ? 'rotate-180' : ''}`}
+                    >
+                      <path d="M2.5 5.5 8 11l5.5-5.5" />
+                    </svg>
                   </span>
                 </button>
               </h3>
@@ -80,9 +90,11 @@ export function Servicios() {
         <ol className="mt-8 flex list-none flex-wrap gap-10 p-0 sm:gap-12">
           {proceso.map((paso, i) => (
             <li key={paso.titulo} data-revela className="revela min-w-0 flex-[1_1_18rem] border-t border-brand-hair pt-6">
+              {/* El 2 de Helvena se cruza consigo mismo: el relleno negro, pintado
+                  encima del trazo, tapa el cruce y deja sólo la mitad de afuera. */}
               <span
                 aria-hidden="true"
-                className="block font-display text-[clamp(4.5rem,7.8vw,7rem)] font-extrabold leading-[0.9] text-transparent [-webkit-text-stroke:1px_rgba(242,242,240,0.45)]"
+                className="block font-display text-[clamp(4.5rem,7.8vw,7rem)] font-extrabold leading-[0.9] text-black [-webkit-text-stroke:2px_rgba(242,242,240,0.45)] [paint-order:stroke_fill]"
               >
                 {String(i + 1).padStart(2, '0')}
               </span>
@@ -92,6 +104,8 @@ export function Servicios() {
           ))}
         </ol>
       </section>
+
+      <TiraStack />
 
       <section data-revela className="revela mt-24 flex flex-wrap items-stretch sm:mt-40">
         <div className="flex min-w-0 flex-[1_1_22rem] flex-col justify-center gap-6 pb-8 sm:py-10 sm:pr-16">

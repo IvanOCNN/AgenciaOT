@@ -320,15 +320,34 @@ el búfer de la tira, topado en 3 millones de píxeles (11,4 MB); el lienzo, a 2
 como mucho y sin MSAA (~12 MB en una vista de 1440 × 518 a 2x); el texto de
 cada portada, del tamaño de la tarjeta en pantalla y con mipmaps (~3,2 MB cada
 uno en esa vista, 5,8 MB con el tope de 1280 de ancho: crece con cada
-proyecto); y los fondos que rotan, del mismo tamaño, **como mucho dos por
-proyecto a la vez** en la placa: el que se ve y el que entra (~6,4 MB por
-proyecto con fondos en esa vista). Hoy sólo Requena tiene.
+proyecto); y los fondos que rotan, al 80% del tamaño de la tarjeta
+(`ESCALA_FONDO`) y **sin mipmaps** (~1,5 MB cada uno a dpr 2): en la placa,
+**uno por proyecto**, el que se ve, y otro sólo desde 0,1 s antes de su
+fundido hasta que termina (`ANTICIPO`, en `motor.ts`). Los proyectos cambian a
+un cuarto de período uno del otro y esa ventana dura 0,7 s: las de dos
+proyectos seguidos no se pisan. Hoy tienen fondos Requena, mobot y CADAMA.
 
 **Medido el 2026-12-18** (1440 × 900, scroll hasta el carrusel y 14 s): a dpr 1,
 11,2 MB; a dpr 2, 33,9 MB con el búfer en 4 millones, arriba del tope de 32, y
 **30,1 MB** al bajarlo a 3 millones. Es una foto: durante un fundido hay un
 fondo más en la placa (~3,3 MB a dpr 2) y el pico roza el tope. Otro proyecto
 con fondos lo pasa: ahí hay que bajar `PORTADA_MAXIMA` o el dpr del carrusel.
+
+**Medido el 2026-12-20, con CADAMA** (misma vista, el pico de 14 s mirando cada
+200 ms): con dos fondos por proyecto y mipmaps, **36,3 MB** a dpr 2. Bajar
+`PORTADA_MAXIMA` o el dpr ablandaba la letra de todas las tarjetas en una
+pantalla 2x, así que se cedió en los fondos: sin mipmaps —se ven a 1:1 en la
+tarjeta del centro y van oscurecidos— y el segundo sólo cerca del fundido.
+Quedó en **30,9 MB** de pico a dpr 2 (28,5 en reposo) y 10,9 a dpr 1.
+
+**Con mobot, el mismo día:** 35,5 MB de pico. Con tres proyectos con fondos,
+el anticipo de 0,4 s hacía que los fundidos de dos proyectos seguidos se
+pisaran (1 s de ventana contra 0,75 de separación). Sacarle los mipmaps al
+texto no era opción: en la entrada las tarjetas se aplastan al 16% de alto y
+titilaría. Se bajó el anticipo a 0,1 s y los fondos al 80% de la tarjeta —van
+oscurecidos debajo del texto; a la mitad, la letra chica de una maqueta se
+borraba—. Quedó en **29,8 MB** de pico a dpr 2 (28,3 en reposo) y 11,2 a dpr 1.
+OTPOS con fondos sumaría ~1,5 MB.
 
 Los fondos que esperan turno no están en la placa. Las maquetas se dibujan
 cuando les toca, y las capturas quedan decodificadas en memoria común. Se sube
