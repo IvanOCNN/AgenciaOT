@@ -37,15 +37,24 @@ contenido sea responsive" sí.
 |---|---|
 | [`vision.md`](vision.md) | el producto, las decisiones tomadas y las abiertas |
 | [`rendimiento.md`](rendimiento.md) | presupuestos, mediciones reales y trampas |
+| [`escena.md`](escena.md) | el estudio, la cámara, la luz, dónde va cada uno; los scripts de Blender en orden |
 | [`imagen.md`](imagen.md) | el look de la pasada final, cómo se mide la imagen y sus perillas |
+| [`camaras.md`](camaras.md) | los lugares del estudio, cómo se mueve la cámara, el menú y las zonas tocables |
 | [`vida.md`](vida.md) | lo que se mueve en el estudio, cuánto y cómo se mide |
-| [`inspeccion.md`](inspeccion.md) | mirar un objeto de cerca: el vuelo, la ficha y lo que cuesta |
+| [`personajes.md`](personajes.md) | los cuatro: los PS1 de Blender, las poses y el camino de antes |
+| [`gato.md`](gato.md) | el gato: el modelo, sus clips, su recorrido y que no atraviese nada |
+| [`inspeccion.md`](inspeccion.md) | mirar un objeto de cerca: el vuelo, la ficha, el estante y lo que cuesta |
 | [`pool.md`](pool.md) | el pool que se juega tocando la mesa: física, reglas, la compu |
 | [`ruta.md`](ruta.md) | RUTA 12, el juego de Nilo: la carrera, los mandos, la entrada desde Gamer |
-| [`escena.md`](escena.md) | el estudio, la cámara, la luz, dónde va cada uno |
-| [`personajes.md`](personajes.md) | de la foto al personaje animado en la web |
-| [`contenido.md`](contenido.md) | qué dice el sitio y en qué orden |
-| [`camaras.md`](camaras.md) | los lugares del estudio, cómo se mueve la cámara y el menú |
+| [`contenido.md`](contenido.md) | qué dice el sitio y en qué orden; el sitio sin JavaScript |
+| [`capturas-de-proyectos.md`](capturas-de-proyectos.md) | las fotos de los proyectos: dónde van y cómo anonimizarlas |
+| [`deploy.md`](deploy.md) | dónde se publica y por qué cada header |
+| [`pendientes.md`](pendientes.md) | la cola de trabajo, en orden |
+
+Las reglas del repo, la estructura de `src/`, los comandos, los parámetros de
+URL y lo que ya se probó y no funcionó están en [`AGENTS.md`](../AGENTS.md):
+empezá por ahí. Los scripts, por propósito, en
+[`scripts/README.md`](../scripts/README.md).
 
 ---
 

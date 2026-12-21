@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { PointerEvent as PointerReact } from 'react'
 import { createPortal } from 'react-dom'
 import { cerrarPool } from './abierto'
+import { apuntarDesdeArrastre } from './apuntado'
 import { cargarLetra, dibujar } from './dibujo'
 import { RADIO } from './fisica'
 import { Motor } from './motor'
@@ -165,6 +166,11 @@ export default function JuegoPool() {
   /** Unidades de mesa por píxel CSS. */
   const porCss = () => (window.devicePixelRatio || 1) / vista.escala / vista.s
 
+  const apuntar = (x: number, y: number, a: { x0: number; y0: number }) => {
+    const tiro = apuntarDesdeArrastre(x - a.x0, y - a.y0, tironMaximo() * porCss(), motor.angulo)
+    motor.apuntar(tiro.angulo, tiro.fuerza)
+  }
+
   const abajo = (e: PointerReact<HTMLCanvasElement>) => {
     // Un dedo por vez: el segundo no pisa el arrastre del primero.
     if (!motor.humano || e.button > 0 || arrastre.current) return
@@ -194,12 +200,7 @@ export default function JuegoPool() {
       motor.colocarBlanca(x, y)
       return
     }
-    // El taco queda del lado del dedo: se apunta hacia el otro lado de la blanca.
-    const dx = motor.blanca.x - x
-    const dy = motor.blanca.y - y
-    const angulo = Math.hypot(dx, dy) > RADIO * 0.8 ? Math.atan2(dy, dx) : motor.angulo
-    const tiron = Math.hypot(x - a.x0, y - a.y0)
-    motor.apuntar(angulo, tiron / (tironMaximo() * porCss()))
+    apuntar(x, y, a)
     e.currentTarget.style.cursor = 'grabbing'
   }
 
@@ -208,8 +209,14 @@ export default function JuegoPool() {
     const a = arrastre.current
     if (!a || a.id !== e.pointerId) return
     arrastre.current = null
+    const sigueApuntando = a.tipo === 'taco' && motor.fase === 'apuntar'
+    if (tira && sigueApuntando) {
+      const [x, y] = enLaMesa(e)
+      apuntar(x, y, a)
+    }
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId)
-    if (a.tipo !== 'taco') return
+    e.currentTarget.style.cursor = ''
+    if (!sigueApuntando) return
     if (tira && motor.fuerza > 0.03) motor.tirar()
     else motor.soltar()
   }
@@ -246,6 +253,7 @@ export default function JuegoPool() {
         onPointerMove={mueve}
         onPointerUp={(e) => terminar(e, true)}
         onPointerCancel={(e) => terminar(e, false)}
+        onLostPointerCapture={(e) => terminar(e, false)}
       />
 
       <button

@@ -468,8 +468,11 @@ def puesto(n, empty, p, mats, ocupado=True):
         puesta(taza.construir(f'taza{sufijo}', esmalte='verde'), f'taza{sufijo}',
                (mundo @ P(-0.52, p['borde'] + 0.2, 0)).xy, p['tapa'], empty.rotation_euler.z, empty, ot_resolucion=2.0)
     elif n == 2:
-        puesta(mate_termo.construir(f'mate{sufijo}'), f'mate{sufijo}', (mundo @ P(0.5, p['borde'] + 0.3, 0)).xy, p['tapa'],
-               empty.rotation_euler.z + math.radians(30), empty, ot_resolucion=2.0)
+        piezas = puesta(mate_termo.construir(f'mate{sufijo}'), f'mate{sufijo}', (mundo @ P(0.5, p['borde'] + 0.3, 0)).xy, p['tapa'],
+                        empty.rotation_euler.z + math.radians(30), empty, ot_resolucion=2.0)
+        for o in piezas:
+            if '_termo' not in o.name:
+                o['ot_suelto'] = 'mate_equipo'
 
     # La silla cuelga de su propio Empty: en las mesas vacías queda corrida y
     # girada, como la deja quien se levanta.
@@ -519,42 +522,31 @@ def biblioteca(mats):
     col = cuarto()
     b = BIBLIOTECA
     e, nichos = mobiliario.estanteria('biblioteca', (-X0 + b['fondo'], b['centro_y'], 0), -math.pi / 2,
-                                      b['ancho'], b['alto'], b['fondo'], 6, 4, mats)
+                                      b['ancho'], b['alto'], b['fondo'], 3, 3, mats)
     u = utileria
     hondo = -0.2  # el medio del nicho, de adelante hacia atrás
 
-    def en(c, f, dx=0.0, dy=0.0):
+    # Una pieza por nicho. El horneado conserva su origen y su malla por separado.
+    def pieza(nombre, c, f, giro, aumento, construir, material=col, **opciones):
         x, z, _, _ = nichos[(c, f)]
-        return (x + dx, hondo + dy, z)
+        lugar = (x, hondo, z)
+        construir(nombre, lugar, giro, e, material, **opciones)
+        raiz = next(o for o in e.children if o.name == nombre)
+        raiz.scale *= aumento
+        bpy.context.view_layer.update()
+        # El origen de las metabolas no siempre cae en la base. Asentar todo el conjunto, incluidos ojos y pico.
+        partes = [o for o in raiz.children_recursive if o.type == 'MESH']
+        raiz.location.z += z - min((o.matrix_world @ v.co).z for o in partes for v in o.data.vertices)
+        T.vacio('ancla_' + nombre, lugar, giro, e)
+        for parte in partes:
+            parte['ot_suelto'] = nombre
 
-    # Abajo: música.
-    u.tocadiscos('tocadiscos', en(0, 1), 0, e, col)
-    u.vinilos('vinilos', en(1, 1, -0.12, 0.08), 0, e, col, cantidad=8, semilla=0)
-    mobiliario.parlante('parlante', en(1, 1, 0.26, 0.1), 0, e, mats)
-    mobiliario.libros('libros_a', en(2, 1, -0.3, 0.1), 0, e, 7, 3)
-    u.pato('pato', en(2, 1, 0.22), 0.4, e, col, escala=1.5)
-    u.consola_portatil('consola', en(3, 1, -0.2, -0.05), 0, e, col)
-    u.joystick('joystick', en(3, 1, 0.14, 0.05), 0.3, e, col)
-    plantas.sansevieria('sansevieria_estante', (nichos[(4, 1)][0], hondo, nichos[(4, 1)][1]), mats, alto=0.5, hojas=9, semilla=5,
-                        radio=0.09, maceta_alto=0.14, color='mostaza').parent = e
-    mobiliario.libros('libros_b', en(5, 1, -0.28, 0.1), 0, e, 5, 8)
-    mobiliario.camara('camara', en(5, 1, 0.2, 0.08), -0.3, e, mats)
-
-    # Al medio: lo nuestro.
-    T.brillar(T.texto('cartel_codigo', '</>', 0.2, (nichos[(0, 2)][0], hondo + 0.1, nichos[(0, 2)][1] + 0.3), mats['acero'], e,
-                      extruir=0.012), 'acento1')
-    u.busto_suzanne('suzanne', en(1, 2), 0, e, col)
-    u.vinilo_de_frente('tapa_a', en(2, 2, -0.18, -0.1), 0, e, col, 20)
-    u.vinilo_de_frente('tapa_b', en(2, 2, 0.18, -0.08), 0.12, e, col, 21)
-    mobiliario.libros('libros_c', en(3, 2, -0.1, 0.1), 0, e, 4, 12, acostados=True)
-    u.cubo_rubik('rubik', en(3, 2, 0.22, 0.05), 0.3, e, col)
-    plantas.cactus('cactus_estante', en(5, 2, -0.18), 0, e, mats, alto=0.24, semilla=2, color='blanca')
-    u.maceta_suculenta('suculenta_estante', en(5, 2, 0.15, 0.05), 0, e, col, 1)
-
-    # Arriba: aire, y el potus que cae.
-    plantas.potus('potus_estante', en(0, 3, 0.1, 0.12), 0, e, mats, guias=5, largo=0.6, semilla=1)
-    mobiliario.libros('libros_d', en(2, 3, -0.2, 0.1), 0, e, 5, 21)
-    u.vinilo_de_frente('tapa_c', en(4, 3, 0.0, -0.1), 0, e, col, 23)
+    pieza('tocadiscos', 0, 1, 0, 1.1, u.tocadiscos)
+    pieza('pato', 1, 1, 0.4, 2.1, u.pato, escala=1.5)
+    pieza('camara', 2, 1, -0.3, 2.8, mobiliario.camara, mats)
+    pieza('suzanne', 0, 2, 0, 2.9, u.busto_suzanne)
+    pieza('consola', 1, 2, 0, 2.8, u.consola_portatil)
+    pieza('rubik', 2, 2, 0.3, 4.5, u.cubo_rubik)
     return e
 
 

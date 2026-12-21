@@ -45,7 +45,7 @@ function avisar() {
 }
 
 export function abrir(id: string) {
-  if (inspeccion.abierto === id) return
+  if (inspeccion.abierto !== null || inspeccion.progreso > 0) return
   inspeccion.abierto = id
   inspeccion.senalado = null
   avisar()

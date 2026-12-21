@@ -16,16 +16,6 @@ borró de acá; lo que se decidió ese día está en
 
 ---
 
-## En curso
-
-Pedido de Fabri del 2026-12-20, en su sesión:
-
-- **Tres encuadres que tapan a la gente:** las lámparas de la cocina a
-  Fabricio en la cafetera, la trama del cono de luz a la cara de Iván desde
-  *equipo*, y el respaldo de la silla gamer al brazo de Nilo.
-
----
-
 ## Necesita a Fabri
 
 - **Mirarlo con ojos.** Todas las capturas las sacaron agentes con
@@ -71,24 +61,14 @@ así (2026-12-20).
 
 1. **La inspección, lo que falta**
    ([`inspeccion.md`](inspeccion.md#lo-que-no-está-resuelto)):
-   - que la espresso y los objetos del estante salgan del horneado como nodo
-     propio, con un `ancla_*` cada uno, para que no se vea el de abajo mientras
-     el suelto vuela;
+   - agregar el ancla de la espresso para reemplazar la coordenada de la mesada;
    - que la gente tape la caja del hover;
    - más objetos: monitores y teclados, una planta.
-2. **Las zonas señalables del estudio.** Hoy a cada lugar se llega por el menú;
-   tocar una zona del cuarto no lleva a ningún lado, salvo la mesa de pool, el
-   monitor de la PC gamer y el estante de Pool.
-3. **Jugar al pool en línea contra otra persona.** Pide un servidor que arme
+2. **Jugar al pool en línea contra otra persona.** Pide un servidor que arme
    las partidas y haga de árbitro, con su propia revisión de seguridad: RLS
    para que cada uno vea sólo sus partidas, CORS sin `*`, límite de pedidos y
    nada de datos personales. Hoy el sitio no tiene backend, y no se arranca
    sin el dominio ([`pool.md`](pool.md)).
-4. **El estudio no tiene horneados los arreglos de constructores** del
-   tocadiscos, el Rubik y el pato. Ya están en los modelos sueltos; el cuarto
-   los toma en el próximo horneado.
-5. **Reservas menores del gato:** la pata fina al lamerse de costado, y que en
-   la vista de inicio se ve chico ([`gato.md`](gato.md)).
 
 `sfx.ts` no es código muerto: espera la decisión del sonido (ver
 [`contenido.md`](contenido.md)).

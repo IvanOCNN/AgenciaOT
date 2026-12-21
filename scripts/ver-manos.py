@@ -10,6 +10,7 @@ parecen bastante: las dos son una palma con bultos. Recién al curvar los dedos
 se ve cuál tiene dedos y cuál tiene una masa. Es la misma flexión que les pide
 el clip de tipeo.
 
+    node scripts/preparar-cuarto.mjs
     blender --background --factory-startup --python scripts/ver-manos.py
     blender --background --factory-startup --python scripts/ver-manos.py -- <archivo> [...]
 
@@ -32,7 +33,7 @@ LARGOS = ("Index", "Middle", "Ring", "Pinky")
 CURVA = (("1", 0.55), ("2", 0.90), ("3", 0.70))
 
 POR_DEFECTO = [
-    os.path.join(RAIZ, "public", "models", n + "-v2", n + "-idle.glb")
+    os.path.join(RAIZ, "blender", "salida", "cuarto", "personajes", n + ".glb")
     for n in ("fabricio", "ivan", "joaquin", "nilo")
 ]
 
@@ -143,6 +144,12 @@ def ver(archivo):
         print("  sin esqueleto: no hay manos que encuadrar")
         return
     arm = arms[0]
+    # El GLB preparado para el cuarto trae acciones. Al renderizar se evalúan
+    # de nuevo y llevan los dedos fuera del encuadre calculado en reposo.
+    arm.animation_data_clear()
+    for pb in arm.pose.bones:
+        pb.matrix_basis.identity()
+    bpy.context.view_layer.update()
 
     def hueso(sufijo):
         for b in arm.data.bones:
@@ -162,8 +169,11 @@ def ver(archivo):
         largo = punta - nudillo
         ancho = en_mundo(lado + "HandPinky1") - en_mundo(lado + "HandIndex1")
         normal = largo.cross(ancho).normalized()
-        centro = (nudillo + punta) / 2
-        escala = max((en_mundo(lado + "Hand" + f + "3") - centro).length for f in LARGOS) * 2.8
+        # Mirar desde el lado exterior para que el torso no tape la otra mano.
+        if normal.x * nudillo.x < 0:
+            normal.negate()
+        centro = nudillo
+        escala = max((en_mundo(lado + "Hand" + f + "3") - centro).length for f in LARGOS) * 3.8
 
         camara(centro, -normal, escala)
         render(os.path.join(SALIDA, nombre + "-" + lado.lower() + "-reposo.png"))

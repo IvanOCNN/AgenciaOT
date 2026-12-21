@@ -24,14 +24,11 @@ dist-ssr
 *.sw?
 diagnostico.txt
 
-# Trabajo de horneado: el proyecto de Blender, las texturas del vendedor y las
-# salidas. Son decenas de MB que se regeneran con `node blender/preparar-glb.mjs`
-# y `scripts/hornear-luz.py`; lo único que sale a la web es la textura final,
-# que va en public/models/. Ojo al limpiar: `a-frame-cabin-original.glb` (la
-# cabaña comprada), `partes/` y `salida/referencia/` (capturas de basement) no
-# se regeneran.
+# Trabajo de Blender: lo que escriben los scripts (salida/) y las fotos y
+# referencias de Fabri. Lo que sale a la web va a public/models/. Ojo al
+# limpiar: salida/cuarto/ es entrada del horneado, y fotos/, videos-referencia/
+# y salida/referencia/ (capturas de basement) no se regeneran.
 blender/*
-!blender/preparar-glb.mjs
 
 # Borradores del canvas de diseño: material de trabajo, no del sitio.
 .design/
@@ -63,3 +60,6 @@ origen/laminas/
 
 # Horneados de prueba (publicar-cuarto.mjs --variante b): no se versionan
 public/models/escena/cuarto-?.glb
+
+.vercel
+.env*

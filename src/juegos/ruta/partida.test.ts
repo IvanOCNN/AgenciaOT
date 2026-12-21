@@ -32,11 +32,25 @@ describe('la partida', () => {
     durante(p, 4)
     p.pausar()
     const t = p.carrera.t
+    const reloj = p.carrera.reloj
     durante(p, 1)
     expect(p.carrera.t).toBe(t)
+    expect(p.carrera.reloj).toBe(reloj)
     p.seguir()
     durante(p, 0.5)
     expect(p.carrera.t).toBeGreaterThan(t)
+    expect(p.carrera.reloj).toBeCloseTo(reloj + 0.5)
+  })
+
+  it('la carrera nueva reinicia el reloj del dibujo', () => {
+    const p = new Partida()
+    durante(p, 2)
+    expect(p.muestra.reloj).toBeCloseTo(2)
+    p.correr()
+    expect(p.carrera.reloj).toBe(0)
+    durante(p, 1)
+    expect(p.carrera.t).toBe(0)
+    expect(p.carrera.reloj).toBeCloseTo(1)
   })
 
   it('el volante va de a poco hacia lo que piden las teclas', () => {
@@ -48,6 +62,23 @@ describe('la partida', () => {
     expect(p.mandos.doblar).toBeLessThan(0.2)
     durante(p, 0.5)
     expect(p.mandos.doblar).toBe(1)
+  })
+
+  it('el auto gira igual con cuadros de 30 y de 120 Hz', () => {
+    const correr = (hz: number) => {
+      const p = new Partida()
+      p.correr()
+      p.carrera.fase = 'corriendo'
+      p.carrera.rivales = []
+      p.carrera.yo.v = 40
+      p.apretar('tecla:arrowright', 'der')
+      for (let i = 0; i < hz / 2; i++) p.avanzar(1 / hz)
+      return p.carrera.yo
+    }
+    const lento = correr(30)
+    const rapido = correr(120)
+    expect(lento.x).toBeCloseTo(rapido.x, 10)
+    expect(lento.pos).toBeCloseTo(rapido.pos, 10)
   })
 
   it('un mando sigue mientras quede algo apretado', () => {

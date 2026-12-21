@@ -7,6 +7,7 @@ import draco3d from 'draco3d'
 import { MeshoptDecoder } from 'meshoptimizer'
 import {
   AnimationClip,
+  AnimationMixer,
   AnimationUtils,
   InterpolateDiscrete,
   InterpolateLinear,
@@ -21,7 +22,9 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import ajustesDePose from '../data/ajustes-de-pose.json'
 import { todasLasVersiones } from '../data/team'
 import { clipNameFromPath } from './clips'
-import { clipDePose, clipPropio, sinHuesosDeMas } from './clipsDePose'
+import { avanzarPose, clipDePose, clipPropio, iniciarPose, sinHuesosDeMas } from './clipsDePose'
+import { arrancaDe, bucleDe, repetirDesdeBucle, volverAlBucle } from './bucleDeClip'
+import { TOPE as PASO_MAXIMO } from './vida'
 import { esDeCosa } from './cosasDeClip'
 import { copiarPose, copiarPosePropia } from './poseParaBlender'
 import { CUADROS_POR_SEGUNDO, RECORTES } from './poses'
@@ -987,6 +990,37 @@ const PROPIOS = EQUIPO.flatMap((m) =>
   Object.entries(m.clips ?? {}).map(([accion, ruta]) => ({ id: m.id, modelo: m.modelPath, accion, ruta, pose: nombreEnBlender(ruta) })),
 )
 
+describe('reproducción de las poses', () => {
+  const preparar = () => {
+    const raiz = new Object3D()
+    const mixer = new AnimationMixer(raiz)
+    const accion = (x: number) => mixer.clipAction(new AnimationClip('pose', 5, [
+      new VectorKeyframeTrack('.position', [0, 5], [x, 0, 0, x, 5, 0]),
+    ]))
+    return { raiz, primera: accion(2), segunda: accion(4) }
+  }
+
+  it('montar dos veces la misma pose la deja aplicada antes del primer cuadro', () => {
+    const { raiz, primera } = preparar()
+    iniciarPose(primera, null, 1)
+    expect(raiz.position.toArray()).toEqual([2, 1, 0])
+    iniciarPose(primera, primera, 3)
+    expect(primera.getEffectiveWeight()).toBe(1)
+    expect(raiz.position.toArray()).toEqual([2, 3, 0])
+  })
+
+  it('al cambiar de acción conserva el fundido de un cuarto de segundo', () => {
+    const { raiz, primera, segunda } = preparar()
+    iniciarPose(primera, null, 0)
+    iniciarPose(segunda, primera, 0)
+    expect(raiz.position.x).toBe(2)
+    for (let i = 0; i < 5; i++) avanzarPose(segunda, 0.025)
+    expect(raiz.position.x).toBeCloseTo(3)
+    for (let i = 0; i < 5; i++) avanzarPose(segunda, 0.025)
+    expect(raiz.position.x).toBeCloseTo(4)
+  })
+})
+
 describe.skipIf(PROPIOS.length === 0)('los clips propios de public/models', () => {
   let io: NodeIO
 
@@ -997,6 +1031,39 @@ describe.skipIf(PROPIOS.length === 0)('los clips propios de public/models', () =
       'draco3d.decoder': await draco3d.createDecoderModule(),
     })
   }, 60_000)
+
+  it.each(PROPIOS)('$id $pose: respeta el arranque, la pausa y la vuelta con sus objetos', async (c) => {
+    const pose = await io.read(`public${c.ruta}`)
+    for (const extension of pose.getRoot().listExtensionsUsed()) extension.dispose()
+    const bytes = await io.writeBinary(pose)
+    const { scene, animations } = await new GLTFLoader().parseAsync(bytes.slice().buffer, '')
+    const clip = clipPropio(animations[0].clone())
+    const accion = new AnimationMixer(scene).clipAction(clip)
+    repetirDesdeBucle(accion)
+    const inicio = c.id === 'joaquin' && c.accion === 'viendo' ? 6.4 : 0
+    const vuelta = c.accion === 'cafe' ? 27 : 0
+    expect(arrancaDe(accion)).toBe(inicio)
+    expect(bucleDe(accion) ?? 0).toBe(vuelta)
+    iniciarPose(accion, null, inicio)
+    avanzarPose(accion, 10)
+    expect(accion.time).toBeCloseTo(inicio + PASO_MAXIMO)
+    avanzarPose(accion, 1 / 60)
+    expect(accion.time).toBeCloseTo(inicio + PASO_MAXIMO + 1 / 60)
+
+    // Comparar el último cuadro con el punto de vuelta, incluyendo los prop_*.
+    const cuadro = (t: number) => {
+      accion.time = t
+      accion.getMixer().update(0)
+      scene.updateMatrixWorld(true)
+      return scene.getObjectsByProperty('isObject3D', true).map((n) => n.matrixWorld.toArray())
+    }
+    const desde = cuadro(vuelta)
+    const fin = cuadro(clip.duration)
+    expect(Math.max(...fin.map((m, i) => apartan(m, desde[i])))).toBeLessThan(0.001)
+    avanzarPose(accion, 1 / 60)
+    volverAlBucle(accion)
+    expect(accion.time).toBeCloseTo(vuelta, 1)
+  })
 
   it.each(PROPIOS)('$id $pose: el sitio y Blender arman lo mismo, y las cosas quedan en el sitio', async (c) => {
     const pose = await io.read(`public${c.ruta}`)

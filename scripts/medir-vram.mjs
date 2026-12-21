@@ -2,7 +2,7 @@
  * Cuánta memoria de video ocupan las texturas, medida en WebGL y no estimada.
  *
  *   pnpm build && pnpm preview        (en otra terminal)
- *   node scripts/medir-vram.mjs [url] [segundos]
+ *   node scripts/medir-vram.mjs [url] [segundos] [--notebook]
  *
  * Intercepta las llamadas que reservan texturas en la placa —`texStorage2D`,
  * `texImage2D`, las comprimidas— y suma los bytes. Estimar por los archivos
@@ -17,10 +17,11 @@ import { chromium } from 'playwright'
 // Decisión de Fabri del 2026-12-14: 32 MB entre texturas y búferes (subido de 24).
 const TOPE_MB = 32
 
-const [url = process.env.URL ?? 'http://localhost:4173/', segundosArg = '14'] = process.argv.slice(2)
+const [url = process.env.URL ?? 'http://localhost:4173/', segundosArg = '14'] = process.argv.slice(2).filter((a) => a !== '--notebook')
 
 const nav = await chromium.launch({ args: ['--use-angle=default', '--enable-gpu', '--ignore-gpu-blocklist'] })
-const p = await (await nav.newContext({ viewport: { width: 1600, height: 900 } })).newPage()
+const viewport = process.argv.includes('--notebook') ? { width: 1366, height: 768 } : { width: 1600, height: 900 }
+const p = await (await nav.newContext({ viewport })).newPage()
 await p.addInitScript(() => {
   const gl = WebGL2RenderingContext
   // Bytes por téxel de los formatos que usa three; los comprimidos se miden por su largo.
@@ -162,8 +163,10 @@ if (abiertos !== null) {
     await p.waitForTimeout(5000)
     const marcas = p.locator('button[aria-label^="Mirar de cerca"]:visible')
     const n = await marcas.count()
-    for (let i = 0; i < n; i++) await marcas.nth(i).hover({ force: true })
-    if (n) await marcas.nth(n - 1).click({ force: true })
+    if (n !== 6) throw new Error(`Se esperaban seis piezas del estante, hay ${n}`)
+    for (let i = 0; i < n; i++) await marcas.nth(i).focus()
+    await p.keyboard.press('Enter')
+    await p.waitForFunction(() => window.__inspeccion.estado.progreso > 0.99)
     await p.waitForTimeout(8000)
     estante = { n, suma: (await p.evaluate(() => window.__vram.texturas)) - antes }
   }

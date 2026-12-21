@@ -242,10 +242,6 @@ export function azar(semilla: number) {
   }
 }
 
-/** Ruido suave de 0 a 1, para que algo respire sin repetir de a ojo. */
-export const ondula = (t: number, semilla = 0) =>
-  0.5 + 0.25 * Math.sin(t * 1.3 + semilla) + 0.15 * Math.sin(t * 2.9 + semilla * 1.7) + 0.1 * Math.sin(t * 5.3 + semilla * 3.1)
-
 /** mm:ss */
 export const reloj = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 

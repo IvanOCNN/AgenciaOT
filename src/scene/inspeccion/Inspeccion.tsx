@@ -23,9 +23,10 @@ import { disponible, objetos } from '../../data/objetos'
 import type { ObjetoInspeccionable } from '../../data/objetos'
 import { ANCHO_FICHA, CONSULTA_QUIETO } from './activa'
 import { abrir, cerrar, girar, inspeccion, leerAbierto, leerPedidos, pedir, reiniciar, senalar, soltarSalvo, suscribir, TOPE_PEDIDOS } from './estado'
-import { anchoLibre, centroLibre, encuadre, luzDelVuelo, oscuridad, pasoResorte, quieto, seguirVelo } from './movimiento'
+import { anchoLibre, centroLibre, encuadre, luzDelVuelo, oscuridad, pasoResorte, quieto, seguirVelo, vueloPoster } from './movimiento'
 import { compilar } from '../compilar'
 import { ModelBoundary } from '../ModelBoundary'
+import { cosaEnUso } from '../cosasDeClip'
 import { NOMBRE_ESPACIO } from '../anclas'
 import type { Resorte } from './movimiento'
 import { useMedia } from './useMedia'
@@ -33,6 +34,7 @@ import { enLienzo, marcas, proyectar, sePuedeMostrar } from './proyeccion'
 import { llegada } from '../llegada'
 import type { Lugar } from '../lugares'
 import { senalEstante } from '../estudio'
+import { CON_ACCION } from '../zonas'
 
 /** La rigidez del vuelo: llega en unos 0,8 s, sin pasarse. */
 const OMEGA_VUELO = 8
@@ -72,6 +74,7 @@ const PI = Math.PI
  * `Post` dibuja esa escena encima del estudio ya oscurecido.
  */
 export function Inspeccion({ lugar, onIrAlEstante }: { lugar: Lugar; onIrAlEstante: () => void }) {
+  const estudio = useThree((s) => s.scene)
   const escena = useMemo(() => new Scene(), [])
   const pedidos = useSyncExternalStore(suscribir, leerPedidos)
   const abierto = useSyncExternalStore(suscribir, leerAbierto)
@@ -98,7 +101,7 @@ export function Inspeccion({ lugar, onIrAlEstante }: { lugar: Lugar; onIrAlEstan
       enPantalla: (id: string) => {
         const o = objetos.find((x) => x.id === id)
         if (!o) return null
-        const p = new Vector3(o.lugar[0], o.lugar[1] + o.caja[1] / 2, o.lugar[2]).project(camara)
+        const p = new Vector3(o.lugar[0], o.lugar[1] + (o.caja[1] * (o.aumento ?? 1)) / 2, o.lugar[2]).project(camara)
         const r = gl.domElement.getBoundingClientRect()
         return { x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height, delante: p.z < 1 }
       },
@@ -168,15 +171,22 @@ export function Inspeccion({ lugar, onIrAlEstante }: { lugar: Lugar; onIrAlEstan
     }
   }, [abierto, gl, camara])
 
-  // Después de los `Suelto` (prioridad 0) y antes de `Post` (1): todo en el mismo cuadro.
+  // Después de los `Suelto` (0,25) y antes de `Post` (1): todo en el mismo cuadro.
   useFrame((_, dt) => {
     // El que más voló manda: hoy hay uno solo, pero así no se pisan.
     let progreso = 0
-    for (const o of objetos) progreso = Math.max(progreso, progresos.get(o.id) ?? 0)
+    let poster = false
+    for (const o of objetos) {
+      const avance = progresos.get(o.id) ?? 0
+      if (avance <= progreso) continue
+      progreso = avance
+      poster = o.id.startsWith('poster-')
+    }
     inspeccion.progreso = progreso
     inspeccion.dibujar = progreso > 0.002
     const objetivo = oscuridad(progreso, !inspeccion.abierto)
-    inspeccion.oscuro = quietoPedido || !inspeccion.dibujar ? objetivo : seguirVelo(inspeccion.oscuro, objetivo, dt)
+    inspeccion.oscuro = poster ? vueloPoster(progreso).oscuro :
+      quietoPedido || !inspeccion.dibujar ? objetivo : seguirVelo(inspeccion.oscuro, objetivo, dt)
     const sobran = inspeccion.pedidos.size > TOPE_PEDIDOS
     if ((soltar.current || sobran) && progreso === 0 && !inspeccion.abierto) {
       const recientes = [...inspeccion.pedidos].filter((id) => aca.some((o) => o.id === id)).slice(-TOPE_PEDIDOS)
@@ -216,7 +226,7 @@ export function Inspeccion({ lugar, onIrAlEstante }: { lugar: Lugar; onIrAlEstan
               // Si el modelo no baja, se cierra y el estudio sigue: no se cae la escena.
               <ModelBoundary key={o.id} label={o.nombre} fallback={<AlFallar id={o.id} />}>
                 <Suspense fallback={null}>
-                  <Suelto objeto={o} quietoPedido={quietoPedido} alMontar={(m) => (m ? mallas.current.set(o.id, m) : mallas.current.delete(o.id))} />
+                  <Suelto estudio={estudio} objeto={o} quietoPedido={quietoPedido} alMontar={(m) => (m ? mallas.current.set(o.id, m) : mallas.current.delete(o.id))} />
                 </Suspense>
               </ModelBoundary>
             ))}
@@ -281,7 +291,7 @@ function tapada(e: ThreeEvent<PointerEvent | MouseEvent>, espacio: Object3D | un
 
 /** La caja invisible donde está el objeto en el estudio: recibe el cursor y el clic. */
 function Zona({ objeto }: { objeto: ObjetoInspeccionable }) {
-  const [ancho, alto, fondo] = objeto.caja
+  const [ancho, alto, fondo] = objeto.caja.map((m) => m * (objeto.aumento ?? 1))
   const [x, y, z] = objeto.lugar
   const lienzo = useThree((s) => s.gl.domElement)
   const escena = useThree((s) => s.scene)
@@ -312,9 +322,12 @@ function Zona({ objeto }: { objeto: ObjetoInspeccionable }) {
     if (!inspeccion.abierto) ponerCursor(lienzo, '')
   }
   const clic = (e: ThreeEvent<MouseEvent>) => {
-    if (inspeccion.abierto || inspeccion.senalado !== objeto.id || !llegada.quieta) return
+    if (inspeccion.abierto || inspeccion.dibujar || !llegada.quieta) return
     if (performance.now() - inspeccion.cerradoEn < MISMO_CLIC_MS) return
+    // La cámara pudo llegar bajo un puntero quieto, sin generar otro hover.
+    if (tapada(e, escena.getObjectByName(NOMBRE_ESPACIO))) return
     e.stopPropagation()
+    pedir(objeto.id)
     abrir(objeto.id)
   }
 
@@ -322,6 +335,7 @@ function Zona({ objeto }: { objeto: ObjetoInspeccionable }) {
     <mesh
       position={[x, y + Math.max(alto, ZONA_MINIMA) / 2, z]}
       rotation={[0, objeto.giro, 0]}
+      userData={{ [CON_ACCION]: true }}
       onPointerOver={(e) => mirar(e, true)}
       onPointerMove={(e) => mirar(e)}
       onPointerOut={sale}
@@ -372,6 +386,7 @@ function ZonaSenal({ onIr }: { onIr: () => void }) {
   return (
     <mesh
       position={[xs[0] - FONDO_BIBLIOTECA / 2, Math.min(...ys) + alto / 2, Math.min(...zs) + ancho / 2]}
+      userData={{ [CON_ACCION]: true }}
       onPointerOver={(e) => mirar(e, true)}
       onPointerMove={(e) => mirar(e)}
       onPointerOut={sale}
@@ -389,6 +404,7 @@ const FONDO_BIBLIOTECA = 0.42
 /** Las tres luces y el piso, pegados a la cámara. */
 function LucesDeCamara() {
   const grupo = useRef<Group>(null)
+
   const objetivo = useMemo(() => {
     const o = new Object3D()
     o.position.set(0, 0, -1.2)
@@ -432,17 +448,50 @@ const _euler = new Euler()
 
 /** El modelo suelto. Arranca donde está en el estudio y vuela a la cámara. */
 function Suelto({
+  estudio,
   objeto,
   quietoPedido,
   alMontar,
 }: {
   objeto: ObjetoInspeccionable
   quietoPedido: boolean
+  estudio: Scene
   alMontar: (malla: Object3D | null) => void
 }) {
   const { scene } = useGLTF(objeto.modelo, undefined, undefined, conKTX2)
   const gl = useThree((s) => s.gl)
   const grupo = useRef<Group>(null)
+  // El original queda en su sitio durante la descarga. La taza y el filtro
+  // central también pueden estar en las manos de Fabricio.
+  const origen = useRef<{ mostrar: (visible: boolean) => void; base: Vector3 } | null>(null)
+  useEffect(() => {
+    const cuarto = estudio.getObjectByName(NOMBRE_ESPACIO)
+    if (!cuarto) return
+    const nombres = objeto.id === 'espresso'
+      ? ['espresso', 'portafiltro_0', 'portafiltro_1', 'portafiltro_2']
+      : [objeto.id === 'taza-latte' ? 'taza_barra' : objeto.id.replaceAll('-', '_')]
+    const piezas = nombres.flatMap((n) => cuarto.getObjectByName(`suelto_${n}`) ?? [])
+    if (!piezas.length) return
+    const base = cuarto.getObjectByName(objeto.ancla)?.getWorldPosition(new Vector3()) ?? new Vector3(...objeto.lugar)
+    if (objeto.donde === 'estante') {
+      // El pico del pato y el lente desplazan el centro respecto del origen de Blender.
+      const centro = new Box3().setFromObject(piezas[0], true).getCenter(new Vector3())
+      base.x = centro.x
+      base.z = centro.z
+    }
+    const mostrar = (visible: boolean) => {
+      for (const m of piezas) {
+        const enMano = (m.name === 'suelto_taza_barra' && cosaEnUso('taza')) ||
+          (m.name === 'suelto_portafiltro_1' && cosaEnUso('portafiltro'))
+        m.visible = visible && !enMano
+      }
+    }
+    origen.current = { mostrar, base }
+    return () => {
+      mostrar(true)
+      origen.current = null
+    }
+  }, [estudio, objeto])
   const vuelo = useRef<Resorte>({ valor: 0, velocidad: 0 })
   const giroY = useRef<Resorte>({ valor: 0, velocidad: 0 })
   const giroX = useRef<Resorte>({ valor: 0, velocidad: 0 })
@@ -454,11 +503,12 @@ function Suelto({
     m.traverse((o) => {
       if (!(o instanceof Mesh)) return
       const antes = o.material as MeshStandardMaterial
-      // Corrida hacia la cámara: al despegar y al aterrizar gana contra la del horneado.
+      // Las caras separadas por décimas de milímetro (las pegatinas del cubo)
+      // se cruzan si cada vértice salta por separado. El píxel final sigue siendo PS1.
       const nuevo = new MeshStandardMaterial({ map: antes.map, roughness: 0.55, metalness: 0 })
-      nuevo.polygonOffset = true
-      nuevo.polygonOffsetFactor = -2
-      nuevo.polygonOffsetUnits = -2
+      nuevo.onBeforeCompile = (shader) => {
+        shader.vertexShader = '#define INSPECCION_DETALLE\n' + shader.vertexShader
+      }
       o.material = nuevo
       mats.push(nuevo)
     })
@@ -503,14 +553,20 @@ function Suelto({
     giroY.current = pasoResorte(giroY.current, inspeccion.giro.y, OMEGA_GIRO, paso)
     giroX.current = pasoResorte(giroX.current, inspeccion.giro.x, OMEGA_GIRO, paso)
 
-    const s = vuelo.current.valor
-    progresos.set(objeto.id, s)
+    const avance = vuelo.current.valor
+    progresos.set(objeto.id, avance)
+    const s = objeto.id.startsWith('poster-') ? vueloPoster(avance).viaje : avance
     g.visible = s > 0.002
+    const original = origen.current
+    original?.mostrar(!g.visible)
     if (!g.visible) return
 
     // De dónde sale: su lugar en el estudio, por el medio de su volumen.
-    const [x, y, z] = objeto.lugar
-    _origen.set(x, y + objeto.caja[1] / 2, z)
+    if (original) _origen.copy(original.base)
+    else _origen.fromArray(objeto.lugar)
+    const aumento = objeto.aumento ?? 1
+    _origen.y += (objeto.caja[1] * aumento) / 2
+    g.scale.setScalar(1 + (aumento - 1) * (1 - s))
     _qOrigen.setFromEuler(_euler.set(0, objeto.giro, 0))
 
     // A dónde va: delante de la cámara, en el medio de lo que no tapa la ficha.
@@ -526,7 +582,7 @@ function Suelto({
     g.position.lerpVectors(_origen, _destino, s)
     g.position.y += Math.sin(Math.PI * s) * ARCO
     g.quaternion.slerpQuaternions(_qOrigen, _qDestino, s)
-  })
+  }, 0.25)
 
   useEffect(() => () => void progresos.delete(objeto.id), [objeto.id])
 
@@ -536,4 +592,3 @@ function Suelto({
     </group>
   )
 }
-

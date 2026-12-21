@@ -123,6 +123,7 @@ def _mesada_fondo(X, Y, mats, e, puesta):
     sanremo = puesta(espresso.construir('sanremo', portafiltros_sueltos=True), 'sanremo', (x0 + 1.76, Y - 0.33), ALTO, 0, ot_resolucion=2.0)
     # Los portafiltros no se hornean con la máquina: van aparte, con su luz en los vértices.
     for o in sanremo:
+        o['ot_suelto'] = 'espresso'
         if o.name.startswith(('sanremo_canasta_', 'sanremo_pico_', 'sanremo_mango_')):
             o['ot_suelto'] = f"portafiltro_{o.name.rsplit('_', 1)[1]}"
     # La taza, del otro lado de la bacha: entre la bacha y la máquina quedan 13 cm y un plato mide 20.
@@ -193,7 +194,7 @@ def _tramo_izquierdo(X, Y, H, mats, e, puesta):
         T.caja(f'cocina_sarten_mango_{k}', (0.012, 0.022, 0.19), (xi + 0.05, yb + dy, 1.5 - 0.1), hierro, e, ot_sin_choque=True)
 
     # Sobre la mesada: la otra cafetera, el aceite, la tabla, los cuchillos.
-    puesta(filtro.construir('cafetera'), 'cafetera', (xi + 0.33, y0 + 0.33), ALTO, math.pi / 2, ot_resolucion=2.0)
+    puesta(filtro.construir('cafetera'), 'cafetera', (xi + 0.33, y0 + 0.33), ALTO, math.pi / 2, ot_suelto='cafetera_filtro')
     vidrio_verde = T.mat('vidrio_verde', (0.03, 0.09, 0.04), 0.15)
     for k, dy in enumerate((0.0, 0.085)):
         T.revolucion(f'cocina_botella_{k}', [(0, 0), (0.032, 0), (0.032, 0.17), (0.012, 0.23), (0.012, 0.28), (0.015, 0.285), (0, 0.285)],

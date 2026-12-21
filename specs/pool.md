@@ -36,15 +36,18 @@ baja, se cierra solo y el estudio sigue.
 
 ## Cómo se juega
 
-**Apuntar.** Se arrastra desde la blanca: el taco aparece del lado del dedo y
-apunta al otro. La fuerza es el largo del arrastre —a fondo con 110 a 220 px
+**Apuntar.** Se arrastra desde cerca de la blanca: el taco apunta en sentido
+contrario al desplazamiento desde el agarre. Así, agarrar la blanca por un
+borde no desvía el tiro. La fuerza es el largo del arrastre —a fondo con 110 a 220 px
 CSS, según la pantalla— y se ve en una barra de vúmetro, al costado o abajo.
-Soltar tira; soltar casi sin arrastrar no tira, y un `pointercancel` (el
+Al soltar se toma la última posición del puntero. Soltar casi sin arrastrar
+no tira, y un `pointercancel` (el
 sistema que se queda con el gesto) tampoco. Igual con mouse y con dedo: son
 eventos de puntero, con el lienzo en `touch-action: none`, y manda el primer
 dedo que agarró.
 
-**La guía** muestra, como en el género: la línea de la blanca hasta la primera
+**La guía** se ve desde que empieza el apuntado, incluso antes de arrastrar.
+Muestra la línea de la blanca hasta la primera
 bola o banda, la bola fantasma donde toca, hacia dónde sale la bola tocada y
 hacia dónde sigue la blanca (a 90°, porque no hay efecto). Si lo primero que
 toca sería falta, se pinta de rojo.
@@ -108,6 +111,12 @@ de la mesa del estudio un punto más oscuros. Parado, la mesa va girada 90°.
 La mesa se dibuja una vez por tamaño de pantalla en un lienzo aparte y después
 se copia: la trama del paño son miles de píxeles sueltos.
 
+Las 16 bolas también se dibujan una sola vez en un lienzo transparente por
+radio en píxeles. Cada una tiene una silueta circular, sombra desplazada,
+luz arriba a la izquierda, un borde oscuro y un brillo de lámpara. Las rayas
+y el sombreado quedan dentro de la silueta. Por cuadro se copia un recorte
+por bola, a coordenadas enteras, conservando el aspecto pixelado.
+
 Alrededor de la mesa no hay negro: está el piso del estudio visto desde
 arriba, tablas de madera a lo largo de la mesa con juntas y vetas, y la sombra
 de la mesa casi debajo. La luz sale de las tres lámparas que cuelgan sobre el
@@ -130,7 +139,7 @@ que cae y el taco, con tope de tres por cuadro. Respeta el silencio de
 |---|---|
 | `src/juegos/pool/abierto.ts` | si se está jugando y dónde se ofreció; la mesa en el estudio; la carga perezosa |
 | `src/juegos/pool/ZonaPool.tsx` | la caja sobre la mesa, dentro del canvas |
-| `src/juegos/pool/OfertaPool.tsx` | el botón "Jugar al pool", con `src/juegos/Oferta.tsx`; la caja se pregunta si algo la tapa con `src/juegos/tapada.ts`. Los dos los comparte RUTA 12 (`specs/ruta.md`) |
+| `src/juegos/pool/OfertaPool.tsx` | el botón "Jugar al pool", con `src/juegos/Oferta.tsx`, y desde otro lugar también "Ir a Pool" (`specs/camaras.md`); la caja se pregunta si algo la tapa con `src/juegos/tapada.ts`. Los dos los comparte RUTA 12 (`specs/ruta.md`) |
 | `src/juegos/pool/JuegoPool.tsx` | el juego: el lienzo, los punteros, el teclado y el HTML de encima |
 | `src/juegos/pool/motor.ts` | la partida: fases, turnos, el golpe, la compu animada |
 | `src/juegos/pool/fisica.ts` · `reglas.ts` · `guia.ts` · `ia.ts` | lo puro, con sus tests |
@@ -138,7 +147,7 @@ que cae y el taco, con tope de tres por cuadro. Respeta el silencio de
 | `scripts/ver-pool.mjs` | capturas de escritorio y celular, y los fps jugando |
 
 Sólo `abierto.ts`, `ZonaPool.tsx` y `OfertaPool.tsx` entran en la carga
-inicial (unos 3 KB). El juego es un trozo aparte de 28 KB (11 KB comprimido)
+inicial (unos 3 KB). El juego es un trozo aparte de 30 KB (12 KB comprimido)
 que se baja con el primer hover o toque de la mesa.
 
 **La mesa no tiene ancla en `cuarto.glb`**: está horneada junto con todo, así

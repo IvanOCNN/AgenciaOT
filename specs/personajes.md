@@ -3,6 +3,14 @@
 De una foto real a un personaje animado en la web. Todo el recorrido está
 verificado: se hizo entero para Fabricio y funcionó.
 
+> **Estado hoy (2026-12-20).** Los cuatro que se ven son PS1, hechos a mano en
+> Blender sobre MPFB: `public/models/<nombre>-ps1/` (`<nombre>-idle.glb`,
+> `-textura.ktx2` y `-textura.webp`). Ver [El estilo PS1](#el-estilo-ps1-los-cuatro-rehechos-a-mano)
+> y [Los cuatro sobre MPFB](#los-cuatro-sobre-mpfb). Los de antes —`ivan-v3/`,
+> `joaquin-v3/`, `nilo-v3/` y `fabricio-v2/`— quedan detrás de `?gente=v3`.
+> El recorrido de abajo, de las fotos a Rodin y Mixamo, es la historia de
+> cómo se llegó; ya no es el camino.
+
 **Ninguno de los pasos pide saber modelado 3D.** Son tres páginas web y copiar
 archivos a una carpeta.
 
@@ -126,7 +134,7 @@ es lo que sube a Mixamo.
 **Lo que ese tilde deja adentro del archivo:** cinco mallas del cuerpo entero,
 `model_LOD0` a `model_LOD4`, cada una la mitad de la anterior. **Nada elige una
 sola**: si se cargan y ya, three las dibuja a las cinco, superpuestas en el
-mismo lugar. Ver [las manos con dedos de más](#las-manos-tenian-dedos-de-mas).
+mismo lugar. Ver [las manos con dedos de más](#las-manos-tenían-dedos-de-más).
 
 ### Configuración de Mixamo
 
@@ -773,7 +781,7 @@ la mira de costado, que es justo como se ve a alguien sentado a una mesa.
 ## Cómo verificar un FBX antes de meterlo
 
 ```bash
-node scripts/medir-personaje.mjs public/models/fabricio-v2/fabricio-idle.fbx
+node scripts/medir-personaje.mjs origen/modelos/fabricio-v2/fabricio-idle.fbx
 ```
 
 Dice triángulos, altura, huesos, si el esqueleto trae los cinco dedos y qué
@@ -800,7 +808,7 @@ Si no se acomoda, las manos atraviesan la mesa.
 
 **El personaje no se puede mover para arreglarlo.** La altura de sus manos la fija
 la animación; levantarlo para que lleguen a la mesa lo deja flotando sobre la
-silla. **Se mueve el mueble**, desde `MOVER` en `Cabin.tsx`.
+silla. **Se mueve el mueble**, desde `MOVER` en `Cabin.tsx` (la cabaña se retiró el 2026-12-15; hoy el estudio se mueve en Blender).
 
 El paso previo es medir la pose:
 
@@ -841,7 +849,7 @@ manos tecleaban al aire, al lado del teclado.
 Faltaba la rotación. La laptop del modelo comprado viene girada **59° respecto
 de la mesa** —así queda linda en la foto de catálogo—, y `MOVER` sólo traslada.
 Girada, el teclado no mira a nadie: apunta a un costado, y ninguna posición la
-arregla. Va en `ROTAR`, en `Cabin.tsx`.
+arregla. Va en `ROTAR`, en `Cabin.tsx` (de la cabaña, ya retirada).
 
 El centro de la caja de la laptop coincide con su pivote, así que **girarla no
 la mueve**: el delta de `MOVER` es la resta entre dónde caen las manos y dónde
@@ -1259,7 +1267,7 @@ Lo que se averiguó, por si se vuelve:
 
 **Está instalado y es trial.** Character Creator v5.13 y Headshot v3.11, los dos
 en versión de prueba (`CC5TRIAL`, `HSP3CC5TRIAL`), registrados el 2026-09-20 a
-nombre de Fabricio. Un trial de Reallusion dura 30 días:
+nombre de Fabri. Un trial de Reallusion dura 30 días:
 el reloj corre hasta alrededor del 2026-10-20.
 
 **Se puede automatizar, pero no desde acá.** La API existe y es la que usa el
@@ -1514,7 +1522,7 @@ pasa por Mixamo. El chequeo de acá se hace sobre la malla sola.
 
 ## El estilo PS1: los cuatro rehechos a mano
 
-*2026-12-16. Piloto con Iván, detrás de `?gente=ps1`. Segunda vuelta el mismo
+*2026-12-16. Piloto con Iván, detrás de `?gente=ps1` (hoy son la omisión y ese parámetro ya no existe). Segunda vuelta el mismo
 día: la cara pasó de pintada a foto (ver "La cara es la foto"). El 2026-12-17,
 con el sí de Fabri, Joaquín y Nilo (ver "Joaquín y Nilo"); ese mismo día,
 Fabricio desde sus fotos y la luz pintada para los cuatro (ver "Fabricio, desde
@@ -2142,7 +2150,49 @@ de ahí y no tienen números propios de nadie.
    reduce, despliega todo en un atlas de 1024² y hornea en Cycles el color con
    la luz pintada, como los PS1 de antes. Con `--alta` deja sólo el pintado en
    alta, para revisar.
-4. **`publicar-ps1.py`, al sitio.** El mismo de siempre.
+4. **`publicar-ps1.py`, al sitio.** Aplica el detalle de manos y vestuario
+   en la copia de exportación antes de unir las piezas.
+
+### Detalle de los cuatro en la exportación
+
+El archivo editable y su PNG siguen siendo el punto de partida. Cada
+publicación parte de esa base para que el relieve no se acumule.
+`detalle_manos.py` subdivide aristas interiores de un mismo dedo e interpola
+UV y pesos. Redondea los cantos de los dedos y da volumen al dorso de los
+nudillos y a las puntas, con un eje propio para el pulgar. Las zonas de
+apoyo quedan libres. `detalle_vestuario.py` trabaja respecto del esqueleto
+en reposo para perfilar bíceps, antebrazos, rodillas y gemelos.
+
+La ropa se subdivide una vez. El pliegue de cintura, axila y pernera
+tiene hasta 7 mm de relieve. La misma función marca la luz de la cresta
+y la sombra inferior en el atlas de 1024². La camisa de Nilo suma una
+tapeta con botones y su jean se pliega en la rodilla y el tobillo. La
+musculosa conserva los vivos y las remeras conservan los estampados.
+El relieve y el color viajan con una sola malla y un solo material.
+
+### Movimiento de los cinco clips propios
+
+Después del ajuste de suelas, ejecutar una sola vez
+`node scripts/movimiento-natural.mjs <poses-base> <salida-nueva>`.
+Los originales con los pies corregidos están en `public/models/poses` del
+commit `4cbeac0`. Copiar de la salida a esa misma estructura de carpetas
+únicamente los cinco GLB generados. Para rehacerlos desde cero, la entrada
+es el resultado de las secuencias con sus objetos y pies ya ajustados.
+
+Iván mira el teclado y relee en la pausa. Nilo acompaña las curvas con
+la cabeza. Ambos levantan los dedos en las pulsaciones existentes.
+Fabricio sigue el café y relaja la mano libre al caminar. Joaquín desvía
+la mirada entre cebadas. La respiración reparte la flexión entre las
+vértebras y devuelve la orientación del pecho antes de llegar a los brazos.
+Los dos clips del mate estiran el tiempo cerca de 5,55 s en todas las
+pistas a la vez. Conservan la duración, los agarres y la unión del bucle.
+`gestos.test.ts` mide giro y variación de velocidad en segundos reales.
+
+Al comprobar el ajuste, `ajustar-poses.py -- --comprobar` lee
+`propios.json`. Para cada clip propio compara la animación directa, igual
+que el sitio. Para el resto aplica la tabla de poses compartidas.
+`ver-manos.py` usa por omisión los cuatro archivos de `preparar-cuarto.mjs`
+y despeja la animación en la copia de prueba antes de flexionar los dedos.
 
 ### La cara se calza contra la foto
 
@@ -2303,9 +2353,8 @@ largo de los cordones. La musculosa lleva el 23 adelante, OT y el 23 atrás, y
 
 `altura` en `team.ts` es la del modelo entero, de la suela a la punta del
 pelo: el sitio escala el cuerpo para que su caja mida eso. Fabricio mide 1,75,
-con la suela llega a 1,767 y con el pelo a 1,799, que es lo que dice: a escala
-1, como posa en `poses-mpfb.py`. Con 1,767 el sitio lo achicaba un 1,8% y las
-poses no le quedaban a medida: la cadera caía 1 cm.
+con la suela llega a 1,767 y el objetivo con pelo es 1,799. Con 1,767 el sitio
+lo achicaba un 1,8% y las poses no le quedaban a medida: la cadera caía 1 cm.
 
 El sitio y Blender paran a cada uno a su `altura`: `preparar-cuarto.mjs` deja `alturas.json`, y lo leen `ajustar-poses.py` y `armar-cuarto.py`.
 Quien no dice la suya va a `ALTURA`, que es 1,75.
@@ -2494,11 +2543,13 @@ chorro se mueven con las dos manos, y cada cuerpo los agarra a su medida.
   (`REEMPLAZA`, en `cosasDeClip.ts`): si no, se verían dos termos. Se anota
   recién cuando la cosa está montada (`CosaDeClip`): si su `.glb` falla, el
   termo del cuarto sigue a la vista y no se queda sin ninguno.
-- **Arranca en el segundo 0.** `acomodarPose` sortea un punto del clip, pero
-  el `reset()` que viene después vuelve el tiempo a cero: cada visita ve la
-  secuencia desde el principio. A las poses compartidas les pasa lo mismo, y
-  sólo las desfasa la velocidad, que sí se sortea. Las cosas viajan en el
-  mismo clip, así que nunca se desfasan.
+- **Arranca en cero o en `arranca`** (Joaquín, 6,4 s). La pose compartida
+  arranca en un punto sorteado. Se fija el tiempo después del `reset()` y se
+  aplica la pose antes del primer dibujo, también si React repite el montaje.
+  Sólo se funden dos acciones distintas del mismo cuerpo.
+- **Al volver a la pestaña** los huesos y las cosas avanzan juntos como máximo
+  0,1 s por cuadro, con el mismo `topear` de `vida.ts`. Con `?vida=no` pasa el
+  tiempo entero. El mixer de cada cuerpo recibe un solo avance por cuadro.
 - **Blender ve lo mismo que el sitio**: `preparar-cuarto.mjs` pone el clip
   propio en lugar de la pose compartida (`copiarPosePropia`), y el chequeo
   del cuarto lo mide así.
@@ -3090,8 +3141,8 @@ de jugar. Rehacer las otras contra el cuarto nuevo no anduvo:
   (`medir_sillon`);
 - con la isla, la mesa baja 5 cm por vuelta y no converge.
 
-**El sitio no escala a Fabricio.** `altura` es 1,799, de la suela a la punta
-del pelo, como sale de Blender (ver arriba).
+~~El sitio no escala a Fabricio.~~ El cuerpo publicado mide 1,805 m en reposo
+en Three y `altura` es 1,799 m. El sitio lo escala por 0,9967.
 
 **En la pose de jugar, los cuatro van a la medida del autor.** El set gamer y
 el apoyapiés se arman con la pose de Fabricio, así que `ajustar-poses.py`
@@ -3237,6 +3288,77 @@ Trampas:
 - **El escote subía por la garganta.** Sólo el frente del escote se inclina con
   el cuello.
 
+### Control de los modelos publicados (2026-12-20)
+
+Se decodificaron los 54 GLB de `public/`, con 18 animaciones y 158.470 claves.
+`team.test.ts` controla los índices, los valores finitos, los tiempos crecientes,
+los giros normalizados y los pesos de cada vértice, incluida la ropa. Los
+cuatro PS1 tienen 52 huesos con peso y pistas de giro para las 30 falanges,
+los pies y las puntas. En los cuerpos anteriores, Joaquín y Nilo sólo tienen
+articulado el índice de cada mano. No hay que exigirles el rig de los PS1.
+
+**Apoyo de los clips propios.** Se corrige en Blender con giros de muslo,
+pierna y pie. La cadera y todo lo que está por encima, las cosas, las puntas
+y los tiempos quedan como en la secuencia original. En la isla y el sillón
+cuentan los 12 mm de alfombra y en la gamer los 96 mm del apoyapiés. En el
+café hay que respetar el vuelo de cada paso y medir contra el aro al sentarse.
+
+Antes del ajuste, con `AnimationMixer` y los cinco clips propios, a 30 muestras por segundo,
+se midió el mínimo en Y de los vértices cuyo peso mayor corresponde al pie o
+a la punta, sumando el alto de cada `puesto_*` de `cuarto.166ab45ce2.glb`.
+Son alturas respecto de Y = 0, en mm, redondeadas. En la gamer hay apoyapiés.
+
+| Clip | Izquierdo | Derecho |
+|---|---:|---:|
+| Iván, isla | 16 | 19 |
+| Joaquín, sillón | 12 | 12 |
+| Nilo, gamer | 96 | 93 |
+| Fabricio, sillón | 16 | 13 |
+| Fabricio, café (mínimo durante la secuencia) | −23 | −22 |
+
+En el primer cuadro del café ambos pies estaban a −6 mm. Subir el cuerpo
+también habría desplazado las manos y el portafiltro.
+
+**Después del ajuste, en los GLB finales.** `pies.test.ts` mide a 60 muestras
+por segundo, incluidas las mitades entre claves. Cuenta también la pantorrilla
+porque parte de la suela tiene ahí su mayor peso. En Iván, por ejemplo, mirar
+sólo pie y punta deja afuera el punto más bajo del zapato derecho. Alturas
+mínimas en mm sobre Y = 0 con `cuarto.03c3de39b5.glb`:
+
+| Clip | Izquierdo | Derecho | Superficie |
+|---|---:|---:|---|
+| Iván, isla | 12,37 | 12,38 | Alfombra |
+| Joaquín, sillón | 12,36 | 12,31 | Alfombra |
+| Nilo, gamer | 96,45 | 96,40 | Apoyapiés |
+| Fabricio, sillón | 12,39 | 12,21 | Alfombra |
+| Fabricio, café | 0,16 | 0,16 | Piso |
+
+El café empieza a 0,28 y 0,30 mm. Hasta que sube a la banqueta, siempre hay
+un pie a menos de 1,8 mm del piso. Sentado, desde 25,16 s, quedan entre 0,21 y
+0,44 mm sobre el aro. La punta cuelga por delante. Para medir el contacto,
+`scripts/pies.ts` tira rayos hacia arriba desde las aristas de la cara
+superior del aro publicado, cada 2 mm como máximo, contra el calzado deformado.
+
+Para rehacerlo, después de exportar con `secuencias-mpfb.py`, correr
+`node scripts/apoyar-pies.mjs <carpeta-temporal-vacía> [ruta-a-blender]`.
+Three mide el cuerpo publicado a su escala y `apoyar-pies.py` resuelve en
+Blender la rodilla y el tobillo conservando la orientación del pie. Se vuelve
+a medir hasta que el calzado apoya. Copiar los clips resultantes de cada
+subcarpeta a `public/models/poses/<quien>/` y correr
+`pnpm exec vitest run src/scene/pies.test.ts src/scene/clipsDePose.test.ts src/data/team.test.ts`.
+El ajuste y la recompresión sin volver a cuantizar las demás pistas sumaron 30.992 bytes
+entre los cinco archivos. Al comparar las 815 pistas con las originales sólo
+cambiaron 24 giros de piernas y pies.
+
+En el control original, cada cinco muestras se compararon los vértices que coinciden en
+reposo en la malla vestida. La mayor separación fue 0,35 mm en Nilo. Esta
+prueba no detecta la piel que atraviesa la ropa ni los cruces con los muebles.
+
+`clipsDePose.test.ts` compara el final de cada clip propio con su punto de
+vuelta, incluidos los objetos. Los cuatro bucles compartidos de MPFB cierran
+también. En `durmiendo`, de Mixamo y sin puesto, queda un salto de 1,29° en
+la cabeza entre la última clave y la primera.
+
 ### Lo que queda
 
 Lo de acá sigue abierto. Los perfiles y la mandíbula, que salen más blandos que
@@ -3254,9 +3376,8 @@ en las fotos, son de forma: no entran en lo que Fabri decidió dejar (ver
   ella.
 - **La lechera no está en el cuarto**: aparece con el clip del café. Con otro
   en la cocina (`?reparto=cafe:…`) no hay lechera en la bandeja.
-- **El desfase de las poses compartidas no anda**: `reset()` pisa el punto
-  sorteado (ver *Los clips propios*). Hoy no se nota, porque con el reparto
-  fijo cada uno tiene su clip.
+- ~~El desfase de las poses compartidas no anda~~. Se fija después de
+  `reset()` (ver *Los clips propios*).
 - **El pelo de Fabricio, de costado y de 3/4, sigue leyéndose como un casco**:
   de frente la silueta está despeinada (`mechas_arriba`), pero de costado es
   una cúpula con el borde parejo. Lo que falta es volumen asimétrico y un borde
@@ -3270,10 +3391,10 @@ en las fotos, son de forma: no entran en lo que Fabri decidió dejar (ver
 - **El cuarto se rearmó para esta gente**: de 15 casos quedan 2, de Joaquín y
   Nilo (ver *El rincón gamer*). Las poses del café, el sillón y la isla
   siguen siendo las de antes del rearmado.
-- **La suela en las otras poses.** En el café, la isla y el sillón el pie
-  desnudo pisa el piso, y la zapatilla queda 1,4 cm adentro. El chequeo no
-  mira el piso, así que no lo marca. Hay que arreglar `medir_sillon` y el
-  café contra el cuarto nuevo, y cortar la vuelta de la isla.
+- **La suela en las poses compartidas.** El cálculo original dejaba la
+  zapatilla 1,4 cm dentro del piso. Hay que arreglar `medir_sillon` y el
+  café contra el cuarto nuevo, y cortar la vuelta de la isla. Para los clips
+  propios, ver las alturas medidas en el control de los modelos publicados.
 - **El OK de Fabri**, con las capturas al lado de sus fotos. Después, Iván,
   Joaquín y Nilo por el mismo camino, cada uno con su ropa: Iván con remera
   gris y short azul; Joaquín con remera blanca con la carita, short negro y

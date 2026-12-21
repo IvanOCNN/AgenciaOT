@@ -4,7 +4,7 @@
  * lateral en medios anchos de asfalto: x = ±1 es el borde. Ver `specs/ruta.md`.
  */
 
-/** Paso fijo de la simulación. */
+/** Paso máximo de la simulación. */
 export const PASO = 1 / 120
 export const VUELTAS = 3
 
@@ -63,8 +63,10 @@ export const LARGO = PISTA.length
 
 /** La curva bajo una distancia cualquiera, también de otras vueltas. */
 export function curvaEn(pos: number) {
-  const i = Math.floor(pos) % LARGO
-  return PISTA[i < 0 ? i + LARGO : i]
+  const entero = Math.floor(pos)
+  const i = ((entero % LARGO) + LARGO) % LARGO
+  const f = pos - entero
+  return PISTA[i] + (PISTA[(i + 1) % LARGO] - PISTA[i]) * f
 }
 
 export interface Auto {
@@ -96,6 +98,8 @@ export interface Carrera {
   semaforo: number
   /** El tiempo de carrera, desde la largada. */
   t: number
+  /** Reloj del dibujo, desde el semáforo hasta el final del festejo. */
+  reloj: number
   yo: Auto
   rivales: Rival[]
   /** El tiempo en que se cerró cada vuelta. */
@@ -121,6 +125,7 @@ export function nuevaCarrera(): Carrera {
     fase: 'largada',
     semaforo: SEMAFORO,
     t: 0,
+    reloj: 0,
     yo: { pos: 0, x: 0, v: 0 },
     rivales,
     vueltas: [],
@@ -213,13 +218,15 @@ function choques(c: Carrera, eventos: Evento[]) {
   }
 }
 
-/** Avanza `dt` segundos en pasos fijos. Devuelve lo que pasó, para el sonido. */
-export function avanzar(c: Carrera, m: Mandos, dt: number): Evento[] {
+/** Avanza `dt` en pasos de hasta PASO, actualizando los mandos en cada uno. */
+export function avanzar(c: Carrera, mandos: Mandos | ((dt: number) => Mandos), dt: number): Evento[] {
   const eventos: Evento[] = []
   let falta = Math.min(0.1, Math.max(0, dt))
   while (falta > 1e-9) {
     const h = Math.min(PASO, falta)
     falta -= h
+    c.reloj += h
+    const m = typeof mandos === 'function' ? mandos(h) : mandos
     if (c.fase === 'largada') {
       const antes = Math.ceil(c.semaforo)
       c.semaforo -= h

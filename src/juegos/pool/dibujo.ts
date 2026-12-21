@@ -267,34 +267,49 @@ function dibujarMesa(g: G, v: Vista) {
   }
 }
 
+function pintarBola(g: G, cx: number, cy: number, r: number, id: number) {
+  // La sombra, corrida hacia abajo a la derecha, como si la luz viniera de la lámpara.
+  disco(g, cx + 1, cy + 1, r, 'rgba(0,0,0,0.45)')
+  const i = (id - 1) % 8
+  const oscuro = id === 0 ? '#a9b3bd' : id === 8 ? '#05070a' : OSCUROS[i]
+  const rayada = esRayada(id)
+  const media = Math.max(1, Math.floor(r * 0.5))
+  const k = Math.max(1, Math.round(r * 0.45))
+  // La luz desplazada y la raya se recortan al mismo disco, píxel a píxel.
+  for (let dy = -r; dy <= r; dy++) {
+    const w = Math.floor(Math.sqrt((r + 0.5) ** 2 - dy * dy))
+    const blanca = rayada && Math.abs(dy) > media
+    for (let dx = -w; dx <= w; dx++) {
+      const iluminado = (dx + 0.7) ** 2 + (dy + 0.7) ** 2 <= (r - 0.3) ** 2
+      const brillo = (dx === -k && dy === -k) || (r > 4 && ((dx === -k + 1 && dy === -k) || (dx === -k && dy === -k + 1)))
+      if (brillo) g.fillStyle = id === 8 ? PAL.tenue : '#ffffff'
+      else if (blanca) g.fillStyle = iluminado ? PAL.crema : '#a9b3bd'
+      else g.fillStyle = iluminado ? colorDe(id) : oscuro
+      g.fillRect(cx + dx, cy + dy, 1, 1)
+    }
+  }
+}
+
+/** Las 16 bolas y sus sombras, en un lienzo transparente del radio actual. */
+let bolasGuardadas: { radio: number; lienzo: HTMLCanvasElement } | null = null
+
 function dibujarBola(g: G, v: Vista, b: Bola) {
   const r = radioBola(v)
   const [bx, by] = aBufer(v, b.x, b.y)
   const cx = Math.round(bx)
   const cy = Math.round(by)
-  // La sombra, corrida hacia abajo a la derecha, como si la luz viniera de la lámpara.
-  disco(g, cx + 1, cy + 1, r, 'rgba(0,0,0,0.45)')
-  const i = (b.id - 1) % 8
-  const oscuro = b.id === 0 ? '#a9b3bd' : b.id === 8 ? '#05070a' : OSCUROS[i]
-  if (esRayada(b.id)) {
-    disco(g, cx, cy, r, '#a9b3bd')
-    disco(g, cx - 1, cy - 1, r - 1, PAL.crema)
-    // La raya, cortada al disco.
-    const media = Math.max(1, Math.floor(r * 0.5))
-    for (let dy = -media; dy <= media; dy++) {
-      const w = Math.floor(Math.sqrt((r + 0.5) ** 2 - dy * dy))
-      g.fillStyle = dy === media ? OSCUROS[i] : COLORES[i]
-      g.fillRect(cx - w, cy + dy, 2 * w + 1, 1)
-    }
-  } else {
-    disco(g, cx, cy, r, oscuro)
-    disco(g, cx - 1, cy - 1, r - 1, colorDe(b.id))
+  // Un píxel extra a la derecha y abajo para la sombra.
+  const lado = 2 * r + 2
+  if (bolasGuardadas?.radio !== r) {
+    const lienzo = document.createElement('canvas')
+    lienzo.width = lado * 16
+    lienzo.height = lado
+    const otro = lienzo.getContext('2d')
+    if (!otro) return pintarBola(g, cx, cy, r, b.id)
+    for (let id = 0; id < 16; id++) pintarBola(otro, id * lado + r, r, r, id)
+    bolasGuardadas = { radio: r, lienzo }
   }
-  // El brillo de la lámpara.
-  g.fillStyle = b.id === 8 ? '#5c6b7a' : '#ffffff'
-  const k = Math.max(1, Math.round(r * 0.45))
-  g.fillRect(cx - k, cy - k, r > 4 ? 2 : 1, 1)
-  if (r > 4) g.fillRect(cx - k, cy - k + 1, 1, 1)
+  g.drawImage(bolasGuardadas.lienzo, b.id * lado, 0, lado, lado, cx - r, cy - r, lado, lado)
 }
 
 function dibujarGuia(g: G, v: Vista, m: Motor) {
@@ -407,8 +422,8 @@ export function dibujar(g: G, v: Vista, m: Motor) {
   }
 
   // La guía va debajo de las bolas: se ve dónde entra sin taparlas.
-  const verGuia = m.tacoVisible && (m.apuntando || m.fase === 'golpe') && m.fase !== 'pensando'
-  if (verGuia || (m.fase === 'pensando' && m.apuntando)) dibujarGuia(g, v, m)
+  const verGuia = m.tacoVisible && (m.fase === 'apuntar' || m.fase === 'golpe' || m.apuntando)
+  if (verGuia) dibujarGuia(g, v, m)
 
   for (const b of m.bolas) if (b.enMesa && b.id !== 0) dibujarBola(g, v, b)
   if (m.blanca.enMesa) dibujarBola(g, v, m.blanca)

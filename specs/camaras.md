@@ -216,6 +216,36 @@ Reemplaza a la barra que tenía el panel, que repetía las tres secciones.
 *Cambiado por Fabri el 2026-12-17*: fue una ventana de menú de PS1, con cursor
 ▶ y el cartel escrito de a una letra; el PS1 queda sólo en el render 3D.
 
+### Tocar una zona lleva a su lugar (2026-12-20)
+
+Además del menú, se llega tocando el estudio: el sillón lleva a Servicios, los
+escritorios a Equipo, la PC gamer a Gamer, la mesa a Pool y la barra a Cocina.
+Habla como la señal `[Ir al estante]`: con el mouse encima, la mano y una
+etiqueta corta pegada a la flecha (`[Ir a Servicios]`), en la misma letra.
+
+Son cajas invisibles (`zonas.ts`, `ZonasLugar.tsx`) que envuelven cada
+mueble con lo que tiene encima: la lámpara del pool, la silla y la torre de la
+gamer. Cero llamadas de dibujo; `?zonas=ver` las muestra en líneas.
+`scripts/ver-zonas.mjs` pasa el cursor por cada una desde cada lugar y toca
+el sillón y la mesa; con `--objetos`, por cada póster y objeto en cuadro, y
+cuenta dónde se ve a la vez la etiqueta de una zona. El 2026-12-20 no hubo
+ninguno: desde ningún lugar una zona le gana a algo que se mira de cerca.
+
+- **Lo que ya tiene su acción gana.** La mesa que ofrece jugar, el monitor de
+  RUTA 12, lo que se mira de cerca, los pósters y la señal del estante llevan
+  `userData.conAccion` en la pieza o en un grupo padre. Si el rayo cruza uno delante de la caja o adentro, la
+  zona no pone la mano ni hace nada. Uno detrás (un póster en la pared del
+  fondo) no cuenta: el toque quedaría sin dueño.
+- **La mesa y el monitor ofrecen las dos cosas.** Tocarlos desde otro lugar abre
+  la oferta de siempre con un segundo botón, "Ir a Pool" o "Ir a Gamer"; ya
+  ahí, sólo "Jugar". Así la mesa entera sigue siendo de jugar.
+- **Un toque, una cosa.** Con una oferta abierta, tocar una zona sólo la
+  cierra; un arrastre de más de 8 px mueve la página y no lleva a ningún lado.
+  Con el dedo no hay etiqueta: quedaría colgada después de arrastrar.
+- **Desde un lugar no está la suya**, y desde el estante no hay ninguna: se
+  vuelve con su botón. Tampoco andan mientras la cámara viaja, con algo abierto
+  para mirar o con un juego en pantalla, ni si algo del estudio las tapa.
+
 ### Cómo se calibra
 
 ```
@@ -232,7 +262,8 @@ puesto, listo para `estudio.ts`. No hace falta recompilar: usa `?medir#plano=…
 
 `?medir` vuelca en `#medir-camara` (DOM, JSON) la caja en píxeles de cada
 persona, el porcentaje del alto y los píxeles por metro, medidos sobre la malla
-ya deformada por la pose. `?ajustar` sigue andando y muestra también el FOV.
+ya deformada por la pose. El gato va aparte, en `gato`, con la matriz de la
+cámara (`vista`): ver [`gato.md`](gato.md). `?ajustar` sigue andando y muestra también el FOV.
 
 ---
 

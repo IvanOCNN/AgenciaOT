@@ -114,19 +114,21 @@ export class Partida {
   avanzar(dt: number): Evento[] {
     const h = Math.min(0.1, Math.max(0, dt))
     if (this.fase === 'menu') {
-      avanzar(this.muestra, piloto(this.muestra, 0.25), h)
+      avanzar(this.muestra, () => piloto(this.muestra, 0.25), h)
       if (this.muestra.fase === 'llegada') this.muestra = nuevaCarrera()
       return []
     }
     if (this.fase !== 'carrera') return []
 
     const objetivo = Math.max(-1, Math.min(1, this.pedido.doblar))
-    const d = objetivo - this.mandos.doblar
-    this.mandos.doblar += Math.sign(d) * Math.min(Math.abs(d), VOLANTE * h)
     this.mandos.acelera = this.pedido.acelera || (this.aceleraSolo && !this.pedido.frena)
     this.mandos.frena = this.pedido.frena
 
-    const eventos = avanzar(this.carrera, this.mandos, h)
+    const eventos = avanzar(this.carrera, (paso) => {
+      const d = objetivo - this.mandos.doblar
+      this.mandos.doblar += Math.sign(d) * Math.min(Math.abs(d), VOLANTE * paso)
+      return this.mandos
+    }, h)
     if (this.carrera.fase === 'llegada') {
       this.festejo += h
       if (this.festejo >= FESTEJO) this.terminar()

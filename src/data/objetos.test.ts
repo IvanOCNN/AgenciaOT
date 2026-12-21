@@ -39,12 +39,34 @@ describe('el lugar de los objetos', () => {
 
   it('lo del estante está adentro de la biblioteca, apoyado en un piso de nicho', () => {
     // `armar-cuarto.py`: el frente en x −7,58 y el fondo en −8; 5,2 m de ancho alrededor de z 2.
-    const pisos = [0.836, 1.558, 2.279]
+    const pisos = [1.077, 2.038]
     for (const o of objetos.filter((x) => x.donde === lugarEstante.id)) {
+      expect(nodos.has(o.ancla), o.id).toBe(true)
+      expect(nodos.has(`suelto_${o.id}`), o.id).toBe(true)
       expect(o.lugar[0], o.id).toBeGreaterThan(-8)
       expect(o.lugar[0], o.id).toBeLessThan(-7.58)
       expect(Math.abs(o.lugar[2] - 2), o.id).toBeLessThan(2.6)
       expect(pisos.some((p) => Math.abs(p - o.lugar[1]) < 0.002), o.id).toBe(true)
+    }
+  })
+
+  it('la base de cada pieza coincide con la madera y la caja cubre su altura de exhibición', async () => {
+    const doc = await io().read(`public${publicado.archivo}`)
+    await doc.transform(dequantize())
+    const piezas = doc.getRoot().listNodes()
+    for (const o of objetos.filter((x) => x.donde === lugarEstante.id)) {
+      const pieza = piezas.find((n) => n.getName() === `suelto_${o.id}`)!
+      const { min, max } = getBounds(pieza)
+      expect(Math.abs(min[1] - o.lugar[1]), o.id).toBeLessThan(0.002)
+      expect(Math.abs(max[1] - min[1] - o.caja[1] * o.aumento!), o.id).toBeLessThan(0.012)
+      expect(min[0], o.id).toBeGreaterThan(-7.982)
+      expect(max[0], o.id).toBeLessThan(-7.575)
+    }
+  })
+
+  it('la cocina y el mate conservan las mallas que se ocultan durante el vuelo', () => {
+    for (const id of ['espresso', 'cafetera_filtro', 'mate_equipo', 'taza_barra', 'portafiltro_0', 'portafiltro_1', 'portafiltro_2']) {
+      expect(nodos.has(`suelto_${id}`), id).toBe(true)
     }
   })
 

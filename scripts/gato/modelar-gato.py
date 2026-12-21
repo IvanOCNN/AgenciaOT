@@ -321,12 +321,14 @@ def armar_piezas():
 
     br, ab, ma = {'brazo.L': 1}, {'antebrazo.L': 1}, {'mano.L': 1}
     pata_del = Pieza('pata_del', (0.0, 0.0, 0.25, 0.5))
+    # El antebrazo, más grueso que el de un gato de verdad: con el codo doblado, como al
+    # lamerse, el tubo fino se leía como un palito pegado al pecho.
     tubo(pata_del, anillos([
         (0.043, -0.125, 0.228, 0.028, 0.038, pec),
         (0.046, -0.134, 0.172, 0.027, 0.033, br),
-        (0.046, -0.121, 0.116, 0.019, 0.021, {'brazo.L': 0.5, 'antebrazo.L': 0.5}),
-        (0.046, -0.124, 0.072, 0.016, 0.017, ab),
-        (0.046, -0.129, 0.033, 0.015, 0.016, {'antebrazo.L': 0.5, 'mano.L': 0.5}),
+        (0.046, -0.121, 0.116, 0.023, 0.025, {'brazo.L': 0.5, 'antebrazo.L': 0.5}),
+        (0.046, -0.124, 0.072, 0.0195, 0.021, ab),
+        (0.046, -0.129, 0.033, 0.018, 0.019, {'antebrazo.L': 0.5, 'mano.L': 0.5}),
         (0.046, -0.140, 0.016, 0.020, 0.025, ma),
         (0.046, -0.143, 0.004, 0.019, 0.024, ma),
     ]))

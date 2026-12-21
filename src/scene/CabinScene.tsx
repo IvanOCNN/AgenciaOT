@@ -1,5 +1,5 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Canvas, useThree } from '@react-three/fiber'
 import { Cuarto, CuartoLuces } from './Cuarto'
 import { Entrada } from './Entrada'
 import { Precompilar } from './Precompilar'
@@ -19,7 +19,7 @@ import { precargarEquipo } from './precarga'
 import { prepararKTX2 } from './cargadores'
 import { MenuLugares } from './MenuLugares'
 import { Post } from './Post'
-import { PS1 } from './ps1'
+import { ajustarGrillaPs1, PS1 } from './ps1'
 import { Cortina } from '../sitio/Cortina'
 import { PortadaPlana } from '../sitio/EscenaBoundary'
 import { VIGILANCIA_INICIAL, colgada, estudioBajado, leerAvances, tic } from './cargaColgada'
@@ -39,6 +39,7 @@ import { ModelBoundary } from './ModelBoundary'
 import { pedirReinicio } from './bucleDeClip'
 import { POOL_ACTIVO, cargarJuego, leerJugando, suscribir as suscribirPool } from '../juegos/pool/abierto'
 import { ZonaRuta } from '../juegos/ruta/ZonaRuta'
+import { EtiquetaZona, ZonasLugar } from './ZonasLugar'
 import { CargandoRuta, FallaRuta, OfertaRuta } from '../juegos/ruta/OfertaRuta'
 import { RUTA_ACTIVA, cargarJuego as cargarRuta, leerJugando as leerJugandoRuta, suscribir as suscribirRuta } from '../juegos/ruta/abierto'
 
@@ -57,6 +58,17 @@ const ajustando = typeof window !== 'undefined' && window.location.search.includ
 
 /** ?sinpost: sin la pasada final; queda el ACES de three a exposición 1. */
 const sinPost = typeof window !== 'undefined' && window.location.search.includes('sinpost')
+
+/** Sin Post se dibuja directamente al canvas, incluso con el dpr de la entrada. */
+function GrillaSinPost() {
+  const gl = useThree((s) => s.gl)
+  const tamano = useThree((s) => s.size)
+  const dpr = useThree((s) => s.viewport.dpr)
+  useLayoutEffect(() => {
+    ajustarGrillaPs1(gl.domElement.width, gl.domElement.height)
+  }, [gl, tamano.width, tamano.height, dpr])
+  return null
+}
 
 /**
  * Cuántos píxeles de verdad se dibujan por píxel de pantalla.
@@ -272,6 +284,16 @@ export function CabinScene() {
   const inspeccionando = INSPECCION && escritorio && escenaLista && !sinPost
   // El estante no está en el menú: se llega por la señal de Pool y se vuelve ahí.
   const irAlEstante = useCallback(() => elegirLugar(lugarEstante), [elegirLugar])
+  // Las zonas del estudio y la segunda acción de las ofertas llevan a un lugar del menú.
+  const irA = useCallback(
+    (id: string) => {
+      const destino = lugares.find((l) => l.id === id)
+      if (destino) elegirLugar(destino)
+    },
+    [elegirLugar],
+  )
+  const irAPool = useCallback(() => irA('pool'), [irA])
+  const irAGamer = useCallback(() => irA('gamer'), [irA])
   const volver = useCallback(() => {
     const atras = lugares.find((l) => l.id === lugar.volverA)
     if (atras) elegirLugar(atras)
@@ -436,6 +458,8 @@ export function CabinScene() {
         {POOL_ACTIVO && escenaLista && !ajustando && <ZonaPool />}
         {/* El monitor de la PC gamer: tocarlo ofrece jugar a lo que juega Nilo. */}
         {RUTA_ACTIVA && escenaLista && !ajustando && <ZonaRuta />}
+        {/* El sillón, los escritorios, la gamer, el pool y la barra: tocarlos lleva a su lugar. */}
+        {escenaLista && !ajustando && <ZonasLugar lugar={lugar} jugando={jugando || jugandoRuta} onIr={irA} />}
 
         {/* Fuera del Suspense: la cámara tiene que mandar aunque algo no cargue. */}
         {ajustando ? (
@@ -461,7 +485,7 @@ export function CabinScene() {
 
         {/* Último del árbol y último en dibujar: de acá en adelante ya no hay
             escena, hay una imagen. */}
-        {!sinPost && <Post />}
+        {sinPost ? PS1.activo && <GrillaSinPost /> : <Post />}
       </Canvas>
       {/* Pegadas al estudio: las ubica `Inspeccion` en cada cuadro. Sobre el lienzo, del mismo tamaño. */}
       {inspeccionando && !ajustando && (
@@ -480,7 +504,8 @@ export function CabinScene() {
 
       {inspeccionando && <FichaInspeccion lugar={lugar} />}
 
-      {POOL_ACTIVO && escenaLista && !ajustando && <OfertaPool />}
+      {escenaLista && !ajustando && <EtiquetaZona />}
+      {POOL_ACTIVO && escenaLista && !ajustando && <OfertaPool irAPool={lugar.id === 'pool' ? undefined : irAPool} />}
       {jugando && (
         <ModelBoundary label="pool" fallback={<FallaPool />}>
           <Suspense fallback={<CargandoPool />}>
@@ -488,7 +513,7 @@ export function CabinScene() {
           </Suspense>
         </ModelBoundary>
       )}
-      {RUTA_ACTIVA && escenaLista && !ajustando && <OfertaRuta enGamer={lugar.id === 'gamer' && !jugandoRuta} />}
+      {RUTA_ACTIVA && escenaLista && !ajustando && <OfertaRuta enGamer={lugar.id === 'gamer' && !jugandoRuta} irAGamer={lugar.id === 'gamer' ? undefined : irAGamer} />}
       {jugandoRuta && (
         <ModelBoundary label="ruta" fallback={<FallaRuta />}>
           <Suspense fallback={<CargandoRuta />}>
