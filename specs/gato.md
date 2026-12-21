@@ -19,20 +19,21 @@ toque conserva su posición y rumbo, lo lleva a sentado y repite el clip
 de aseo. Un segundo toque lo devuelve a su pose anterior y reanuda el
 recorrido desde el mismo punto. Se puede interrumpir una transición.
 
-Sólo el primer toque dispara un miau suave que sube y cae al cerrar la
-boca, con un ronroneo breve por detrás. El sonido completo dura 2,45 s.
-Se sintetiza a 32 kHz con diez armónicos de amplitud decreciente, menos
-ruido de aire y una envolvente suave por pulso. El pico de la muestra
-queda en 0,66 antes de la mezcla. El volumen general se conserva.
+Sólo el primer toque reproduce un maullido real de 1,31 s. Usamos el cuarto
+maullido de [Felis silvestris catus meows](https://commons.wikimedia.org/wiki/File:Felis_silvestris_catus_meows.ogg),
+de Tobias Puderer. El fragmento y su adaptación se distribuyen bajo
+[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Se recortó
+desde 6,76 s, con filtro pasaaltos de 115 Hz y fundidos en los extremos.
+El MP3 mono de 44,1 kHz y 128 kbps incluye los créditos en sus metadatos.
 El lamido sigue en silencio hasta el segundo toque. Soltar al gato, cambiar
 de cámara (incluso por corte), perder visibilidad, inspeccionar o silenciar
 los juegos corta el sonido. Volver a verlo o quitar el silencio no lo inicia,
 incluso si se lo acarició en silencio.
 
 ~~Se repetía un ronroneo de cuatro segundos mientras se veía al gato.~~
-Parecía un ventilador y volvía a arrancar al volver a Inicio. Ahora el
-navegador sintetiza una sola muestra local a 16 kHz en un momento libre y
-abre el audio al tocar al gato. Para probar la ida y la vuelta se
+Parecía un ventilador y volvía a arrancar al volver a Inicio. El navegador precarga el MP3 local al montar el gato.
+El toque habilita Web Audio y se decodifica una sola vez. Si entretanto
+se cancela la caricia, la grabación no arranca tarde. Para probar la ida y la vuelta se
 ejecuta `node scripts/con-preview.mjs dist -- node scripts/gato/ver-caricia.mjs`.
 Con `<carpeta> --corte` prueba además los cambios inmediatos de cámara al
 pedir movimiento reducido. En ambos casos se va a Cocina y se vuelve a

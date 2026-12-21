@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { armarHorario, DURACION, estadoDelGato, FUNDIDO } from './recorrido'
 import { paseo } from './caricia'
-import { FRECUENCIA_CARICIA, crearSintesisCaricia } from '../audio/ronroneo'
 import { setMuted, sonarCaricia } from '../audio/sfx'
 
 const h = armarHorario()
@@ -35,36 +34,7 @@ describe('el gato al recibir una caricia', () => {
     expect(gato.avanzar(1)).toEqual(estadoDelGato(h, 0))
   })
 
-  it('el miau deja una cola más tenue y termina en silencio antes de los 2,6 s', () => {
-    const a = crearSintesisCaricia().terminar()
-    const duracion = a.length / FRECUENCIA_CARICIA
-    expect(duracion).toBeGreaterThanOrEqual(2.3)
-    expect(duracion).toBeLessThanOrEqual(2.6)
-    expect(a[0]).toBe(0)
-    expect(a.at(-1)).toBe(0)
-    const pico = a.reduce((m, y) => Math.max(m, Math.abs(y)), 0)
-    expect(pico).toBeGreaterThan(.2)
-    expect(pico).toBeLessThan(.75)
-    const energia = (inicio: number, fin: number) => {
-      const tramo = a.subarray(inicio * FRECUENCIA_CARICIA, fin * FRECUENCIA_CARICIA)
-      return tramo.reduce((n, y) => n + y * y, 0) / tramo.length
-    }
-    const cola = energia(1.3, 1.7)
-    expect(cola).toBeGreaterThan(0)
-    expect(cola).toBeLessThan(energia(.2, .6) / 10)
-    expect(energia(2.2, duracion)).toBeLessThan(cola / 10)
-  })
-
-  it('un toque mientras se prepara el sonido completa la misma muestra', () => {
-    const sintesis = crearSintesisCaricia()
-    let tiempo = 12
-    expect(sintesis.preparar({ didTimeout: false, timeRemaining: () => tiempo-- })).toBe(false)
-    const a = sintesis.terminar()
-    const b = crearSintesisCaricia().terminar()
-    expect(a.every((y, i) => y === b[i])).toBe(true)
-  })
-
-  it('reproduce una vez, libera al terminar y no vuelve a sonar al desmutear', () => {
+  it('reproduce una vez, libera al terminar y no vuelve a sonar al desmutear', async () => {
     const fuente = () => ({
       loop: false, onended: () => {}, start: vi.fn(), stop: vi.fn(),
       connect: vi.fn().mockReturnThis(), disconnect: vi.fn(),
@@ -74,17 +44,27 @@ describe('el gato al recibir una caricia', () => {
       currentTime = 0
       state = 'running'
       createBufferSource = crear
-      createBuffer(_canales: number, largo: number) {
-        return { getChannelData: () => new Float32Array(largo) }
-      }
+      decodeAudioData = vi.fn(async () => ({ duration: 1.31 }))
       createGain() {
         return { gain: { setTargetAtTime: vi.fn() }, connect: vi.fn(), disconnect: vi.fn() }
       }
     }
+    const descargar = vi.fn(async () => new Response('miau'))
+    descargar.mockRejectedValueOnce(new Error('Sin conexión'))
+    vi.stubGlobal('fetch', descargar)
     vi.stubGlobal('window', { AudioContext: Contexto, localStorage: { setItem: vi.fn() } })
     try {
       const fin = vi.fn()
+      const fallo = vi.fn()
+      sonarCaricia(fallo)
+      await vi.waitFor(() => expect(fallo).toHaveBeenCalledOnce())
+      expect(crear).not.toHaveBeenCalled()
+      const cancelado = vi.fn()
+      sonarCaricia(cancelado)?.()
+      expect(cancelado).toHaveBeenCalledOnce()
       const parar = sonarCaricia(fin)
+      await vi.waitFor(() => expect(crear).toHaveBeenCalledTimes(1))
+      expect(descargar).toHaveBeenCalledTimes(2)
       const primera = crear.mock.results[0].value
       expect(primera.loop).toBe(false)
       expect(primera.start).toHaveBeenCalledOnce()
@@ -95,6 +75,7 @@ describe('el gato al recibir una caricia', () => {
       expect(fin).toHaveBeenCalledOnce()
 
       sonarCaricia(fin)
+      await Promise.resolve()
       const segunda = crear.mock.results[1].value
       setMuted(true)
       expect(segunda.stop).toHaveBeenCalledOnce()
@@ -103,6 +84,7 @@ describe('el gato al recibir una caricia', () => {
       expect(crear).toHaveBeenCalledTimes(2)
 
       const soltar = sonarCaricia(fin)
+      await Promise.resolve()
       segunda.onended()
       expect(fin).toHaveBeenCalledTimes(2)
       soltar?.()
