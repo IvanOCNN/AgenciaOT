@@ -344,13 +344,47 @@ no se usan.
 - **Escape con el menú de respuestas rápidas abierto cierra el menú, no la
   ventana.**
 
+### La maqueta de la tienda de CADAMA (2026-12-20)
+
+En la ventana de CADAMA va una versión chica de la tienda que se puede usar
+de punta a punta, con el mismo rótulo **Demo · datos ficticios**. Las catorce
+prendas, sus precios, talles agotados y ventas salen de
+`src/data/maquetas/cadama.ts`; los costos de envío también son inventados, y
+la dirección y el WhatsApp del local no aparecen.
+
+- **Dónde:** `src/sitio/maquetas/cadama/`, con `lazy()` desde
+  `VentanaProyecto.tsx`, en su propio chunk como la de Requena.
+- **Las fotos son siluetas.** No hay fotos de la ropa: cada prenda es una
+  silueta de su color sobre el mismo color lavado (`dibujo.ts`, caminos SVG
+  de 100 × 120 que usan igual el canvas del carrusel y la demo). Las peonías
+  del hero también se dibujan en código.
+- **Qué se puede hacer:** buscar ("vestidos" encuentra "Vestido", sin
+  tildes), recorrer las categorías y las ofertas, ordenar (más nuevo, más
+  vendido, precio) y filtrar por stock, talle, precio y color, con los filtros
+  puestos en chips que se sacan de a uno. En la ficha se elige color y talle
+  —los agotados están tachados y no se pueden tocar— y la cantidad, y se ven
+  las medidas del talle. El carrito lateral dice cuánto falta para el envío
+  gratis, en general y en Gran Resistencia. La compra calcula el envío por
+  código postal, el 10% de la transferencia y el total, y termina en una
+  confirmación que avisa que no se cobró nada.
+- **El look es el de la tienda, no el del sitio:** bordó, rosa y crema, títulos
+  con serifa. Las letras de la tienda no se bajan: va la de reserva.
+- **Todo en memoria:** el carrito es un reducer y los filtros y el orden son
+  funciones puras (`estado.ts`, con tests). Cerrar la ventana lo reinicia.
+- **El ancho lo deciden container queries**, no la pantalla: en el teléfono el
+  buscador baja a su renglón, las categorías se deslizan y la compra va en una
+  columna.
+- **Escape con el carrito o los filtros abiertos cierra el cajón, no la
+  ventana.**
+
 ## Abierto
 
 **El texto de cada sección.** Los datos están, falta la redacción de la landing
 en sí: el titular, la bajada, los llamados a la acción.
 
 **Los fondos de los otros proyectos.** Repuestos Requena, mobot y CADAMA
-tienen su maqueta; OTPOS sigue tipográfico. Para cada uno se elige: otra maqueta
+tienen su maqueta; OTPOS sigue tipográfico, y mobot todavía no tiene demo en
+su ventana. Para cada uno se elige: otra maqueta
 en `carrusel/maquetas/`, o capturas en `public/img/proyectos/<id>/01.webp`,
 `02.webp`… —1440 × 950, de la misma proporción que la tarjeta— con sus rutas
 en `images`. El carrusel las rota sin tocar código.
