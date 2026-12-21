@@ -225,11 +225,7 @@ una pared o mirando al techo. Con la cabaña nos pasó dos veces.
 38–55 en los planos cercanos; antes eran 75 fijos. Cerrar el ángulo acerca a la
 persona sin meter la cámara entre los muebles.
 
-**En un teléfono en vertical el estudio va en una franja 16:9** (2026-12-18):
-el lienzo es apaisado, centrado en la pantalla, y se ve el mismo encuadre que en
-la PC. Antes el FOV se abría hasta 100° y aun así cortaba los costados; el
-pedido fue verlo igual que en la computadora. `Lugar.parado` quedó en los datos
-pero ya no se aplica; ver `specs/camaras.md`.
+**En un teléfono en vertical** la barra mide 56 px y el estudio con barra ocupa el menor entre 76 svh y 145 vw más 56 px. Cada lugar usa su encuadre vertical (ver `specs/camaras.md`).
 
 **El viaje entre lugares** dura según los metros, de 0,85 a 1,35 s, arranca y
 llega quieto y va en arco por encima de los muebles, por debajo de las vigas;
@@ -259,7 +255,7 @@ sola fuente de verdad.
 
 ### El menú de arriba
 
-A la derecha, Inicio, Servicios y Equipo, y desde el 2026-12-17, separados, los
+En escritorio, a la derecha, Inicio, Servicios y Equipo, y desde el 2026-12-17, separados, los
 rincones Gamer, Pool, Cocina y Estante. Va centrado en la barra fija del sitio, con las
 letras de la landing (`MenuLugares.tsx`); se recorre también con Tab y las
 flechas. Hasta el 2026-12-17 fue una ventana de menú de PS1, con un cursor ▶ en

@@ -116,13 +116,23 @@ for (const [cual, pantalla] of Object.entries(PANTALLAS)) {
   for (const juego of JUEGOS) {
     const { ctx, p } = await abrir(`${URL}?medir${juego === 'antes' ? '&camaras=antes' : ''}`, pantalla)
     // El menú de arriba mueve la cámara; las pestañas del contenido, no.
-    const menu = p.locator('nav[aria-label="Secciones"]')
+    const movil = pantalla.width < 900
+    const dialogo = p.locator('dialog#menu-movil[open]')
+    const abrirMenu = async () => {
+      if (movil && !await dialogo.isVisible()) {
+        await p.locator('button[aria-label="Abrir menú"]').click()
+        await dialogo.waitFor({ state: 'visible' })
+      }
+    }
+    const menu = movil ? dialogo : p.locator('nav[aria-label="Secciones"]:visible')
     const botones = menu.locator('button[data-lugar]')
-    const conIds = (await botones.count()) > 0
-    const lista = conIds ? botones : menu.getByRole('button')
-    const ids = conIds ? await botones.evaluateAll((bs) => bs.map((b) => b.dataset.lugar)) : (await lista.allTextContents()).map((t) => t.trim().toLowerCase())
-    for (const [i, id] of ids.entries()) {
-      await lista.nth(i).click()
+    await abrirMenu()
+    await botones.first().waitFor({ state: 'visible' })
+    const ids = await botones.evaluateAll(bs => bs.map(b => b.dataset.lugar))
+    for (const id of ids) {
+      await abrirMenu()
+      await menu.locator(`button[data-lugar="${id}"]`).click()
+      if (movil) await dialogo.waitFor({ state: 'hidden' })
       await p.mouse.move(30, pantalla.height - 30)
       const m = await quieta(p)
       await p.screenshot({ path: `${SALIDA}/${id}-${juego}-${cual}.png` })

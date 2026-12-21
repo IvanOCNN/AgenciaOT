@@ -16,7 +16,7 @@ export function PortadaPlana({ motivo }: { motivo?: string }) {
   useEffect(publicarSinEscena, [])
   return (
     <section
-      className="relative flex h-[100dvh] w-full flex-col justify-center overflow-hidden bg-brand-dark px-7"
+      className="relative flex h-full w-full flex-col justify-center overflow-hidden bg-brand-dark px-7"
       aria-label="Portada"
     >
       {/* La misma grilla de la sección de presentación, quieta: da fondo sin

@@ -34,9 +34,19 @@ const estado = (pagina = p) =>
     return { fase: j.fase, carrera: c.fase, pos: c.yo.pos.toFixed(1), x: c.yo.x.toFixed(2), v: c.yo.v.toFixed(1), t: c.t.toFixed(1) }
   })
 const irAGamer = async (pagina, tactil = false) => {
-  const boton = pagina.locator('button[data-lugar="gamer"]')
+  const movil = pagina.viewportSize().width < 900
+  const dialogo = pagina.locator('dialog#menu-movil[open]')
+  if (movil) {
+    const abrir = pagina.locator('button[aria-label="Abrir menú"]')
+    if (tactil) await abrir.tap({ timeout: 60_000 })
+    else await abrir.click({ timeout: 60_000 })
+    await dialogo.waitFor({ state: 'visible' })
+  }
+  const menu = movil ? dialogo : pagina.locator('nav[aria-label="Secciones"]:visible')
+  const boton = menu.locator('button[data-lugar="gamer"]')
   if (tactil) await boton.tap({ timeout: 60_000 })
   else await boton.click({ timeout: 60_000 })
+  if (movil) await dialogo.waitFor({ state: 'hidden' })
   // La zona del monitor se monta recién al entrar en Gamer.
   await pagina.waitForFunction(() => window.__ruta, null, { timeout: 40_000 })
   await pagina.locator('.ruta-oferta-fija').waitFor({ state: 'visible' })

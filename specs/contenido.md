@@ -11,6 +11,8 @@ La escena impresiona. El contenido convence.
 
 ## Decidido
 
+En teléfono vertical se ve primero la cámara y debajo el título de la sección. Servicios y Equipo abren con su propio encabezado, sin repetir la presentación de Inicio.
+
 ### La estructura: el contenido depende de dónde estés parado
 
 ```
@@ -222,7 +224,7 @@ del proyecto que está al centro —número, nombre, categoría y una línea—.
 **Cada proyecto se prueba en la página** (2026-12-21). Debajo del carrusel,
 en lugar de la mano y el texto general, va una única demo navegable. Al costado
 se cuenta qué necesitaba el cliente, qué hicimos, por qué y con qué. Una pista
-explica la pantalla que se está usando. En celular el caso se lee debajo.
+explica la pantalla que se está usando. En celular el caso se lee debajo. Por debajo de 768 px las capturas originales arrancan en Detalle, centradas en la zona relevante. Completa encaja toda la captura y Zoom + muestra el tamaño original. Al ampliar se conservan pantalla y escala. Cerrar devuelve el foco al control de apertura. Se pueden desplazar con el dedo y recorrer desde los controles marcados o el selector de pantallas.
 Quedan Repuestos Requena, mobot y CADAMA. El sistema privado de Requena
 no muestra su dirección ni ofrece «Ver el sitio», ni siquiera sin JavaScript.
 Los enlaces públicos son para mobot y CADAMA.

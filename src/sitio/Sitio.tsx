@@ -95,10 +95,10 @@ export function Sitio() {
       <Barra seccion={seccion} />
 
       <div className="bg-black text-brand-cream">
-        <div id="estudio" className="relative">
-        <div data-fin-acto className="pointer-events-none absolute inset-x-0 h-px" style={{ top: `${OJO ? 50 : CIERRE * 100}dvh` }} aria-hidden="true" />
+        <div id="estudio" data-seccion={seccion} className="relative">
+        <div data-fin-acto className="pointer-events-none absolute inset-x-0 h-px" style={{ top: `calc(var(--alto-estudio) * ${OJO ? 0.5 : CIERRE})` }} aria-hidden="true" />
 
-        <header ref={cabecera} className="sticky top-0 z-0 h-[100dvh]">
+        <header ref={cabecera} className="sticky top-0 z-0 h-[var(--alto-estudio)] max-[900px]:pt-[var(--alto-barra)]">
           <Portada />
           {OJO ? (
             // El párpado de arriba; el de abajo es el hero. El filo de cada uno

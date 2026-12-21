@@ -44,18 +44,33 @@ for (const nombre of PANTALLAS) {
   await p.waitForTimeout(CARGA)
 
   // El menú de lugares, el que mueve la cámara; las pestañas del contenido no.
-  const menu = p.locator('nav[aria-label="Secciones"]')
+  const movil = pantalla.width < 900
+  const dialogo = p.locator('dialog#menu-movil[open]')
+  const abrir = async () => {
+    if (movil && !await dialogo.isVisible()) {
+      await p.locator('button[aria-label="Abrir menú"]').click()
+      await dialogo.waitFor({ state: 'visible' })
+    }
+  }
+  const cerrar = async () => {
+    if (movil && await dialogo.isVisible()) {
+      await p.keyboard.press('Escape')
+      await dialogo.waitFor({ state: 'hidden' })
+    }
+  }
+  const menu = movil ? dialogo : p.locator('nav[aria-label="Secciones"]:visible')
   const botones = menu.locator('button[data-lugar]')
-  const hayIds = (await botones.count()) > 0
-  const lista = hayIds ? botones : menu.getByRole('button')
-  const n = await lista.count()
-  const ids = []
-  for (let i = 0; i < n; i++) ids.push(hayIds ? await lista.nth(i).getAttribute('data-lugar') : (await lista.nth(i).innerText()).trim().toLowerCase())
+  await abrir()
+  await botones.first().waitFor({ state: 'visible' })
+  const ids = await botones.evaluateAll(bs => bs.map(b => b.dataset.lugar))
+  await cerrar()
 
   // Inicio primero, que es donde abre: así la primera foto no espera un viaje.
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < ids.length; i++) {
     if (i > 0 || ids[0] !== 'inicio') {
-      await lista.nth(i).click()
+      await abrir()
+      await menu.locator(`button[data-lugar="${ids[i]}"]`).click()
+      if (movil) await dialogo.waitFor({ state: 'hidden' })
       await p.waitForTimeout(VIAJE)
     }
     // El cursor lejos de todo: si queda encima de un mueble, el panel de destino se enciende.
