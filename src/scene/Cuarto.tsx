@@ -134,7 +134,7 @@ function esconderReemplazados(lista: { cosa: string; nodos: Object3D[] }[]) {
 }
 
 /** El estudio, la portada: carga el .glb horneado y le pone la luz por zonas. */
-export function Cuarto({ onListo }: { onListo?: () => void }) {
+export function Cuarto({ onListo, ocultarConos = false }: { onListo?: () => void; ocultarConos?: boolean }) {
   const gltf = useGLTF(CUARTO, undefined, undefined, extender)
   const { scene } = gltf
   const atlas = use(cargarAtlas(gltf))
@@ -218,7 +218,7 @@ export function Cuarto({ onListo }: { onListo?: () => void }) {
     lluvia.tiempo.value = estado.clock.elapsedTime
     lluvia.aparece.value = entrada.terminado ? Math.min(1, lluvia.aparece.value + dt * 1.2) : 0
     conos.aparece.value = lluvia.aparece.value
-    mostrar(mallasCono.current, CONOS && entrada.terminado)
+    mostrar(mallasCono.current, CONOS && entrada.terminado && !ocultarConos)
     esconderReemplazados(reemplazados)
     moverPendulo(pendulo, estado.clock.elapsedTime)
   })

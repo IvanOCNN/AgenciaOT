@@ -522,7 +522,7 @@ def biblioteca(mats):
     col = cuarto()
     b = BIBLIOTECA
     e, nichos = mobiliario.estanteria('biblioteca', (-X0 + b['fondo'], b['centro_y'], 0), -math.pi / 2,
-                                      b['ancho'], b['alto'], b['fondo'], 3, 3, mats)
+                                      b['ancho'], b['alto'], b['fondo'], 7, 4, mats)
     u = utileria
     hondo = -0.2  # el medio del nicho, de adelante hacia atrás
 
@@ -541,12 +541,12 @@ def biblioteca(mats):
         for parte in partes:
             parte['ot_suelto'] = nombre
 
-    pieza('tocadiscos', 0, 1, 0, 1.1, u.tocadiscos)
-    pieza('pato', 1, 1, 0.4, 2.1, u.pato, escala=1.5)
-    pieza('camara', 2, 1, -0.3, 2.8, mobiliario.camara, mats)
-    pieza('suzanne', 0, 2, 0, 2.9, u.busto_suzanne)
-    pieza('consola', 1, 2, 0, 2.8, u.consola_portatil)
-    pieza('rubik', 2, 2, 0.3, 4.5, u.cubo_rubik)
+    pieza('tocadiscos', 1, 1, 0, 1.1, u.tocadiscos)
+    pieza('pato', 3, 2, 0.4, 2.1, u.pato, escala=1.5)
+    pieza('camara', 5, 1, -0.3, 2.8, mobiliario.camara, mats)
+    pieza('suzanne', 0, 3, 0, 2.9, u.busto_suzanne)
+    pieza('consola', 3, 3, 0, 2.8, u.consola_portatil)
+    pieza('rubik', 6, 3, 0.3, 4.5, u.cubo_rubik)
     return e
 
 
@@ -715,9 +715,8 @@ def posters(mats):
     # de al lado, un cuadro que el pilar tapaba desde el pool (pedido de Fabri del 2026-12-20).
     colgados.poster('poster_soda', (PANO_FRENTE, frente, 1.86), 0, 0.84, 'soda', mats, perfil=0.03, luz=4)
     estante_frente(mats)
-    # Dos más sobre la mesa gamer.
-    colgados.poster('poster_bucle', (GAMER_X - 0.45, frente, 2.02), 0, 0.46, 'bucle', mats)
-    colgados.poster('poster_funciona', (GAMER_X + 0.5, frente, 1.95), 0, 0.46, 'funciona', mats, marco='blanco')
+    # El bucle de café y código centrado sobre la mesa gamer.
+    colgados.poster('poster_bucle', (GAMER_X, frente, 2.02), 0, 0.46, 'bucle', mats)
     # Junto al pool, donde iba el cuadro.
     colgados.poster('poster_king_of_pop', (6.35, frente, 1.92), 0, 0.72, 'king-of-pop', mats, marco='laton', perfil=0.028, luz=5)
     # En los pilares del fondo, a los lados del ventanal del medio, cada uno con su luz.
@@ -1048,4 +1047,5 @@ def main():
     print(f'\nListo en {SALIDA}')
 
 
-main()
+if __name__ == '__main__':
+    main()

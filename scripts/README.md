@@ -215,3 +215,10 @@ Los de red y fps van contra `pnpm run preview` (no `dev`).
 | `medir-texeles.mjs` | téxeles por metro de luz horneada desde cada vista |
 | `medir-modelo.mjs` | la caja de cada malla de un `.glb` en metros (`pnpm run medir`) |
 | `mirar-referencia.mjs` | estudia la entrada de basement: qué descarga y cómo |
+
+### Contactos y recorrido
+
+- `node scripts/auditar-contactos.mjs public` mide manos, prendas y objetos en los cinco clips propios. Se puede filtrar por `fabricio/cafe` y pedir `--json`.
+- `blender -b blender/salida/cuarto/cuarto.blend -P scripts/revisar-cuadros.py -- --actualizar` recarga en memoria los cuerpos preparados con `preparar-cuarto.mjs` y recorre los clips a 30 Hz contra cuerpo y muebles.
+- `node scripts/con-preview.mjs dist -- node scripts/ver-recorrido.mjs` prueba Equipo, Cocina, Gamer y el giro completo del cuadro.
+- Tras generar los movimientos, aplicar `agarre-cafe.mjs` al café y `agarre-mate.mjs` a las dos poses del sillón. Ejecutar `apoyo-mouse.mjs` sobre el mouse recién comprimido. Cada script documenta las rutas de entrada y salida al inicio.

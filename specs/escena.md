@@ -42,14 +42,12 @@ PS1 viene prendido**; `?sinps1` devuelve el de basement, que se describe más
 abajo y sigue entero en el código. Las perillas y las medidas de la imagen están
 en [`imagen.md`](imagen.md#el-look-ps1-2026-12-17).
 
-- **El búfer divide al canvas en un entero.** `ALTO_PS1`,
-  en `ps1.ts`, apunta a 768. El búfer real es el alto del canvas
-  dividido por el entero más cercano (`altoPs1`), así cada píxel de consola es
-  un cuadrado parejo de pantalla y no hay columnas de más: 720 en un monitor de
-  1440 (×2), 540 en uno de 1080, 450 en uno de 900. Hasta 1366 × 768
-  se conserva el detalle nativo. El área también limita el tamaño en
-  ultrapanorámicas salvo si se pide una resolución explícita. El canvas lleva
-  `image-rendering: pixelated` para que el dpr no le ablande los bordes.
+- **El búfer conserva la proporción del canvas.** `tamanoPs1` en `ps1.ts`
+  limita el alto a 768 y el área según la memoria del formato de color.
+  Con cuatro bytes por píxel, a 1366 × 768 se conserva el detalle nativo.
+  Tanto en 1600 × 900 como en 1920 × 1080 el estudio se dibuja a 1365 × 768.
+  El escalado conserva el píxel marcado. Con `?ps1=360` se puede comparar con
+  una división entera de la pantalla.
   - *Primero fue 360.* Se probaron 240, 288 y 360 en 1080 (216, 270 y 360): a
     216 la gente no se lee. Fabri lo vio publicado y lo pidió más nítido: se
     probaron 360, 480 y 540. 480 no divide a 1080 en un entero y el píxel sale
@@ -777,15 +775,15 @@ teclado suelto, que no se movió.
   el manguito negro donde se juntan los electrodos y el cable al
   transformador. Mide 1,15 m de alto. La luz que le tira al cuarto es como la
   de antes: un área de 30 W (eran 32).
-- **Los pósters** son ocho y salen todos de una sola imagen, `posters`, de
+- **Los pósters** son siete y salen todos de una sola imagen, `posters`, de
   512 × 512: cada uno toma su rectángulo (`POSTERS`, en `texturas.py`) y no se
   repite. Cada uno va en su marco a inglete —nogal, grafito, blanco o latón—
   con el papel hundido 14 mm. Los de los pilares y el del machón llevan una luz
   de cuadro de latón: sin ella quedaban a oscuras entre dos ventanales. Los de
   Michael Jackson y Soda Stereo también la llevan.
-  - **Tres son propios, de programación**, con Taragüí, la letra pixel del
-    estudio: el certificado de "Funciona en mi máquina", el bucle de todos los
-    días y "OT" en binario. Se dibujan en
+  - **Dos son propios, de programación**. El bucle diario y "OT" en binario
+    usan Taragüí, la letra pixel del estudio. El certificado amarillo se retiró
+    de la pared y del inventario. Las láminas se dibujan en
     `scripts/posters/lamina.html` y los saca `scripts/posters.mjs` con el
     navegador, llevando cada píxel al color más cercano de la paleta del
     póster: sin eso el borde de la letra queda suavizado.
@@ -803,7 +801,7 @@ teclado suelto, que no se movió.
     va cuadrada, de 256 × 256 en la lámina y 84 cm en la pared: es el más grande.
   - Dónde van: Soda Stereo en el paño de ladrillo entre los dos pilares del
     frente, sobre una estantería baja de nogal con libros, discos y un potus
-    (`estante_frente`); dos de programación sobre la mesa gamer; Michael
+    (`estante_frente`); el bucle de café centrado sobre la mesa gamer; Michael
     Jackson junto al pool, donde iba un cuadro; Nirvana, The Beatles y el
     binario en los pilares del fondo; Bieber en el machón de al lado del sillón.
   - En ese paño iban antes cuatro de programación —"Hola, mundo", el 404, los
@@ -850,7 +848,7 @@ peleaban con la cara del núcleo, y ahora son 26 piezas biseladas con ranura; lo
 ojos del pato eran discos chatos sueltos de la curva y ahora apoyan en la cabeza,
 con su brillo. El estudio los tiene desde el horneado del 2026-12-20.
 
-Los ocho pósters también salen sueltos, como `poster-<cual>.glb`, con
+Los siete pósters también salen sueltos, como `poster-<cual>.glb`, con
 `scripts/posters-sueltos.mjs`. Usan el marco, el ancho y el perfil de
 `posters()`, pero el papel no sale de la lámina horneada: se toma la imagen
 original a 1024 px del lado largo, y los de programación se capturan de

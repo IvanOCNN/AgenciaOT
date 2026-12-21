@@ -22,7 +22,7 @@ const args = process.argv.slice(2).filter((a) => !a.startsWith('--'))
 const VER = process.argv.includes('--ver')
 const OBJETOS = process.argv.includes('--objetos')
 // Los del estante no están en ningún lugar del menú: ahí no hay zonas.
-const MIRABLES = ['espresso', 'cafetera-filtro', 'mate-equipo', 'taza-latte', 'poster-soda', 'poster-king-of-pop', 'poster-nirvana', 'poster-beatles', 'poster-bieber', 'poster-bucle', 'poster-funciona', 'poster-binario']
+const MIRABLES = ['cafetera-filtro', 'mate-equipo', 'taza-latte', 'poster-soda', 'poster-king-of-pop', 'poster-nirvana', 'poster-beatles', 'poster-bieber', 'poster-bucle', 'poster-binario']
 const GRILLA = [-16, 0, 16].flatMap((dx) => [-16, 0, 16].map((dy) => [dx, dy]))
 const [carpeta = 'blender/salida/zonas'] = args
 const URL = process.env.URL ?? 'http://localhost:4173/'

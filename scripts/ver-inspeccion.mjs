@@ -3,8 +3,8 @@
  *
  *   URL=http://localhost:4184/ node scripts/ver-inspeccion.mjs [carpeta] [lugar] [objeto]
  *
- * Abre `?inspeccion`, viaja a `lugar` (Equipo por omisión: ahí se ve la cocina),
- * busca el objeto (la espresso por omisión; un póster, `poster-soda`) con `window.__inspeccion.enPantalla` y la recorre. Con
+ * Abre `?inspeccion`, viaja a `lugar` (Cocina por omisión: ahí se ve la cocina),
+ * busca el objeto (la cafetera por omisión; un póster, `poster-soda`) con `window.__inspeccion.enPantalla` y la recorre. Con
  * `--quieto` emula `prefers-reduced-motion`; con `--video` graba un .webm en la carpeta.
  */
 import { chromium } from 'playwright'
@@ -13,7 +13,7 @@ import { mkdirSync } from 'node:fs'
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'))
 const QUIETO = process.argv.includes('--quieto')
 const VIDEO = process.argv.includes('--video')
-const [carpeta = 'blender/salida/inspeccion', lugar = 'Equipo', OBJETO = 'espresso'] = args
+const [carpeta = 'blender/salida/inspeccion', lugar = 'Cocina', OBJETO = 'cafetera-filtro'] = args
 const URL = process.env.URL ?? 'http://localhost:4173/'
 mkdirSync(carpeta, { recursive: true })
 
@@ -39,7 +39,7 @@ const sacar = (nombre) => p.screenshot({ path: `${carpeta}/${nombre}.png` })
 const estado = () => p.evaluate(() => ({ ...window.__inspeccion.estado, escena: undefined, pedidos: [...window.__inspeccion.estado.pedidos] }))
 
 // PUNTO=x,y lo pisa: de costado, el paralaje corre un póster angosto fuera de su centro.
-const punto = process.env.PUNTO
+let punto = process.env.PUNTO
   ? Object.fromEntries(process.env.PUNTO.split(',').map((v, i) => [i ? 'y' : 'x', Number(v)]))
   : await p.evaluate((id) => window.__inspeccion.enPantalla(id), OBJETO)
 console.log(OBJETO, 'en pantalla', punto)
@@ -47,6 +47,13 @@ await sacar('0-estudio')
 
 // Hover: se pide el modelo y aparece la etiqueta.
 const t0 = Date.now()
+if (!process.env.PUNTO) {
+  // Al mover el cursor desde el menú cambia el paralaje. Medir de nuevo
+  // para acertar el centro de piezas angostas junto a un mueble.
+  await p.mouse.move(punto.x, punto.y)
+  await p.waitForTimeout(1200)
+  punto = await p.evaluate((id) => window.__inspeccion.enPantalla(id), OBJETO)
+}
 await p.mouse.move(punto.x - 20, punto.y - 10)
 await p.mouse.move(punto.x, punto.y, { steps: 4 })
 await p.waitForTimeout(400)
@@ -83,7 +90,7 @@ await p.waitForTimeout(1500)
 await sacar('6-de-vuelta')
 console.log('cerrada', await estado())
 
-// Teclado: Tab hasta el botón de la espresso y Enter.
+// Teclado: Tab hasta el botón de la cafetera y Enter.
 await p.mouse.move(5, 5)
 let encontrado = false
 for (let i = 0; i < 20 && !encontrado; i++) {

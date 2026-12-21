@@ -23,7 +23,7 @@ import ajustesDePose from '../data/ajustes-de-pose.json'
 import { todasLasVersiones } from '../data/team'
 import { clipNameFromPath } from './clips'
 import { avanzarPose, clipDePose, clipPropio, iniciarPose, sinHuesosDeMas } from './clipsDePose'
-import { arrancaDe, bucleDe, repetirDesdeBucle, volverAlBucle } from './bucleDeClip'
+import { arrancaDe, bucleDe, esperaDelCafe, repetirDesdeBucle, volverAlBucle } from './bucleDeClip'
 import { TOPE as PASO_MAXIMO } from './vida'
 import { esDeCosa } from './cosasDeClip'
 import { copiarPose, copiarPosePropia } from './poseParaBlender'
@@ -1031,6 +1031,55 @@ describe.skipIf(PROPIOS.length === 0)('los clips propios de public/models', () =
       'draco3d.decoder': await draco3d.createDecoderModule(),
     })
   }, 60_000)
+
+  it('Fabricio espera frente a la máquina y vuelve a empezar con las manos y cosas en el primer cuadro', async () => {
+    const pose = await io.read('public/models/poses/fabricio/pose-cafe.glb')
+    for (const extension of pose.getRoot().listExtensionsUsed()) extension.dispose()
+    const bytes = await io.writeBinary(pose)
+    const { scene, animations } = await new GLTFLoader().parseAsync(bytes.slice().buffer, '')
+    const clip = clipPropio(animations[0].clone())
+    const mixer = new AnimationMixer(scene)
+    const cafe = mixer.clipAction(clip)
+    const espera = mixer.clipAction(esperaDelCafe(clip))
+    repetirDesdeBucle(cafe)
+    const cuadro = () => {
+      scene.updateMatrixWorld(true)
+      return scene.getObjectsByProperty('isObject3D', true)
+        .filter((n) => !/head$/i.test(n.name))
+        .map((n) => n.matrixWorld.toArray())
+    }
+    const igual = (a: number[][], b: number[][]) =>
+      expect(Math.max(...a.map((m, i) => apartan(m, b[i])))).toBeLessThan(0.0001)
+
+    iniciarPose(cafe, null, 0)
+    const inicial = cuadro()
+    cafe.stop()
+    iniciarPose(espera, null, 0)
+    igual(cuadro(), inicial)
+    const cabeza = scene.getObjectByName('mixamorigHead')!
+    const mirada = cabeza.quaternion.clone()
+    mixer.update(1.5)
+    expect(cabeza.quaternion.angleTo(mirada)).toBeGreaterThan(0.01)
+    igual(cuadro(), inicial)
+    mixer.update(24)
+    igual(cuadro(), inicial)
+
+    // En cada visita se toma la secuencia entera desde el mismo cuadro.
+    espera.stop()
+    iniciarPose(cafe, null, 0)
+    igual(cuadro(), inicial)
+    mixer.update(clip.duration)
+    volverAlBucle(cafe)
+    expect(cafe.time).toBeCloseTo(27)
+    cafe.stop()
+    iniciarPose(espera, null, 0)
+    igual(cuadro(), inicial)
+    espera.stop()
+    iniciarPose(cafe, null, 0)
+    igual(cuadro(), inicial)
+    mixer.update(1)
+    expect(cafe.time).toBeCloseTo(1)
+  })
 
   it.each(PROPIOS)('$id $pose: respeta el arranque, la pausa y la vuelta con sus objetos', async (c) => {
     const pose = await io.read(`public${c.ruta}`)

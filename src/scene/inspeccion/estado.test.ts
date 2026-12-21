@@ -18,20 +18,15 @@ it('espera que termine la vuelta antes de abrir otra pieza', () => {
 })
 
 describe('girar', () => {
-  it('un póster no pasa de su tope, para ningún lado', () => {
+  it('el cuadro da una vuelta completa sobre cada eje sin frenar al ver el dorso', () => {
     abrir('poster-soda')
-    girar(3, 3)
-    expect(inspeccion.giro.y).toBeCloseTo(0.5)
-    expect(inspeccion.giro.x).toBeCloseTo(0.5)
-    girar(-9, -9)
-    expect(inspeccion.giro.y).toBeCloseTo(-0.5)
-    // Lo arrastrado de más no se acumula: vuelve apenas se arrastra para el otro lado.
-    girar(0.1, 0)
-    expect(inspeccion.giro.y).toBeCloseTo(-0.4)
+    for (let i = 0; i < 8; i++) girar(Math.PI / 4, -Math.PI / 4)
+    expect(inspeccion.giro.y).toBeCloseTo(2 * Math.PI)
+    expect(inspeccion.giro.x).toBeCloseTo(-2 * Math.PI)
   })
 
-  it('la espresso gira entera, y sólo la inclinación tiene tope', () => {
-    abrir('espresso')
+  it('la cafetera gira entera, y sólo la inclinación tiene tope', () => {
+    abrir('cafetera-filtro')
     girar(7, 3)
     expect(inspeccion.giro.y).toBeCloseTo(7)
     expect(inspeccion.giro.x).toBeCloseTo(TOPE_INCLINACION)

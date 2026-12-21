@@ -4,10 +4,19 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import { dequantize } from '@gltf-transform/functions'
 import { PropertyBinding } from 'three'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
-import { altoDelControl, duracionDelViaje, fovVertical, hayCorte, MOVIMIENTO, posicionDe, puntoDelViaje, TECHO_DEL_ARCO } from './encuadres'
-import { lugaresCuarto } from './estudio'
+import { altoDelControl, duracionDelViaje, fovDeLugar, fovVertical, hayCorte, MOVIMIENTO, posicionDe, puntoDelViaje, TECHO_DEL_ARCO } from './encuadres'
+import { lugarEstante, lugaresCuarto } from './estudio'
 import type { Lugar } from './lugares'
 import publicado from './cuarto-publicado.json'
+
+it('conserva los dos extremos de la biblioteca en ventanas casi cuadradas', () => {
+  for (const aspecto of [1, 1.1, 4 / 3, 16 / 9]) {
+    const fov = fovDeLugar(lugarEstante, aspecto)
+    const ancho = 2 * lugarEstante.distancia * Math.tan(fov * Math.PI / 360) * aspecto
+    expect(ancho).toBeGreaterThan(5.6)
+  }
+  expect(fovDeLugar(lugarEstante, 16 / 9)).toBe(46)
+})
 
 /**
  * Los lugares del estudio, contra el `cuarto.glb` que haya: que ninguna cámara

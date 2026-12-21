@@ -2179,6 +2179,15 @@ commit `4cbeac0`. Copiar de la salida a esa misma estructura de carpetas
 únicamente los cinco GLB generados. Para rehacerlos desde cero, la entrada
 es el resultado de las secuencias con sus objetos y pies ya ajustados.
 
+Con esas cinco poses y los cuerpos PS1 ya publicados, aplicar una sola vez
+`node scripts/agarre-cafe.mjs public/models/poses/fabricio/pose-cafe.glb blender/salida/cafe-ajustado.glb`
+y `node scripts/agarre-mate.mjs public blender/salida/mates-ajustados`.
+Reemplazar el café de Fabricio y los dos `pose-viendo.glb` por esas salidas.
+Al regenerar el mouse, pasar el original recién comprimido por
+`node scripts/apoyo-mouse.mjs public/models/objetos/prop-mouse.glb blender/salida/mouse-ajustado.glb`
+y publicar la salida como `prop-mouse.glb`. Repetir la preparación del cuarto
+y los controles de contacto después de copiar los archivos.
+
 Iván mira el teclado y relee en la pausa. Nilo acompaña las curvas con
 la cabeza. Ambos levantan los dedos en las pulsaciones existentes.
 Fabricio sigue el café y relaja la mano libre al caminar. Joaquín desvía
@@ -2781,13 +2790,10 @@ repite sólo el tramo sentado, de los 27 s al final (`BUCLE`, `REPITE`).
 - **`BUCLE` va en los extras del `.glb`**, y el sitio lo lee del clip
   (`bucleDeClip.ts`): el clip frena en su último cuadro y sigue desde ahí.
   Sin `bucle`, un clip da la vuelta entera como siempre.
-- **Al abrir la página está en la máquina, y Cocina lo vuelve a empezar.** La
-  gente monta invisible mientras baja el estudio, y su clip ya corría: cuando
-  aparecía, Fabricio iba por la mitad, o sentado. Ahora cada clip propio vuelve
-  a su principio cuando arranca el barrido (`pedirReinicio('todos')`, en
-  `CabinScene`), y el del café otra vez al tocar Cocina (`reinicia: 'cafe'`, en
-  `estudio.ts`): hace el café y después va a la banqueta. Un clip propio
-  arranca en cero, o en `arranca` si el `.glb` lo trae; con `?clip=` no se toca.
+- **Fabricio espera en la cocina hasta elegir Cocina.** En Equipo queda de
+  pie frente a la espresso con una pequeña mirada cíclica. Al entrar a Cocina
+  se inicia el preparado, camina y se sienta. Al salir recupera la espera y
+  una nueva visita empieza desde cero. `?clip=` conserva la pose de prueba.
 - **Sentado, las rodillas van sobre los tobillos.** Los pies apoyaban en el aro
   a 36° del frente y el polo de cada rodilla la llevaba 10 cm afuera: rodillas
   a 37 cm, tobillos a 19, y de frente las piernas se leían en X. Ahora cada pie
@@ -3410,3 +3416,24 @@ en las fotos, son de forma: no entran en lo que Fabri decidió dejar (ver
   mueve.
 - Los portafiltros de los costados siguen en el cuarto; el del medio y el
   termo los reemplazan los de los clips (ver *Los clips propios*).
+
+## Tercera pasada de los cuatro
+
+Al publicar cada cuerpo, `detalle_retrato.py` trabaja las facciones, los ojos
+y la silueta del pelo. `detalle_vestuario.py` pinta pliegues y terminaciones.
+`detalle_apoyos.py` separa las articulaciones, los talones, las punteras y
+los materiales del calzado. La pintura se extiende por fuera del borde UV
+para que los niveles reducidos de textura no tomen el fondo.
+
+En el café, el hombro derecho acompaña el paso y despeja el short al girar
+y al subir la rodilla. Los dos controles son complementarios. En Blender,
+`revisar-cuadros.py` usa los obstáculos del estudio y las regiones del cuerpo.
+En los GLB, `auditar-contactos.mjs` distingue falanges, manos, prendas y
+objetos en los tiempos reales de las pistas. Un corte entre dos superficies
+en una costura no indica por sí solo que se vea piel por fuera de la prenda.
+
+`detalle_mangas.py` da holgura en las sisas de Fabricio y la clavícula de
+Joaquín. Al final de la generación, `agarre-cafe.mjs` corrige los giros de
+doce falanges y `agarre-mate.mjs` ajusta los sorbos de los dos clips del
+sillón. `apoyo-mouse.mjs` levanta la cola del mouse de Nilo bajo la palma
+y afina los laterales junto a los botones sin mover la base del pad.

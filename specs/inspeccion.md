@@ -17,10 +17,10 @@ código: ningún valor de acá sale de ellos.
 
 ## Qué hace
 
-1. **Hover.** Sobre la espresso aparece una etiqueta pegada al cursor con su
+1. **Hover.** Sobre la cafetera de filtro aparece una etiqueta pegada al cursor con su
    nombre y `[clic]`, y el cursor pasa a mano. El primer hover pide el modelo
-   suelto (`espresso-ot.glb`, 877 KB): **en la carga no se baja nada**.
-2. **Clic.** El modelo suelto sale de donde está la espresso en la mesada y
+   suelto (`cafetera-filtro.glb`): **en la carga no se baja nada**.
+2. **Clic.** El modelo suelto sale de donde está la cafetera en la mesada y
    vuela a la cámara con un resorte, en arco. Se para a la izquierda, en el
    medio de lo que no tapa la ficha, ocupando el 72% de la altura de la
    pantalla —o del ancho libre, si la ventana es angosta—, un poco de costado
@@ -70,7 +70,7 @@ código: ningún valor de acá sale de ellos.
 
 **Quién se toca dónde.** Un objeto con `donde` se toca sólo en ese lugar fuera
 del menú; el resto, desde los lugares del menú (`disponible`, en
-`objetos.ts`). La espresso no se ofrece desde el estante, ni el pato desde la
+`objetos.ts`). La cafetera no se ofrece desde el estante, ni el pato desde la
 cocina.
 
 **En viaje no se toca nada.** Ni la caja ni las marcas responden mientras la
@@ -80,9 +80,9 @@ cámara viaja: los objetos pasan por debajo del cursor sin que nadie los busque.
 **Las cajas tienen 20 cm de lado como mínimo.** El cubo mide 6 cm y desde el
 estante son 16 px: imposible de acertar.
 
-**Memoria.** Cada modelo se pide con el primer hover o foco, como la espresso.
+**Memoria.** Cada modelo se pide con el primer hover o foco, como la cafetera.
 Al cambiar de lugar, cuando lo que volaba ya volvió, se sueltan los modelos de
-los otros lugares y su textura sale de la placa. Así las texturas de la espresso y
+los otros lugares y su textura sale de la placa. Así las texturas de la cafetera y
 las del estante nunca suman juntas; la geometría, que pesa poco, queda en la
 caché de `useGLTF` para no volver a bajarla.
 
@@ -90,7 +90,7 @@ caché de `useGLTF` para no volver a bajarla.
 para la altura de la base de cada pieza. El vuelo arranca centrado sobre
 los límites horizontales reales de la malla. Tanto el teclado como el puntero
 esperan a que termine el regreso para abrir otra pieza. La caja y el botón usan la
-misma distribución de tres columnas que `biblioteca()`, verificada contra
+misma distribución de siete columnas y tres filas abiertas (15 huecos libres) que `biblioteca()`, verificada contra
 las seis anclas del GLB en `objetos.test.ts`. La malla `suelto_<id>` se
 oculta sólo cuando se dibuja el modelo de inspección y vuelve al aterrizar
 o desmontar la vista. Durante la descarga se sigue viendo la original.
@@ -109,9 +109,9 @@ no ésta.
 
 ## Los pósters
 
-Los ocho de `posters()` en `armar-cuarto.py` —Soda Stereo, King of Pop,
-Nirvana, The Beatles, Justin Bieber y los tres nuestros (`while (1)`,
-«Funciona en mi máquina» y `0x4F 0x54`)— se miran de cerca como la espresso:
+Los siete de `posters()` en `armar-cuarto.py` —Soda Stereo, King of Pop,
+Nirvana, The Beatles, Justin Bieber y los dos nuestros (`while (1)`,
+y `0x4F 0x54`)— se miran de cerca como la cafetera:
 desde cualquier lugar del menú donde se vean, pasándoles por encima. Pedido de
 Fabri del 2026-12-20: grandes, nítidos, enmarcados y de frente.
 
@@ -121,16 +121,13 @@ Fabri del 2026-12-20: grandes, nítidos, enmarcados y de frente.
   dónde va (`posicion`, el medio del .glb) y hacia dónde mira (`rotacionY`), y
   `objetos.test.ts` chequea que `objetos.ts` diga lo mismo. La luz de cuadro
   no viaja con él: es del estudio.
-- **Abierto va de frente** (`presentacion` en cero) y **gira medio radián para
-  cada lado** (`topeGiro`), arriba y abajo también: atrás no tiene nada. El
-  tope corta en el acto y no acumula, así que volver no pide deshacer lo que
-  se arrastró de más.
+- **Abierto va de frente** y admite vueltas completas en ambos ejes. El dorso del marco también tiene geometría. En Gamer sólo queda el bucle de café y código centrado en la pared.
 - **Los datos son nuestros**: banda, año, medidas y marco, verificables; las
   notas, en nuestra voz. De los artistas no se copia ningún texto: las imágenes
   son las que eligió Fabri (`origen/posters/`).
 - **Cuatro en la placa, como mucho** (`TOPE_PEDIDOS`, en `estado.ts`). Los
   pósters se tocan desde cualquier lugar, así que cambiar de lugar ya no los
-  suelta: el cursor que pasa por los ocho los pediría todos. Se queda con los
+  suelta: el cursor que pasa por los siete los pediría todos. Se queda con los
   últimos cuatro pedidos —volver a pasarle por encima a uno lo lleva al
   final— y suelta el resto recién cuando no hay nada abierto ni volando.
 - **De costado, el centro engaña**: desde Pool, Soda se ve muy de canto y con
@@ -209,9 +206,8 @@ del 5% al 80% del regreso. Como son dos curvas, el velo las sigue con un
 resorte corto (`seguirVelo`): sin eso, cerrar a mitad del vuelo hacía saltar el
 negro de 0,74 a 0,26 en un cuadro.
 
-**Durante el vuelo** se esconde la pieza del estudio, incluidos los tres
-portafiltros de la espresso. Al regresar se respeta qué lleva Fabricio en
-las manos. La cafetera de filtro, el mate y la taza también tienen malla
+**Durante el vuelo** se esconde la pieza del estudio. La máquina y sus
+portafiltros quedan a cargo de la animación de Fabricio. La cafetera de filtro, el mate y la taza también tienen malla
 propia. Los pósters comparten material y geometría con el estudio. El
 primer 20% de su recorrido apaga la pared, luego vuela el modelo detallado.
 Al cerrar se invierte la secuencia para que no aparezcan dos cuadros.
@@ -339,23 +335,13 @@ contra el build y sin Blender abierto:
 | placa | 15,3 MB de texturas y 5,5 de búferes: 20,8 de 32 MB |
 | el peor caso, sin medir | cuatro de 1024² pedidos en Cocina (espresso, cafetera, taza y un póster): unos 1,4 MB cada uno en la placa, 5,6 MB; con el estudio, unos 25 de 32 |
 
-## El lugar de la espresso, y el ancla que falta
+## La cocina
 
-`lugar` en `objetos.ts` es el medio de la base, en metros de three:
-`[-5,62, 0,92, -4,67]`. Sale de `cocina.py` —`(x0 + 1,76, Y - 0,33)` sobre la
-mesada de 0,92— pasado como (x, z, -y). La x la confirma `puesto_cafe` en
-`cuarto.glb`, que `armar-cuarto.py` pone en el medio de la máquina, y
-`src/data/objetos.test.ts` lo chequea en cada CI.
-
-**Para no depender de números a mano** hace falta que `armar-cuarto.py` deje
-un vacío `ancla_espresso` en el medio de la base de la máquina, girado como
-ella. El test ya lo busca: si aparece, tiene que coincidir con `lugar`. Cuando
-esté, `Inspeccion` puede leer el ancla y `lugar` queda de respaldo.
+La máquina de espresso y los portafiltros son parte de la animación de Fabricio. Entre las dos cafeteras, sólo la de filtro ofrece inspección. La taza y el mate conservan sus fichas.
 
 ## Lo que no está resuelto
 
-- **La gente no tapa la caja.** Pasar sobre el que se hace el café abre la
-  espresso; las paredes y los muebles sí la tapan.
+- **La gente no tapa la caja.** Las personas pueden quedar delante de un objeto clicable; las paredes y los muebles sí la tapan.
 - **Al cerrar con el cursor encima**, la etiqueta vuelve con el siguiente
   movimiento, no en el mismo cuadro.
 - **Los textos de la ficha** los escribió la sesión: Fabri los tiene que ver.

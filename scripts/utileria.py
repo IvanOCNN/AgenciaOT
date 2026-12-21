@@ -442,8 +442,30 @@ def pato(nombre, lugar, giro, padre, col, escala=1.0):
         ('BALL', (0, -1.0 * s, 1.2 * s), 0.45 * s, None),
     ], amarillo, e, col, resolucion=0.004 * escala)
     cuerpo.location.z = 0
-    cilindro(f'{nombre}_pico', 0.28 * s, 0.5 * s, (0, 1.25 * s, 1.95 * s), naranja, e, col, lados=10, r2=0.12 * s,
-             rot=(math.radians(-90), 0, 0))
+    # El pico nace dentro de la cabeza. Se ensancha en las comisuras y levanta la punta.
+    sombra = mat('pato_comisura', (0.49, 0.075, 0.012))
+    bm = bmesh.new()
+    anterior = None
+    for y, ancho, z, alto in [(0.68, 0.19, 1.92, 0.12), (0.92, 0.34, 1.92, 0.16),
+                              (1.14, 0.31, 1.89, 0.115), (1.33, 0.25, 1.92, 0.085),
+                              (1.41, 0.13, 1.95, 0.055)]:
+        perfil = []
+        for k in range(16):
+            a = k * math.tau / 16
+            x = math.cos(a)
+            perfil.append(bm.verts.new((x * ancho * s, y * s, (z + alto * math.sin(a) + 0.04 * x*x) * s)))
+        if anterior:
+            for i in range(16):
+                j = (i + 1) % 16
+                cara = bm.faces.new((anterior[i], anterior[j], perfil[j], perfil[i]))
+                cara.material_index = int(i in (8, 15))
+                cara.smooth = True
+        else:
+            bm.faces.new(perfil)
+        anterior = perfil
+    bm.faces.new(perfil[::-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    _objeto(f'{nombre}_pico', bm, [naranja, sombra], e, col)
     # Los ojos, medio hundidos en la superficie de la cabeza: se busca dónde está con un rayo
     # desde su centro. Eran discos chatos mirando al frente, sueltos de la curva.
     from mathutils.bvhtree import BVHTree  # pyright: ignore[reportMissingImports]
@@ -451,6 +473,11 @@ def pato(nombre, lugar, giro, padre, col, escala=1.0):
     centro = Vector((0, 0.45 * s, 2.0 * s))
     blanco = mat('pato_brillo', (0.95, 0.95, 0.95), 0.2)
     for lado in (-1, 1):
+        esfera_chica(f'{nombre}_narina_{lado}', 0.035 * s, (lado * 0.115 * s, 1.04 * s, 2.025 * s),
+                     sombra, e, col, escala=(0.8, 1.25, 0.55))
+        ala = esfera_chica(f'{nombre}_ala_{lado}', s, (lado * 0.74 * s, -0.07 * s, 0.96 * s),
+                           amarillo, e, col, escala=(0.21, 0.54, 0.29))
+        ala.rotation_euler.x = -0.24
         rumbo = Vector((lado * 0.42, 0.78, 0.42)).normalized()
         donde = arbol.ray_cast(centro, rumbo)[0] or centro + rumbo * 0.8 * s
         ojo = esfera_chica(f'{nombre}_ojo_{lado}', 0.11 * s, donde - rumbo * 0.03 * s, negro, e, col, escala=(1, 1, 0.8))
@@ -499,15 +526,42 @@ def consola_portatil(nombre, lugar, giro, padre, col):
     pantalla = mat('portatil_pantalla', (0.32, 0.42, 0.2), 0.3)
     marco = mat('portatil_marco', (0.25, 0.25, 0.3), 0.4)
     boton = mat('portatil_boton', (0.6, 0.1, 0.35), 0.4)
-    placa(f'{nombre}_cuerpo', 0.09, 0.148, 0.03, 0.01, (0, 0, 0.074), cuerpo, e, col, rot=(math.radians(-12), 0, 0))
-    # El cuerpo está inclinado: a la altura de la pantalla su frente cae en y 0,021.
-    placa(f'{nombre}_marco', 0.074, 0.06, 0.003, 0.006, (0, 0.0225, 0.105), marco, e, col, rot=(math.radians(-12), 0, 0))
-    caja(f'{nombre}_pantalla', (0.045, 0.002, 0.04), (0, 0.0245, 0.106), pantalla, e, col, rot=(math.radians(-12), 0, 0))
-    for k, x in enumerate((0.012, 0.03)):
-        cilindro(f'{nombre}_boton_{k}', 0.007, 0.004, (x, 0.02, 0.045 - k * 0.006), boton, e, col, lados=12,
-                 rot=(math.radians(78), 0, 0))
-    caja(f'{nombre}_cruz_h', (0.03, 0.004, 0.009), (-0.022, 0.018, 0.045), marco, e, col, rot=(math.radians(-12), 0, 0))
-    caja(f'{nombre}_cruz_v', (0.009, 0.004, 0.03), (-0.022, 0.018, 0.045), marco, e, col, rot=(math.radians(-12), 0, 0))
+    negro = mat('portatil_goma', (0.025, 0.022, 0.042))
+    # Todo cuelga de la carcasa. En este espacio el frente siempre está a 15 mm,
+    # incluida la fila de botones, que antes quedaba en el aire al inclinarla.
+    base = placa(f'{nombre}_cuerpo', 0.09, 0.148, 0.03, 0.01, (0, 0, 0.074), cuerpo, e, col,
+                 rot=(math.radians(-12), 0, 0))
+    placa(f'{nombre}_marco', 0.074, 0.06, 0.004, 0.006, (0, 0.016, 0.035), marco, base, col)
+    caja(f'{nombre}_borde', (0.05, 0.002, 0.045), (0, 0.018, 0.035), negro, base, col)
+    caja(f'{nombre}_pantalla', (0.046, 0.002, 0.041), (0, 0.019, 0.035), pantalla, base, col)
+    frente = (-math.pi / 2, 0, 0)
+    cilindro(f'{nombre}_led', 0.002, 0.002, (0.031, 0.018, 0.044),
+             mat('portatil_led', (1, 0.05, 0.025)), base, col, lados=8, rot=frente)
+    for k, x in enumerate((-0.013, -0.031)):
+        z = -0.032 + k * 0.009
+        cilindro(f'{nombre}_asiento_{k}', 0.0085, 0.002, (x, 0.015, z), marco, base, col, lados=16, rot=frente)
+        bisel(cilindro(f'{nombre}_boton_{k}', 0.007, 0.006, (x, 0.017, z), boton, base, col,
+                       lados=16, rot=frente), 0.0009, 1)
+    # Una sola cruceta, sin dos caras superpuestas en el centro.
+    bm = bmesh.new()
+    cruz = [(-5, 15), (5, 15), (5, 5), (15, 5), (15, -5), (5, -5),
+            (5, -15), (-5, -15), (-5, -5), (-15, -5), (-15, 5), (-5, 5)]
+    a, b = [[bm.verts.new((x / 1000, y, z / 1000)) for x, z in cruz] for y in (0.014, 0.020)]
+    bm.faces.new(a)
+    bm.faces.new(b[::-1])
+    for i in range(len(cruz)):
+        bm.faces.new((a[i-1], b[i-1], b[i], a[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bisel(_objeto(f'{nombre}_cruz', bm, negro, base, col, (0.022, 0, -0.027)), 0.0009, 1)
+    for k, x in enumerate((0.011, -0.004)):
+        placa(f'{nombre}_menu_{k}', 0.012, 0.004, 0.004, 0.002, (x, 0.016, -0.053),
+              marco, base, col, lados=3, rot=(0, 0.36, 0))
+    for k in range(5):
+        caja(f'{nombre}_parlante_{k}', (0.002, 0.0015, 0.012), (-0.036 + k * 0.004, 0.015, -0.053 - k * 0.002),
+             negro, base, col, rot=(0, 0.45, 0))
+    placa(f'{nombre}_pilas', 0.068, 0.052, 0.003, 0.004, (0, -0.015, -0.037), cuerpo, base, col)
+    placa(f'{nombre}_cartucho', 0.061, 0.048, 0.006, 0.003, (0, -0.015, 0.047), marco, base, col)
+    caja(f'{nombre}_etiqueta', (0.047, 0.002, 0.029), (0, -0.018, 0.048), boton, base, col)
     return e
 
 

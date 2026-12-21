@@ -312,7 +312,7 @@ arriba, comprobado: sus medidas son las mismas cifras que el build anterior sin
 perillas. Qué hace cada pieza y por qué: [`escena.md`](escena.md#el-look-es-ps1).
 
 ```
-(nada)            PS1: 768 (en 1366 × 768), 720 (en 1440), 540 (en 1080) o 450 (en 900), 15 bits con media trama, luz en bandas
+(nada)            PS1 con R11G11B10 a 16:9, 768 líneas en 768, 900 y 1080, 720 en 1440. 15 bits con media trama, luz en bandas
 ?sinps1           el look de basement: tono media, sin trama, FXAA
 ?ps1=360          otro alto objetivo del búfer; ?ps1=0 lo apaga
 ?entero=no        el búfer al alto pedido, con el píxel desparejo
@@ -403,16 +403,55 @@ quietas. `ALTO_PS1` pasó a 720, que sólo cambia 1440 (de 480 a 720). Con
 Blender abierto (de otra sesión): **60 fps**, 32 llamadas, 1 ms de render; la
 placa en **19,4 MB** de 32, igual que antes.
 
+### Resolución y costo del cuadro PS1
+
+~~Dividir siempre por un entero~~ dejaba sólo 800 × 450 en 1600 × 900
+y 960 × 540 en 1920 × 1080. En ambos casos ahora se dibuja la geometría
+a 1365 × 768. La escala automática parte del límite de 768 líneas, el
+área de 1366 × 768 y el tamaño CSS, sin multiplicar por el DPR. Si el
+divisor entero conserva al menos el 90% del detalle por eje, se prefiere
+el píxel parejo (1280 × 720 en 2560 × 1440). En los demás casos algunas
+filas y columnas se repiten al ampliar. El color, la trama y el halo
+comparten el centro de cada píxel de escena. Con `?ps1=540` se pueden
+comparar los tamaños anteriores en 900 y 1080.
+
+Presupuesto por contexto, en unidades de 1.048.576 bytes como en
+`medir-vram.mjs`. Se reservan 21 MB para texturas. El último recorrido
+de notebook midió 15,4 MB ([rendimiento](rendimiento.md)), y se deja
+margen para los cuatro pedidos pesados de [inspección](inspeccion.md).
+La cuenta de los búferes incluye color, profundidad de 4 bytes y dos
+halos. Si el total a tamaño completo supera 8 MB, cada halo usa la mitad
+de cada eje redondeada al entero más cercano. En media flotante se reduce el área
+objetivo al 10/16 porque cada píxel con halo reducido pasa de 10 a 16
+bytes en promedio.
+
+| 1600 × 900 y 1920 × 1080 | escena | cada halo | búferes calculados |
+|---|---|---|---|
+| R11G11B10 | 1365 × 768 | 683 × 384 | 10,00 MB |
+| RGBA16F | 1080 × 607 | 540 × 304 | 10,01 MB |
+
+Son cuentas de `ps1.test.ts` con las dimensiones de `buferPs1`. Los
+límites automáticos se aplican sin un alto explícito en la URL. Como
+antes, `?ps1=` con un número permite excederlos para comparar.
+Con R11G11B10 la escena procesa 2,91 veces los píxeles de antes a 900
+y 2,02 veces a 1080. La pasada final sigue al tamaño del canvas. **Sin
+medir en navegador** tras este cambio quedan VRAM total, FPS, legibilidad
+de pósters y movimiento de las caras. Para comparar, usar la misma pose
+con `?clip=12.6` y alternar `&muertos`, en particular ojos y anteojos.
+
 ### La grilla y las texturas en movimiento
 
 En la ficha el modelo detallado mantiene los vértices sin redondear.
 Así dos superficies a décimas de milímetro, como las pegatinas del Rubik,
 mantienen su profundidad al girar. Se conservan el búfer de consola, la
-trama y los 15 bits. En el estudio se mantiene el salto de los vértices.
+trama y los 15 bits. También se evita redondear las mallas con esqueleto
+(`USE_SKINNING`). Así las caras y los dedos animados conservan la posición
+proyectada. En los objetos rígidos se aplica un cuarto de la corrección
+al punto de grilla más cercano, hasta 1/8 de píxel por eje. Se busca evitar
+que se crucen superficies próximas o desaparezcan triángulos finos.
 
-En una notebook de 1366 × 768 el búfer pasa de 683 × 384 a 1366 × 768.
-Por encima de 524.288 píxeles de escena, el halo usa la mitad de cada
-dimensión. Se promedian las cuatro muestras después del umbral para que
+En una notebook de 1366 × 768 con R11G11B10 se mantienen los 1366 × 768.
+Al reducir el halo se promedian las cuatro muestras después del umbral para que
 un LED chico siga iluminando. Así se reserva memoria para la geometría
 y las texturas de inspección sin sumar pasadas.
 
@@ -423,12 +462,12 @@ El shader recibe las dos medidas por un uniform compartido y redondea desde
 el borde del búfer, incluso con dimensiones impares. Con `?sinpost` usa los
 píxeles del canvas y con cámara ortográfica no ajusta los vértices.
 
-Al alejarse, `texturaPs1` mezcla los dos mipmaps contiguos para que el
-detalle no cambie de golpe al cruzar de nivel. Dentro de cada nivel y al
-acercarse conserva el téxel más cercano. Se mantienen los sesgos del piso
-y del resto, la trama y la resolución. La mezcla usa los niveles que ya
-estaban en memoria y puede leer dos téxeles en vez de uno. No agrega
-pasadas ni búferes. Nitidez en movimiento, FPS y VRAM sin medir tras el cambio.
+Al alejarse, `texturaPs1` usa filtrado trilineal para evitar que un solo
+téxel oscuro aparezca y desaparezca en la ropa o la piel. Puede leer
+cuatro téxeles en cada uno de dos niveles donde antes leía uno por nivel.
+Se conservan los sesgos del piso y del resto, el téxel más cercano al
+ampliar y la cadena original de mipmaps. Sin mipmaps se mantiene el
+téxel más cercano también al reducir. No agrega pasadas ni búferes.
 
 ### Los píxeles muertos (2026-12-18)
 
@@ -446,7 +485,7 @@ igual con `?sinps1`, `?ps1=0` y `?bandas=0`:
   algunas gotas del vidrio): de lejos cada píxel agarra un téxel y la raya sale
   salteada.
 
-Los quita `Post`: con PS1, un píxel del búfer más oscuro que `PUNTO_SUELTO`
+En la versión medida el 2026-12-18, con PS1, un píxel del búfer más oscuro que `PUNTO_SUELTO`
 (0,2, en luz lineal) veces **cada uno de sus ocho vecinos** toma el color del más
 oscuro de ellos. Con un solo vecino oscuro queda: un ojo de dos píxeles, la punta
 de una línea, el marco de unos anteojos, el texto de las pantallas, la veta de
@@ -459,7 +498,7 @@ más oscuro que siete de los ocho. Simulada sobre capturas de cerca de los cuatr
 del marco de los anteojos de quien está en el sillón; y con los ocho vecinos pero
 todavía en 0,4 se iba la pupila de quien está en la isla, que es un píxel solo y
 está en 0,3 de la piel. Los muertos de verdad quedan casi todos debajo de 0,2.
-Con la regla de ahora las cuatro caras salen igual con y sin `?muertos`.
+Con la regla de 0,2 las cuatro caras salían igual con y sin `?muertos`.
 
 Se miden con `scripts/medir-muertos.mjs`, que cuenta los puntos casi negros de
 no más de 6 píxeles de pantalla —un píxel del búfer son 4—, con el vecindario
@@ -520,6 +559,18 @@ momentos de cada uno, separando con `?mascara` la gente, el vidrio y el resto:
   y el hueco entre dedos, igual antes y después.
 
 Medido con Blender cerrado: **60 fps**, 0,8 ms de render, 32 llamadas, 19,4 MB de placa.
+
+#### Filtro con la grilla nueva
+
+`Post` lee el centro y los vecinos con `texelFetch` en posiciones enteras
+del búfer, repitiendo el borde. Si el centro tiene hasta 0,20 veces la
+luma lineal del vecino más oscuro, toma su color. Entre 0,20 y 0,25 la
+corrección se desvanece con `smoothstep` para evitar un salto en movimiento.
+Si un solo vecino, incluso diagonal, deja la relación en 0,25 o más,
+la búsqueda termina y el centro queda intacto. La pupila medida en 0,30
+queda fuera de la corrección. Se mantienen los pares oscuros por el mismo
+motivo. Son de una a ocho lecturas adicionales por fragmento de salida.
+`?muertos` sigue desactivando el filtro.
 
 ### Lo que no convence
 

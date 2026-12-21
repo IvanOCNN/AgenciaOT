@@ -49,8 +49,6 @@ borró de acá; lo que se decidió ese día está en
 - **El filete claro bajo las vigas del techo de inicio.** Se fue con el
   horneado por zonas del 2026-12-16; Fabri decide si vuelve, como luz de
   verdad.
-- **La ficha de la espresso** (ver [`inspeccion.md`](inspeccion.md)): que Fabri
-  revise los textos y decida si la perilla se va.
 
 **Decidido:** el reloj gótico casi no se lee desde Pool. Fabri decidió dejarlo
 así (2026-12-20).
@@ -61,7 +59,6 @@ así (2026-12-20).
 
 1. **La inspección, lo que falta**
    ([`inspeccion.md`](inspeccion.md#lo-que-no-está-resuelto)):
-   - agregar el ancla de la espresso para reemplazar la coordenada de la mesada;
    - que la gente tape la caja del hover;
    - más objetos: monitores y teclados, una planta.
 2. **Jugar al pool en línea contra otra persona.** Pide un servidor que arme

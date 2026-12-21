@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Vector3 } from 'three'
 import { useAncla } from './useAncla'
-import { aplicarFov, BALANCEO, controlDelViaje, duracionDelViaje, FOV, hayCorte, movimiento, suavizar } from './encuadres'
+import { aplicarFov, BALANCEO, controlDelViaje, duracionDelViaje, FOV, fovDeLugar, hayCorte, movimiento, suavizar } from './encuadres'
 import type { Lugar } from './lugares'
 import { llegada } from './llegada'
 
@@ -82,7 +82,8 @@ export function CamaraLugares({ lugar, activo = true }: { lugar: Lugar; activo?:
 
   useFrame((estado, delta) => {
     if (!activo || !mira) return
-    const fov = lugar.fov ?? FOV
+    const aspecto = estado.size.height ? estado.size.width / estado.size.height : 1
+    const fov = fovDeLugar(lugar, aspecto)
     const quieta = lugar.fija || !BALANCEA
 
     // El lugar: la cámara se para a `distancia` del punto, girada `giro`.
@@ -147,7 +148,6 @@ export function CamaraLugares({ lugar, activo = true }: { lugar: Lugar; activo?:
     destino.current.z -= Math.sin(lugar.giro) * costado
     destino.current.y += alto
 
-    const aspecto = estado.size.height ? estado.size.width / estado.size.height : 1
 
     // El primer cuadro, y después de un corte, no se anima: abre ya encuadrado.
     if (!arrancado.current) {

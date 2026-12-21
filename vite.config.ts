@@ -1,9 +1,20 @@
 import { configDefaults, defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { readFileSync, readdirSync } from 'node:fs'
 import { runnerImport, type Plugin } from 'vite'
 import { diagnosticoEscena } from './vite-plugin-diagnostico.ts'
+
+// Las rutas del rig y sus pistas deben seguir siendo estables en Blender.
+// En el navegador, renovar sólo el archivo publicado que cambió.
+const versiones = Object.fromEntries(
+  readdirSync('public/models', { recursive: true, encoding: 'utf8' })
+    .map((ruta) => ruta.replaceAll('\\', '/'))
+    .filter((ruta) => /^(?:escena\/cuarto-contorno\.glb|(?:[^/]+-ps1|objetos|poses)\/.+\.(?:glb|ktx2))$/.test(ruta))
+    .sort()
+    .map((ruta) => ['/models/' + ruta, createHash('sha256').update(readFileSync('public/models/' + ruta)).digest('hex').slice(0, 10)]),
+)
 
 /** La precarga del estudio va al `.glb` con hash que dejó `publicar-cuarto.mjs`. */
 const cuartoPublicado = (): Plugin => ({
@@ -13,6 +24,7 @@ const cuartoPublicado = (): Plugin => ({
     handler: (html) => {
       const { archivo } = JSON.parse(readFileSync('src/scene/cuarto-publicado.json', 'utf8')) as { archivo: string }
       return html.replaceAll('%CUARTO_GLB%', archivo)
+        .replaceAll('%CONTORNO_VERSION%', versiones['/models/escena/cuarto-contorno.glb'])
     },
   },
 })
@@ -40,7 +52,8 @@ const sinJs = (): Plugin => {
 }
 
 export default defineConfig({
+  define: { __VERSIONES_MODELOS__: JSON.stringify(versiones) },
   plugins: [react(), tailwindcss(), diagnosticoEscena(), cuartoPublicado(), sinJs()],
-  // `.claude` guarda los worktrees de las sesiones: sus tests son de otra rama.
-  test: { exclude: [...configDefaults.exclude, '.claude/**'] },
+  // Los worktrees y los archivos de despliegue contienen copias de otros commits.
+  test: { exclude: [...configDefaults.exclude, '.claude/**', 'blender/salida/deploy-*/**'] },
 })
