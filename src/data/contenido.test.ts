@@ -36,7 +36,11 @@ describe('proyectos', () => {
       expect(caso.solution, `${p.id} sin solución`).toBeTruthy()
       expect(caso.why, `${p.id} sin por qué`).toBeTruthy()
       expect(caso.screens[caso.initial], `${p.id} sin pista inicial`).toBeDefined()
-      for (const [titulo, pista] of Object.values(caso.screens)) {
+      for (const [titulo, pista, zonas] of Object.values(caso.screens)) {
+        for (const [id, medidas] of Object.entries(zonas)) {
+          expect(caso.screens[id]).toBeDefined()
+          expect(medidas.every(n => n > 0 && n <= 100)).toBe(true)
+        }
         expect(titulo).toBeTruthy()
         expect(pista).toBeTruthy()
       }

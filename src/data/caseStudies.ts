@@ -1,12 +1,26 @@
 import type { ProjectId } from './projects'
 
 /** El caso y la explicación de cada pantalla de la demo, con datos de ejemplo. */
+// Centro, ancho y alto en porcentajes de la captura original.
+type Zonas = Record<string, [number, number, number, number]>
+const crm: Zonas = {
+  conversaciones: [2.22, 11.78, 4.44, 4.89],
+  'presupuestos-ia': [2.22, 26.44, 4.44, 4.89],
+  'panel-del-dia': [2.22, 33.33, 4.44, 4.89],
+}
+const torre: Zonas = {
+  torre: [83.8, 48.7, 6.4, 6.8],
+  libre: [83.8, 40.8, 6.4, 6.8],
+  vendida: [76.7, 40.8, 6.4, 6.8],
+  bloqueada: [83.8, 64.3, 6.4, 6.8],
+}
+
 export interface CaseStudy {
   problem: string
   solution: string
   why: string
   initial: string
-  screens: Record<string, [titulo: string, pista: string]>
+  screens: Record<string, [titulo: string, pista: string, zonas: Zonas]>
 }
 
 export const caseStudies: Record<ProjectId, CaseStudy> = {
@@ -19,10 +33,10 @@ export const caseStudies: Record<ProjectId, CaseStudy> = {
       'Requena ya tenía su forma de vender. La IA revisa cada conversación con esos criterios y señala en qué paso se frenó la venta.',
     initial: 'conversaciones',
     screens: {
-      conversaciones: ['Conversaciones', 'Abrí un chat y escribí / para elegir una respuesta rápida. Podés cambiar la etapa de la venta desde la misma conversación.'],
-      presupuestos: ['Presupuestos IA', 'Filtrá por vendedor para ver qué repuestos cotizó, por qué importe y en qué conversación.'],
-      panel: ['Panel del día', 'Acá ves cómo viene la atención del día y qué conversaciones necesitan seguimiento.'],
-      auditoria: ['Auditoría', 'Revisá cómo respondió cada vendedor y marcá qué mensajes están bien y cuáles conviene corregir.'],
+      conversaciones: ['Conversaciones', 'Cada consulta tiene un vendedor asignado. Usá los accesos marcados a la izquierda para recorrer el CRM.', { ...crm, 'conversacion-valeria': [19, 95, 28, 9] }],
+      'presupuestos-ia': ['Presupuestos IA', 'El equipo puede revisar las cotizaciones preparadas a partir de los mensajes de WhatsApp.', { ...crm, 'conversacion-valeria': [93.36, 36.17, 7, 3.33] }],
+      'conversacion-valeria': ['Chat de Valeria', 'Desde un presupuesto se puede volver al chat para leer el pedido y consultar la respuesta del vendedor.', { ...crm, conversaciones: [19, 70, 28, 10] }],
+      'panel-del-dia': ['Panel del día', 'El panel reúne la actividad de los vendedores y las consultas que requieren seguimiento.', crm],
     },
   },
   mobot: {
@@ -32,12 +46,12 @@ export const caseStudies: Record<ProjectId, CaseStudy> = {
       'Unificamos las consultas, asignamos un asesor a cada interesado y conectamos el seguimiento comercial con el inventario de cada torre.',
     why:
       'Cuando un asesor reserva un departamento, todo el equipo lo ve al instante. Si la reserva vence, la unidad vuelve a estar disponible.',
-    initial: 'inventario',
+    initial: 'torre',
     screens: {
-      inventario: ['Inventario', 'Elegí una unidad libre y reservala para un interesado. El cambio se refleja en la torre y en la ficha del cliente.'],
-      inicio: ['Mi día', 'Revisá las tareas pendientes y la actividad del equipo. Las cifras se actualizan con cada reserva y cada venta.'],
-      leads: ['Consultas', 'Abrí una conversación y probá la respuesta que sugiere la IA. Podés editarla antes de enviarla.'],
-      pipeline: ['Seguimiento', 'Mové una oportunidad de una etapa a otra con el selector o arrastrá su tarjeta. Cada columna muestra cuántas quedan.'],
+      torre: ['4C · Reservada', 'Tocá las unidades marcadas de la torre. La 4C tiene una reserva que vence en 48 horas si no se confirma.', torre],
+      libre: ['5C · Disponible', 'Tres personas consultaron por esta unidad. Sigue disponible hasta que un asesor registre la reserva.', torre],
+      vendida: ['5B · Vendida', 'La venta quedó confirmada. El asesor conserva los contactos para ofrecerles otras unidades.', torre],
+      bloqueada: ['2C · Bloqueada', 'El equipo retiró esta unidad de la venta. Los asesores ven que todavía no pueden ofrecerla.', torre],
     },
   },
   cadama: {
@@ -49,13 +63,11 @@ export const caseStudies: Record<ProjectId, CaseStudy> = {
       'El total depende de la forma de pago y de la zona de entrega. Mostrar esas opciones juntas permite compararlas antes de decidir.',
     initial: 'inicio',
     screens: {
-      inicio: ['Tienda', 'Entrá a la colección o buscá una prenda. Podés recorrer la compra hasta la confirmación sin hacer un pago real.'],
-      listado: ['Catálogo', 'Filtrá por talle, color o precio para ver las prendas que coinciden con tu búsqueda.'],
-      filtros: ['Filtros', 'Combiná talles, colores y disponibilidad. El botón te indica cuántas prendas coinciden antes de aplicar los filtros.'],
-      producto: ['Ficha de producto', 'Elegí el color y el talle. La ficha muestra las medidas y marca qué opciones están agotadas.'],
-      carrito: ['Carrito', 'Cambiá las cantidades y fijate cuánto falta para alcanzar el envío gratis en tu zona.'],
-      compra: ['Pago y entrega', 'Probá un código postal y compará los totales según el envío y la forma de pago.'],
-      listo: ['Confirmación', 'El recorrido termina con el detalle del pedido de ejemplo. No se envió una orden al local ni se cobró la compra.'],
+      inicio: ['Tienda', 'Entrá a la colección para ver cómo se presenta el catálogo de CADAMA.', { catalogo: [18.02, 76.64, 17.7, 7.42] }],
+      catalogo: ['Catálogo', 'Abrí la primera prenda para consultar los talles y el precio. El catálogo de prueba usa artículos sin fotos.', { ficha: [14.69, 93.55, 21.6, 4.8] }],
+      ficha: ['Producto', 'La ficha muestra el talle elegido. Tocá Agregar al carrito para ver el resumen del pedido.', { carrito: [73.89, 87.68, 38.89, 6.48] }],
+      'carrito-pagina': ['Resumen', 'La página del carrito permite repasar el pedido y volver al catálogo antes de pagar.', { catalogo: [31.67, 76.45, 55.56, 7.2] }],
+      carrito: ['Carrito', 'Antes de pagar, la clienta puede revisar el talle, la cantidad y el subtotal. El recorrido termina acá.', { ficha: [84.03, 95.6, 29.17, 4.8] }],
     },
   },
 }

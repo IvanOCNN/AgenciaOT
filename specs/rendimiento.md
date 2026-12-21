@@ -908,13 +908,22 @@ en pantalla.
 
 **Pero la portada es `sticky` y nunca se va de vista**, así que en la práctica
 la apaga el otro aviso: `publicarActo`, que manda el sitio cuando el panel la
-tapa. Desde el 2026-10-13 llega cuando el panel cruza la mitad de la pantalla,
-que es cuando el párpado de arriba y el panel se encuentran y no queda nada de
-la cabaña a la vista. Ver [`contenido.md`](contenido.md).
+tapa. El cierre por cuadraditos restaurado el 2026-12-21 llega a negro al 70%
+del alto de la pantalla. Con `?ojo` los párpados se encuentran al 50% como
+desde el 2026-10-13. La disolución es un lienzo 2D de aproximadamente 56 filas,
+actualizado sólo al cambiar el avance del scroll o el tamaño. A 1440 × 900
+son 90 × 57 píxeles de lienzo, estirados por CSS sobre el estudio. Ver
+[`contenido.md`](contenido.md).
 
 En el teléfono esto es la diferencia entre un sitio usable y uno que quema
 batería. Y solo es posible porque el scroll **no** maneja la cámara: si la
 moviera, el canvas tendría que renderizar todo el tiempo.
+
+El timelapse de Equipo también se reproduce sólo mientras está a la vista.
+El MP4 mide 960 × 540, dura 13,02 s y pesa 1,93 MB (medido con `ffprobe`
+el 2026-12-21). Se repite con `loop`, usa `preload="none"` y un observador
+lo pausa fuera de pantalla. Respeta la pausa manual y el arranque pausado
+con movimiento reducido.
 
 ### Fuga de memoria en los personajes
 
