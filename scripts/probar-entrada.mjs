@@ -11,20 +11,24 @@ const url = process.env.URL ?? 'http://localhost:4173/'
 const navegador = await chromium.launch({ args: ['--use-angle=default', '--enable-gpu', '--ignore-gpu-blocklist'] })
 const errores = []
 
-// En la zona cercana del piso una celda gris llena cubre varios píxeles.
-// Dos muestras de la espera distinguen la ola de los puntos chicos o fijos.
-async function cuadradosDelPiso(pagina) {
+// Entre los ventanales los cuadrados se ven más chicos que en el piso cercano.
+// Buscar zonas de gris parejo evita contar las aristas blancas suavizadas.
+async function cuadradosDelPlano(pagina) {
   const captura = await pagina.locator('.escena-pixelada canvas').screenshot()
   const { data, info: { width, height } } = await sharp(captura).greyscale().raw().toBuffer({ resolveWithObject: true })
-  const posiciones = new Set()
-  for (let y = Math.ceil(height * 0.66); y < height - 2; y += 3) {
-    for (let x = 10; x < width * 0.8; x += 3) {
-      const i = y * width + x
-      if (data[i] < 48 || data[i] > 140) continue
-      if ([-width, width, -4, -2, 2, 4].every(d => Math.abs(data[i + d] - data[i]) < 10)) posiciones.add(i)
+  function muestras(desde, hasta, radio) {
+    const posiciones = new Set()
+    const vecinos = [-width, width, -radio, -2, 2, radio]
+    for (let y = Math.ceil(height * desde); y < height * hasta - 2; y += 3) {
+      for (let x = 10; x < width * 0.8; x += 3) {
+        const i = y * width + x
+        if (data[i] < 48 || data[i] > 165) continue
+        if (vecinos.every(d => Math.abs(data[i + d] - data[i]) < 10)) posiciones.add(i)
+      }
     }
+    return posiciones
   }
-  return posiciones
+  return { paredes: muestras(0.32, 0.57, 3), piso: muestras(0.66, 1, 4) }
 }
 
 // ?mascara pinta los vidrios rojos y los cuerpos azules. La captura también
@@ -57,12 +61,15 @@ try {
   await pagina.goto(url + '?mascara&entrada=0.5', { waitUntil: 'domcontentloaded' })
   await pedido
   await pagina.waitForTimeout(8100)
-  const antes = await cuadradosDelPiso(pagina)
+  const antes = await cuadradosDelPlano(pagina)
   await pagina.waitForTimeout(1400)
-  const despues = await cuadradosDelPiso(pagina)
-  const cambios = [...antes].filter(i => !despues.has(i)).length + [...despues].filter(i => !antes.has(i)).length
-  console.log('Muestras de cuadrados del piso', antes.size, despues.size, 'cambios', cambios)
-  assert.ok(cambios > 30, 'Faltan cuadrados grandes en movimiento sobre el piso')
+  const despues = await cuadradosDelPlano(pagina)
+  for (const zona of ['paredes', 'piso']) {
+    const a = antes[zona], b = despues[zona]
+    const cambios = [...a].filter(i => !b.has(i)).length + [...b].filter(i => !a.has(i)).length
+    console.log('Muestras de cuadrados', zona, a.size, b.size, 'cambios', cambios)
+    assert.ok(cambios > 30, `Faltan cuadrados en movimiento en ${zona}`)
+  }
   const espera = await contar(pagina)
   console.log('Durante la espera', espera)
   assert.ok(espera.lineas > 1000 && espera.gente === 0 && espera.ciudad === 0)
@@ -83,7 +90,9 @@ try {
   await pagina.emulateMedia({ reducedMotion: 'reduce' })
   await pagina.setViewportSize({ width: 390, height: 844 })
   await pagina.goto(url + '?mascara&gato=no', { waitUntil: 'domcontentloaded' })
-  await pagina.waitForFunction(() => document.querySelector('nav[aria-label="Secciones"]')?.closest('[inert]') === null)
+  // El diálogo móvil existe desde el inicio. Sus botones se habilitan al
+  // terminar el barrido, incluso cuando el menú sigue cerrado.
+  await pagina.locator('#menu-movil button[data-lugar="gamer"]:enabled').waitFor({ state: 'attached' })
   await pagina.waitForTimeout(600)
   const final = await contar(pagina)
   console.log('En móvil con movimiento reducido', final)
