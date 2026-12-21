@@ -1,6 +1,7 @@
-import { AUTO, COLORES_AUTO } from '../../scene/pantallas/juego'
 import { azar, circulo, PAL, rect, texto, type Lienzo } from '../../scene/pantallas/pincel'
-import { ANCHO_AUTO, LARGO, VUELTAS, cronometro, curvaEn, kmh, puesto, vueltaActual, type Carrera, type Mandos } from './carrera'
+import { ANCHO_AUTO, LARGO, VUELTAS, cronometro, curvaEn, curvaPorVenir, distanciaEnPista, kmh, puesto, vueltaActual, type Carrera, type Mandos } from './carrera'
+import { pintarAuto, spray } from './autos'
+import { objetosEn, pintarObjeto, PASO_BANQUINA } from './banquina'
 import { LEJOS, altura, coberturaFranja, giroRecorrido, modulo, posicionGota, profundidad } from './proyeccion'
 import type { Vista } from './vista'
 
@@ -16,7 +17,6 @@ const Z_ABAJO = 3.85
 /** Cuánto dobla la ruta en pantalla por unidad de curva. */
 const CURVADO = 0.0073
 const CIELO = ['#07041a', '#0d0726', '#160a33', '#220d40', '#33124d', '#4a1a58']
-const OSCURO_RIVAL = '#1a1420'
 
 interface Geometria {
   horizonte: number
@@ -92,37 +92,6 @@ function corrimientoEn(z: number) {
   return corrimiento[i] * (1 - f) + corrimiento[i + 1] * f
 }
 
-/** La misma silueta a todas las distancias, con filtrado al reducirla. */
-const sprites = new Map<string, HTMLCanvasElement>()
-
-function auto(g: Lienzo, cx: number, abajo: number, ancho: number, color: string | null, frena: boolean) {
-  const clave = `${color ?? 'propio'}:${frena}`
-  let sprite = sprites.get(clave)
-  if (!sprite) {
-    sprite = g.canvas.ownerDocument.createElement('canvas')
-    sprite.width = AUTO[0].length
-    sprite.height = AUTO.length
-    const pincel = sprite.getContext('2d')!
-    for (let f = 0; f < AUTO.length; f++) {
-      const fila = AUTO[f]
-      for (let k = 0; k < fila.length; k++) {
-        const c = fila[k]
-        if (c === '.') continue
-        let tinta = COLORES_AUTO[c]
-        if (c === 'l' && frena) tinta = '#ffffff'
-        else if (color && c === 'c') tinta = color
-        else if (color && c === 'o') tinta = OSCURO_RIVAL
-        pincel.fillStyle = tinta
-        pincel.fillRect(k, f, 1, 1)
-      }
-    }
-    sprites.set(clave, sprite)
-  }
-  const alto = ancho * sprite.height / sprite.width
-  g.imageSmoothingEnabled = ancho < sprite.width
-  g.drawImage(sprite, cx - ancho / 2, abajo - alto, ancho, alto)
-}
-
 function cielo(g: Lienzo, v: Vista, geo: Geometria, t: number, pos: number) {
   const { horizonte } = geo
   CIELO.forEach((color, k) => rect(g, 0, Math.floor((k * horizonte) / CIELO.length), v.ancho, Math.ceil(horizonte / CIELO.length) + 1, color))
@@ -133,13 +102,34 @@ function cielo(g: Lienzo, v: Vista, geo: Geometria, t: number, pos: number) {
   g.globalAlpha = 1
   const largo = geo.largoCiudad
   const corre = modulo(giroRecorrido(pos) * 0.9 * v.alto / 210, largo)
+  const monte = modulo(giroRecorrido(pos) * 0.32 * v.alto / 210, largo)
+  for (const vuelta of [0, largo])
+    for (const e of geo.edificios) {
+      const x = Math.round(e.x - monte + vuelta)
+      if (x > v.ancho || x + e.w < 0) continue
+      const h = Math.round(e.h * 0.65)
+      rect(g, x, horizonte - h - 6, e.w + 2, h + 6, '#241538')
+      rect(g, x + 2, horizonte - h - 8, Math.max(1, e.w - 5), 3, '#241538')
+    }
   for (const vuelta of [0, largo])
     for (const e of geo.edificios) {
       const x = Math.round(e.x - corre + vuelta)
       if (x > v.ancho || x + e.w < 0) continue
       rect(g, x, horizonte - e.h, e.w, e.h, '#120a22')
+      rect(g, x + 1, horizonte - e.h + 1, 2, e.h - 1, '#201431')
+      if (e.h > v.alto * 0.19) rect(g, x + Math.round(e.w / 2), horizonte - e.h - 4, 1, 4, '#6e3c55')
       for (let wy = 2; wy < e.h - 2; wy += 3)
-        for (let wx = 2; wx < e.w - 2; wx += 3) if ((wx * 7 + wy * 13 + e.x) % 5 === 0) rect(g, x + wx, horizonte - e.h + wy, 1, 1, '#ffd23f')
+        for (let wx = 2; wx < e.w - 2; wx += 3) if ((wx * 7 + wy * 13 + e.x) % 5 === 0) rect(g, x + wx, horizonte - e.h + wy, 1, 1, wx % 2 ? '#e2a65e' : '#9a83c1')
+    }
+  // El monte bajo corta la base de los edificios y pasa por delante de la ciudad.
+  const vegetacion = modulo(giroRecorrido(pos) * 1.4 * v.alto / 210, largo)
+  for (const vuelta of [0, largo])
+    for (const e of geo.edificios) {
+      const x = Math.round(e.x - vegetacion + vuelta)
+      if (x > v.ancho || x + e.w < 0) continue
+      const h = Math.max(2, Math.round(e.h * 0.16))
+      rect(g, x, horizonte - h, e.w + 1, h, '#102526')
+      rect(g, x + 2, horizonte - h - 2, Math.max(2, Math.round(e.w * 0.62)), 2, '#102526')
     }
 }
 
@@ -150,7 +140,10 @@ function tonos(a: number[], b: number[]) {
 
 const PASTO = tonos([14, 53, 32], [11, 42, 23])
 const ASFALTO = tonos([37, 37, 46], [42, 42, 52])
-const BANQUINA = tonos([200, 40, 60], [216, 216, 222])
+const BANQUINA = tonos([132, 38, 55], [180, 175, 181])
+const LUZ = tonos([45, 45, 55], [57, 56, 68])
+const HUELLA = tonos([38, 40, 51], [48, 49, 62])
+const TIERRA = tonos([32, 48, 36], [39, 58, 43])
 
 /** Redondea los dos extremos juntos: el ancho solo puede dejar huecos. */
 function franja(g: Lienzo, izquierda: number, derecha: number, y: number, color: string) {
@@ -159,11 +152,11 @@ function franja(g: Lienzo, izquierda: number, derecha: number, y: number, color:
   g.fillRect(x, y, Math.round(derecha) - x, 1)
 }
 
-function ruta(g: Lienzo, v: Vista, geo: Geometria, c: Carrera, camara: number, base: number) {
+function ruta(g: Lienzo, v: Vista, geo: Geometria, c: Carrera, camara: number, base: number, xCamara: number) {
   for (let y = geo.horizonte; y < v.alto; y++) {
     const z = geo.zFila[y]
     const medio = geo.medioFila[y]
-    const centro = v.ancho / 2 + (corrimientoEn(z) - base - c.yo.x) * medio
+    const centro = v.ancho / 2 + (corrimientoEn(z) - base - xCamara) * medio
     const cerca = geo.bordeFila[y + 1] + camara
     const lejos = geo.bordeFila[y] + camara
     const par = coberturaFranja(cerca, lejos)
@@ -171,16 +164,35 @@ function ruta(g: Lienzo, v: Vista, geo: Geometria, c: Carrera, camara: number, b
     g.fillStyle = PASTO[tono]
     g.fillRect(0, y, v.ancho, 1)
     const banquina = medio * 0.14
+    franja(g, centro - medio * 1.28, centro + medio * 1.28, y, TIERRA[tono])
     franja(g, centro - medio - banquina, centro + medio + banquina, y, BANQUINA[tono])
     franja(g, centro - medio, centro + medio, y, ASFALTO[tono])
 
+    // El haz del auto ilumina el pavimento que queda por delante.
+    const haz = medio * Math.min(0.96, 0.54 + z * 0.016)
+    const ejeLuz = v.ancho / 2 + (c.yo.x - xCamara + c.giro * 0.14) * medio
+    const izq = Math.max(centro - medio, ejeLuz - haz)
+    const der = Math.min(centro + medio, ejeLuz + haz)
+    if (z < 38 && der > izq) {
+      g.globalAlpha = Math.min(1, (38 - z) / 18)
+      franja(g, izq, der, y, LUZ[tono])
+      g.globalAlpha = 1
+    }
     // Huellas mojadas y líneas finas de borde, ancladas al ancho de la ruta.
     for (const lado of [-1, 1]) {
       const huella = centro + lado * medio * 0.66
-      franja(g, huella - medio * 0.09, huella + medio * 0.09, y, '#222631')
+      franja(g, huella - medio * 0.09, huella + medio * 0.09, y, HUELLA[tono])
       const borde = centro + lado * medio * 0.96
       const linea = medio * 0.025
       franja(g, borde - linea, borde + linea, y, '#858895')
+      // Charcos largos y angostos: la cobertura evita destellos de un solo cuadro.
+      if (medio > 12) {
+        const agua = coberturaFranja(cerca + lado * 4, lejos + lado * 4, 11)
+        const charco = centro + lado * medio * 0.82
+        g.globalAlpha = agua * 0.32
+        franja(g, charco - medio * 0.035, charco + medio * 0.035, y, '#8290a6')
+        g.globalAlpha = 1
+      }
     }
     g.globalAlpha = par * Math.min(1, medio * 0.03)
     const linea = Math.max(0.5, medio * 0.015)
@@ -235,7 +247,12 @@ function tablero(g: Lienzo, v: Vista, c: Carrera, velocidadArriba: boolean) {
   const y = velocidadArriba ? 44 : v.alto - 6
   texto(g, String(kmh(c.yo.v)), w - 30, y, PAL.crema, 2, 'der')
   texto(g, 'KM/H', w - 6, y, PAL.suave, 1, 'der')
+  const llenas = Math.round(c.yo.v / 58 * 12)
+  for (let i = 0; i < 12; i++) rect(g, w - 66 + i * 5, y - 19, 4, 3, i >= llenas ? '#342e42' : i < 9 ? PAL.celeste : PAL.naranja)
   texto(g, 'RUTA 12', w / 2, 11, PAL.amarillo, 1, 'centro')
+  const curva = curvaPorVenir(c.yo.pos, 24)
+  if (c.enPasto) texto(g, 'PASTO', 6, 40, PAL.amarillo)
+  else if (Math.abs(curva) > 0.85 && c.yo.v > 53) texto(g, curva > 0 ? 'CURVA >' : '< CURVA', 6, 40, PAL.naranja)
 }
 
 export function dibujar(g: Lienzo, v: Vista, c: Carrera, mandos: Mandos, conTablero: boolean, conDedo = false) {
@@ -244,30 +261,50 @@ export function dibujar(g: Lienzo, v: Vista, c: Carrera, mandos: Mandos, conTabl
   const camara = c.yo.pos - Z_AUTO
   prepararCurvas(camara)
   const base = corrimientoEn(Z_AUTO)
+  // La cámara cede un poco al volante; el auto conserva su posición en la ruta.
+  const xCamara = c.yo.x - c.giro * 0.05
   cielo(g, v, geo, t, c.yo.pos)
-  ruta(g, v, geo, c, camara, base)
+  ruta(g, v, geo, c, camara, base, xCamara)
 
   // Los rivales, de lejos a cerca; los que van más cerca que el propio, después de él.
   const cerca = (z: number) => altura(geo.k, z, geo.horizonte)
   const rivales = c.rivales
-    .map((r) => ({ r, z: r.pos - camara }))
+    .map((r, i) => ({ r, i, z: distanciaEnPista(c.yo.pos, r.pos) + Z_AUTO }))
     .filter(({ z }) => z > 1.6 && z < LEJOS)
-    .sort((a, b) => b.z - a.z)
   const pintar = (r: (typeof rivales)[number]) => {
     const medio = geo.ancho / r.z
-    const cx = v.ancho / 2 + (corrimientoEn(r.z) - base + r.r.x - c.yo.x) * medio
+    const cx = v.ancho / 2 + (corrimientoEn(r.z) - base + r.r.x - xCamara) * medio
     g.globalAlpha = Math.min(1, (LEJOS - r.z) / 30)
-    auto(g, cx, cerca(r.z), ANCHO_AUTO * medio, r.r.color, false)
+    pintarAuto(g, cx, cerca(r.z), ANCHO_AUTO * medio, r.r.color, r.i % 3, r.r.v < r.r.base * 0.9, (r.r.carril - r.r.x) * 2)
     g.globalAlpha = 1
   }
-  for (const r of rivales) if (r.z > Z_AUTO) pintar(r)
+  // Los elementos de banquina y los autos comparten el orden de profundidad.
+  const elementos: { z: number; pintar: () => void }[] = rivales.map((r) => ({ z: r.z, pintar: () => pintar(r) }))
+  for (let pos = Math.ceil((camara + 3.2) / PASO_BANQUINA) * PASO_BANQUINA; pos < camara + LEJOS; pos += PASO_BANQUINA) {
+    const z = pos - camara
+    const medio = geo.ancho / z
+    if (medio < 6.44) continue
+    const centro = v.ancho / 2 + (corrimientoEn(z) - base - xCamara) * medio
+    const objetos = objetosEn(pos)
+    elementos.push({ z, pintar: () => {
+      g.globalAlpha = Math.min(1, (medio - 6.44) / 5)
+      for (const objeto of objetos) pintarObjeto(g, objeto, centro + objeto.x * medio, cerca(z), medio)
+      g.globalAlpha = 1
+    } })
+  }
 
   const medioAuto = geo.ancho / Z_AUTO
   const tiembla = Math.sin(t * 70) * 2 * Math.min(1, c.sacudon / 0.35)
   const salta = c.enPasto ? Math.sin(t * 35) * Math.min(1, c.yo.v / 22) : 0
-  auto(g, v.ancho / 2 + mandos.doblar * 2 + tiembla, cerca(Z_AUTO) + salta, ANCHO_AUTO * medioAuto, null, mandos.frena && c.yo.v > 1)
-
-  for (const r of rivales) if (r.z <= Z_AUTO) pintar(r)
+  elementos.push({ z: Z_AUTO, pintar: () => {
+    const cx = v.ancho / 2 + (c.yo.x - xCamara) * medioAuto + tiembla
+    const abajo = cerca(Z_AUTO) + salta
+    const ancho = ANCHO_AUTO * medioAuto
+    pintarAuto(g, cx, abajo, ancho, '#d62839', 0, c.frenando || (mandos.frena && c.yo.v > 1), c.giro / 1.6)
+    spray(g, cx, abajo, ancho, t, c.yo.v, c.enPasto)
+  } })
+  elementos.sort((a, b) => b.z - a.z)
+  for (const elemento of elementos) elemento.pintar()
 
   lluvia(g, v, geo, t)
   if (!conTablero) return

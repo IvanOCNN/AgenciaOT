@@ -95,6 +95,7 @@ export function Inspeccion({ lugar, onIrAlEstante }: { lugar: Lugar; onIrAlEstan
     const ventana = window as unknown as Record<string, unknown>
     ventana.__inspeccion = {
       estado: inspeccion,
+      enDestino: (id: string) => llegada.lugar === id && llegada.quieta,
       pedir,
       abrir,
       cerrar,
@@ -274,7 +275,7 @@ const _rayo = new Raycaster()
 
 /**
  * Si entre la cámara y la caja hay algo del estudio. El horneado fundido
- * incluye la espresso misma, que queda detrás de la cara de la caja: por eso
+ * incluye la cafetera misma, que queda detrás de la cara de la caja: por eso
  * el margen.
  */
 function tapada(e: ThreeEvent<PointerEvent | MouseEvent>, espacio: Object3D | undefined) {
@@ -461,30 +462,24 @@ function Suelto({
   const { scene } = useGLTF(objeto.modelo, undefined, undefined, conKTX2)
   const gl = useThree((s) => s.gl)
   const grupo = useRef<Group>(null)
-  // El original queda en su sitio durante la descarga. La taza y el filtro
-  // central también pueden estar en las manos de Fabricio.
+  // El original queda en su sitio durante la descarga. La taza puede
+  // estar en la mano de Fabricio.
   const origen = useRef<{ mostrar: (visible: boolean) => void; base: Vector3 } | null>(null)
   useEffect(() => {
     const cuarto = estudio.getObjectByName(NOMBRE_ESPACIO)
     if (!cuarto) return
-    const nombres = objeto.id === 'espresso'
-      ? ['espresso', 'portafiltro_0', 'portafiltro_1', 'portafiltro_2']
-      : [objeto.id === 'taza-latte' ? 'taza_barra' : objeto.id.replaceAll('-', '_')]
-    const piezas = nombres.flatMap((n) => cuarto.getObjectByName(`suelto_${n}`) ?? [])
-    if (!piezas.length) return
+    const nombre = objeto.id === 'taza-latte' ? 'taza_barra' : objeto.id.replaceAll('-', '_')
+    const pieza = cuarto.getObjectByName(`suelto_${nombre}`)
+    if (!pieza) return
     const base = cuarto.getObjectByName(objeto.ancla)?.getWorldPosition(new Vector3()) ?? new Vector3(...objeto.lugar)
     if (objeto.donde === 'estante') {
       // El pico del pato y el lente desplazan el centro respecto del origen de Blender.
-      const centro = new Box3().setFromObject(piezas[0], true).getCenter(new Vector3())
+      const centro = new Box3().setFromObject(pieza, true).getCenter(new Vector3())
       base.x = centro.x
       base.z = centro.z
     }
     const mostrar = (visible: boolean) => {
-      for (const m of piezas) {
-        const enMano = (m.name === 'suelto_taza_barra' && cosaEnUso('taza')) ||
-          (m.name === 'suelto_portafiltro_1' && cosaEnUso('portafiltro'))
-        m.visible = visible && !enMano
-      }
+      pieza.visible = visible && !(nombre === 'taza_barra' && cosaEnUso('taza'))
     }
     origen.current = { mostrar, base }
     return () => {

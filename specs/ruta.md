@@ -34,14 +34,19 @@ medios anchos de asfalto (x = ±1 es el borde).
 - **La ruta**: trece tramos de largo y curva (1350 en total). Cada curva entra y
   sale en 30 tramos con una curva suave, así el volante no salta. Empieza y
   termina derecha, en la meta (un damero).
-- **El auto**: acelera hacia 58 tramos/s (232 km/h en el tablero), frena, y la
-  curva lo empuja para afuera según la velocidad al cuadrado. En la curva más
-  cerrada, a fondo, ni doblando todo se la sostiene: hay que levantar. En el pasto
-  el tope es 22, y el alambrado está en x = ±2.
-- **Siete rivales**, cada uno con su velocidad (51 a 57) y un poco más lentos
-  en las curvas. Si el auto propio les tapa el carril, se abren para el otro lado.
-- **Choques**: darle de atrás a un rival deja el auto pegado detrás y al 80% de
-  su velocidad, y los dos se abren un poco.
+- **El auto**: acelera hacia 58 tramos/s (232 km/h), con más empuje a baja
+  velocidad. La dirección tiene inercia lateral corta y más autoridad a
+  velocidades medias; en el pasto pierde agarre y velocidad (tope de 22).
+  La curva lo empuja hacia afuera según la velocidad al cuadrado.
+  En las curvas cerradas conviene frenar antes y acelerar a la salida.
+- **Siete rivales**, con distinta velocidad (51 a 57), que anticipan las curvas,
+  buscan un carril libre para pasar y levantan si quedan bloqueados. El tráfico
+  se vuelve a encontrar al sacar una vuelta. Todos deciden sobre el mismo
+  estado del tráfico. Después se resuelven los alcances, también en cadena,
+  con un mínimo de 1,5 tramos para los rivales que comparten carril.
+- **Choques**: de atrás se pierde velocidad y se mantiene la separación
+  longitudinal; de costado se pierde velocidad y se separan lateralmente. El
+  alambrado frena el auto y produce un sacudón.
 - **Largada** con semáforo de tres segundos; se sale último de ocho. Tres
   vueltas. El puesto es uno más que los que van adelante, y se congela al cruzar
   la meta.
@@ -49,8 +54,8 @@ medios anchos de asfalto (x = ±1 es el borde).
   más de 0,1 s por llamada. La curva se interpola entre tramos, también al
   dibujar, para evitar saltos al pasar de un tramo al siguiente.
 
-Un piloto que compensa la curva (`piloto`) termina primero en unos 72 s. Una persona
-con teclado, que dobla a todo o nada, pierde en las curvas y en los choques.
+El piloto de muestra anticipa el frenado y compensa la curva. El tiempo y la
+dificultad para una persona quedan por probar jugando.
 
 ## Los mandos
 
@@ -70,10 +75,18 @@ pantalla del estudio, pero con la curva de verdad: el corrimiento a cada
 profundidad es la doble suma de la curva que viene (`prepararCurvas`). La ruta
 y los autos comparten la proyección al centro de cada fila. Las franjas se
 promedian sobre la distancia que abarca cada fila para que no titilen al
-acercarse al horizonte. El asfalto mojado tiene huellas y líneas de borde.
-Los rivales son el mismo auto de la pantalla, recoloreado y a escala, con
-reducción filtrada cuando están lejos y una aparición gradual en el horizonte.
-La ciudad depende del recorrido, y las gotas tienen trayectoria continua.
+acercarse al horizonte. El asfalto mojado tiene huellas, líneas de borde y un haz
+de luz en bandas. La banquina tiene postes reflectantes, árboles, faroles y
+señales de curva, ubicados en la pista y proyectados junto con los autos.
+Los autos tienen sprites propios de pixel art, con carrocería en tres tonos,
+vidrios, ruedas, luces de freno y tres siluetas. El propio se inclina con la
+dirección, la cámara cede un poco al volante y las ruedas levantan agua.
+Las luces se reflejan en el asfalto.
+Los sprites se reducen con filtrado a distancia y aparecen gradualmente en el
+horizonte. La ciudad tiene edificios en dos planos y siluetas del monte.
+Su desplazamiento depende del recorrido y las gotas tienen trayectoria continua.
+El tablero muestra una barra de velocidad y advierte del pasto y de las curvas
+cerradas que vienen.
 El reloj de los efectos avanza junto a la carrera y se congela en pausa.
 El búfer apunta a 210 de alto y se estira por un entero de píxeles
 (`vista.ts`). El cuadro va siempre apaisado: en un celular parado queda en el medio, con
@@ -96,6 +109,7 @@ sitio.
 | `src/juegos/ruta/carrera.ts` | la carrera, pura |
 | `src/juegos/ruta/partida.ts` | menú, pausa, fin, mandos y mejor tiempo (en `localStorage`) |
 | `src/juegos/ruta/dibujo.ts`, `proyeccion.ts`, `vista.ts` | el lienzo y las cuentas de perspectiva |
+| `src/juegos/ruta/autos.ts`, `banquina.ts` | los sprites, el agua y los objetos de banquina |
 | `src/juegos/ruta/JuegoRuta.tsx` | el diálogo, perezoso |
 | `src/juegos/ruta/ZonaRuta.tsx`, `OfertaRuta.tsx`, `abierto.ts` | la entrada desde el estudio |
 | `src/juegos/Oferta.tsx`, `tapada.ts` | lo que comparte con el pool |
@@ -103,7 +117,7 @@ sitio.
 
 ## Medido
 
-Mediciones de la versión inicial. La revisión de fluidez y detalle queda sin
+Mediciones de la versión inicial. La revisión de conducción y pixel art queda sin
 medir en pantalla.
 
 - Chunk perezoso de 18,7 kB (7,5 kB comprimido).

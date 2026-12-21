@@ -159,6 +159,9 @@ def juntar(nombre, raiz, vuelta=math.pi):
         me.materials.append(m)
     for p in me.polygons:
         p.use_smooth = True
+    if nombre in ('estante_pato', 'estante_consola', 'estante_camara'):
+        # Conservar planos el frente de la portátil y los cantos de los mandos.
+        me.set_sharp_from_angle(angle=math.radians(48))
     o = bpy.data.objects.new(nombre, me)
     bpy.context.scene.collection.objects.link(o)
     for q in todas:
@@ -287,7 +290,8 @@ def main():
     os.makedirs(SALIDA, exist_ok=True)
     os.makedirs(PUBLICO, exist_ok=True)
     pedidos = args.solo.split(',')
-    lugares = lugares_del_estudio([GRANDES[i]['lugar'] for i in pedidos if i in GRANDES])
+    anclas = [GRANDES[i]['lugar'] for i in pedidos if i in GRANDES]
+    lugares = lugares_del_estudio(anclas) if anclas else {}
     for id_ in pedidos:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         T.IMAGENES.clear()

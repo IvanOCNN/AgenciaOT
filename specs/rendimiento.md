@@ -8,6 +8,16 @@ volvé a medirlo antes de confiar.
 
 ---
 
+## Tercera pasada de personajes y estudio (2026-12-20)
+
+En Chromium con foco y GTX 1050 Ti, a 1600 × 900 y DPR 1,
+`medir-fps.mjs` registró 60 FPS durante seis segundos, 36 llamadas y
+168.380 triángulos por cuadro. El estudio dibuja a 1365 × 768.
+En la prueba de 1366 × 768 de `medir-vram.mjs --notebook`, el contexto
+del estudio usó 15,4 MB de texturas y 10,0 MB de búferes. El de proyectos
+usó 7,3 MB. La medición recorre los seis lugares, el filtro, los cuadros
+y la estantería. El límite de 32 MB se aplica por contexto.
+
 ## Segunda pasada de personajes (2026-12-20)
 
 Con manos y ropa en relieve, la portada a 1366 × 768 en GTX 1050 Ti

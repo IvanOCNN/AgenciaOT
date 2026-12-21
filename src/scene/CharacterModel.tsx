@@ -5,7 +5,7 @@ import { useTexture } from '@react-three/drei'
 import { revelarMateriales } from './revelado'
 import { CLIP_ALIASES, clipNameFromPath } from './clips'
 import { avanzarPose, clipDePose, clipPropio, iniciarPose, sinHuesosDeMas, stripRootMotion } from './clipsDePose'
-import { arrancaDe, escucharReinicio, reiniciar, repetirDesdeBucle, volverAlBucle } from './bucleDeClip'
+import { arrancaDe, escucharReinicio, esperaDelCafe, reiniciar, repetirDesdeBucle, volverAlBucle } from './bucleDeClip'
 import { PREFIJO_DE_COSA, cosasDeLasPistas } from './cosasDeClip'
 import { CosaDeClip } from './DeMano'
 import { ModelBoundary } from './ModelBoundary'
@@ -82,6 +82,8 @@ export interface CharacterModelProps {
    * (`cosasDeClip.ts`).
    */
   clipPropio?: string
+  /** Espera en la máquina hasta que se elige Cocina. */
+  esperaCafe?: boolean
   action?: CharacterAction
   /**
    * Segundos de reposo entre gesto y gesto del idle. Las animaciones de idle
@@ -462,10 +464,17 @@ function Rig({
   onActionComplete,
   enLaMano,
   clipPropio: propio,
+  esperaCafe = false,
 }: RigProps) {
   const innerRef = useRef<Group>(null)
   const activeAction = useRef<AnimationAction | null>(null)
   const restTimer = useRef(0)
+  const clipDeEspera = useMemo(() => {
+    if (!propio || action !== 'cafe' || CLIP_FIJO !== null) return null
+    const cafe = animations.find((c) => CLIP_ALIASES.cafe.some((alias) => c.name.toLowerCase().includes(alias)))
+    return cafe ? esperaDelCafe(cafe) : null
+  }, [animations, propio, action])
+  const esperandoCafe = esperaCafe && clipDeEspera !== null
 
   // Las cosas del clip: una por cada `prop_*` de sus pistas.
   const cosas = useMemo(() => cosasDeLasPistas(animations.flatMap((c) => c.tracks.map((t) => t.name))), [animations])
@@ -738,7 +747,7 @@ function Rig({
     if (!hasClips) return
 
     const wanted = CLIP_ALIASES[action]
-    const clip =
+    const clip = (esperandoCafe ? clipDeEspera : null) ??
       animations.find((c) => wanted.some((w) => c.name.toLowerCase().includes(w))) ??
       animations.find((c) => c.name.toLowerCase().includes('idle')) ??
       animations[0]
@@ -748,10 +757,13 @@ function Rig({
     if (propio) repetirDesdeBucle(current)
 
     const inicio = dePuesto ? inicioDePose(current, Boolean(propio)) : 0
-    iniciarPose(current, activeAction.current, inicio)
+    // Volver a la máquina desde la banqueta es un reinicio de la secuencia:
+    // interpolar el cuerpo y sus props entre los dos lugares cruzaría muebles.
+    if (clipDeEspera) activeAction.current?.stop()
+    iniciarPose(current, clipDeEspera ? null : activeAction.current, inicio)
     activeAction.current = current
     restTimer.current = 0
-  }, [animations, hasClips, action, mixer, propio])
+  }, [animations, hasClips, action, mixer, propio, clipDeEspera, esperandoCafe])
 
   // Avisa cuando termina una animación de un solo uso, para que quien la
   // disparó no tenga que adivinar cuánto dura.
@@ -779,11 +791,11 @@ function Rig({
     () =>
       escucharReinicio((cual) => {
         const current = activeAction.current
-        if (!current || !propio || CLIP_FIJO !== null || (cual !== 'todos' && cual !== action)) return
+        if (!current || !propio || esperandoCafe || CLIP_FIJO !== null || (cual !== 'todos' && cual !== action)) return
         reiniciar(current)
         mixer.update(0)
       }),
-    [action, propio, mixer],
+    [action, propio, mixer, esperandoCafe],
   )
 
   // Ciclo del idle: hace el gesto una vez, se congela en el primer fotograma

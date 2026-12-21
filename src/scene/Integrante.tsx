@@ -98,7 +98,7 @@ function Sombra() {
   )
 }
 
-export function Integrante({ puesto, datos }: { puesto: Puesto; datos: TeamMember }) {
+export function Integrante({ puesto, datos, cafeActivo }: { puesto: Puesto; datos: TeamMember; cafeActivo: boolean }) {
   const punto = useAncla(puesto.ancla)
   const objetivo = useAncla(puesto.mirarA ? { objeto: puesto.mirarA, desde: 'centro' } : null)
   const giroAncla = useGiroDe(puesto.girarConElAncla ? puesto.ancla.objeto : null)
@@ -127,6 +127,7 @@ export function Integrante({ puesto, datos }: { puesto: Puesto; datos: TeamMembe
           modelPath={datos.modelPath}
           clipPaths={datos.clipPaths}
           clipPropio={propio}
+          esperaCafe={Boolean(propio) && puesto.accion === TAZA.pose && !cafeActivo}
           texturePath={datos.texturePath}
           normalPath={datos.normalPath}
           roughnessPath={datos.roughnessPath}

@@ -29,7 +29,7 @@ Lo que hay hoy, en corto:
   (Gamer, Pool, Cocina) y el estante, fuera del menú. Las **zonas tocables**
   —el sillón, los escritorios, la PC gamer, la mesa, la barra— llevan a cada
   lugar ([`camaras.md`](specs/camaras.md)).
-- **Inspección**: la espresso, la cafetera, el mate, la taza, los pósters y los
+- **Inspección**: la cafetera de filtro, el mate, la taza, los pósters y los
   objetos del estante se miran de cerca con su ficha; sólo en escritorio
   ([`inspeccion.md`](specs/inspeccion.md)).
 - **Dos juegos** que se cargan perezosos: el **pool**, tocando la mesa
@@ -180,7 +180,7 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?tono=no  sin tono; también suave, media (la omisión con ?sinps1) y fuerte
 ?entrada=0  clava el barrido en ese progreso y no lo avanza nunca
 ?sinps1   sin el look PS1, que viene prendido: el de basement, con su tono y su FXAA
-?ps1=360  el búfer PS1 apuntando a otro alto; la perilla fija es ALTO_PS1 (768: 540 en 1080); ?ps1=0 lo apaga
+?ps1=360  el búfer PS1 apuntando a otro alto; la perilla fija es ALTO_PS1 (768 en 1080 con color de 4 bytes); ?ps1=0 lo apaga
 ?entero=no  el búfer al alto pedido aunque el píxel no sea un entero de pantalla
 ?tramaps1=1 la trama de 15 bits entera; viene a la mitad
 ?afin=0.4 la textura afín de la consola, de 0 a 1; viene apagada
@@ -205,7 +205,7 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?horneado=b  otro horneado del estudio, cuarto-b.glb, para comparar luces
 ?ojo        al bajar, el cierre con los dos párpados de antes, para comparar
 ?vida=no    como antes del 2026-12-14: sin autos ni ventanas, la tele con el Pong y sin tope de tiempo
-?inspeccion=no  sin mirar de cerca los objetos (la espresso, la cafetera, el mate, la taza, los pósters y
+?inspeccion=no  sin mirar de cerca los objetos (la cafetera de filtro, el mate, la taza, los pósters y
           el estante, al que se llega desde Pool); viene prendida desde el 2026-12-20, sólo en escritorio
 ?pool=no    sin la entrada al pool, que viene prendida: tocar la mesa ofrece jugar
 ?zonas=ver  las zonas que llevan a cada lugar (el sillón, los escritorios…), en líneas: ver specs/camaras.md
@@ -325,10 +325,10 @@ src/
 public/
   models/
     escena/cuarto.<hash>.glb  el estudio, con la luz horneada adentro; hoy
-                       cuarto.03c3de39b5.glb. El nombre lo pone publicar-cuarto.mjs
+                       cuarto.de9ee07f24.glb. El nombre lo pone publicar-cuarto.mjs
                        y lo lee src/scene/cuarto-publicado.json
     escena/cuarto-contorno.glb  las aristas de la entrada (hornear-contorno.mjs)
-    objetos/           lo que se mira de cerca: la espresso, la cafetera, el mate, la taza,
+    objetos/           lo que se mira de cerca: la cafetera de filtro, el mate, la taza,
                        los pósters y los del estante, casi todos con su .json de ficha; y
                        los prop-*.glb que la gente lleva en la mano
     poses/             las poses compartidas (pose-*.glb); en <nombre>/, los clips propios

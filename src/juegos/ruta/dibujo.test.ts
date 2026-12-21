@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { nuevaCarrera } from './carrera'
+import { LARGO, nuevaCarrera } from './carrera'
+import { pintarAuto } from './autos'
 import { dibujar } from './dibujo'
 import { calcularVista } from './vista'
 
@@ -8,8 +9,22 @@ function lienzo() {
   const trazos: unknown[][] = []
   const pincel = {
     canvas: {
+      width: 640,
       ownerDocument: {
-        createElement: () => ({ width: 0, height: 0, getContext: () => ({ fillRect() {} }) }),
+        createElement: () => {
+          const pixeles: unknown[][] = []
+          return {
+            width: 0,
+            height: 0,
+            pixeles,
+            getContext: () => ({
+              fillStyle: '',
+              fillRect(x: number, y: number, w: number, h: number) {
+                pixeles.push([this.fillStyle, x, y, w, h])
+              },
+            }),
+          }
+        },
       },
     },
     fillStyle: '',
@@ -19,7 +34,7 @@ function lienzo() {
       trazos.push(['rect', this.fillStyle, this.globalAlpha, x, y, w, h])
     },
     drawImage(_sprite: unknown, x: number, y: number, w: number, h: number) {
-      trazos.push(['auto', this.globalAlpha, this.imageSmoothingEnabled, x, y, w, h])
+      trazos.push(['auto', this.globalAlpha, this.imageSmoothingEnabled, x, y, w, h, _sprite])
     },
   }
   return { g: pincel as unknown as CanvasRenderingContext2D, trazos }
@@ -62,5 +77,35 @@ describe('el dibujo de la carrera', () => {
     expect(ancho).toBeLessThan(9)
     expect(autos[1][1]).toBe(1)
     expect(autos[1][2]).toBe(false)
+  })
+
+  it('la posición visible de un rival coincide aunque lleve una vuelta menos', () => {
+    const c = nuevaCarrera()
+    c.yo.pos = LARGO + 100
+    c.rivales = c.rivales.slice(0, 1)
+    c.rivales[0].pos = 110
+    const primero = lienzo()
+    dibujar(primero.g, vista, c, mandos, false)
+    c.rivales[0].pos += LARGO
+    const segundo = lienzo()
+    dibujar(segundo.g, vista, c, mandos, false)
+    expect(primero.trazos).toEqual(segundo.trazos)
+  })
+
+  it('el freno, la dirección y las carrocerías tienen sus propios píxeles', () => {
+    const { g, trazos } = lienzo()
+    pintarAuto(g, 80, 160, 64, '#c72036', 0, false)
+    pintarAuto(g, 80, 160, 64, '#c72036', 0, true)
+    pintarAuto(g, 80, 160, 64, '#c72036', 0, false, 1)
+    pintarAuto(g, 80, 160, 64, '#c72036', 1, false)
+    pintarAuto(g, 80, 160, 64, '#c72036', 0, false)
+    const autos = trazos.filter(([tipo]) => tipo === 'auto')
+    const sprites = autos.map((trazo) => trazo[7])
+    expect(new Set(sprites).size).toBe(4)
+    expect(sprites[0]).toBe(sprites[4])
+    expect(sprites[0]).not.toEqual(sprites[1])
+    expect(sprites[0]).not.toEqual(sprites[2])
+    expect(sprites[0]).not.toEqual(sprites[3])
+    expect(g.globalAlpha).toBe(1)
   })
 })

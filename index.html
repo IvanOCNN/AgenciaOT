@@ -59,7 +59,7 @@
       Sin el atributo el preload queda en modo `no-cors`, no coincide, y el
       navegador se baja el archivo DOS VECES. Medido.
     -->
-    <link rel="preload" href="/models/escena/cuarto-contorno.glb" as="fetch" type="model/gltf-binary" crossorigin />
+    <link rel="preload" href="/models/escena/cuarto-contorno.glb?v=%CONTORNO_VERSION%" as="fetch" type="model/gltf-binary" crossorigin />
     <link rel="preload" href="%CUARTO_GLB%" as="fetch" type="model/gltf-binary" crossorigin />
 
     <!--

@@ -22,6 +22,8 @@ export interface Lugar {
   giro: number
   /** FOV vertical en apaisado, en grados. Sin esto, el 75 de siempre. Ver `specs/camaras.md`. */
   fov?: number
+  /** Conservar el ancho de este formato al angostar la ventana. */
+  aspectoMinimo?: number
   /**
    * Lo que cambia con la pantalla parada: otro punto, otra distancia. Ahí `fov`
    * son los grados que entran **de costado**; el vertical lo abre `FovAdaptable`.

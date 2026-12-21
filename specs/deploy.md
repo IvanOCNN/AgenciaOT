@@ -11,6 +11,12 @@ X-Content-Type-Options, X-Frame-Options— no tenían dónde existir.
 
 ## Plataforma
 
+Vite calcula una versión por archivo a partir del contenido de cada GLB o
+KTX2 mutable de la escena. La precarga del contorno y las descargas de three
+usan la misma consulta `?v=`. Así el navegador renueva sólo lo que cambió
+aunque la copia anterior todavía tenga un día de caché. El cuarto horneado
+conserva el hash en el nombre.
+
 **Vercel.** La configuración está en [`vercel.json`](../vercel.json), versionada
 con el resto del repo.
 

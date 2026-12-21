@@ -34,17 +34,15 @@ export interface ObjetoInspeccionable {
   aumento?: number
   /** Cómo se presenta abierto, en radianes; sin esto, de tres cuartos y desde arriba. */
   presentacion?: { x: number; y: number }
-  /** Hasta cuánto se lo deja girar para cada lado; sin esto, entero. */
-  topeGiro?: number
 }
 
 /*
   La biblioteca de `armar-cuarto.py`: un vacío en (−X0 + fondo, centro_y) =
-  (−7,58, −2,0) de Blender. Tres columnas, dos filas abiertas y una cerrada.
+  (−7,58, −2,0) de Blender. Siete columnas, tres filas abiertas y una cerrada.
   Al girar −π/2 la biblioteca, la columna pasa al eje Z de three.
 */
 function enElEstante(c: number, f: number): [number, number, number] {
-  return [-7.78, 0.115 + ((3 - 0.08 - 0.035) / 3) * f, 2 + ((5.2 - 0.035) / 3) * (c - 1)]
+  return [-7.78, 0.115 + ((3 - 0.08 - 0.035) / 4) * f, 2 + ((5.2 - 0.035) / 7) * (c - 3)]
 }
 const DE_FRENTE = Math.PI / 2
 
@@ -52,36 +50,14 @@ const DE_FRENTE = Math.PI / 2
   Los pósters de `posters()` en `armar-cuarto.py`, sueltos por
   `posters-sueltos.mjs`: el lugar es el origen de cada .glb (la base, con la
   espalda contra la pared) y el giro, su `rotacionY`, como dice su .json.
-  Abiertos van de frente y giran poco: atrás no tienen nada.
+  Abiertos van de frente y pueden girarse por completo.
 */
-const COLGADO = { presentacion: { x: 0, y: 0 }, topeGiro: 0.5 }
+const COLGADO = { presentacion: { x: 0, y: 0 } }
 const HACIA_ADENTRO = Math.PI
 const HACIA_EL_FONDO = 0
 const HACIA_LA_IZQUIERDA = 4.7124
 
 export const objetos: ObjetoInspeccionable[] = [
-  {
-    id: 'espresso',
-    nombre: 'Máquina de espresso',
-    que: 'Tres grupos, sobre la mesada de la cocina',
-    datos: [
-      { etiqueta: 'Diseño', valor: 'Propio, sin marca' },
-      { etiqueta: 'Grupos', valor: '3' },
-      { etiqueta: 'Triángulos', valor: '4.864' },
-      { etiqueta: 'Textura', valor: 'Una de 1024², pintada' },
-      { etiqueta: 'Hecha en', valor: 'Blender' },
-    ],
-    nota:
-      'La armamos pieza por pieza para la barra del estudio, y la marca de la chapa es la nuestra. El metal, la mugre y los cantos gastados no son luz: están pintados en una sola textura.',
-    modelo: '/models/objetos/espresso-ot.glb',
-    // `cocina.py`: (x0 + 1,76, Y - 0,33) sobre la mesada de 0,92, pasado a
-    // three como (x, z, -y). La x la confirma `puesto_cafe` del .glb.
-    lugar: [-5.62, 0.92, -4.67],
-    giro: 0,
-    caja: [1.051, 0.471, 0.597],
-    ancla: 'ancla_espresso',
-  },
-
   // De la cocina, del equipo y de la barra: como los pósters, el lugar y el giro
   // salen del .json de cada uno.
   {
@@ -139,8 +115,7 @@ export const objetos: ObjetoInspeccionable[] = [
     presentacion: { x: 0.8, y: 0.45 },
   },
 
-  // La biblioteca. Abajo, de izquierda a derecha mirándola: la cámara, la
-  // portátil, el pato y el tocadiscos; al medio, el cubo y Suzanne.
+  // Arriba, el cubo, la consola y Suzanne. El pato ocupa el centro.
   {
     id: 'pato',
     nombre: 'Pato de goma',
@@ -153,10 +128,10 @@ export const objetos: ObjetoInspeccionable[] = [
     nota:
       'Cuando algo no anda, se lo explicamos línea por línea. A mitad de camino **el error aparece solo**: contarlo en voz alta obliga a leer lo que escribiste y no lo que creés que escribiste. Nunca interrumpe y nunca cobra.',
     modelo: '/models/objetos/estante-pato.glb',
-    lugar: enElEstante(1, 1),
+    lugar: enElEstante(3, 2),
     aumento: 2.1,
     giro: DE_FRENTE + 0.4,
-    caja: [0.107, 0.126, 0.165],
+    caja: [0.114, 0.1261, 0.1595],
     ancla: 'ancla_pato',
     donde: 'estante',
   },
@@ -172,7 +147,7 @@ export const objetos: ObjetoInspeccionable[] = [
     nota:
       'La mona que trae Blender para probar una luz antes de tener algo que iluminar. Este estudio salió del mismo programa: **paredes, muebles y espresso, modelados y horneados por nosotros**, sin un solo modelo comprado. Ella estuvo primero.',
     modelo: '/models/objetos/estante-suzanne.glb',
-    lugar: enElEstante(0, 2),
+    lugar: enElEstante(0, 3),
     aumento: 2.9,
     giro: DE_FRENTE,
     caja: [0.11, 0.143, 0.11],
@@ -192,7 +167,7 @@ export const objetos: ObjetoInspeccionable[] = [
     nota:
       'Cualquier mezcla se arma en **20 movimientos o menos**, y se demostró en 2010 partiendo el problema en pedazos que una computadora pudiera revisar de a uno. Con un sistema grande hacemos lo mismo. Este cubo, igual, sigue mezclado desde que llegó.',
     modelo: '/models/objetos/estante-rubik.glb',
-    lugar: enElEstante(2, 2),
+    lugar: enElEstante(6, 3),
     aumento: 4.5,
     giro: DE_FRENTE + 0.3,
     caja: [0.061, 0.059, 0.061],
@@ -211,10 +186,10 @@ export const objetos: ObjetoInspeccionable[] = [
     nota:
       'De acá viene el look de este sitio: **pocos píxeles, pocos colores** y nada que lo disimule. Lo hacemos a propósito y midiendo, porque una imagen chica también es una página que carga rápido. Las pilas, como siempre, se acaban en el mejor momento.',
     modelo: '/models/objetos/estante-consola.glb',
-    lugar: enElEstante(1, 2),
+    lugar: enElEstante(3, 3),
     aumento: 2.8,
     giro: DE_FRENTE,
-    caja: [0.09, 0.151, 0.06],
+    caja: [0.09, 0.151, 0.0612],
     ancla: 'ancla_consola',
     donde: 'estante',
   },
@@ -230,7 +205,7 @@ export const objetos: ObjetoInspeccionable[] = [
     nota:
       'Un disco se pone y se escucha entero. Es lo más parecido que tenemos a una regla para concentrarnos: **un lado sin mirar el teléfono** y, cuando hay que darlo vuelta, una pausa para ver lo que hicimos. Quién elige el disco es otra discusión.',
     modelo: '/models/objetos/estante-tocadiscos.glb',
-    lugar: enElEstante(0, 1),
+    lugar: enElEstante(1, 1),
     aumento: 1.1,
     giro: DE_FRENTE,
     caja: [0.42, 0.122, 0.33],
@@ -247,12 +222,12 @@ export const objetos: ObjetoInspeccionable[] = [
       { etiqueta: 'Rollo', valor: '36 fotos' },
     ],
     nota:
-      'A Iván, Joaquín y Nilo **los armamos desde una foto**: la pasamos a un modelo 3D, le pusimos esqueleto y lo sentamos a trabajar en este estudio. Fabricio todavía espera las suyas.',
+      'El aro estriado sirve para enfocar a mano. Con **36 fotos por rollo**, antes de apretar el disparador había que elegir bien el encuadre. En el estudio también nos tomamos ese tiempo con cada cámara.',
     modelo: '/models/objetos/estante-camara.glb',
-    lugar: enElEstante(2, 1),
+    lugar: enElEstante(5, 1),
     aumento: 2.8,
     giro: DE_FRENTE - 0.3,
-    caja: [0.137, 0.103, 0.091],
+    caja: [0.142, 0.103, 0.0935],
     ancla: 'ancla_camara',
     donde: 'estante',
   },
@@ -366,29 +341,10 @@ export const objetos: ObjetoInspeccionable[] = [
     nota:
       'Café, código, mate y pool, en ese orden y **sin condición de salida**. Lo diseñamos nosotros con la misma letra de las pantallas del estudio, y cuelga arriba de la mesa gamer para que nadie se olvide de la última línea.',
     modelo: '/models/objetos/poster-bucle.glb',
-    lugar: [-0.45, 1.653, 4.983],
+    lugar: [0, 1.653, 4.983],
     giro: HACIA_ADENTRO,
     caja: [0.504, 0.734, 0.034],
     ancla: 'ancla_poster_bucle',
-    ...COLGADO,
-  },
-  {
-    id: 'poster-funciona',
-    nombre: 'Funciona en mi máquina',
-    que: 'Un certificado que nadie pidió',
-    datos: [
-      { etiqueta: 'Tipo', valor: 'Póster propio' },
-      { etiqueta: 'Emitido por', valor: 'OT Web' },
-      { etiqueta: 'Garantía', valor: 'Ninguna' },
-      { etiqueta: 'Marco', valor: 'Blanco, 50 × 73 cm' },
-    ],
-    nota:
-      'La frase más vieja del oficio, con sello y todo. La colgamos como recordatorio: **si sólo anda en nuestra compu, no anda**. Por eso cada cambio de este sitio pasa por pruebas antes de publicarse.',
-    modelo: '/models/objetos/poster-funciona.glb',
-    lugar: [0.5, 1.583, 4.983],
-    giro: HACIA_ADENTRO,
-    caja: [0.504, 0.734, 0.034],
-    ancla: 'ancla_poster_funciona',
     ...COLGADO,
   },
   {

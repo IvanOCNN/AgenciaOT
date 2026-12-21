@@ -75,6 +75,12 @@ export function fovVertical(fov: number, aspecto: number) {
   return Math.min(TOPE_FOV, Math.max(fov, necesario))
 }
 
+/** Al interpolar el viaje se conserva el ancho útil del destino. La
+ * corrección por debajo de 1 la hace aplicarFov una sola vez. */
+export function fovDeLugar(lugar: Lugar, aspecto: number) {
+  return fovVertical(lugar.fov ?? FOV, Math.max(1, aspecto) / (lugar.aspectoMinimo ?? 1))
+}
+
 /**
  * Le pone a la cámara el FOV de un lugar para una pantalla de ese aspecto.
  * Suelta y no en un componente: el compilador de React no deja escribirle a un

@@ -65,10 +65,14 @@ la punteaba entera.
 
 ### Gamer mira por encima del respaldo
 
+En ventanas casi cuadradas se amplía el campo vertical para conservar el
+ancho de Gamer (aspecto mínimo 1,65) y del estante (1,72). A 1100 × 1000
+las seis piezas tienen que quedar dentro del lienzo y accesibles por teclado.
+
 Hasta el 2026-12-20 la cámara iba a 1,3 m, por detrás y a la izquierda de quien
 juega. Desde ahí, el respaldo de la silla gamer le tapaba el brazo y el hombro.
-Ahora va a 2 m y mira 6 a 11 cm más abajo, apaisado y parado, desde el mismo lugar
-y con el mismo giro. El respaldo queda por debajo del hombro, y detrás siguen
+Ahora va a 2 m. En horizontal la mirada se desplaza 55 cm hacia la PC
+para incluir el cuadro de código sobre el monitor. El respaldo queda por debajo del hombro, y detrás siguen
 el pool, el estar y la ciudad. Más cerca no se podía, porque la pared está a
 86 cm del puesto.
 
@@ -85,7 +89,8 @@ desde el 2026-12-18 se llega viajando, con paralaje y balanceo, como a las
 demás. El plano también cambió. Desde el 2026-12-20 va del lado del estar, a
 1,6 m de alto, a 5,1 m del punto que mira y con 38° (lente largo). Entran la
 barra con sus tres banquetas, la heladera, los ventanales y quien se hace el
-café. Los globos cuelgan por encima de su cabeza.
+café. Los globos cuelgan por encima de su cabeza. Con el giro de 0,49 rad
+la heladera deja libre el centro de la cafetera de filtro para el clic.
 
 *Por qué bajó (2026-12-20):* desde 3,2 m los globos, a 1,75–1,98 m, caían a la
 altura de la cara de quien está parado en la espresso. Mirarlo 50 cm más abajo
@@ -203,8 +208,11 @@ mundo, no del puesto: si un puesto **rota**, hay que recalibrar.
 con las letras de la landing —JetBrains Mono a 11 px en caja alta— y una sombra
 suave para leerse sobre cualquier vista. Se recorre con Tab o con las flechas.
 El detalle del lugar ("El estar, con la tele") sólo lo anuncia el lector de
-pantalla. Hubo un cartel que lo mostraba 2,8 s al elegir y un `title` al pasar el
-mouse: Iván los sacó el 2026-12-20, porque sobraban.
+pantalla: al viajar sólo cambia el estado activo del botón, y no se superponen
+carteles ni títulos emergentes al estudio. Hubo un cartel que lo mostraba 2,8 s
+al elegir y un `title` al pasar el mouse: Iván los sacó el 2026-12-20, porque
+sobraban. En Equipo se oculta la malla de conos punteados para despejar la
+cocina. Las lámparas conservan la luz horneada.
 
 **Va centrado en la barra fija del sitio** (`sitio/Barra.tsx`, 2026-12-18):
 la escena lo monta ahí con un portal, y así sigue a mano al

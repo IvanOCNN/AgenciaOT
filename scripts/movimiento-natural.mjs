@@ -126,6 +126,12 @@ function animar(doc, clave) {
       cuello.setElement(i, leer(cuello, i).multiply(giro(0.35 * x - 0.85 * a, 0.35 * y, 0.35 * z)).toArray())
       cabeza.setElement(i, leer(cabeza, i).multiply(giro(0.65 * x + 0.4 * a, 0.65 * y, 0.65 * z)).toArray())
     }
+    // Acercar la boca al pocillo sin inclinarlo ni cambiar la mirada.
+    if (clave === 'fabricio/cafe' && t > 28.25 && t < 30.65) {
+      const acerca = giro(6 * pulso(t, 28.25, 28.8, 30.1, 30.65))
+      cuello.setElement(i, leer(cuello, i).multiply(acerca).toArray())
+      cabeza.setElement(i, leer(cabeza, i).premultiply(acerca.invert()).toArray())
+    }
   }
 
   if (clave === 'fabricio/cafe') manoLibre(pista, tiempos)
@@ -149,6 +155,22 @@ function animar(doc, clave) {
 // Sólo mientras camina con la derecha suelta. La pose del muslo da
 // la dirección de extensión de cada falange en este rig.
 function manoLibre(pista, tiempos) {
+  // Al girar para sentarse, despejar la mano del pantalón desde el hombro.
+  // Eje local perpendicular al brazo y a la normal del muslo en el cuadro 667.
+  const brazo = pista('RightArm')
+  const eje = new Vector3(-.73, .32, -.60).normalize()
+  const alSentarse = new Vector3(-.64, .75, .18).normalize()
+  for (const [i, t] of tiempos.entries()) {
+    const paso = rad(.72) * pulso(t, 16.83, 17.18, 17.28, 17.63)
+      + rad(2.1) * pulso(t, 19.75, 20.36, 20.94, 21.52)
+    const giro = rad(2.75) * pulso(t, 21.48, 22.05, 22.36, 22.96)
+    // El índice pasa junto a la rodilla justo antes de apoyar el antebrazo.
+    const apoyo = rad(7) * pulso(t, 24.29, 24.78, 24.89, 25.36)
+    if (paso || giro || apoyo) {
+      const q = new Quaternion().setFromAxisAngle(apoyo ? alSentarse : eje, paso + giro + apoyo)
+      brazo.setElement(i, leer(brazo, i).multiply(q).toArray())
+    }
+  }
   for (const [j, dedo] of ['Index', 'Middle', 'Ring', 'Pinky'].entries()) {
     for (const n of [1, 2]) {
       const p = pista('RightHand' + dedo + n)

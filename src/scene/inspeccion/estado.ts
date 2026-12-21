@@ -76,7 +76,7 @@ export function pedir(id: string) {
 
 /**
  * Suelta los modelos que no se quedan: su textura sale de la placa. Al cambiar
- * de lugar, para que el estante y la espresso no sumen memoria juntos.
+ * de lugar, para que el estante y la cafetera no sumen memoria juntos.
  */
 export function soltarSalvo(quedan: (id: string) => boolean) {
   const siguen = new Set([...inspeccion.pedidos].filter((id) => quedan(id) || id === inspeccion.abierto))
@@ -86,11 +86,11 @@ export function soltarSalvo(quedan: (id: string) => boolean) {
 }
 
 export function girar(dy: number, dx: number) {
-  // Un póster gira poco: atrás no tiene nada.
-  const tope = objetoPorId(inspeccion.abierto)?.topeGiro ?? Infinity
-  const acotar = (v: number, t: number) => Math.max(-t, Math.min(t, v))
-  inspeccion.giro.y = acotar(inspeccion.giro.y + dy, tope)
-  inspeccion.giro.x = acotar(inspeccion.giro.x + dx, Math.min(tope, TOPE_INCLINACION))
+  inspeccion.giro.y += dy
+  const x = inspeccion.giro.x + dx
+  inspeccion.giro.x = objetoPorId(inspeccion.abierto)?.id.startsWith('poster-')
+    ? x
+    : Math.max(-TOPE_INCLINACION, Math.min(TOPE_INCLINACION, x))
 }
 
 /** Todo a cero: al desmontar, o cuando deja de ser escritorio. */

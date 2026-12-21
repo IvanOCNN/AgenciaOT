@@ -138,13 +138,13 @@ for (const id of [...ids.slice(1), ids[0]]) {
   await p.waitForTimeout(3000)
 }
 console.log(`lugares recorridos: ${ids.join(', ')}`)
-// Con la inspección: lo que suma abrir la espresso, y después el estante con todo pedido.
+// Con la inspección: lo que suma abrir la cafetera, y después el estante con todo pedido.
 const abiertos = await p.evaluate(async () => {
   const ins = window.__inspeccion
   if (!ins) return null
   const antes = window.__vram.texturas
-  ins.pedir('espresso')
-  ins.abrir('espresso')
+  ins.pedir('cafetera-filtro')
+  ins.abrir('cafetera-filtro')
   await new Promise((listo) => setTimeout(listo, 6000))
   return window.__vram.texturas - antes
 })
@@ -182,7 +182,7 @@ if (abiertos !== null) {
   const antes = await p.evaluate(() => window.__vram.texturas)
   posters = await p.evaluate(async () => {
     const ins = window.__inspeccion
-    const ids = ['bucle', 'funciona', 'binario', 'beatles', 'nirvana', 'king-of-pop', 'bieber', 'soda'].map((c) => `poster-${c}`)
+    const ids = ['bucle', 'binario', 'beatles', 'nirvana', 'king-of-pop', 'bieber', 'soda'].map((c) => `poster-${c}`)
     for (const id of ids) {
       ins.pedir(id)
       await new Promise((listo) => setTimeout(listo, 1500))
@@ -196,9 +196,9 @@ if (abiertos !== null) {
 const v = await p.evaluate(() => ({ ...window.__vram, desconocidos: [...window.__vram.desconocidos] }))
 await nav.close()
 const mb = (b) => (b / 1048576).toFixed(1)
-if (abiertos !== null) console.log(`la espresso abierta suma ${(abiertos / 1048576).toFixed(2)} MB de texturas`)
-if (posters) console.log(`los ocho pósters, de a uno, y Soda abierto: quedan ${posters.quedan.length} (${posters.quedan.join(', ')}); suman ${(posters.suma / 1048576).toFixed(2)} MB sobre Pool sin nada pedido`)
-if (estante) console.log(`el estante con ${estante.n} pedidos y uno abierto, contra la espresso abierta: ${(estante.suma / 1048576).toFixed(2)} MB`)
+if (abiertos !== null) console.log(`la cafetera abierta suma ${(abiertos / 1048576).toFixed(2)} MB de texturas`)
+if (posters) console.log(`los siete pósters, de a uno, y Soda abierto: quedan ${posters.quedan.length} (${posters.quedan.join(', ')}); suman ${(posters.suma / 1048576).toFixed(2)} MB sobre Pool sin nada pedido`)
+if (estante) console.log(`el estante con ${estante.n} pedidos y uno abierto, contra la cafetera abierta: ${(estante.suma / 1048576).toFixed(2)} MB`)
 console.log(`texturas en la placa   ${mb(v.texturas)} MB  (${v.llamadas} reservas)`)
 console.log(`render targets        ${mb(v.bufers)} MB`)
 // El tope es por contexto: cada uno tiene su memoria y su Context Lost.

@@ -1,10 +1,10 @@
 {
- "id": "consola",
+ "id": "estante-consola",
  "caja": [
   0.09,
   0.151,
-  0.0603
+  0.0612
  ],
- "triangulos": 340,
+ "triangulos": 1184,
  "textura": 512
 }

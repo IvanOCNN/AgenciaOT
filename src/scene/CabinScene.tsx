@@ -408,7 +408,7 @@ export function CabinScene() {
         <CuartoLuces />
 
         <Suspense fallback={null}>
-          <Cuarto onListo={marcarLista} />
+          <Cuarto onListo={marcarLista} ocultarConos={encuadre.id === 'equipo'} />
         </Suspense>
 
         {/*
@@ -439,7 +439,7 @@ export function CabinScene() {
         {cuartoListo && (
           <Suspense fallback={null}>
             <group visible={entrando}>
-              <Equipo />
+              <Equipo cafeActivo={entrando && lugar.id === 'cocina'} />
             </group>
           </Suspense>
         )}

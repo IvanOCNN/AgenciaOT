@@ -42,8 +42,7 @@ const POSTERS = {
     lugar: [1.6, PILAR, 1.95], giro: Math.PI, ancho: 0.37, marco: 'nogal', perfil: 0.016,
     de: { archivo: 'beatles.png', recorte: [54, 28, 400, 544] }, prop: 2 / 3,
   },
-  bucle: { lugar: [GAMER_X - 0.45, -Y0, 2.02], giro: 0, ancho: 0.46, marco: 'grafito', perfil: 0.022, de: { lamina: 'bucle' }, prop: 2 / 3 },
-  funciona: { lugar: [GAMER_X + 0.5, -Y0, 1.95], giro: 0, ancho: 0.46, marco: 'blanco', perfil: 0.022, de: { lamina: 'funciona' }, prop: 2 / 3 },
+  bucle: { lugar: [GAMER_X, -Y0, 2.02], giro: 0, ancho: 0.46, marco: 'grafito', perfil: 0.022, de: { lamina: 'bucle' }, prop: 2 / 3 },
   binario: { lugar: [-4.825, PILAR, 2.0], giro: Math.PI, ancho: 0.36, marco: 'grafito', perfil: 0.016, de: { lamina: 'binario' }, prop: 1 },
 }
 const LARGO = 1024

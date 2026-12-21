@@ -7,7 +7,7 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
   // `.claude` guarda los worktrees de las sesiones: copias enteras del repo.
-  globalIgnores(['dist', '.claude']),
+  globalIgnores(['dist', '.claude', 'blender/salida/deploy-*/**']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
