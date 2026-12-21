@@ -77,13 +77,16 @@ def raiz_de_mixamo(arm):
 def main():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import detalle_manos
+    import detalle_apoyos
+    import detalle_mangas
     import detalle_vestuario
     arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
     arm.animation_data_clear()
     arm.data.pose_position = 'REST'
     png = os.path.join(os.path.dirname(bpy.data.filepath), f'{QUIEN}-textura.png')
     detalle_manos.aplicar(QUIEN)
-    mascara = detalle_vestuario.aplicar(QUIEN, png)
+    mascara = detalle_vestuario.aplicar(QUIEN, png, detalle_apoyos.aplicar)
+    detalle_mangas.aplicar(QUIEN)
     malla = una_malla()
     arm.data.pose_position = 'REST'
     raiz_de_mixamo(arm)

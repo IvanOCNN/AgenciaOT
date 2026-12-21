@@ -10,7 +10,7 @@ import { lugarEstante, lugaresCuarto } from '../scene/estudio'
 /**
  * Que el lugar de cada objeto en `objetos.ts` sea el del estudio. Hasta que
  * `cuarto.glb` traiga su `ancla_*`, el número está escrito a mano: esto avisa
- * si alguien mueve la espresso en Blender y no acá.
+ * si alguien mueve la cafetera en Blender y no acá.
  */
 const io = () => new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder })
 const nodos = new Map<string, number[]>()
@@ -26,20 +26,16 @@ beforeAll(async () => {
 })
 
 describe('el lugar de los objetos', () => {
-  it('la espresso está en x donde se para el que hace café', () => {
-    // `barra_cafe` en armar-cuarto.py pone el puesto en el medio de la máquina.
-    const puesto = nodos.get('puesto_cafe')
-    const espresso = objetoPorId('espresso')
-    expect(puesto).toBeDefined()
-    expect(espresso?.lugar[0]).toBeCloseTo(puesto![0], 2)
-    // Y la máquina queda entre la persona y la pared del fondo (z -5).
-    expect(espresso!.lugar[2]).toBeLessThan(puesto![2])
-    expect(espresso!.lugar[2] - espresso!.caja[2] / 2).toBeGreaterThan(-5)
+  it('la espresso es parte de la escena y sólo la cafetera de filtro tiene ficha', () => {
+    expect(nodos.has('suelto_espresso')).toBe(true)
+    expect(objetoPorId('espresso')).toBeFalsy()
+    expect(objetoPorId('cafetera-filtro')).toBeTruthy()
+    expect(objetoPorId('poster-funciona')).toBeFalsy()
   })
 
   it('lo del estante está adentro de la biblioteca, apoyado en un piso de nicho', () => {
     // `armar-cuarto.py`: el frente en x −7,58 y el fondo en −8; 5,2 m de ancho alrededor de z 2.
-    const pisos = [1.077, 2.038]
+    const pisos = [0.83625, 1.5575, 2.27875]
     for (const o of objetos.filter((x) => x.donde === lugarEstante.id)) {
       expect(nodos.has(o.ancla), o.id).toBe(true)
       expect(nodos.has(`suelto_${o.id}`), o.id).toBe(true)
@@ -80,8 +76,8 @@ describe('el lugar de los objetos', () => {
     expect(enEstante).toHaveLength(6)
     expect(enEstante).not.toContain('espresso')
     const delMenu = objetos.filter((o) => !o.donde).map((o) => o.id)
-    expect(delMenu).toContain('espresso')
-    expect(delMenu.filter((id) => id.startsWith('poster-'))).toHaveLength(8)
+    expect(delMenu).not.toContain('espresso')
+    expect(delMenu.filter((id) => id.startsWith('poster-'))).toHaveLength(7)
     expect(delMenu).toEqual(expect.arrayContaining(['cafetera-filtro', 'mate-equipo', 'taza-latte']))
     for (const l of lugaresCuarto) expect(objetos.filter((o) => disponible(o, l)).map((o) => o.id)).toEqual(delMenu)
   })
@@ -97,14 +93,13 @@ describe('el lugar de los objetos', () => {
       expect(o.giro, o.id).toBeCloseTo(json.rotacionY!, 3)
       o.caja.forEach((v, i) => expect(v, `${o.id} caja ${i}`).toBeCloseTo(json.caja[i], 2))
     }
-    // Los ocho pósters, la cafetera, el mate y la taza.
-    expect(conLugar).toBe(11)
+    // Los siete pósters, la cafetera, el mate y la taza.
+    expect(conLugar).toBe(10)
   })
 
-  it('los pósters van de frente y giran poco: atrás no tienen nada', () => {
+  it('los pósters se presentan de frente', () => {
     for (const o of objetos.filter((x) => x.id.startsWith('poster-'))) {
       expect(o.presentacion, o.id).toEqual({ x: 0, y: 0 })
-      expect(o.topeGiro, o.id).toBeLessThan(Math.PI / 2)
     }
   })
 

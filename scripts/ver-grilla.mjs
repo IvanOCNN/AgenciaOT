@@ -32,8 +32,8 @@ try {
   await p.locator('button[data-lugar="equipo"]').click()
   await p.waitForTimeout(4000)
   for (const [width, height, x, y] of [
-    [1600, 900, 800, 450], [1366, 768, 1366, 768], [1920, 1080, 960, 540],
-    [390, 844, 390, 219], [1600, 900, 800, 450],
+    [1600, 900, 1365, 768], [1366, 768, 1366, 768], [1920, 1080, 1365, 768],
+    [390, 844, 390, 219], [1600, 900, 1365, 768],
   ]) {
     await p.setViewportSize({ width, height })
     await p.waitForFunction(([x, y]) => {

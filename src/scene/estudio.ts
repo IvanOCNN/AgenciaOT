@@ -82,11 +82,13 @@ export const lugaresCuarto: Lugar[] = [
     nombre: 'Gamer',
     detalle: 'La PC gamer, con la ciudad al fondo',
     seccion: 'inicio',
-    ancla: { objeto: 'puesto_gamer', offset: [0.8, 0.682, -0.973] },
-    distancia: 3.669,
-    altura: 1.05,
-    giro: -1.2663,
+    // Desde el mismo punto, mirar más hacia la PC para incluir el cuadro entero.
+    ancla: { objeto: 'puesto_gamer', offset: [0.8, 1.07, -0.42] },
+    distancia: 3.545,
+    altura: 0.662,
+    giro: -1.416,
     fov: 42,
+    aspectoMinimo: 1.65,
     parado: { ancla: { objeto: 'puesto_gamer', offset: [0.5, 0.63, -0.02] }, distancia: 3.167, altura: 1.05, giro: -1.7775, fov: 36 },
   },
   {
@@ -116,7 +118,8 @@ export const lugaresCuarto: Lugar[] = [
     ancla: { objeto: 'puesto_cafe', offset: [-0.28, 1.0, 0.326] },
     distancia: 5.089,
     altura: 0.62,
-    giro: 0.3615,
+    // Abrir el ángulo para que la heladera no tape la cafetera de filtro.
+    giro: 0.49,
     fov: 38,
     parado: { fov: 30 },
   },
@@ -139,6 +142,7 @@ export const lugarEstante: Lugar = {
   altura: 0.3,
   giro: Math.PI / 2,
   fov: 46,
+  aspectoMinimo: 1.72,
 }
 
 /**

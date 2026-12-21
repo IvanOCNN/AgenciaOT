@@ -291,16 +291,98 @@ def parlante(nombre, lugar, giro, padre, mats):
 
 
 def camara(nombre, lugar, giro, padre, mats):
-    """Una cámara de rollo, de las de antes."""
+    """Réflex de 35 mm con pentaprisma, arrastre manual y objetivo fijo. Medidas en mm."""
     e = T.vacio(nombre, lugar, giro, padre)
-    cuero, metal = T.mat('camara_cuero', (0.03, 0.03, 0.03), 0.8), mats['cromo']
-    T.caja(f'{nombre}_cuerpo', (0.135, 0.04, 0.075), (0, -0.02, 0.0375), cuero, e, b=0.004)
-    T.caja(f'{nombre}_tapa', (0.137, 0.042, 0.018), (0, -0.02, 0.082), metal, e, b=0.003)
-    T.cilindro(f'{nombre}_lente', 0.03, 0.045, (0.01, 0.022, 0.04), cuero, e, lados=18, rot=(math.pi / 2, 0, 0))
-    T.cilindro(f'{nombre}_aro', 0.032, 0.008, (0.01, 0.044, 0.04), metal, e, lados=18, rot=(math.pi / 2, 0, 0))
-    T.cilindro(f'{nombre}_vidrio', 0.022, 0.002, (0.01, 0.0485, 0.04), T.mat('camara_vidrio', (0.02, 0.03, 0.05), 0.15), e, lados=18,
-               rot=(math.pi / 2, 0, 0))
-    T.cilindro(f'{nombre}_dial', 0.011, 0.012, (-0.045, -0.02, 0.097), metal, e, lados=12)
+    metal = mats['cromo']
+    negro = T.mat('camara_negro', (0.014, 0.014, 0.019), 0.7)
+    goma = T.mat('camara_goma', (0.055, 0.054, 0.064), 0.8)
+    cuero = T.mat('camara_cuero', (0.18, 0.068, 0.037), 0.8)
+    acero = T.mat('camara_acero', (0.23, 0.25, 0.28), 0.35)
+    rojo = T.mat('camara_bermellon', (0.95, 0.065, 0.018), 0.3)
+    oro = T.mat('camara_laton', (0.91, 0.55, 0.15), 0.35)
+    azul = T.mat('camara_vidrio', (0.013, 0.042, 0.091), 0.15)
+    tornasol = T.mat('camara_reflejo', (0.06, 0.35, 0.43), 0.2)
+    luz = T.mat('camara_destello', (0.65, 0.93, 1), 0.2)
+    frente = (-math.pi / 2, 0, 0)
+
+    def mm(v):
+        return tuple(x / 1000 for x in v)
+
+    def caja(id_, medidas, centro, material, bisel=0, rot=(0, 0, 0)):
+        o = T.caja(f'{nombre}_{id_}', mm(medidas), mm(centro), material, e, rot=rot)
+        if bisel:
+            T.bisel(o, bisel / 1000, 1)
+
+    def disco(id_, radio, alto, centro, material, rot=(0, 0, 0), lados=16):
+        T.cilindro(f'{nombre}_{id_}', radio / 1000, alto / 1000, mm(centro), material, e, lados=lados, rot=rot)
+
+    # Chasis, funda de cuero y empuñadura a la derecha del fotógrafo.
+    caja('cuerpo', (134, 40, 68), (0, -20, 38), negro, 4)
+    caja('base', (137, 42, 7), (0, -20, 3.5), metal, 2)
+    caja('tapa', (137, 42, 15), (0, -20, 74), metal, 2)
+    caja('funda', (135, 41, 56), (0, -20, 37), cuero, 3)
+    caja('agarre', (25, 15, 57), (53, 1, 37), negro, 4)
+    for i in range(3):
+        caja(f'estria_{i}', (2, 2, 42), (48 + i * 5, 8.5, 37), goma)
+    for lado in (-1, 1):
+        disco(f'correa_{lado}', 4, 6, (lado * 68, -15, 61), acero, (0, math.pi / 2, 0), 10)
+
+    # Techo trapezoidal, zapata para flash y ocular de goma en la espalda.
+    perfil = [(-26, 79), (-23, 87), (-11, 100), (11, 100), (23, 87), (26, 79)]
+    vertices = [mm((x, y, z)) for y in (-40, 4) for x, z in perfil]
+    caras = [tuple(range(6)), tuple(range(6, 12))]
+    caras += [(i, (i+1) % 6, (i+1) % 6 + 6, i+6) for i in range(6)]
+    T.malla(f'{nombre}_prisma', vertices, caras, metal, e, cerrada=True, liso=False)
+    caja('zapata', (19, 21, 2), (0, -23, 100), negro)
+    for lado in (-1, 1):
+        caja(f'guia_{lado}', (3, 21, 3), (lado * 8, -23, 101.5), acero)
+    caja('ocular', (32, 9, 18), (0, -40, 80), negro, 2)
+    caja('visor', (22, 2, 11), (0, -44.5, 80), azul)
+    caja('porta_rollo', (40, 4, 32), (0, -41, 37), negro, 1)
+    caja('rotulo', (33, 2, 25), (0, -43, 37), oro)
+    caja('franja', (33, 2, 6), (0, -44, 32), rojo)
+
+    # Insignia esmaltada de dos trazos, legible incluso en el estante.
+    caja('insignia', (26, 2, 10), (0, 4, 88), negro, 0.7)
+    for i, color in enumerate((rojo, oro, metal)):
+        caja(f'raya_{i}', (4, 2, 7), (6 - 6*i, 5, 88), color, rot=(0, -0.38, 0))
+
+    # Palanca de avance, disparador, selector de velocidad y manivela de rebobinado.
+    disco('avance', 10, 6, (54, -25, 83), negro)
+    caja('palanca', (30, 7, 4), (46, -33, 85), acero, 1, (0, 0, 0.34))
+    caja('puntera', (15, 9, 6), (34, -37, 85), negro, 1, (0, 0, 0.34))
+    disco('disparador', 7, 4, (48, -8, 83), acero)
+    disco('boton', 5, 4, (48, -8, 86), rojo)
+    disco('velocidad', 10, 10, (32, -18, 85), negro, lados=24)
+    disco('velocidad_tapa', 7, 2, (32, -18, 90), acero)
+    caja('indice', (2, 7, 2), (32, -12, 90), metal)
+    disco('rebobinado', 12, 8, (-48, -20, 84), acero)
+    disco('carrete', 10, 4, (-48, -20, 89), negro)
+    caja('manivela', (17, 5, 3), (-48, -20, 91), metal, 1)
+    disco('temporizador', 6, 4, (-48, 1, 51), metal, frente)
+    caja('retardo', (5, 4, 19), (-51, 4, 45), negro, 1, (0, 0.48, 0))
+    disco('testigo', 3, 2, (-48, 6, 51), rojo, frente, 10)
+
+    # Un solo perfil continuo desde la bayoneta hasta la pupila hundida.
+    # Cada material pinta la franja que empieza en ese punto del perfil.
+    perfil = [(34, -2, metal), (34, 5, acero), (31, 6, negro), (31, 13, oro),
+              (31, 15, negro), (30, 17, goma), (30, 32, negro), (29, 34, acero),
+              (29, 37, negro), (30, 38, negro), (30, 46, metal), (28, 48, negro),
+              (24, 48, acero), (22, 46, negro), (21, 42, tornasol), (18, 41, azul),
+              (12, 42, negro), (8, 42.5, azul), (0, 43, None)]
+    materiales = list(dict.fromkeys(m for _, _, m in perfil if m))
+    lados = 28
+    lente = T.revolucion(f'{nombre}_lente', [mm((r, y)) for r, y, _ in perfil], materiales, e,
+                         lados=lados, lugar=mm((0, 0, 39)), rot=frente)
+    for p in lente.data.polygons:
+        p.material_index = materiales.index(perfil[p.index // lados][2])
+    for i in range(28):
+        a = i * math.tau / 28
+        caja(f'foco_{i}', (3, 14, 2), (30 * math.sin(a), 24.5, 39 + 30 * math.cos(a)), negro, rot=(0, a, 0))
+    disco('marca', 2.4, 2, (-22, 5, 62), rojo, frente, 10)
+    disco('brillo', 3.5, 3, (8, 42, 48), tornasol, frente, 12)
+    disco('reflejo', 1.8, 2, (8, 43.5, 49), luz, frente, 10)
+    disco('punto', 1.5, 2, (3, 43, 52), luz, frente, 8)
     return e
 
 

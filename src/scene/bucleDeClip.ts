@@ -1,4 +1,4 @@
-import { LoopOnce } from 'three'
+import { AnimationClip, LoopOnce, Quaternion, QuaternionKeyframeTrack, Vector3 } from 'three'
 import type { AnimationAction } from 'three'
 
 /**
@@ -37,9 +37,36 @@ export function arrancaDe(accion: AnimationAction): number {
 
 /** Vuelve a empezar: del principio, aunque ya esté repitiendo el tramo de `bucle`. */
 export function reiniciar(accion: AnimationAction) {
+  accion.reset()
   accion.time = arrancaDe(accion)
-  accion.paused = false
-  accion.enabled = true
+}
+
+/**
+ * La espera frente a la espresso parte del primer cuadro comprobado del café.
+ * Los pies, las manos y sus objetos conservan exactamente ese cuadro; sólo
+ * cambia levemente la mirada. Empieza y termina mirando al grupo de la máquina.
+ */
+export function esperaDelCafe(clip: AnimationClip): AnimationClip {
+  const duracion = 6
+  const pistas = clip.tracks.map((pista) => {
+    const valores = pista.values.slice(0, pista.getValueSize())
+    if (pista instanceof QuaternionKeyframeTrack && /head\.quaternion$/i.test(pista.name)) {
+      const base = new Quaternion().fromArray(valores)
+      const eje = new Vector3(0, 1, 0)
+      const giro = new Quaternion()
+      const tiempos = Array.from({ length: 25 }, (_, i) => i * duracion / 24)
+      const miradas = tiempos.flatMap((t) => {
+        const angulo = 0.03 * Math.sin(2 * Math.PI * t / duracion)
+        return base.clone().multiply(giro.setFromAxisAngle(eje, angulo)).toArray()
+      })
+      return new QuaternionKeyframeTrack(pista.name, tiempos, miradas)
+    }
+    const quieta = pista.clone()
+    quieta.times = new Float32Array([0])
+    quieta.values = valores
+    return quieta
+  })
+  return new AnimationClip(clip.name + '_espera', duracion, pistas)
 }
 
 /**

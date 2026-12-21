@@ -13,6 +13,8 @@ import {
   avanzar,
   cronometro,
   curvaEn,
+  curvaPorVenir,
+  distanciaEnPista,
   nuevaCarrera,
   piloto,
   puesto,
@@ -20,6 +22,7 @@ import {
   vueltaActual,
   type Carrera,
   type Mandos,
+  type Rival,
 } from './carrera'
 
 const QUIETO: Mandos = { doblar: 0, acelera: false, frena: false }
@@ -152,6 +155,37 @@ describe('el auto', () => {
     avanzar(c, A_FONDO, 50)
     expect(Number.isFinite(c.yo.pos) && Number.isFinite(c.yo.x) && Number.isFinite(c.yo.v)).toBe(true)
   })
+
+  it('el volante conserva inercia breve al soltar y después recupera la estabilidad', () => {
+    const c = solo()
+    c.yo.v = 36
+    durante(c, { ...A_FONDO, doblar: 1 }, 0.15)
+    const giro = c.giro
+    const x = c.yo.x
+    durante(c, A_FONDO, 0.05)
+    expect(c.giro).toBeGreaterThan(0)
+    expect(c.giro).toBeLessThan(giro)
+    expect(c.yo.x).toBeGreaterThan(x)
+    durante(c, A_FONDO, 0.3)
+    expect(c.giro).toBeLessThan(0.01)
+  })
+
+  it('el pasto tiene menos agarre que el asfalto a la misma velocidad', () => {
+    const asfalto = solo()
+    const pasto = solo()
+    asfalto.yo.v = pasto.yo.v = 20
+    const x = pasto.yo.x = 1.5
+    const mando = { ...A_FONDO, doblar: -1 }
+    durante(asfalto, mando, 0.12)
+    durante(pasto, mando, 0.12)
+    expect(Math.abs(pasto.yo.x - x)).toBeLessThan(Math.abs(asfalto.yo.x))
+  })
+
+  it('permite anticipar el frenado antes de una curva cerrada', () => {
+    const inicio = PISTA.findIndex((v) => v > 0.85)
+    expect(Math.abs(curvaEn(inicio - 16))).toBeLessThan(0.85)
+    expect(Math.abs(curvaPorVenir(inicio - 16, 24))).toBeGreaterThan(0.85)
+  })
 })
 
 describe('los choques', () => {
@@ -183,6 +217,88 @@ describe('los choques', () => {
     c.yo.v = 30
     durante(c, A_FONDO, 0.5)
     expect(Math.abs(c.rivales[0].x)).toBeGreaterThan(0.2)
+  })
+
+  it('un roce lateral no invierte el orden de los autos', () => {
+    const c = solo()
+    c.yo.pos = 80
+    c.yo.v = 40
+    c.rivales = [{ pos: 80.4, x: 0.36, v: 40, base: 40, carril: 0.36, color: '#fff' }]
+    expect(avanzar(c, QUIETO, 1 / 120)).toContain('choque')
+    expect(c.rivales[0].pos - c.yo.pos).toBeGreaterThan(0)
+    expect(c.rivales[0].pos - c.yo.pos).toBeLessThan(LARGO_AUTO)
+    expect(Math.abs(c.yo.x - c.rivales[0].x)).toBeGreaterThanOrEqual(ANCHO_AUTO)
+  })
+
+  it('el tráfico de otra vuelta está en la misma ruta física', () => {
+    expect(distanciaEnPista(LARGO + 99, 100)).toBe(1)
+    expect(distanciaEnPista(100, LARGO + 99)).toBe(-1)
+    const c = solo()
+    c.yo.pos = LARGO + 99
+    c.yo.v = 50
+    c.rivales = [{ pos: 100, x: 0, v: 30, base: 30, carril: 0, color: '#fff' }]
+    expect(avanzar(c, A_FONDO, 0.05)).toContain('choque')
+    expect(distanciaEnPista(c.yo.pos, c.rivales[0].pos)).toBeGreaterThanOrEqual(LARGO_AUTO - 1e-6)
+    expect(puesto(c)).toBe(1)
+  })
+
+  it('los rivales mantienen la separación aunque se invierta el orden de actualización', () => {
+    const rivales: Rival[] = [
+      { pos: 100, x: 0, v: 57, base: 57, carril: 0, color: '#a' },
+      { pos: 100 + LARGO_AUTO, x: 0, v: 5, base: 5, carril: 0, color: '#b' },
+    ]
+    const correr = (orden: Rival[]) => {
+      const c = solo()
+      c.yo.pos = 50
+      c.rivales = orden.map((r) => ({ ...r }))
+      avanzar(c, QUIETO, 1 / 120)
+      const [atras, delante] = [...c.rivales].sort((a, b) => a.color.localeCompare(b.color))
+      expect(distanciaEnPista(atras.pos, delante.pos)).toBeGreaterThanOrEqual(LARGO_AUTO - 1e-9)
+      return [atras, delante]
+    }
+    expect(correr(rivales)).toEqual(correr([...rivales].reverse()))
+  })
+
+  it('resuelve en cadena tres rivales juntos, también si la fila cruza la meta', () => {
+    const rivales: Rival[] = [
+      { pos: LARGO - LARGO_AUTO, x: 0, v: 57, base: 57, carril: 0, color: '#a' },
+      { pos: 0, x: 0, v: 40, base: 40, carril: 0, color: '#b' },
+      { pos: LARGO_AUTO, x: 0, v: 5, base: 5, carril: 0, color: '#c' },
+    ]
+    const correr = (orden: Rival[]) => {
+      const c = solo()
+      c.yo.pos = 50
+      c.rivales = orden.map((r) => ({ ...r }))
+      avanzar(c, QUIETO, 1 / 120)
+      const fila = [...c.rivales].sort((a, b) => a.color.localeCompare(b.color))
+      for (let i = 1; i < fila.length; i++) {
+        expect(distanciaEnPista(fila[i - 1].pos, fila[i].pos)).toBeGreaterThanOrEqual(LARGO_AUTO - 1e-9)
+      }
+      return fila
+    }
+    expect(correr(rivales)).toEqual(correr([rivales[2], rivales[0], rivales[1]]))
+  })
+
+  it('la grilla y los adelantamientos respetan la separación tras varios segundos', () => {
+    const a = nuevaCarrera()
+    const b = nuevaCarrera()
+    b.rivales.reverse()
+    const sortear = (c: Carrera) => [...c.rivales].sort((r, s) => r.color.localeCompare(s.color))
+    let menorDistancia = Infinity
+    for (let i = 0; i < 12 * 120; i++) {
+      expect(avanzar(a, piloto(a), 1 / 120)).toEqual(avanzar(b, piloto(b), 1 / 120))
+      const autos = [a.yo, ...a.rivales]
+      for (let j = 0; j < autos.length; j++) {
+        for (let k = j + 1; k < autos.length; k++) {
+          if (Math.abs(autos[j].x - autos[k].x) >= ANCHO_AUTO) continue
+          menorDistancia = Math.min(menorDistancia, Math.abs(distanciaEnPista(autos[j].pos, autos[k].pos)))
+        }
+      }
+    }
+    expect(menorDistancia).toBeGreaterThanOrEqual(LARGO_AUTO - 1e-9)
+    expect(a.yo).toEqual(b.yo)
+    expect(sortear(a)).toEqual(sortear(b))
+    expect(b.rivales.map((r) => r.color)).toEqual([...a.rivales].reverse().map((r) => r.color))
   })
 })
 

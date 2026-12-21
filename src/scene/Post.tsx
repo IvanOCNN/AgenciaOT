@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import {
+  HalfFloatType,
   LinearFilter,
   Mesh,
   NearestFilter,
@@ -15,7 +16,7 @@ import type { Camera, WebGLRenderer } from 'three'
 import { costoEscena } from './costo'
 import { bufer, escalaBufer } from './bufer'
 import { formatoDeLuz } from './formatoDeLuz'
-import { ajustarGrillaPs1, PS1, tamanoPs1 } from './ps1'
+import { ajustarGrillaPs1, buferPs1, PS1 } from './ps1'
 import { entrada } from './revelado'
 import { FXAA, MASCARA, TONO, TRAMA, mezclaDeTono } from './tono'
 import { pintarMascara } from './mascara'
@@ -208,25 +209,30 @@ const FRAGMENT = /* glsl */ `
   /**
    * La escena sin píxeles muertos. Entre dos piezas que se tocan queda una
    * grieta de un píxel, y una raya oscura de textura leída sin filtro sale
-   * salteada: puntos negros sueltos. Un píxel más oscuro que PUNTO_SUELTO veces
-   * sus ocho vecinos toma el color del más oscuro de ellos. Con un solo vecino
-   * oscuro queda: así no se pierden un ojo de dos píxeles, la punta de una
-   * línea ni el marco de unos anteojos. Ver specs/imagen.md.
+   * salteada. Se atenúa el cambio de color entre 0,20 y 0,25 para que el
+   * punto no titile al cruzar el umbral. Una pupila a 0,30 queda intacta.
+   * Al primer vecino oscuro se corta la búsqueda, incluso en diagonal.
    */
   vec3 escena(vec2 uv) {
-    vec3 c = texture2D(uEscena, uv).rgb;
-    vec2 px = 1.0 / uTamano;
+    ivec2 borde = ivec2(uTamano) - 1;
+    ivec2 p = ivec2(uv * uTamano);
+    vec3 c = texelFetch(uEscena, p, 0).rgb;
+    const vec3 pesos = vec3(0.2126, 0.7152, 0.0722);
+    float luz = dot(c, pesos);
+    const float limite = PUNTO_SUELTO + 0.05;
     float l1 = 1e9;
     vec3 c1 = c;
     for (int i = -1; i <= 1; i++) {
       for (int j = -1; j <= 1; j++) {
         if (i == 0 && j == 0) continue;
-        vec3 v = texture2D(uEscena, uv + vec2(float(i), float(j)) * px).rgb;
-        float lv = dot(v, vec3(0.2126, 0.7152, 0.0722));
+        ivec2 vecino = clamp(p + ivec2(i, j), ivec2(0), borde);
+        vec3 v = texelFetch(uEscena, vecino, 0).rgb;
+        float lv = dot(v, pesos);
+        if (luz >= lv * limite) return c;
         if (lv < l1) { l1 = lv; c1 = v; }
       }
     }
-    return dot(c, vec3(0.2126, 0.7152, 0.0722)) < l1 * PUNTO_SUELTO ? c1 : c;
+    return mix(c1, c, smoothstep(PUNTO_SUELTO * l1, limite * l1, luz));
   }
   #endif
 
@@ -318,7 +324,8 @@ const FRAGMENT = /* glsl */ `
 
     #ifdef PS1
     // Todo al centro del píxel gordo: halo, grado y trama, un valor por píxel de consola.
-    vec2 uv = (floor(vUv * uTamano) + 0.5) / uTamano;
+    vec2 pixel = floor(vUv * uTamano);
+    vec2 uv = (pixel + 0.5) / uTamano;
     #else
     vec2 uv = vUv;
     #endif
@@ -341,7 +348,7 @@ const FRAGMENT = /* glsl */ `
     #ifdef PS1
     // La trama de la consola: 4×4 y un punto por píxel del búfer chico, no de la pantalla.
     // A media trama: a 540 la entera se leía como grano en los oscuros.
-    float umbral = (bayer4(floor(vUv * uTamano)) - 0.5) * fuerza * uTramaPs1;
+    float umbral = (bayer4(pixel) - 0.5) * fuerza * uTramaPs1;
     #else
     float umbral = (bayer8(gl_FragCoord.xy / uEscala) - 0.5) * fuerza;
     #endif
@@ -501,19 +508,20 @@ export function Post() {
   // El búfer sigue al canvas. Va en un efecto y no en el cuadro para no
   // reservar memoria de video sesenta veces por segundo.
   useLayoutEffect(() => {
-    // Con PS1 el búfer divide al canvas CSS en un entero: cada píxel de consola
-    // es un cuadrado parejo, con cualquier dpr.
-    const { ancho, alto } = PS1.activo
-      ? tamanoPs1(tamano.width, tamano.height)
-      : { ancho: Math.max(1, Math.round(tamano.width * dpr)), alto: Math.max(1, Math.round(tamano.height * dpr)) }
-    ajustarBufer(destino, material, ancho, alto, tamano.height)
-    // En píxeles CSS: el halo se calibró a dpr 1 y no tiene que achicarse a dpr 2.
-    // Con PS1, al tamaño del búfer chico (`ajustar` lo parte al medio).
+    // El costo de la escena PS1 depende del formato real, nunca del dpr.
     if (PS1.activo) {
-      // Al superar medio megapíxel, reservar el detalle para la escena.
-      const reducir = ancho * alto > 524288
+      const bytes = destino.texture.type === HalfFloatType ? 8 : 4
+      const { ancho, alto, reducir } = buferPs1(tamano.width, tamano.height, bytes)
+      ajustarBufer(destino, material, ancho, alto, tamano.height)
+      // ajustar divide por dos cada dimensión.
       bloom?.ajustar(reducir ? ancho : ancho * 2, reducir ? alto : alto * 2, reducir)
-    } else bloom?.ajustar(tamano.width, tamano.height)
+      return
+    }
+    const ancho = Math.max(1, Math.round(tamano.width * dpr))
+    const alto = Math.max(1, Math.round(tamano.height * dpr))
+    ajustarBufer(destino, material, ancho, alto, tamano.height)
+    // El halo se calibró en píxeles CSS y no tiene que achicarse a dpr 2.
+    bloom?.ajustar(tamano.width, tamano.height)
   }, [destino, material, bloom, tamano.width, tamano.height, dpr])
 
   // Prioridad 1: r3f deja de dibujar solo y el orden lo manejamos acá. Los

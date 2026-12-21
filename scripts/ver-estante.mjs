@@ -53,6 +53,18 @@ await foto('2-viajando')
 await p.mouse.move(40, PANTALLA.height - 40)
 await p.waitForTimeout(VIAJE)
 await foto('3-estante')
+// En un escritorio angosto las piezas de las puntas tienen que seguir
+// visibles y alcanzables por teclado, aun sin volver a entrar al estante.
+await p.setViewportSize({ width: 1100, height: 1000 })
+await p.waitForTimeout(1200)
+for (const id of Object.keys(NOMBRES)) {
+  const { x, y, delante } = await p.evaluate(id => window.__inspeccion.enPantalla(id), id)
+  if (!delante || x < 20 || x > 1080 || y < 20 || y > 980) throw Error(id + ' fuera de pantalla')
+  await p.getByRole('button', { name: 'Mirar de cerca: ' + NOMBRES[id], exact: true }).waitFor({ state: 'visible' })
+}
+await foto('3-estante-angosto')
+await p.setViewportSize(PANTALLA)
+await p.waitForTimeout(800)
 
 const boton = p.getByRole('button', { name: `Mirar de cerca: ${NOMBRES[objeto] ?? objeto}`, exact: true })
 await p.keyboard.press('Tab')

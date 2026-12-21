@@ -3,12 +3,19 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js'
-import { FileLoader, Group, Loader, TextureLoader } from 'three'
+import { DefaultLoadingManager, FileLoader, Group, Loader, TextureLoader } from 'three'
 import type { Texture, WebGLRenderer } from 'three'
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 /** El decodificador de Draco, copiado de three a `public/` en la instalación. */
 const DRACO = '/draco/'
+
+// FileLoader, GLTFLoader y KTX2Loader comparten la misma URL de descarga.
+declare const __VERSIONES_MODELOS__: Record<string, string>
+DefaultLoadingManager.setURLModifier((ruta) => {
+  const version = __VERSIONES_MODELOS__[ruta]
+  return version ? ruta + '?v=' + version : ruta
+})
 
 // El `useGLTF` de drei lo busca por defecto en gstatic.com, que la CSP bloquea:
 // un objeto con Draco fallaría sin avisar.

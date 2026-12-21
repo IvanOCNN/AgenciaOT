@@ -1,10 +1,10 @@
 {
- "id": "camara",
+ "id": "estante-camara",
  "caja": [
-  0.137,
+  0.142,
   0.103,
-  0.0905
+  0.0935
  ],
- "triangulos": 464,
+ "triangulos": 2784,
  "textura": 512
 }
