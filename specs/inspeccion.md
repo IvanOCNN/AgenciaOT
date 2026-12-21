@@ -28,8 +28,9 @@ código: ningún valor de acá sale de ellos.
 3. **El resto baja a negro**, sin redibujar nada: un velo encima del búfer de
    la escena. Cuando el negro es total, el estudio directamente no se dibuja.
 4. **Girar.** Arrastrando con el mouse, o con las flechas desde la ficha. El
-   giro sigue a la mano con un resorte más firme y queda donde se lo dejó; la
-   inclinación tiene tope (±0,7 rad) porque abajo no hay nada que ver.
+   giro sigue a la mano con un resorte. Los pósters, el mate y el termo
+   dan vueltas completas sobre ambos ejes. En los demás objetos la
+   inclinación se limita a ±0,7 rad.
 5. **La ficha**, a la derecha: nombre, qué es, una lista etiqueta/valor y una
    nota. Los datos están en `src/data/objetos.ts`.
 6. **Cerrar**: Esc, el botón, un clic afuera del objeto, la rueda o el scroll
@@ -136,13 +137,26 @@ Fabri del 2026-12-20: grandes, nítidos, enmarcados y de frente.
 - Con algo abierto o volando, **la mesa de pool no se toca**: arrastrar un
   póster por delante del paño ofrecía jugar.
 
-## La cafetera, el mate y el latte
+## La cafetera, el mate, el termo y el latte
+
+La cafetera de goteo de la ficha tiene dos jarras, placas, controles
+y paneles esmaltados. El mate tiene una base cerrada y la bombilla
+entra por la yerba, por dentro de la virola. El termo abre la misma
+ficha desde la mesa de Equipo y desde la mano izquierda de Joaquín
+en Servicios. El blanco y el origen de regreso siguen a `prop_termo`
+durante la cebada. En la mesa, dos cilindros independientes impiden
+que el mínimo de 20 cm haga que los dos objetos se tapen al hacer clic.
+
+El termo usa el mismo `prop-termo.glb` y los mismos dibujos que el de la
+mano. La textura de los stickers comparte geometría y color por vértice
+con el acero del termo. Las UV se generan en una copia para preservar
+la malla que se usa al medir los contactos.
 
 Del mismo pedido: la cafetera de goteo de la mesada izquierda de la cocina
 (desde Cocina), el mate de la mesa del rincón (desde Equipo, con la yerba y la
 bombilla) y una taza de latte con rosetta (desde Cocina, en la barra). Los
 modelos los hizo la sesión de texturas, a 1024², y su `.json` dice dónde van,
-como el de los pósters: `objetos.test.ts` chequea los once.
+como el de los pósters: `objetos.test.ts` comprueba sus dimensiones y posiciones.
 
 - **El mate y la taza se presentan desde arriba** (`presentacion`): lo que hay
   que ver es la yerba y la rosetta. El mate, a tres cuartos, como la

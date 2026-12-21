@@ -113,7 +113,6 @@ export const lugaresCuarto: Lugar[] = [
     id: 'cocina',
     nombre: 'Cocina',
     detalle: 'La cocina, con el café en marcha',
-    reinicia: 'cafe',
     seccion: 'inicio',
     ancla: { objeto: 'puesto_cafe', offset: [-0.28, 1.0, 0.326] },
     distancia: 5.089,

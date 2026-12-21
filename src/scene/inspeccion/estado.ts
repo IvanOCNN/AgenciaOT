@@ -1,4 +1,6 @@
 import type { Scene } from 'three'
+import { llegada } from '../llegada'
+import { cosaEnUso } from '../cosasDeClip'
 import { objetoPorId } from '../../data/objetos'
 
 /**
@@ -8,6 +10,8 @@ import { objetoPorId } from '../../data/objetos'
 export const inspeccion = {
   /** El objeto abierto, o null. */
   abierto: null as string | null,
+  /** El origen se conserva hasta que acaba el vuelo de regreso. */
+  termoEnMano: false,
   /** El objeto bajo el cursor, o null. */
   senalado: null as string | null,
   /** De 0 (en su lugar) a 1 (frente a la cámara), por el resorte. */
@@ -46,6 +50,7 @@ function avisar() {
 
 export function abrir(id: string) {
   if (inspeccion.abierto !== null || inspeccion.progreso > 0) return
+  if (id === 'termo-equipo') inspeccion.termoEnMano = llegada.lugar === 'servicios' && cosaEnUso('termo')
   inspeccion.abierto = id
   inspeccion.senalado = null
   avisar()
@@ -88,14 +93,15 @@ export function soltarSalvo(quedan: (id: string) => boolean) {
 export function girar(dy: number, dx: number) {
   inspeccion.giro.y += dy
   const x = inspeccion.giro.x + dx
-  inspeccion.giro.x = objetoPorId(inspeccion.abierto)?.id.startsWith('poster-')
+  const id = objetoPorId(inspeccion.abierto)?.id
+  inspeccion.giro.x = id?.startsWith('poster-') || id === 'mate-equipo' || id === 'termo-equipo'
     ? x
     : Math.max(-TOPE_INCLINACION, Math.min(TOPE_INCLINACION, x))
 }
 
 /** Todo a cero: al desmontar, o cuando deja de ser escritorio. */
 export function reiniciar() {
-  Object.assign(inspeccion, { abierto: null, senalado: null, progreso: 0, oscuro: 0, dibujar: false })
+  Object.assign(inspeccion, { abierto: null, termoEnMano: false, senalado: null, progreso: 0, oscuro: 0, dibujar: false })
   inspeccion.giro.x = inspeccion.giro.y = 0
   avisar()
 }

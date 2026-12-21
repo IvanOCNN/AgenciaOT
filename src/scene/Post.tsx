@@ -206,13 +206,34 @@ const FRAGMENT = /* glsl */ `
   #endif
 
   #ifdef PUNTO_SUELTO
-  /**
-   * La escena sin píxeles muertos. Entre dos piezas que se tocan queda una
-   * grieta de un píxel, y una raya oscura de textura leída sin filtro sale
-   * salteada. Se atenúa el cambio de color entre 0,20 y 0,25 para que el
-   * punto no titile al cruzar el umbral. Una pupila a 0,30 queda intacta.
-   * Al primer vecino oscuro se corta la búsqueda, incluso en diagonal.
-   */
+  // Los pares y las rayas muy finas se hacen sombra entre sí en el 3×3.
+  // Estimar su cobertura con la corona exterior. Un borde recto ocupa al
+  // menos media corona y debe quedar intacto. Cada vecino muy brillante
+  // aporta como máximo la luz de un tono medio, para no arrastrar neones.
+  vec3 cobertura(ivec2 p, ivec2 borde, vec3 c, float luz) {
+    if (luz >= 0.025) return c;
+    const vec3 pesos = vec3(0.2126, 0.7152, 0.0722);
+    float umbral = max(0.0085, luz * 3.34);
+    float claros = 0.0;
+    vec3 fondo = vec3(0.0);
+    for (int i = -2; i <= 2; i++) {
+      for (int j = -2; j <= 2; j++) {
+        if (abs(i) < 2 && abs(j) < 2) continue;
+        vec3 v = texelFetch(uEscena, clamp(p + ivec2(i, j), ivec2(0), borde), 0).rgb;
+        float lv = dot(v, pesos);
+        float peso = smoothstep(umbral, 1.35 * umbral, lv);
+        claros += peso;
+        fondo += v * (peso * 0.12 / max(lv, 0.12));
+      }
+    }
+    // La corrección se apaga gradualmente en las sombras y conserva el
+    // centro oscuro de un trazo para que las teclas sigan separadas.
+    float peso = smoothstep(8.0, 11.0, claros) * (1.0 - smoothstep(0.012, 0.025, luz));
+    return mix(c, fondo / max(1.0, claros), 0.28 * peso);
+  }
+
+  // El filtro 3×3 rellena un punto aislado. Si hay otro oscuro al lado,
+  // queda la corrección parcial de cobertura, sin borrar el trazo.
   vec3 escena(vec2 uv) {
     ivec2 borde = ivec2(uTamano) - 1;
     ivec2 p = ivec2(uv * uTamano);
@@ -228,11 +249,12 @@ const FRAGMENT = /* glsl */ `
         ivec2 vecino = clamp(p + ivec2(i, j), ivec2(0), borde);
         vec3 v = texelFetch(uEscena, vecino, 0).rgb;
         float lv = dot(v, pesos);
-        if (luz >= lv * limite) return c;
+        if (luz >= lv * limite) return cobertura(p, borde, c, luz);
         if (lv < l1) { l1 = lv; c1 = v; }
       }
     }
-    return mix(c1, c, smoothstep(PUNTO_SUELTO * l1, limite * l1, luz));
+    vec3 limpio = mix(c1, c, smoothstep(PUNTO_SUELTO * l1, limite * l1, luz));
+    return cobertura(p, borde, limpio, dot(limpio, pesos));
   }
   #endif
 

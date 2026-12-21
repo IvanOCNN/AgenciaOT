@@ -1,10 +1,8 @@
 """Relieve y luz pintada sobre los retratos y el pelo de los cuatro PS1."""
-from math import sin, cos, pi
-
-import bmesh
 import bpy
 import numpy as np
-from mathutils import Vector
+
+import cabello_ps1
 
 
 def mancha(x, z, ancho, alto):
@@ -26,68 +24,68 @@ def facciones(x, z, pupila):
     # se corta en dos tonos para que se lea aun en el búfer chico.
     luz = 1 + .1 * mejilla + .13 * nariz + .064 * menton
     luz += .09 * mancha(x, z - .028, .042, .022)
-    luz -= .19 * arco + .11 * mancha(a - .045, pomulo + .019, .017, .015)
+    luz -= .13 * arco + .075 * mancha(a - .045, pomulo + .019, .017, .015)
     luz -= .18 * mancha(a - .012, z + .039, .008, .004)
-    luz -= .17 * mancha(x, z + .073, .024, .005)
-    luz -= .18 * mancha(a - .068, z + .025, .013, .057)
+    luz -= .09 * mancha(x, z + .073, .024, .005)
+    luz -= .12 * mancha(a - .068, z + .025, .013, .057)
     luz = .55 * luz + .45 * np.round(luz * 14) / 14
 
     # Conservar el iris de la foto. Luz en el blanco, borde del párpado
     # y un reflejo pequeño del mismo lado en ambos ojos.
     d = a - pupila
-    luz += .32 * mancha(np.abs(d) - .009, z, .005, .004)
+    luz += .08 * mancha(d, z + .004, .02, .011)
+    luz += .25 * mancha(np.abs(d) - .009, z, .005, .004)
     luz -= .29 * mancha(d, z - .004 + 22 * d*d, .014, .002)
-    luz += 1.12 * mancha(np.abs(x + .002) - pupila, z - .001, .0016, .0016)
+    luz += .73 * mancha(np.abs(x + .002) - pupila, z - .001, .0016, .0016)
     return relieve, np.clip(luz, .48, 2.5)
 
 
-# Sentido del peinado, caída extra de las puntas, volumen de la segunda capa.
-PEINADO = {
-    'fabricio': (-.022, .010, .010),
-    'ivan': (.024, .008, .009),
-    'joaquin': (.018, .008, .011),
-    'nilo': (-.008, .008, .008),
+# Profundidad del caballete según el perfil. La punta de Nilo y la de
+# Iván salían igual de adelantadas, a pesar de la diferencia en las fotos.
+PERFIL = {
+    'fabricio': (.18, .0015),
+    'ivan': (.24, .0016),
+    'joaquin': (.35, .0025),
+    'nilo': (.48, .003),
 }
 
 
-def mechones(obj, barrido, largo, volumen):
-    """Doblar paños del domo original para formar mechones con lomo y punta.
+def afinar_perfil(quien, v, fondo, altura):
+    x, y, z = v.co
+    h = z - altura
+    if not (-.05 < h < .055 and abs(x) < .071 and y < fondo + .04):
+        return
+    recorte, mejilla = PERFIL[quien]
+    # Sólo lo que sobresale de la base de la nariz. La boca, el mentón
+    # y el apoyo de la bombilla conservan sus posiciones exactas.
+    profundidad = max(0, fondo - y - .023)
+    punta = mancha(x, h + .037, .017, .034)
+    v.co.y += float(recorte * profundidad * punta)
+    v.co.y -= float(mejilla * mancha(abs(x) - .034, h + .026, .021, .014))
 
-    La grilla de vestir-gente tiene 48 columnas de nueve alturas más un
-    retorno interior. Al soldar la copa queda un solo vértice arriba.
-    Duplicar las caras conserva UV, orientación y pesos de la cabeza.
+
+def limpiar_costura(quien, m, fondo, altura):
+    """El interior rojo de la boca se horneó también bajo la sonrisa.
+    Apartar las UV del borde de esa costura sin desplazar la boca real.
     """
-    bm = bmesh.new()
-    bm.from_mesh(obj.data)
-    bm.verts.ensure_lookup_table()
-    columnas = [[bm.verts[10*j+i] for i in range(9)] for j in range(48)]
-    for j in range(2, 47, 2):
-        angulo = (j - 24) * pi / 24
-        frente = max(0, cos(angulo))
-        radial = Vector((sin(angulo), -cos(angulo), 0))
-        lateral = Vector((cos(angulo), sin(angulo), 0))
-        alto = 4 + (j // 2) % 3
-        centro = columnas[j]
-        paño = {v for col in columnas[j-1:j+2] for v in col[:alto+1]}
-        caras = {f for v in paño for f in v.link_faces if all(w in paño for w in f.verts)}
-        copia = bmesh.ops.duplicate(bm, geom=list(caras))['vert_map']
-        giro = barrido * frente + .005 * sin(j * 2.7)
-        for k in (-1, 0, 1):
-            for i in range(alto + 1):
-                original = columnas[j+k][i]
-                v = copia[original]
-                t = 1 - i / alto
-                # La raíz nace bajo el pelo. El centro forma la arista iluminada.
-                v.co = original.co.lerp(centro[i].co, .86 * t**4)
-                salida = volumen * (1 - .72 * abs(k)) * sin(3.02 * t)
-                salida -= .003 * t**4 * (1 - frente)
-                v.co += radial * (salida - .004 * (1-t)**3)
-                v.co += lateral * (giro * t**2)
-                v.co.z -= largo * t**3 * (.75 + .25 * sin(j) - .44 * abs(k))
-    bm.normal_update()
-    bm.to_mesh(obj.data)
-    bm.free()
-    obj.data.update()
+    if quien == 'fabricio':
+        return
+    # Eje UV y límites de la costura en el atlas 1024 de cada retrato.
+    eje, bajo, alto = {
+        'ivan': (0, 281, 286),
+        'joaquin': (1, 1024-620, 1024-615),
+        'nilo': (1, 1024-599, 1024-593),
+    }[quien]
+    uv = m.uv_layers.active.data
+    for cara in m.polygons:
+        x, y, z = cara.center
+        if abs(x) > .028 or y > fondo + .005 or abs(z - altura + .073) > .012:
+            continue
+        puntos = [uv[i].uv for i in cara.loop_indices]
+        arriba = sum(p[eje] for p in puntos)*1024 > len(puntos)*(bajo + alto)*.5
+        for p in puntos:
+            if bajo-1 <= p[eje]*1024 <= alto+1:
+                p[eje] = (alto if arriba else bajo) / 1024
 
 
 def aplicar(quien, mascara, pintar):
@@ -100,9 +98,17 @@ def aplicar(quien, mascara, pintar):
 
     def piel(x, y, z):
         luz = facciones(x, z - altura, pupila)[1]
+        # La iluminación de la foto dejó una cuenca más oscura del lado derecho.
+        luz += .12 * mancha(x + .032, z - altura, .025, .019)
         frente = np.clip((fondo + .073 - y) / .04, 0, 1)
         cuello = mancha(x, z - altura + .124, .065, .018)
-        return 1 + (luz - 1) * frente - .23 * cuello
+        # Levantar la luz de la oreja de Fabricio, tapada por la sombra
+        # del corte anterior, sin aclarar el tatuaje de atrás.
+        oreja = 0
+        if quien == 'fabricio':
+            oreja = .52 * mancha(y - fondo - .087, z - altura + .021, .020, .024)
+            oreja *= np.clip((np.abs(x) - .064) / .013, 0, 1)
+        return 1 + (luz - 1) * frente - .23 * cuello + oreja
 
     for obj in (cuerpo, ojos):
         pintar(obj, mascara, piel)
@@ -111,35 +117,11 @@ def aplicar(quien, mascara, pintar):
         if y < fondo + .06 and abs(z - altura) < .11 and abs(x) < .075:
             delta = facciones(x, z - altura, pupila)[0]
             v.co.y -= float(delta)
+            afinar_perfil(quien, v, fondo, altura)
+    limpiar_costura(quien, cuerpo.data, fondo, altura)
     cuerpo.data.update()
 
-    pelo = pieza('pelo')
-    barrido, largo, volumen = PEINADO[quien]
-    cima = max(v.co.z for v in pelo.data.vertices)
-
-    def vetas(x, y, z):
-        # La banda de brillo se quiebra según el recorrido del peine.
-        # Cerca de la coronilla la veta se desvanece para evitar una estrella.
-        h = z - altura
-        a = np.arctan2(x, -.052 - y)
-        fase = 21 * a + 450 * barrido * h + 1.3 * np.sin(5 * a + 18 * h)
-        brillo = mancha(h - .077 - .012 * np.sin(4*a), x, .027, .24)
-        veta = .24 * np.cos(fase) + .14 * np.sin(2 * fase)
-        veta += brillo * (.36 + .27 * np.cos(fase - .9))
-        luz = 1.10 + np.clip((cima-z) / .044, 0, 1) * veta
-        return np.round(luz * 7) / 7
-
-    pintar(pelo, mascara, vetas)
-    # Abrir un lado del flequillo sobre la ceja. Subir también el retorno
-    # interior para que la mirada no quede tapada al inclinar la cabeza.
-    levantar = {'fabricio': .018, 'ivan': .017, 'joaquin': .022, 'nilo': 0}[quien]
-    for v in pelo.data.vertices:
-        x, y, z = v.co
-        lado = -.024 if barrido > 0 else .024
-        peso = mancha(x - lado, z - altura - .008, .055, .043)
-        v.co.z += levantar * peso * np.clip((fondo + .055 - y) / .036, 0, 1)
-    pelo.data.update()
-    mechones(pelo, barrido, largo, volumen)
+    cabello_ps1.aplicar(quien, pieza('pelo'), fondo, altura, mascara, pintar)
     if quien + '_anteojos' in bpy.data.objects:
         marco = pieza('anteojos')
         # En Fabricio el travesaño superior cruzaba las pupilas.

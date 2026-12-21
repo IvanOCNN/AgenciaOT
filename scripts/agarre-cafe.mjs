@@ -120,11 +120,30 @@ function ajustar(doc) {
   return cambios
 }
 
+// Entre 8,70 y 8,87 s la mano recorría 28 cm para volver al pocillo.
+// Darle 18 centésimas más, repartidas entre las dos pausas del alcance.
+// Mover los tiempos de todas las pistas a la vez conserva cada contacto.
+function tiempoDelAlcance(t) {
+  if (t <= 8.2 || t >= 9.3) return t
+  const inicio = rampa(t, 8.2, 8.68)
+  const alcance = rampa(t, 8.68, 8.88)
+  const fin = rampa(t, 8.88, 9.3)
+  return Math.fround(t + .09 * (2 * alcance - inicio - fin))
+}
+
 const [, , entrada, salida] = process.argv
 assert(entrada && salida, 'Uso: node scripts/agarre-cafe.mjs <original.glb> <salida.glb>')
 const io = await lector()
 const original = await io.read(entrada)
 const cambios = ajustar(original)
+const relojes = new Set([...pistas(original).values()].map(p => p.getInput()))
+for (const reloj of relojes) {
+  for (let i = 0; i < reloj.getCount(); i++) {
+    const t = tiempoDelAlcance(reloj.getScalar(i))
+    assert(!i || t > reloj.getScalar(i - 1), 'El reloj debe avanzar')
+    reloj.setScalar(i, t)
+  }
+}
 const bytes = await io.writeBinary(original)
 // Decodificar de nuevo para detectar también cualquier cambio que pudiera
 // introducir la recompresión en las pistas de la persona o de las cosas.
@@ -134,7 +153,7 @@ assert.equal(antes.size, despues.size)
 for (const [nombre, canal] of antes) {
   const otro = despues.get(nombre)
   assert.equal(canal.getInterpolation(), otro.getInterpolation())
-  assert.deepEqual(canal.getInput().getArray(), otro.getInput().getArray(), nombre)
+  assert.deepEqual(canal.getInput().getArray().map(tiempoDelAlcance), otro.getInput().getArray(), nombre)
   if (!cambios.has(nombre)) assert.deepEqual(canal.getOutput().getArray(), otro.getOutput().getArray(), nombre)
 }
 await mkdir(dirname(salida), { recursive: true })

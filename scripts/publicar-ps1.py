@@ -16,6 +16,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 
 import bpy  # pyright: ignore[reportMissingImports]
 from mathutils import Matrix  # pyright: ignore[reportMissingImports]
@@ -74,10 +75,13 @@ def raiz_de_mixamo(arm):
     print('[ps1] la raíz, acostada como la de Mixamo')
 
 
-def main():
+def exportar(carpeta):
+    salida = os.path.join(carpeta, f'{QUIEN}-ps1')
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import detalle_manos
     import detalle_apoyos
+    import corte_basquet
+    import corte_remera
     import detalle_mangas
     import detalle_vestuario
     arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
@@ -87,12 +91,16 @@ def main():
     detalle_manos.aplicar(QUIEN)
     mascara = detalle_vestuario.aplicar(QUIEN, png, detalle_apoyos.aplicar)
     detalle_mangas.aplicar(QUIEN)
+    if QUIEN == 'fabricio':
+        corte_basquet.aplicar()
+    elif QUIEN in ('joaquin', 'ivan'):
+        corte_remera.aplicar(QUIEN)
     malla = una_malla()
     arm.data.pose_position = 'REST'
     raiz_de_mixamo(arm)
     a_centimetros(arm)
-    os.makedirs(SALIDA, exist_ok=True)
-    glb = os.path.join(SALIDA, f'{QUIEN}-idle.glb')
+    os.makedirs(salida, exist_ok=True)
+    glb = os.path.join(salida, f'{QUIEN}-idle.glb')
     bpy.ops.export_scene.gltf(
         filepath=glb,
         export_format='GLB',
@@ -110,18 +118,24 @@ def main():
     tris = sum(len(p.vertices) - 2 for p in malla.data.polygons)
     print(f'[ps1] {glb}: {tris} triángulos, {os.path.getsize(glb) / 1024:.0f} KB')
 
-    # La textura: el PNG tal cual, a WebP sin pérdida. `save_render` le pasaría
+    # La textura combina la pintura de la ropa y el PNG. `save_render` le pasaría
     # la vista de la escena (AgX) y los colores llegaban oscurecidos.
-    webp = os.path.join(SALIDA, f'{QUIEN}-textura.webp')
+    webp = os.path.join(salida, f'{QUIEN}-textura.webp')
     node = shutil.which('node')
     convertir = """
     const sharp = require('sharp')
     const luz = require('node:fs').readFileSync(process.argv[3])
     sharp(process.argv[1]).ensureAlpha().raw().toBuffer({resolveWithObject:true}).then(({data,info})=>{
-      if (luz.length !== info.width * info.height) throw Error('Máscara de otra medida')
-      for (let i=0; i<luz.length; i++)
-        for (let c=4*i; c<4*i+3; c++) data[c]=Math.min(255, Math.round(data[c]*luz[i]/100))
-      return sharp(data, {raw:info}).webp({lossless:true}).toFile(process.argv[2])
+      const n = info.width * info.height
+      if (luz.length !== 5*n) throw Error('Máscara de otra medida')
+      for (let i=0; i<n; i++) {
+        const origen = luz[n+4*i+3] ? luz : data
+        const base = origen === luz ? n : 0
+        for (let c=4*i; c<4*i+3; c++)
+          data[c]=Math.min(255, Math.round(origen[base+c]*luz[i]/100))
+      }
+      return sharp(data, {raw:info}).webp({lossless:true}).toBuffer()
+        .then(bytes => require('node:fs').writeFileSync(process.argv[2], bytes))
     })
     """
     try:
@@ -129,8 +143,26 @@ def main():
     finally:
         os.remove(mascara)
     print(f'[ps1] {webp}: {os.path.getsize(webp) / 1024:.1f} KB')
-    paso = ['scripts/texturas-gente-ktx2.mjs', f'{QUIEN}-ps1/{QUIEN}']
+    paso = ['scripts/texturas-gente-ktx2.mjs', f'{QUIEN}-ps1/{QUIEN}', carpeta]
     subprocess.run([node, *paso], cwd=RAIZ, check=True)
+
+    return glb, webp, os.path.splitext(webp)[0] + '.ktx2'
+
+
+def main():
+    # Draco y KTX2 pueden fallar por separado. No cambiar el cuerpo publicado
+    # hasta haber validado su atlas y los tres archivos de la misma pasada.
+    base = os.path.join(RAIZ, 'blender', 'salida')
+    os.makedirs(base, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=QUIEN + '-', dir=base) as carpeta:
+        recursos = exportar(carpeta)
+        for archivo in recursos:
+            if os.path.getsize(archivo) == 0:
+                raise ValueError(f'Recurso vacío: {archivo}')
+        os.makedirs(SALIDA, exist_ok=True)
+        for archivo in recursos:
+            os.replace(archivo, os.path.join(SALIDA, os.path.basename(archivo)))
+        print(f'[ps1] Cuerpo y texturas publicados en {SALIDA}')
 
 
 main()

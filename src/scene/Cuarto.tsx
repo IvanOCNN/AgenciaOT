@@ -20,6 +20,7 @@ import { useCompilado } from './compilar'
 import { NOMBRE_ESPACIO } from './anclas'
 import { conKTX2 } from './cargadores'
 import { vigilarDescarga } from './cargaColgada'
+import { estamparEnMesa } from './stickersTermo'
 import { crearPantallas } from './pantallasVivas'
 import { crearVidrio, lluvia } from './lluvia'
 import { conos, crearCono } from './conos'
@@ -157,14 +158,19 @@ export function Cuarto({ onListo, ocultarConos = false }: { onListo?: () => void
   }, [onListo])
 
   useEffect(() => {
-    const hechos = new Map<Material, Material>()
+    const hechos = new Map<Material | Mesh, Material>()
     const luz: Luz = { atlas, manifiesto: scene.userData.ot_luz ?? { zonas: [], mallas: {} }, porCanal: new Map() }
     const originales = new Map<Mesh, Material>()
     const deCono: Mesh[] = []
     modelo.traverse((o: Object3D) => {
       if (!(o instanceof Mesh) || !(o.material instanceof MeshStandardMaterial)) return
-      const previo = hechos.get(o.material) ?? sinLuz(o.material, pantallas.textura, luz)
-      hechos.set(o.material, previo)
+      // El termo comparte el material props con el resto del estudio,
+      // pero sólo su malla lleva el dibujo en el segundo canal UV.
+      const termo = Boolean(o.userData.ot_termo_equipo)
+      const clave = termo ? o : o.material
+      const previo = hechos.get(clave) ?? sinLuz(o.material, pantallas.textura, luz)
+      if (termo && previo instanceof MeshBasicMaterial) estamparEnMesa(o, previo)
+      hechos.set(clave, previo)
       originales.set(o, o.material)
       o.material = previo
       if (previo.name === 'cono') {
@@ -192,7 +198,7 @@ export function Cuarto({ onListo, ocultarConos = false }: { onListo?: () => void
       for (const [malla, m] of originales) malla.material = m
       for (const m of hechos.values()) {
         // La paleta con fuerzas es nuestra; las demás texturas son del .glb.
-        if (m instanceof MeshBasicMaterial && m.map instanceof DataTexture) m.map.dispose()
+        if (m instanceof MeshBasicMaterial && (m.map instanceof DataTexture || m.map?.name === 'stickers-termo')) m.map.dispose()
         m.dispose()
       }
       // Las copias del atlas que prenden el `lightMap`; el atlas es del .glb.

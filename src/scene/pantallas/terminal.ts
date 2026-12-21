@@ -1,8 +1,8 @@
-import { ALTO, AZ, PAL, rect, texto, type Lienzo } from './pincel'
+import { borde, dibujarIcono, medir, PAL, pastilla, rect, texto, textoAjustado, type Lienzo } from './pincel'
 
 /**
- * La terminal de la MacBook del escritorio vacío: un agente de IA trabajando en el
- * sitio. Alguien le pide algo, y él lee los archivos, busca, propone el cambio
+ * El agente que acompaña al editor: trabaja en el sitio.
+ * Alguien le pide algo, y él lee los archivos, busca, propone el cambio
  * con su diff, corre los tests y cuenta qué quedó. Tres pedidos, en bucle.
  *
  * Los archivos que nombra son de este repo; lo que hace con ellos, inventado.
@@ -78,8 +78,6 @@ const dura = (p: Paso) =>
 export const CICLO = TAREAS.flat().reduce((s, p) => s + dura(p), 0)
 
 const COLOR = {
-  fondo: '#0e0e11',
-  barra: '#1c1c20',
   agente: '#d97757',
   pedido: '#1d1d22',
   quita: '#3d1a1f',
@@ -91,6 +89,22 @@ const COLOR = {
 interface Renglon {
   partes: [string, string][]
   fondo?: string
+}
+
+/** El lateral muestra el archivo y el resultado esenciales de cada herramienta. */
+function partesDelPanel(renglon: Renglon): Renglon['partes'] {
+  const partes = renglon.partes
+  if (partes.length === 3 && partes[0][0] === '● ' && partes[2][0].startsWith('(')) {
+    const nombre = partes[2][0].slice(1, -1).split('/').at(-1) ?? ''
+    return [partes[0], [partes[1][0] + ' ', partes[1][1]], [nombre, partes[2][1]]]
+  }
+  if (partes.length === 2 && partes[0][0].includes('⎿')) {
+    return [['⎿ ', partes[0][1]], [partes[1][0].split(' en ')[0], partes[1][1]]]
+  }
+  if (renglon.fondo === COLOR.pone || renglon.fondo === COLOR.quita) {
+    return [[partes[1][0].replace('const ', ''), partes[1][1]]]
+  }
+  return partes
 }
 
 /** Lo que muestra la terminal a los `t` segundos. */
@@ -171,42 +185,57 @@ export function agente(t: number) {
   return { renglones, entrada, estado, lleva: lleva + (estado ? resto : 0) }
 }
 
-const RENGLON = 9
-const ARRIBA = 12
-const VISIBLES = 8
-const CAJA = 100
+/** El pedido se mantiene visible y las herramientas desplazan su historial. */
+export function dibujarAgente(g: Lienzo, t: number, x: number, y: number, w: number, h: number) {
+  // La conversación ya está en marcha cuando se abre el estudio.
+  const { renglones, entrada, estado, lleva } = agente(t + 11)
+  const bordePanel = '#35383f'
+  const adentro = x + 6
+  const ancho = w - 12
+  const abajo = y + h
+  rect(g, x, y, w, h, '#1c2026')
+  rect(g, x, y, 1, h, bordePanel)
+  rect(g, x + 1, y, w - 1, 17, '#272b33')
+  dibujarIcono(g, 'chispa1', adentro, y + 2, COLOR.agente, 2)
+  texto(g, 'AGENTE', adentro + 16, y + 14, COLOR.agente, 2)
 
-export function dibujarTerminal(g: Lienzo, t: number) {
-  rect(g, 0, 0, AZ, ALTO, COLOR.fondo)
-  rect(g, 0, 0, AZ, ARRIBA - 2, COLOR.barra)
-  ;['#ff5f57', '#febc2e', '#28c840'].forEach((color, k) => rect(g, 5 + k * 7, 3, 4, 4, color))
-  texto(g, 'agente — ~/ot-web', AZ / 2, 8, PAL.tenue, 1, 'centro')
+  const ultimo = renglones.map((r) => r.fondo).lastIndexOf(COLOR.pedido)
+  const pedido = ultimo >= 0 ? renglones[ultimo].partes[0][0].slice(2) : ''
+  const palabras = (entrada || pedido || '¿Qué revisamos?').split(' ')
+  const lineas: string[] = []
+  for (const palabra of palabras) {
+    const previa = lineas.at(-1)
+    if (previa && medir(g, previa + ' ' + palabra) <= ancho - 8) lineas[lineas.length - 1] += ' ' + palabra
+    else lineas.push(palabra)
+  }
+  const caja = y + 23
+  const altoCaja = 10 + 10 * Math.min(3, lineas.length)
+  pastilla(g, adentro, caja, ancho, altoCaja, '#343745')
+  lineas.slice(0, 3).forEach((linea, i) => textoAjustado(g, linea, adentro + 4, caja + 10 + i * 10, ancho - 8, PAL.crema))
 
-  const { renglones, entrada, estado, lleva } = agente(t)
-  // Un renglón vacío al final no gasta lugar.
-  while (renglones.length && renglones[renglones.length - 1].partes.length === 0) renglones.pop()
-  renglones.slice(Math.max(0, renglones.length - VISIBLES)).forEach((r, k) => {
-    const base = ARRIBA + 8 + k * RENGLON
-    if (r.fondo) rect(g, r.fondo === COLOR.pedido ? 0 : 22, base - 8, AZ, RENGLON, r.fondo)
-    let x = 4
-    for (const [s, c] of r.partes) x += texto(g, s, x, base, c)
-  })
-
-  // Qué está haciendo, con la chispa que gira, los segundos y lo que lleva leído.
-  if (estado) {
-    const chispa = '✢✻✶✻'[Math.floor(t * 5) % 4]
-    const x = 4 + texto(g, `${chispa} ${estado}… `, 4, CAJA - 4, COLOR.agente)
-    texto(g, `(${Math.floor(lleva)} s · ↓ ${(0.4 + lleva * 0.21).toFixed(1).replace('.', ',')}k tokens)`, x, CAJA - 4, PAL.tenue)
+  // Se reconocen las herramientas por sus puntos y los resultados por el
+  // verde/rojo del diff aunque el monitor se vea de lejos.
+  const log = renglones.slice(ultimo + 1).filter((r) => r.partes.length > 0)
+  const inicio = caja + altoCaja + 8
+  const fin = abajo - 39
+  const visibles = Math.max(0, Math.floor((fin - inicio) / 10))
+  for (const [i, renglon] of log.slice(Math.max(0, log.length - visibles)).entries()) {
+    const base = inicio + i * 10 + 7
+    if (renglon.fondo) rect(g, adentro, base - 7, ancho, 9, renglon.fondo)
+    let cx = adentro + 2
+    for (const [s, color] of partesDelPanel(renglon)) {
+      const espacio = x + w - 5 - cx
+      if (espacio <= 0) break
+      cx += textoAjustado(g, s, cx, base, espacio, color)
+    }
   }
 
-  // La caja donde se le escribe.
-  rect(g, 4, CAJA, AZ - 8, 1, '#4a4a55')
-  rect(g, 4, CAJA + 13, AZ - 8, 1, '#4a4a55')
-  rect(g, 3, CAJA + 1, 1, 12, '#4a4a55')
-  rect(g, AZ - 4, CAJA + 1, 1, 12, '#4a4a55')
-  const x = 8 + texto(g, '> ', 8, CAJA + 10, PAL.suave)
-  const ancho = texto(g, entrada, x, CAJA + 10, PAL.crema)
-  if (!estado && Math.floor(t * 2) % 2 === 0) rect(g, x + ancho + 1, CAJA + 3, 5, 8, PAL.crema)
-  texto(g, '? atajos', 5, ALTO - 3, PAL.tenue)
-  texto(g, '▷▷ acepta ediciones', AZ - 5, ALTO - 3, PAL.violeta, 1, 'der')
+  const chispa = '✢✻✶✻'[Math.floor(t * 5) % 4]
+  if (estado) textoAjustado(g, `${chispa} ${estado}… ${Math.floor(lleva)}s`, adentro, abajo - 31, ancho, COLOR.agente)
+  else texto(g, '✓ En contexto', adentro, abajo - 31, PAL.verde)
+  rect(g, adentro, abajo - 26, ancho, 20, '#242935')
+  borde(g, adentro, abajo - 26, ancho, 20, '#4b5264')
+  textoAjustado(g, entrada || 'Pedir cambio', adentro + 4, abajo - 15, ancho - 17, entrada ? PAL.crema : PAL.suave)
+  pastilla(g, x + w - 18, abajo - 17, 9, 9, '#ae725c')
+  texto(g, '↑', x + w - 14, abajo - 10, '#131519', 1, 'centro')
 }

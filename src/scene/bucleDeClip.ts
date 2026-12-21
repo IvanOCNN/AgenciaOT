@@ -3,10 +3,8 @@ import type { AnimationAction } from 'three'
 
 /**
  * Un clip propio con `bucle` en sus extras va una vez entero y después repite
- * desde ese segundo: el café de Fabricio hace el café, camina y se sienta, y lo
- * que se repite es el sorbo sentado. Va sin vuelta propia y frena al final: su
- * último cuadro es el de `bucle`, así que saltar ahí no se ve. Lo escribe
- * `scripts/secuencias-mpfb.py`; ver specs/personajes.md.
+ * desde ese segundo. En el café, la vuelta a pie termina en el primer
+ * cuadro de la preparación. Ver scripts/circuito-cafe.mjs.
  */
 export function bucleDe(accion: AnimationAction): number | null {
   const bucle: unknown = accion.getClip().userData.bucle
@@ -43,23 +41,37 @@ export function reiniciar(accion: AnimationAction) {
 
 /**
  * La espera frente a la espresso parte del primer cuadro comprobado del café.
- * Los pies, las manos y sus objetos conservan exactamente ese cuadro; sólo
- * cambia levemente la mirada. Empieza y termina mirando al grupo de la máquina.
+ * La respiración se compensa entre las vértebras para no mover las manos
+ * del portafiltro y el pocillo. La mirada alterna la barra y la máquina.
  */
 export function esperaDelCafe(clip: AnimationClip): AnimationClip {
-  const duracion = 6
+  const duracion = 12
+  const tiempos = Array.from({ length: 121 }, (_, i) => i / 10)
+  const x = new Vector3(1, 0, 0)
+  const y = new Vector3(0, 1, 0)
   const pistas = clip.tracks.map((pista) => {
     const valores = pista.values.slice(0, pista.getValueSize())
-    if (pista instanceof QuaternionKeyframeTrack && /head\.quaternion$/i.test(pista.name)) {
-      const base = new Quaternion().fromArray(valores)
-      const eje = new Vector3(0, 1, 0)
-      const giro = new Quaternion()
-      const tiempos = Array.from({ length: 25 }, (_, i) => i * duracion / 24)
-      const miradas = tiempos.flatMap((t) => {
-        const angulo = 0.03 * Math.sin(2 * Math.PI * t / duracion)
-        return base.clone().multiply(giro.setFromAxisAngle(eje, angulo)).toArray()
+    const parte = /(Head|Neck|Spine[12]?)\.quaternion$/.exec(pista.name)?.[1]
+    if (parte && pista instanceof QuaternionKeyframeTrack) {
+      const rotaciones = tiempos.flatMap((t) => {
+        const q = new Quaternion().fromArray(valores)
+        const fase = 2 * Math.PI * t / duracion
+        const aire = 0.004 * Math.sin(3 * fase + 0.35 * Math.sin(fase))
+        const giro = (eje: Vector3, a: number) => new Quaternion().setFromAxisAngle(eje, a)
+        // Longitudes de los dos segmentos del torso en el rig de Fabricio.
+        const compensa = aire * (10.10 / 13.84)
+        if (parte === 'Spine') q.multiply(giro(x, aire))
+        else if (parte === 'Spine1') q.premultiply(giro(x, -aire)).multiply(giro(x, -compensa))
+        else if (parte === 'Spine2') q.premultiply(giro(x, compensa))
+        else {
+          const peso = parte === 'Head' ? 0.65 : 0.35
+          const mirada = 0.083 * Math.sin(fase) + 0.026 * Math.sin(3 * fase)
+          const menton = 0.026 * Math.sin(2 * fase) - 0.012 * Math.sin(5 * fase)
+          q.multiply(giro(y, peso * mirada)).multiply(giro(x, peso * menton))
+        }
+        return q.toArray()
       })
-      return new QuaternionKeyframeTrack(pista.name, tiempos, miradas)
+      return new QuaternionKeyframeTrack(pista.name, tiempos, rotaciones)
     }
     const quieta = pista.clone()
     quieta.times = new Float32Array([0])
@@ -69,12 +81,7 @@ export function esperaDelCafe(clip: AnimationClip): AnimationClip {
   return new AnimationClip(clip.name + '_espera', duracion, pistas)
 }
 
-/**
- * Pedir que los clips propios vuelvan a empezar: todos, cuando la gente entra
- * a la vista con el barrido, o los de una acción, al elegir el lugar donde se
- * ven. Montada invisible mientras el estudio baja, la gente ya iba por la mitad
- * cuando aparecía: Fabricio salía sentado y no haciendo el café.
- */
+// El barrido de entrada sincroniza los clips que cargaron fuera de vista.
 type PedidoDeReinicio = (cual: string | 'todos') => void
 const escuchas = new Set<PedidoDeReinicio>()
 

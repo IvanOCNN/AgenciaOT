@@ -757,10 +757,9 @@ function Rig({
     if (propio) repetirDesdeBucle(current)
 
     const inicio = dePuesto ? inicioDePose(current, Boolean(propio)) : 0
-    // Volver a la máquina desde la banqueta es un reinicio de la secuencia:
-    // interpolar el cuerpo y sus props entre los dos lugares cruzaría muebles.
-    if (clipDeEspera) activeAction.current?.stop()
-    iniciarPose(current, clipDeEspera ? null : activeAction.current, inicio)
+    // La espera sólo difiere en la mirada y la respiración. Fundirlas al
+    // empezar conserva la postura y evita un salto de la cabeza.
+    iniciarPose(current, activeAction.current, inicio)
     activeAction.current = current
     restTimer.current = 0
   }, [animations, hasClips, action, mixer, propio, clipDeEspera, esperandoCafe])
@@ -786,7 +785,7 @@ function Rig({
     if (activeAction.current && propio) volverAlBucle(activeAction.current)
   })
 
-  // Al entrar la gente a la vista, y al elegir el lugar donde está, su clip vuelve a empezar.
+  // Sólo el barrido inicial sincroniza a la gente. Cambiar de vista conserva el tiempo.
   useEffect(
     () =>
       escucharReinicio((cual) => {

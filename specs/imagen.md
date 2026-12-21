@@ -566,11 +566,22 @@ Medido con Blender cerrado: **60 fps**, 0,8 ms de render, 32 llamadas, 19,4 MB d
 del búfer, repitiendo el borde. Si el centro tiene hasta 0,20 veces la
 luma lineal del vecino más oscuro, toma su color. Entre 0,20 y 0,25 la
 corrección se desvanece con `smoothstep` para evitar un salto en movimiento.
-Si un solo vecino, incluso diagonal, deja la relación en 0,25 o más,
-la búsqueda termina y el centro queda intacto. La pupila medida en 0,30
-queda fuera de la corrección. Se mantienen los pares oscuros por el mismo
-motivo. Son de una a ocho lecturas adicionales por fragmento de salida.
-`?muertos` sigue desactivando el filtro.
+Si algún vecino deja la relación en 0,25 o más se descarta el relleno total.
+Para los píxeles muy oscuros (luma lineal inferior a 0,025) se leen además
+las 16 posiciones del perímetro de 5 × 5. Cuando más de la mitad son
+suficientemente claras, el centro recibe hasta el 28 % del tono de fondo.
+Se limita la contribución de neones y ventanas. Esto atenúa pares y
+huecos de un trazo discontinuo sin borrar líneas enteras.
+`?muertos` sigue desactivando el filtro. El control reproducible es
+`node scripts/con-preview.mjs dist -- node scripts/ver-puntos.mjs <carpeta> 1600 900`.
+Mide dos cuadros por lugar con el detector histórico. Los candidatos
+también incluyen detalles oscuros intencionales como biseles y letras.
+
+En la prueba del 21 de diciembre, doce capturas de 1600 × 900 dieron
+6 candidatos frente a 276 en la partida de referencia. Se encontraron
+en Cocina, Gamer e Inicio. A 1366 × 768 se contaron 6 en doce capturas.
+El instante de la animación, el paralaje y la mirada de la cámara cambian
+la muestra. El recuento no exige borrar pequeños rasgos del dibujo.
 
 ### Lo que no convence
 
