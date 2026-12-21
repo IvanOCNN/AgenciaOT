@@ -5,11 +5,13 @@ import { caseStudies } from '../data/caseStudies'
 // Cada maqueta va en su propio chunk: sólo se baja al abrir su proyecto.
 const MaquetaRequena = lazy(() => import('./maquetas/requena/MaquetaRequena'))
 const MaquetaCadama = lazy(() => import('./maquetas/cadama/MaquetaCadama'))
+const MaquetaMobot = lazy(() => import('./maquetas/mobot/MaquetaMobot'))
 
 /** La demo de cada proyecto que tiene una, con lo que se le indica al visitante. */
 const DEMOS: Record<string, { pista: string; demo: ReactNode }> = {
   'repuestos-requena': { pista: 'Elegí un chat, escribí, usá "/" para respuestas rápidas', demo: <MaquetaRequena /> },
   cadama: { pista: 'Buscá, filtrá, elegí talle y terminá la compra', demo: <MaquetaCadama /> },
+  mobot: { pista: 'Reservá una unidad, arrastrá leads en el pipeline y contestá con la IA', demo: <MaquetaMobot /> },
 }
 
 interface Props {

@@ -377,14 +377,52 @@ la dirección y el WhatsApp del local no aparecen.
 - **Escape con el carrito o los filtros abiertos cierra el cajón, no la
   ventana.**
 
+### La maqueta de mobot (2026-12-20)
+
+En la ventana de mobot va una versión chica del CRM inmobiliario, oscura como
+el sistema, con el rótulo **Demo · datos ficticios**. El desarrollo (Torre
+Ribera, dos torres de 72 unidades), los tres asesores, los doce leads y sus
+teléfonos salen de `src/data/maquetas/mobot.ts`, el mismo archivo que dibuja la
+tarjeta del carrusel. Los nombres de las capturas del sistema real no se usan:
+son contactos de verdad.
+
+- **Dónde:** `src/sitio/maquetas/mobot/`, con `lazy()` desde
+  `VentanaProyecto.tsx`, en su propio chunk como las otras dos.
+- **Arranca en el inventario**, que es lo que vende el producto: la grilla por
+  piso de cada torre, el filtro por ambientes y el buscador de unidad. Tocar
+  una unidad abre su ficha: se reserva 72 horas para un lead —primero el que
+  la consultó—, y una reservada se vende o se libera, pero **no se reserva dos
+  veces**. Reservar pasa al lead a Reserva y lo marca caliente; liberar lo
+  devuelve a Negociación.
+- **El resto del equipo trabaja al mismo tiempo:** cada 18 segundos otro
+  asesor reserva o vende una unidad, la celda titila y aparece el aviso. Si el
+  visitante ya la tocó, se salta. Con movimiento reducido o la pestaña oculta,
+  no pasa.
+- **Pipeline:** cinco columnas con su cuenta al día; las tarjetas se arrastran
+  de una a otra o se mueven con su selector, que es lo que se usa con teclado
+  y en el teléfono. Se filtra por nombre, asesor y temperatura.
+- **Leads:** la bandeja con sus filtros (por responder, míos, sin asignar,
+  calientes), el chat, el resumen de la IA y su sugerencia, que llena la caja
+  sin mandarla. Contestarle a un lead nuevo lo pasa a Contactado y te lo
+  asigna; la primera vez, el lead contesta solo. Al costado, asesor,
+  temperatura y la unidad que consultó, que lleva al inventario.
+- **Inicio:** los números salen del estado, así que cambian con lo que se hace;
+  las tareas se tachan, y la actividad anota cada reserva, venta y cambio de
+  etapa.
+- **Todo en memoria:** un reducer (`estado.ts`, con tests). Cerrar la ventana
+  lo reinicia.
+- **Escape con la ficha de una unidad abierta la cierra y devuelve el foco a
+  la celda; en el teléfono, con un chat abierto, vuelve a la lista.** Reservar
+  saca el botón que tenía el foco, y la ficha lo toma: si no, el foco caía
+  fuera de la maqueta y Escape cerraba la ventana entera.
+
 ## Abierto
 
 **El texto de cada sección.** Los datos están, falta la redacción de la landing
 en sí: el titular, la bajada, los llamados a la acción.
 
 **Los fondos de los otros proyectos.** Repuestos Requena, mobot y CADAMA
-tienen su maqueta; OTPOS sigue tipográfico, y mobot todavía no tiene demo en
-su ventana. Para cada uno se elige: otra maqueta
+tienen su maqueta y su demo; OTPOS sigue tipográfico. Para cada uno se elige: otra maqueta
 en `carrusel/maquetas/`, o capturas en `public/img/proyectos/<id>/01.webp`,
 `02.webp`… —1440 × 950, de la misma proporción que la tarjeta— con sus rutas
 en `images`. El carrusel las rota sin tocar código.
