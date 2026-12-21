@@ -100,7 +100,12 @@ export function MedirCamara() {
 
       const quieta = anterior.distanceTo(camera.position) < 0.002
       anterior.copy(camera.position)
+      const gato = scene.getObjectByName('recorrido_gato')
       salida.textContent = JSON.stringify({
+        paseo: gato && {
+          lugar: gato.position.toArray(), rumbo: gato.rotation.y,
+          acariciado: gato.userData.acariciado, gesto: gato.userData.gesto,
+        },
         ancho: size.width,
         alto: size.height,
         fov: +camera.fov.toFixed(2),

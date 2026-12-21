@@ -158,7 +158,7 @@ export function EtiquetaZona() {
     <div
       ref={caja}
       aria-hidden="true"
-      className="pointer-events-none fixed left-0 top-0 z-40 whitespace-nowrap bg-black/75 px-2 py-1 font-mono text-[11px] uppercase tracking-[0.22em] text-brand-cream"
+      className="pointer-events-none fixed left-0 top-0 z-40 whitespace-nowrap px-2 py-1 font-mono text-[11px] uppercase tracking-[0.22em] text-brand-cream sombra-rotulo"
       style={{ transform: 'translate(-9999px, -9999px)' }}
     >
       {zona.texto}

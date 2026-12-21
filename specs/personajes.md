@@ -2945,7 +2945,7 @@ hundido en un asiento de 4 cm no pasa de 2 y no dice cuánto falta subir.
   cuelgan 2 cm más afuera.
 - **El paso es más ancho**: 10,5 cm del medio a cada tobillo (`ANDANDO`), no
   8,8. La mano que cuelga se abre con el muslo sin estirar el brazo.
-- **Mientras cae el café, la izquierda va a la cintura** (`en_cintura`, de
+- **En la versión original, la izquierda iba a la cintura** (`en_cintura`, de
   5,9 a 10,6 s). Con los dos brazos colgando cinco segundos, desde la cocina
   el relevamiento lo leyó como un maniquí. Apoyarse en la mesada no se puede:
   delante de la máquina quedan 1,1 cm. La muñeca va 27 cm afuera del medio
@@ -3458,7 +3458,7 @@ El relieve acompaña la flexión con los mismos huesos del cuerpo.
 
 - Nilo usa camisa azul con canesú, bolsillo, botones y puños doblados,
   y jean con costura a contratono. La espalda cubre el omóplato al jugar.
-- Iván usa una remera gris jaspeada de manga raglán azul y parche OT.
+- Iván usa una remera gris jaspeada de manga raglán azul.
 - Joaquín conserva la carita en una remera cruda con puños y cuello de
   punto y una línea de color del estampado.
 - Fabricio lleva el 23 adelante y atrás, tejido deportivo perforado,
@@ -3477,6 +3477,12 @@ resultado en las mallas publicadas con `auditar-contactos.mjs`. Las cifras
 de cruces en apartados anteriores corresponden a las versiones de cada
 prueba, no al clip del circuito completo.
 
+En las cuatro prendas se eliminan las etiquetas con las iniciales del estudio,
+también las de los pantalones. Se conservan el 23 de Fabricio y la carita
+de Joaquín. El short del sillón tiene ruedos cerrados, con espesor y sombra.
+La camisa de Nilo cae desde los hombros sin el volumen añadido sobre la
+columna que compensaba el antiguo puño de la manga izquierda.
+
 En la camisa de Nilo, el puño toma el giro del brazo. El tramo hasta
 el codo se cierra con el anillo del corte de piel, copiando posiciones,
 pesos y UV del mismo atlas. El puño no acompaña el giro del mouse.
@@ -3486,6 +3492,34 @@ y el KTX2 con mipmaps en un directorio temporal. Blender instala los tres
 en `public` una vez comprobada la codificación. Si falla la compresión se
 conservan los archivos del personaje anterior.
 
+### La pausa de la extracción
+
+En la cocina publicada, `circuito-cafe.mjs` sustituye la mano en la
+cintura. La pose original elevaba el codo izquierdo por encima del
+hombro y doblaba el brazo sobre sí mismo. Se conserva el giro del
+torso, se deja descansar el brazo al costado y se anticipa el alcance
+con una flexión del antebrazo antes de volver a tomar el pocillo.
+
+### Las suelas de Fabricio
+
+`detalle_apoyos.py` distingue las dos zapatillas y medias por sus islas de
+geometría. Cada zapatilla completa sigue a `Foot`. El talón antes recibía
+hasta un 72 % de peso de la pantorrilla. La media pasa de pie a pierna a lo
+largo de 55 mm desde el tobillo. `ToeBase` permanece en el rig y las
+animaciones para mantener su compatibilidad, sin doblar la punta.
+
+Pasar el circuito completo a `apoyar-pies.mjs` como tercer argumento.
+La marcha fija una huella por apoyo, despega de punta y contiene el giro
+de los tobillos. Al sentarse, las suelas apoyan en el aro de la banqueta.
+También hay que recalcular el apoyo del sillón alternativo al cambiar el
+calzado. `pies.test.ts` verifica los 32 pasos, la altura, la inclinación,
+el patinaje y la rigidez de la suela a 60 Hz. Al muestrear los 50,4 s
+del circuito a 120 Hz se midieron 4,53° de inclinación máxima de la
+punta hacia arriba y 0,93 mm de desplazamiento máximo en un apoyo.
+En la ida y la vuelta el brazo derecho se abre por fuera del muslo.
+A la vuelta se espera a que la mano pase el borde de la isla antes de
+separarla del pantalón.
+
 ### Controles sobre los cuerpos publicados
 
 - `revisar-cuadros.py -- --actualizar` comprueba 3.017 cuadros a 30 Hz en
@@ -3493,7 +3527,9 @@ conservan los archivos del personaje anterior.
 - `node scripts/auditar-contactos.mjs public --regresion --intermedios=3`
   recorre las cinco pistas a su ritmo nativo con tres pasos extra por
   intervalo, 16.853 muestras. Comprueba las manos contra prendas, objetos
-  y cabeza. En cada sorbo la bombilla debe quedar a 2 mm o menos de la
+  y cabeza. Entre los segundos 6 y 8 de la extracción también exige que
+  el codo quede al menos 12 cm por debajo del hombro y que la flexión
+  del brazo izquierdo no supere los 90°. En cada sorbo la bombilla debe quedar a 2 mm o menos de la
   superficie de la cara sin cortarla. El punto más cercano medido fue
   0,58 mm en Joaquín y 0,75 mm en la variante de Fabricio.
 - En la unión de la palma y el antebrazo izquierdos de Fabricio en el

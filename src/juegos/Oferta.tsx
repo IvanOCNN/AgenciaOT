@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom'
 import { recordarFoco } from './foco'
 
 const ANCHO_BOTON = 210
-const BOTON =
-  'flex items-center gap-2 border border-brand-hair bg-black/80 px-3 py-2.5 text-brand-cream hover:border-brand-green-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-green-soft'
+const FOCO = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-green-soft'
+const BOTON = `flex min-h-11 items-center gap-2 px-3 py-2.5 text-brand-cream hover:text-brand-green-soft sombra-rotulo ${FOCO}`
 
 interface PropsOferta {
   /** Dónde se tocó, en píxeles de la ventana; null, sin botón flotante. */
@@ -104,7 +104,7 @@ export function Oferta({ oferta, retirar, abrir, cargar, texto, clase, fija = fa
           data-oferta={clase}
           onFocus={() => void cargar()}
           onClick={jugar}
-          className="sr-only fixed bottom-16 left-6 z-30 font-mono text-[11px] uppercase tracking-[0.22em] text-brand-cream focus-visible:not-sr-only focus-visible:border focus-visible:border-brand-hair focus-visible:bg-black/80 focus-visible:px-3 focus-visible:py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-green-soft"
+          className={`sr-only fixed bottom-16 left-6 z-30 font-mono text-[11px] uppercase tracking-[0.22em] text-brand-cream sombra-rotulo focus-visible:not-sr-only focus-visible:fixed focus-visible:min-h-11 focus-visible:px-3 focus-visible:py-2 ${FOCO}`}
         >
           {texto}
         </button>

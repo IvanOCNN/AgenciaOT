@@ -8,17 +8,16 @@ Arma `origen/gato/gato.blend` y `origen/gato/gato-textura.png` de cero. Como
 corre más. Los clips los hace `animar-gato.py`, sobre ese `.blend`.
 
 El gato mira a -Y (al exportar, +Z de three), parado en z = 0, en metros. Se
-arma por anillos, como la gente: medio cuerpo, media cabeza, una oreja y una
+arma por anillos, como la gente: del anca a la nariz, una oreja y una
 pata de cada par, y el espejo pone la otra mitad, que comparte la textura. La
 cola va en el medio y no se espeja.
 
-Pelaje: atigrado gris pardo, con pechera, hocico y medias blancas. Ver
+Pelaje: atigrado beige, con hocico y medias blancas. Ver
 specs/gato.md.
 """
 
 import math
 import os
-import sys
 
 import bmesh  # pyright: ignore[reportMissingImports]
 import bpy  # pyright: ignore[reportMissingImports]
@@ -28,7 +27,6 @@ from mathutils import Vector  # pyright: ignore[reportMissingImports]
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ORIGEN = os.path.join(RAIZ, 'origen', 'gato')
 LADO = 256
-ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 
 # --------------------------------------------------------------------------
 # Las piezas
@@ -41,7 +39,6 @@ class Pieza:
     def __init__(self, nombre, rect, espejo=True):
         self.nombre, self.rect, self.espejo = nombre, rect, espejo
         self.v, self.uv, self.a, self.t, self.w, self.f, self.planas = [], [], [], [], [], [], set()
-        self.grueso = (1, 1, 1)
 
     def vert(self, p, uv, a, t, w):
         u0, v0, u1, v1 = self.rect
@@ -66,9 +63,7 @@ class Pieza:
             self.planas.add(len(self.f) - 1)
 
 
-# La forma final. Las piezas se dibujan con estas medidas de partida y la
-# textura se pinta sobre ellas; acá se aprieta el cuerpo y se agranda la cabeza,
-# que es lo que se lee de lejos.
+# Escala original del rig y de las extremidades. El tronco ya está en metros.
 LARGO = 0.92
 CABEZA, CENTRO_CABEZA = 1.13, Vector((0, -0.237, 0.316))
 BAJA = 0.025  # el cuerpo baja y las patas se acortan: de patas largas parecía un galgo
@@ -82,58 +77,18 @@ def bajar(z):
 
 def forma(parte, p):
     p = Vector(p)
-    if parte in ('cabeza', 'oreja', 'parpado'):
+    if parte == 'tronco':
+        return p
+    if parte == 'parpado':
+        # Se despega 3 mm sobre el iris y vuelve a la piel en el borde.
+        t = suave(.0, .012, p.x) * suave(-.291, -.279, p.y) * suave(-.237, -.254, p.y)
+        return p + Vector((.0018 * t, -.0005 - .0019 * t, .0003 * t))
+    if parte in ('cabeza', 'oreja'):
         return CENTRO_NUEVO + (p - CENTRO_CABEZA) * CABEZA
     return Vector((p.x, p.y * LARGO, bajar(p.z)))
 
 
-def spow(x, p):
-    return math.copysign(abs(x) ** p, x)
-
-
-def media_vaina(pz, estaciones, nseg=5, exp=0.82, tapa_ini=True, tapa_fin=True):
-    """
-    Medio tubo de anillos, del lomo (x = 0, arriba) a la panza (x = 0, abajo)
-    por el lado +X. Cada estación: (y, z, ancho, alto arriba, alto abajo, pesos).
-    La UV: u alrededor, v a lo largo. `a` guarda el ángulo (90 arriba, -90 abajo).
-    """
-    largo = [0.0]
-    for e0, e1 in zip(estaciones, estaciones[1:]):
-        largo.append(largo[-1] + math.hypot(e1[0] - e0[0], e1[1] - e0[1]))
-    total = largo[-1] or 1
-    margen = 0.04
-    anillos = []
-    for i, (y, z, w, ht, hb, pesos) in enumerate(estaciones):
-        w, ht, hb = w * pz.grueso[0], ht * pz.grueso[1], hb * pz.grueso[2]
-        anillo = []
-        for k in range(nseg + 1):
-            ang = math.radians(90 - 180 * k / nseg)
-            c, s = math.cos(ang), math.sin(ang)
-            x = 0.0 if k in (0, nseg) else w * spow(c, exp)
-            pz_ = z + (ht if s >= 0 else hb) * spow(s, exp)
-            v = margen + (1 - 2 * margen) * largo[i] / total
-            anillo.append(pz.vert((x, y, pz_), (margen + (1 - 2 * margen) * k / nseg, v), math.degrees(ang), largo[i] / total, pesos))
-        anillos.append(anillo)
-    for i in range(len(anillos) - 1):
-        y, z = estaciones[i][0], estaciones[i][1]
-        y1, z1 = estaciones[i + 1][0], estaciones[i + 1][1]
-        eje = ((y + y1) / 2, (z + z1) / 2)
-        for k in range(nseg):
-            pz.cara([anillos[i][k], anillos[i][k + 1], anillos[i + 1][k + 1], anillos[i + 1][k]], (0, eje[0], eje[1]))
-    for usar, i, j in ((tapa_ini, 0, 1), (tapa_fin, -1, -2)):
-        if not usar:
-            continue
-        y, z, *_r, pesos = estaciones[i]
-        dy = math.copysign(0.008, y - estaciones[j][0])
-        uv = pz.uv[anillos[i][nseg // 2]]
-        u0, v0, u1, v1 = pz.rect
-        centro = pz.vert((0, y + dy, z), ((uv[0] - u0) / (u1 - u0) - 0.03, (uv[1] - v0) / (v1 - v0)), 0, 1.0 if i else 0.0, pesos)
-        for k in range(nseg):
-            pz.cara([anillos[i][k], anillos[i][k + 1], centro], (0, y - dy * 3, z))
-    return anillos
-
-
-def tubo(pz, anillos, nseg=6, tapa=True, inicio=math.pi):
+def tubo(pz, anillos, nseg=6, inicio=math.pi, horizontal=False):
     """
     Un tubo cerrado. Cada anillo: (centro, eje, radio x, radio y, pesos). La costura va del
     lado de `inicio` (por omisión, -X: la cara de adentro de la pata).
@@ -144,6 +99,10 @@ def tubo(pz, anillos, nseg=6, tapa=True, inicio=math.pi):
     total = largo[-1] or 1
     margen = 0.04
     filas = []
+
+    def uv(u, v):
+        return (v, u) if horizontal else (u, v)
+
     for i, (c, eje, rx, ry, pesos) in enumerate(anillos):
         c, eje = Vector(c), Vector(eje).normalized()
         lado = Vector((1, 0, 0))
@@ -154,20 +113,31 @@ def tubo(pz, anillos, nseg=6, tapa=True, inicio=math.pi):
             th = inicio + 2 * math.pi * k / nseg
             p = c + lado * (rx * math.cos(th)) + otro * (ry * math.sin(th))
             v = margen + (1 - 2 * margen) * largo[i] / total
-            fila.append(pz.vert(p, (margen + (1 - 2 * margen) * k / nseg, v), math.degrees(th - inicio) % 360, largo[i] / total, pesos))
+            fila.append(pz.vert(p, uv(margen + (1 - 2 * margen) * k / nseg, v),
+                                360 * k / nseg, largo[i] / total, pesos))
         filas.append(fila)
     for i in range(len(filas) - 1):
         eje = (Vector(anillos[i][0]) + Vector(anillos[i + 1][0])) / 2
         for k in range(nseg):
             pz.cara([filas[i][k], filas[i][k + 1], filas[i + 1][k + 1], filas[i + 1][k]], eje)
-    if tapa:
-        c, eje, _rx, _ry, pesos = anillos[-1]
-        c, eje = Vector(c), Vector(eje).normalized()
-        u0, v0, u1, v1 = pz.rect
-        centro = pz.vert(c + eje * 0.004, (0.5, 0.985), 0, 1.0, pesos)
+    for i, signo, v in ((0, -1, .015), (-1, 1, .985)):
+        c, eje, _rx, _ry, pesos = anillos[i]
+        c, eje = Vector(c), Vector(eje).normalized() * signo
+        if i == -1 and pz.nombre.startswith('pata'):
+            # La planta tiene proyección propia. Al soldar los bordes,
+            # Blender conserva las coordenadas UV de cada cara.
+            planta = Pieza('planta', atlas(146 if pz.nombre == 'pata_del' else 202, 141, 52, 46))
+            for k in range(nseg):
+                u = -math.cos(2 * math.pi * k / nseg)
+                h = math.sin(2 * math.pi * k / nseg)
+                planta.vert(pz.v[filas[i][k]], (.5 + .45 * u, .5 + .48 * h), u, h, pesos)
+            centro = planta.vert(c + eje * .004, (.5, .5), 0, 0, pesos)
+            for k in range(nseg):
+                planta.cara([k, (k + 1) % nseg, centro], c - eje * .02, plana=True)
+            return planta
+        centro = pz.vert(c + eje * 0.004, uv(0.5, v), 0, abs(i), pesos)
         for k in range(nseg):
-            pz.cara([filas[-1][k], filas[-1][k + 1], centro], c - eje * 0.02, plana=True)
-    return filas
+            pz.cara([filas[i][k], filas[i][k + 1], centro], c - eje * 0.02, plana=True)
 
 
 # Los huesos: (nombre, cabeza, cola, padre, deforma).
@@ -214,97 +184,113 @@ def huesos_cola():
     return out
 
 
-def normales_de(pz):
-    out = [Vector() for _ in pz.v]
-    for f in pz.f:
-        n = (pz.v[f[1]] - pz.v[f[0]]).cross(pz.v[f[2]] - pz.v[f[0]])
-        for i in f:
-            out[i] += n
-    return [n.normalized() for n in out]
+def atlas(x, y, ancho, alto):
+    return tuple(v / LADO for v in (x, y, x + ancho, y + alto))
 
 
-#: El ojo pintado, en las medidas de partida de la cabeza: centro y semiejes.
-OJO = (0.0215, 0.3175, 0.0118, 0.0074)
+def tronco():
+    """Un solo paño del anca a la nariz. Los anillos se inclinan en el cuello.
 
-
-def parpados(cabeza):
+    Cada fila marca en mm el costado (Y, Z, semiancho), la cruz (Y, Z) y
+    la garganta (Y, Z). La primera columna reparte el atlas en píxeles.
     """
-    Las caras de la cabeza que tapan el ojo, copiadas 3 mm hacia afuera y pintadas con
-    el ojo cerrado. Cuelgan de `parpados`: escalado a cero quedan adentro de la cabeza.
-    A milímetros de la cara, con PS1, se cruzarían de lejos (AGENTS.md): por eso 3 mm.
-    """
-    pz = Pieza('parpado', (0.76, 0.23, 0.99, 0.41))
-    normales = normales_de(cabeza)
-    caras = []
-    for f in cabeza.f:
-        c = sum((cabeza.v[i] for i in f), Vector()) / len(f)
-        if c.y < -0.235 and math.hypot(c.x - OJO[0], c.z - OJO[1]) < 0.024:
-            caras.append(f)
-    usados = sorted({i for f in caras for i in f})
-    us = [cabeza.uv[i] for i in usados]
-    u0, v0 = min(u for u, _ in us), min(v for _, v in us)
-    lado = max(max(u for u, _ in us) - u0, max(v for _, v in us) - v0) or 1
-    nuevo = {}
-    for i in usados:
-        u, v = cabeza.uv[i]
-        nuevo[i] = pz.vert(cabeza.v[i] + normales[i] * 0.003, ((u - u0) / lado, (v - v0) / lado), cabeza.a[i], cabeza.t[i], {'parpados': 1})
-    centro = Vector((0, -0.237, 0.316))
-    for f in caras:
-        pz.cara([nuevo[i] for i in f], centro)
-    return pz
+    piel = Pieza('tronco', atlas(0, 0, 144, 256))
+    cad, lom, pec, cab = ({h: 1} for h in ('cadera', 'lomo', 'pecho', 'cabeza'))
+    perfil = [
+        (6, 209, 209, 32, 209, 243, 209, 175, cad),
+        (15, 190, 204, 60, 190, 263, 190, 143, cad),
+        (27, 154, 196, 76, 154, 268, 154, 112, cad),
+        (42, 107, 187, 80, 107, 259, 107, 99, cad),
+        (60, 50, 179, 74, 50, 247, 50, 88, {'cadera': .53, 'lomo': .47}),
+        (78, -11, 180, 76, -11, 245, -11, 91, lom),
+        (94, -66, 186, 75, -66, 250, -66, 101, {'lomo': .46, 'pecho': .54}),
+        (109, -113, 193, 74, -108, 255, -121, 113, pec),
+        (120, -144, 207, 69, -128, 266, -164, 140, {'pecho': .78, 'cuello': .22}),
+        (131, -165, 231, 61, -141, 287, -196, 178, {'pecho': .32, 'cuello': .68}),
+        (143, -183, 259, 55, -154, 311, -210, 211, {'cuello': .76, 'cabeza': .24}),
+        (155, -200, 279, 58, -176, 335, -222, 234, {'cuello': .35, 'cabeza': .65}),
+        (169, -220, 292, 62, -204, 351, -235, 241, cab),
+        (185, -240, 294, 59, -231, 349, -249, 242, cab),
+        (202, -256, 292, 50, -252, 337, -261, 242, cab),
+        (217, -269, 285, 37, -268, 314, -272, 244, cab),
+        (230, -281, 277, 30, -281, 294, -281, 249, cab),
+        (241, -291, 275, 20, -291, 286, -291, 261, cab),
+        (248, -296, 276, 10, -296, 282, -296, 269, cab),
+    ]
+    filas = []
+    # Bajo el mentón el giro se reparte en más anillos que sobre la nuca.
+    # Así la mejilla no atraviesa la garganta al girar hacia la pata.
+    garganta = {
+        120: (.65, 0), 131: (.48, .10), 143: (.32, .26),
+        155: (.18, .46), 169: (.08, .66),
+    }
+    for v, y, z, ancho, nuca, alto, menton, bajo, pesos in perfil:
+        fila = []
+        for k in range(9):
+            ang = math.pi * k / 8
+            h = math.cos(ang)
+            borde, altura = (nuca, alto) if h > 0 else (menton, bajo)
+            x = ancho * math.sin(ang) if 0 < k < 8 else 0
+            # El puente de la nariz nace entre los ojos. Los carrillos
+            # se ensanchan por debajo del arco de las cejas.
+            if 185 <= v <= 230:
+                x *= (1, .94, .94, .95, 1, 1.06, 1, 1, 1)[k]
+            p = Vector((x, y + abs(h) * (borde - y), z + abs(h) * (altura - z)))
+            w = pesos
+            if v in garganta and k >= 3:
+                pecho, cabeza = garganta[v]
+                t = (.1, .35, .62, .85, 1, 1)[k - 3]
+                objetivo = {'pecho': pecho, 'cuello': 1 - pecho - cabeza, 'cabeza': cabeza}
+                w = {g: mezclar(pesos.get(g, 0), peso, t) for g, peso in objetivo.items()}
+            fila.append(piel.vert(p / 1000, ((4 + 17 * k) / 144, v / 256), 90 - k * 22.5, v, w))
+        filas.append(fila)
+    for anterior, actual in zip(filas, filas[1:]):
+        for k in range(8):
+            piel.f.append((anterior[k], actual[k], actual[k + 1], anterior[k + 1]))
+    for fila, y, z, v, pesos in ((filas[0], 216, 209, 2, cad), (filas[-1], -299, 276, 253, cab)):
+        centro = piel.vert((0, y / 1000, z / 1000), (.5, v / 256), 0, v, pesos)
+        for k in range(8):
+            indices = (fila[k], fila[k + 1], centro)
+            piel.f.append(indices if y > 0 else indices[::-1])
+    return piel
+
+
+def parpados(piel):
+    """La misma piel sobre los ojos, con la línea del párpado en lugar del iris."""
+    tapa = Pieza('parpado', atlas(148, 191, 60, 61))
+    copia = {}
+    for i, p in enumerate(piel.v):
+        if 185 <= piel.t[i] <= 241 and -22.5 <= piel.a[i] <= 90:
+            u, v = piel.uv[i]
+            uv = ((u * LADO - 4) / 85, (v * LADO - 185) / 56)
+            copia[i] = tapa.vert(p, uv, piel.a[i], piel.t[i], {'parpados': 1})
+    for f in piel.f:
+        if all(i in copia for i in f):
+            tapa.f.append(tuple(copia[i] for i in f))
+    return tapa
 
 
 def armar_piezas():
-    piezas = []
+    piel = tronco()
+    piezas = [piel, parpados(piel)]
 
-    # El cuerpo: del anca al cuello. Panza un poco caída, como un gato de casa.
-    cuerpo = Pieza('cuerpo', (0.5, 0.42, 1.0, 1.0))
-    cuerpo.grueso = (1.12, 1.14, 1.10)
-    cad, lom, pec, cue = {'cadera': 1}, {'lomo': 1}, {'pecho': 1}, {'cuello': 1}
-    media_vaina(cuerpo, [
-        (0.228, 0.235, 0.036, 0.034, 0.036, cad),
-        (0.208, 0.229, 0.063, 0.056, 0.062, cad),
-        (0.168, 0.217, 0.079, 0.066, 0.077, cad),
-        (0.112, 0.206, 0.083, 0.066, 0.082, cad),
-        (0.050, 0.205, 0.075, 0.061, 0.087, {'cadera': 0.5, 'lomo': 0.5}),
-        (-0.020, 0.207, 0.077, 0.063, 0.082, lom),
-        (-0.088, 0.212, 0.075, 0.065, 0.079, {'lomo': 0.4, 'pecho': 0.6}),
-        (-0.138, 0.222, 0.063, 0.062, 0.072, pec),
-        (-0.172, 0.244, 0.047, 0.047, 0.054, {'pecho': 0.5, 'cuello': 0.5}),
-        (-0.198, 0.276, 0.037, 0.037, 0.041, cue),
-    ], nseg=5)
-    piezas.append(cuerpo)
 
-    # La cabeza: ancha de cachetes, frente chata, hocico corto.
-    cabeza = Pieza('cabeza', (0.0, 0.5, 0.5, 1.0))
-    cab = {'cabeza': 1}
-    media_vaina(cabeza, [
-        (-0.184, 0.313, 0.022, 0.020, 0.020, cab),
-        (-0.197, 0.316, 0.043, 0.039, 0.036, cab),
-        (-0.219, 0.317, 0.054, 0.045, 0.043, cab),
-        (-0.243, 0.315, 0.051, 0.042, 0.039, cab),
-        (-0.263, 0.309, 0.041, 0.034, 0.031, cab),
-        (-0.279, 0.299, 0.027, 0.023, 0.023, cab),
-        (-0.289, 0.295, 0.015, 0.013, 0.015, cab),
-    ], nseg=6, exp=0.78)
-    piezas.append(cabeza)
-    piezas.append(parpados(cabeza))
-
+    cad, pec = {'cadera': 1}, {'pecho': 1}
     # La oreja: una pirámide de tres caras, la de adelante hundida.
-    oreja = Pieza('oreja', (0.75, 0.0, 1.0, 0.22))
+    oreja = Pieza('oreja', atlas(211, 189, 44, 66))
     oj = {'oreja.L': 1}
-    bi = oreja.vert((0.018, -0.231, 0.352), (0.08, 0.1), 1, 0, oj)
-    bo = oreja.vert((0.050, -0.226, 0.334), (0.46, 0.1), 1, 0, oj)
-    pu = oreja.vert((0.041, -0.215, 0.398), (0.30, 0.95), 1, 1, oj)
-    hu = oreja.vert((0.036, -0.222, 0.360), (0.29, 0.38), 1, 0.4, oj)
-    bi2 = oreja.vert((0.018, -0.231, 0.352), (0.54, 0.1), 0, 0, oj)
-    bo2 = oreja.vert((0.050, -0.226, 0.334), (0.96, 0.1), 0, 0, oj)
-    pu2 = oreja.vert((0.041, -0.215, 0.398), (0.74, 0.95), 0, 1, oj)
-    bb = oreja.vert((0.034, -0.205, 0.346), (0.75, 0.05), 0, 0, oj)
+    bi = oreja.vert((0.013, -0.248, 0.348), (0.08, 0.1), 1, 0, oj)
+    bo = oreja.vert((0.052, -0.238, 0.331), (0.46, 0.1), 1, 0, oj)
+    pu = oreja.vert((0.043, -0.222, 0.398), (0.30, 0.95), 1, 1, oj)
+    hu = oreja.vert((0.036, -0.228, 0.360), (0.29, 0.38), 1, 0.4, oj)
+    bi2 = oreja.vert((0.013, -0.248, 0.348), (0.54, 0.1), 0, 0, oj)
+    bo2 = oreja.vert((0.052, -0.238, 0.331), (0.96, 0.1), 0, 0, oj)
+    pu2 = oreja.vert((0.043, -0.222, 0.398), (0.74, 0.95), 0, 1, oj)
+    bb = oreja.vert((0.034, -0.198, 0.340), (0.75, 0.05), 0, 0, oj)
     dentro = (0.034, -0.214, 0.352)
     for tri in ((bi, bo, hu), (bo, pu, hu), (pu, bi, hu)):
         oreja.cara(list(tri), (0.034, -0.205, 0.36), plana=True)
-    for tri in ((bo2, bb, pu2), (bb, bi2, pu2)):
+    for tri in ((bo2, bb, pu2), (bb, bi2, pu2), (bi2, bb, bo2)):
         oreja.cara(list(tri), dentro, plana=True)
     piezas.append(oreja)
 
@@ -320,25 +306,25 @@ def armar_piezas():
         return out
 
     br, ab, ma = {'brazo.L': 1}, {'antebrazo.L': 1}, {'mano.L': 1}
-    pata_del = Pieza('pata_del', (0.0, 0.0, 0.25, 0.5))
+    pata_del = Pieza('pata_del', atlas(144, 0, 56, 98))
     # El antebrazo, más grueso que el de un gato de verdad: con el codo doblado, como al
     # lamerse, el tubo fino se leía como un palito pegado al pecho.
-    tubo(pata_del, anillos([
-        (0.043, -0.125, 0.228, 0.028, 0.038, pec),
-        (0.046, -0.134, 0.172, 0.027, 0.033, br),
+    planta_del = tubo(pata_del, anillos([
+        (0.037, -0.125, 0.228, 0.027, 0.036, pec),
+        (0.045, -0.134, 0.172, 0.031, 0.037, br),
         (0.046, -0.121, 0.116, 0.023, 0.025, {'brazo.L': 0.5, 'antebrazo.L': 0.5}),
-        (0.046, -0.124, 0.072, 0.0195, 0.021, ab),
-        (0.046, -0.129, 0.033, 0.018, 0.019, {'antebrazo.L': 0.5, 'mano.L': 0.5}),
-        (0.046, -0.140, 0.016, 0.020, 0.025, ma),
-        (0.046, -0.143, 0.004, 0.019, 0.024, ma),
+        (0.046, -0.124, 0.072, 0.017, 0.019, ab),
+        (0.046, -0.129, 0.033, 0.015, 0.017, {'antebrazo.L': 0.5, 'mano.L': 0.5}),
+        (0.046, -0.140, 0.016, 0.021, 0.030, ma),
+        (0.046, -0.143, 0.004, 0.019, 0.028, ma),
     ]))
-    piezas.append(pata_del)
+    piezas.extend((pata_del, planta_del))
 
     mu, pi, ta = {'muslo.L': 1}, {'pierna.L': 1}, {'tarso.L': 1}
-    pata_tras = Pieza('pata_tras', (0.25, 0.0, 0.5, 0.5))
-    tubo(pata_tras, anillos([
-        (0.042, 0.140, 0.228, 0.040, 0.055, cad),
-        (0.047, 0.127, 0.172, 0.042, 0.055, mu),
+    pata_tras = Pieza('pata_tras', atlas(200, 0, 56, 98))
+    planta_tras = tubo(pata_tras, anillos([
+        (0.036, 0.140, 0.228, 0.032, 0.044, cad),
+        (0.047, 0.127, 0.172, 0.036, 0.052, mu),
         (0.050, 0.100, 0.121, 0.029, 0.034, {'muslo.L': 0.5, 'pierna.L': 0.5}),
         (0.048, 0.134, 0.086, 0.019, 0.021, pi),
         (0.046, 0.163, 0.056, 0.015, 0.017, {'pierna.L': 0.5, 'tarso.L': 0.5}),
@@ -346,27 +332,27 @@ def armar_piezas():
         (0.046, 0.141, 0.015, 0.019, 0.025, ta),
         (0.046, 0.139, 0.004, 0.018, 0.023, ta),
     ]))
-    piezas.append(pata_tras)
+    piezas.extend((pata_tras, planta_tras))
 
     # La cola: en el medio, sin espejo. Se afina y termina en punta redonda.
-    cola = Pieza('cola', (0.5, 0.0, 0.75, 0.42), espejo=False)
+    cola = Pieza('cola', atlas(144, 98, 112, 42), espejo=False)
     pts = puntos_cola()
     huesos = [h[0] for h in huesos_cola()]
     filas = []
     for i, p in enumerate(pts):
         d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
-        r = 0.021 - 0.009 * i / COLA_SEGMENTOS
+        r = 0.018 - 0.008 * i / COLA_SEGMENTOS
         # Peso: el hueso del tramo, mitad y mitad en las uniones.
         f = i * 5 / COLA_SEGMENTOS
         b0 = min(int(f), 4)
-        frac = f - b0
+        frac = f - b0 if b0 < 4 else 0
         pesos = {huesos[b0]: 1 - frac * 0.5}
         if frac > 0 and b0 + 1 < 5:
             pesos[huesos[b0 + 1]] = frac * 0.5
         if i == 0:
             pesos = {'cadera': 0.5, 'cola1': 0.5}
         filas.append((tuple(p), d, r, r, pesos))
-    tubo(cola, filas, nseg=6, inicio=math.pi / 2)
+    tubo(cola, filas, inicio=math.pi / 2, horizontal=True)
     piezas.append(cola)
     return piezas
 
@@ -379,158 +365,157 @@ def hx(c):
     return np.array([int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)])
 
 
-# La paleta: pocos colores, como una textura de consola con su CLUT.
-PALETA = {
-    'pelo': hx('#8c8375'), 'pelo_claro': hx('#ada291'), 'raya': hx('#463e36'), 'raya_media': hx('#625a50'),
-    'blanco': hx('#e6e1d6'), 'blanco_sombra': hx('#b9b2a6'), 'nariz': hx('#c0807a'), 'oreja': hx('#b5827d'),
-    'iris': hx('#b9b445'), 'pupila': hx('#16150f'), 'contorno': hx('#2b2621'), 'brillo': hx('#f4f1e4'),
-}
+def suave(a, b, x):
+    t = min(1, max(0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
 
 
-def ruido(p, escala, semilla=0):
-    """Ruido de valor, liso: los mechones no son una grilla."""
-    q = np.asarray(p, dtype=float) / escala
-    i = np.floor(q)
-    f = q - i
-    f = f * f * (3 - 2 * f)
-
-    def h(dx, dy, dz):
-        n = (i[0] + dx) * 157.31 + (i[1] + dy) * 311.7 + (i[2] + dz) * 74.7 + semilla * 19.19
-        return (math.sin(n) * 43758.5453) % 1.0
-
-    out = 0.0
-    for dx in (0, 1):
-        for dy in (0, 1):
-            for dz in (0, 1):
-                w = (f[0] if dx else 1 - f[0]) * (f[1] if dy else 1 - f[1]) * (f[2] if dz else 1 - f[2])
-                out += w * h(dx, dy, dz)
-    return out
+def mezclar(a, b, t):
+    return a + (b - a) * t
 
 
-def banda(x, periodo, ancho):
-    """1 dentro de una raya de `ancho` (fracción del período), 0 afuera."""
-    d = abs((x / periodo) % 1.0 - 0.5)
-    return d < ancho / 2
+def ruido(u, v):
+    """Ruido interpolado. La dirección larga sigue el crecimiento del pelo."""
+    i, j = math.floor(u), math.floor(v)
+    a, b = u - i, v - j
+
+    def valor(x, y):
+        return (math.sin(x * 157.31 + y * 311.7) * 43758.5453) % 1.0 - .5
+
+    return mezclar(mezclar(valor(i, j), valor(i + 1, j), a),
+                   mezclar(valor(i, j + 1), valor(i + 1, j + 1), a), b)
 
 
-def color_de(parte, p, a, t, n):
-    """El color de un punto del gato (de la mitad +X), con la luz ya pintada."""
-    x, y, z = p
-    r = ruido(p, 0.012) - 0.5
-    pal = PALETA
-    col = pal['pelo']
-    luz = 0.92 + 0.14 * n.z  # de arriba, más claro; la panza, en sombra
-    if parte == 'cuerpo':
-        blanco = a < -38 + 22 * r or (y < -0.085 and a < 8 + 30 * r) or (y < -0.15 and a < 35)
-        if blanco:
-            col = pal['blanco'] if a > -70 else pal['blanco_sombra']
-        elif a > 74 - 8 * r:
-            col = pal['raya']  # la raya del lomo
-        else:
-            # Atigrado caballa: rayas anchas que se cortan en el flanco de abajo.
-            fase = y + 0.010 * math.sin(math.radians(a) * 3) + 0.008 * r
-            entera = a > 10 or ruido(p, 0.022, 5) > 0.42
-            if a > -30 and entera and banda(fase, 0.052, 0.24 + 0.08 * (a / 90)):
-                col = pal['raya']
-            elif a > -30 and banda(fase, 0.052, 0.46):
-                col = pal['raya_media']
-            elif ruido(p, 0.006, 3) > 0.8:
-                col = pal['pelo_claro']
-    elif parte == 'cabeza':
-        ex, ez = x - 0.0215, z - 0.3175
-        c, s = math.cos(math.radians(-16)), math.sin(math.radians(-16))
-        eu, ev = ex * c - ez * s, ex * s + ez * c
-        ojo = (eu / 0.0118) ** 2 + (ev / 0.0074) ** 2
-        frente = y < -0.248
-        if frente and ojo < 1:
-            col = pal['iris']
-            if (eu / 0.0034) ** 2 + (ev / 0.0068) ** 2 < 1:
-                col = pal['pupila']
-            elif ((eu + 0.004) / 0.0022) ** 2 + ((ev - 0.003) / 0.0022) ** 2 < 1:
-                col = pal['brillo']
-            luz = 1.0
-        elif frente and ojo < 1.55:
-            col = pal['contorno']
-            luz = 1.0
-        elif y < -0.283 and 0.289 < z < 0.304 and x < 0.0095 * (z - 0.287) / 0.017 + 0.002:
-            col = pal['nariz']
-        elif y < -0.258 and z < 0.303 - 0.25 * max(0.0, x - 0.01):
-            col = pal['blanco'] if z > 0.283 else pal['blanco_sombra']  # hocico y mentón
-            if y < -0.28 and abs(z - 0.287) < 0.0016 and x < 0.012:
-                col = pal['contorno']  # la boca
-        elif a < -40:
-            col = pal['blanco_sombra'] if a < -70 else pal['blanco']  # la garganta
-        elif a > 30 and -0.268 < y < -0.2 and x < 0.03 and x > 0.003 and banda(x + 0.0015 * r, 0.0125, 0.3):
-            col = pal['raya']  # la M de la frente
-        elif -20 < a < 35 and y > -0.255 and 0.3 < z < 0.33 and banda(z - 0.32 + (y + 0.25) * 0.55 + 0.002 * r, 0.015, 0.26):
-            col = pal['raya']  # las rayas del cachete
-    elif parte == 'parpado':
-        ex, ez = x - OJO[0], z - OJO[1]
-        c, s = math.cos(math.radians(-16)), math.sin(math.radians(-16))
-        eu, ev = ex * c - ez * s, ex * s + ez * c
-        ojo = (eu / OJO[2]) ** 2 + (ev / OJO[3]) ** 2
-        if ojo >= 1.55:
-            return color_de('cabeza', p, a, t, n)
-        # Cerrado: pelo, y la raya del párpado en arco, un poco abajo del medio.
-        col = pal['pelo_claro'] if ojo < 1.1 else pal['pelo']
-        if abs(ev + 0.0012 - 0.003 * (1 - (eu / OJO[2]) ** 2)) < 0.0015 and ojo < 1.25:
-            col = pal['contorno']
+def raya(d, radio):
+    return suave(radio, 0, abs(d))
+
+
+PELO = hx('#bcaa8a')
+CREMA = hx('#fff2d3')
+BLANCO = hx('#fffaf1')
+PARDO = hx('#5b4836')
+TINTA = hx('#37251c')
+
+
+def cara(col, x, y, z, a, r, cerrado):
+    """Ojo sobre el plano oblicuo del pómulo y marcas que lo enmarcan."""
+    u = .8 * (x - 25) + .6 * (y + 264)
+    v = z - 295 - .22 * u
+    ojo = math.hypot(u / 15, v / 11.8)
+    # Frente atigrada, dos ramas de la M y filete claro sobre el lagrimal.
+    if a > 0:
+        arco = suave(-275, -240, y) * suave(-162, -213, y)
+        centro = 6 + 6 * math.sin((y + 265) * .058) + 1.6 * r
+        marca = max(raya(x - centro, 5), raya(x - 23 - 3 * r - .13 * (y + 245), 6))
+        col = mezclar(col, PARDO, marca * arco)
+        col = mezclar(col, CREMA, raya(x - centro - 7, 6) * arco * .65)
+    # Dos trazos del ángulo exterior hacia la oreja y la mandíbula.
+    mejilla = suave(-262, -241, y) * suave(-186, -220, y)
+    trazo = z - 302 + .37 * (y + 240) + 2.5 * r
+    col = mezclar(col, PARDO, mejilla * max(raya(trazo, 6), .78 * raya(trazo + 19, 7)))
+    col = mezclar(col, CREMA, mejilla * raya(trazo + 11, 7) * .58)
+    # Almohadillas de los bigotes, barbilla y dorso ocre de la nariz.
+    morro = suave(-229, -274, y)
+    col = mezclar(col, BLANCO, suave(288, 273, z + 3 * r) * morro * .96)
+    puente = suave(20, 7, x + r) * suave(316, 282, z) * suave(274, 283, z)
+    col = mezclar(col, hx('#c58a53'), puente)
+    if y < -245:
+        col = mezclar(col, CREMA, raya(ojo - 1.26, .62) * .96)
+        linea = raya(v - .30 * u - 1, 3.5) * suave(6, 15, abs(u)) * suave(20, 13, abs(u))
+        if cerrado:
+            linea *= suave(0, 12, u)
+        col = mezclar(col, TINTA, linea)
+        if cerrado:
+            return mezclar(col, TINTA, raya(v + 3 - .018 * u * u, 3) * suave(19, 13, abs(u)))
+        if ojo < 1.18:
+            iris = mezclar(hx('#78703b'), hx('#e1c873'), suave(7, -8, v))
+            iris = mezclar(iris, hx('#18212c'), suave(.9, .74, math.hypot((u + 1) / 14, v / 12)))
+            iris = mezclar(iris, hx('#fffef7'), raya(math.hypot(u + 4, v - 4), 5))
+            iris = mezclar(iris, hx('#b4dcf6'), raya(math.hypot(u - 3, v + 5), 2.7) * .65)
+            return mezclar(iris, TINTA, suave(.89, 1.06, ojo))
+    if y < -274:
+        boca = 263 + .009 * (x - 9) ** 2
+        col = mezclar(col, TINTA, raya(z - boca, 2.5) * suave(-276, -290, y))
+        col = mezclar(col, TINTA, raya(x, 2) * suave(261, 266, z) * suave(276, 270, z))
+        if y < -291 and 270 < z < 283 and x < (z - 270) * .78 + 2:
+            col = mezclar(TINTA, hx('#d57863'), suave(0, 3, min(282 - z, (z - 270) * .78 - x)))
+        for i in range(3):
+            punto = math.hypot(x - 14 - 4 * i, z - 273 + 1.8 * i)
+            col = mezclar(col, PARDO, raya(punto, 1.8))
+    return col
+
+
+def color_de(parte, p, a, t):
+    x, y, z = (c * 1000 for c in p)
+    if parte == 'planta':
+        # Cuatro dedos y almohadilla central lobulada sobre el pelo blanco.
+        d = min(math.hypot((abs(a) - .18) / .14, (t + .54) / .20),
+                math.hypot((abs(a) - .51) / .14, (t + .29) / .19),
+                math.hypot(a / .34, (t - .11) / .32),
+                math.hypot((abs(a) - .24) / .23, (t - .32) / .23))
+        return mezclar(BLANCO * .82, hx('#b46e64'), suave(1.08, .8, d))
+    tronco = parte in ('tronco', 'parpado')
+    # Mechones largos de varias escalas, más cortos en la cara.
+    if tronco:
+        u, v = t, a + 6 * math.sin(t / 22) + .30 * max(0, 155 - t)
     elif parte == 'oreja':
-        if a > 0.5:
-            col = pal['oreja'] if t < 0.75 else pal['raya_media']
-            if t < 0.2:
-                col = pal['pelo_claro']
-        else:
-            col = pal['raya_media'] if t > 0.6 else pal['pelo']
-    elif parte == 'pata_del':
-        afuera = math.cos(math.radians(a)) < -0.1  # 0° es la cara de adentro
-        if z < 0.058 + 0.008 * r or (z < 0.09 and math.sin(math.radians(a)) < -0.5):
-            col = pal['blanco'] if z > 0.008 else pal['blanco_sombra']
-        elif afuera and banda(z + 0.004 * r, 0.042, 0.3):
-            col = pal['raya']
-        elif not afuera:
-            col = pal['pelo_claro']
-        luz *= 0.97 if afuera else 0.9
-    elif parte == 'pata_tras':
-        afuera = math.cos(math.radians(a)) < -0.1
-        atras = math.sin(math.radians(a)) > 0.5
-        if z < 0.07 + 0.008 * r or (atras and z < 0.13):
-            col = pal['blanco'] if z > 0.008 else pal['blanco_sombra']
-        elif afuera and banda(z + 0.6 * (y - 0.13) + 0.004 * r, 0.045, 0.3):
-            col = pal['raya']
-        elif not afuera:
-            col = pal['pelo_claro']
-        luz *= 0.97 if afuera else 0.9
+        u, v = t * 45, x - t * 6
+    else:
+        u, v = t * 110, a * .33
+    r = ruido(u / 10, v / 8)
+    pelo = ruido(u / 5, v / 1.65 + 2 * r)
+    fino = ruido(u / 2, v / .85 + 3 * r)
+    mota = r + .7 * pelo
+    luz = .95
+    col = PELO
+    if tronco:
+        luz = .88 + .16 * math.sin(math.radians(a)) + .13 * suave(-197, -252, y)
+        vientre = suave(-18, -69, a + 12 * mota)
+        col = mezclar(col, CREMA, .65 * vientre)
+        # Las rayas se ramifican, se aclaran hacia el vientre y se rompen en el flanco.
+        curva = y + 12 * math.sin(a / 23 + y / 34) + 13 * mota
+        fuerza = suave(-49, 32, a + 30 * r) * suave(-210, -152, y)
+        bandas = (.5 + .5 * math.cos(curva * .128 + .6 * math.sin(y / 19))) ** 2
+        lomo = suave(61, 88, a + 6 * mota)
+        col = mezclar(col, PARDO, fuerza * (.36 * bandas + .32 * lomo))
+        # La sombra bajo la mandíbula y los mechones claros del pecho
+        # siguen el cuello cuando la cabeza se vuelca hacia la mano.
+        cuello = raya(t - 143, 23)
+        luz -= cuello * (.06 + .20 * suave(24, -68, a))
+        col = mezclar(col, PARDO, cuello * raya(a + 9 * mota, 8) * .27)
+        col = mezclar(col, CREMA, suave(-186, -230, y) * suave(-32, -77, a) * .65)
+        if y < -180:
+            col = cara(col, x, y, z, a, mota, parte == 'parpado')
+    elif parte == 'oreja':
+        col = mezclar(PARDO, PELO, .76 - .4 * t)
+        if a > .5:
+            borde = abs(x - 36 - 5 * t) / max(1, 18 * (1 - t))
+            col = mezclar(hx('#c68f80'), BLANCO, suave(.22, .78, borde + mota * .3))
+            col = mezclar(col, PARDO, suave(.72, 1, t))
     elif parte == 'cola':
-        largo = t * COLA_LARGO
-        if t > 0.87 or banda(largo + 0.01, 0.042, 0.42 + 0.15 * t):
-            col = pal['raya']
-        elif banda(largo + 0.01, 0.042, 0.6):
-            col = pal['raya_media']
-    return np.clip(col * luz, 0, 1)
+        bandas = (.5 + .5 * math.cos(41 * t + 1.4 * mota)) ** 2
+        col = mezclar(col, PARDO, .38 * bandas + .52 * suave(.84, 1, t))
+    else:
+        tras = parte == 'pata_tras'
+        fuera = -math.cos(math.radians(a))
+        luz = .84 + .1 * fuera + .1 * suave(100, 172, z)
+        bandas = (.5 + .5 * math.cos(.16 * (z + 9 * mota + .32 * y))) ** 2
+        col = mezclar(col, PARDO, .34 * bandas * suave(-.7, .85, fuera))
+        media = suave(76 if tras else 68, 42, z + 10 * mota + 5 * fuera)
+        col = mezclar(col, BLANCO, media)
+        luz += .11 * media - .21 * suave(12, 0, z)
+        # Los dos surcos entre los dedos, también en la pata de atrás.
+        punta = suave(132, 112, y) if tras else suave(-143, -162, y)
+        col = mezclar(col, PARDO, .37 * punta * raya(abs(x - 46) - 7, 3))
+    grano = (.17 * r + .23 * pelo + .15 * fino) * (.54 if tronco and y < -245 else 1)
+    return np.clip(col * (luz + grano), 0, 1)
 
-
-def cuantizar(img, mascara):
-    """Cada téxel al color más cercano de la paleta, en tres luces: banda dura, como la consola."""
-    base = np.array(list(PALETA.values()))
-    paleta = np.concatenate([base * 0.84, base, np.clip(base * 1.06, 0, 1)])
-    px = img[mascara]
-    d = ((px[:, None, :] - paleta[None, :, :]) ** 2).sum(-1)
-    img[mascara] = paleta[d.argmin(1)]
-    return img
 
 
 def pintar(piezas):
     img = np.zeros((LADO, LADO, 3))
     hecho = np.zeros((LADO, LADO), bool)
     for pz in piezas:
-        normales = [Vector() for _ in pz.v]
-        for f in pz.f:
-            n = (pz.v[f[1]] - pz.v[f[0]]).cross(pz.v[f[2]] - pz.v[f[0]])
-            for i in f:
-                normales[i] += n
-        for n in normales:
-            n.normalize()
         for f in pz.f:
             for tri in ([f[0], f[1], f[2]], [f[0], f[2], f[3]]) if len(f) == 4 else ([f[0], f[1], f[2]],):
                 uv = np.array([pz.uv[i] for i in tri]) * LADO - 0.5
@@ -549,12 +534,10 @@ def pintar(piezas):
                             continue
                         ls = (l0, l1, l2)
                         p = sum((pz.v[i] * w for i, w in zip(tri, ls)), Vector())
-                        n = sum((normales[i] * w for i, w in zip(tri, ls)), Vector()).normalized()
                         a = sum(pz.a[i] * w for i, w in zip(tri, ls))
                         t = sum(pz.t[i] * w for i, w in zip(tri, ls))
-                        img[py, px] = color_de(pz.nombre, p, a, t, n)
+                        img[py, px] = color_de(pz.nombre, p, a, t)
                         hecho[py, px] = True
-    img = cuantizar(img, hecho)
     # Se estira cada isla tres téxeles: con el téxel más cercano y los mipmaps, el borde no se ve negro.
     for _ in range(3):
         nuevo = hecho.copy()
@@ -564,7 +547,7 @@ def pintar(piezas):
             img[llenar] = np.roll(np.roll(img, dy, 0), dx, 1)[llenar]
             nuevo |= llenar
         hecho = nuevo
-    img[~hecho] = PALETA['pelo']
+    img[~hecho] = PELO
     return img
 
 
@@ -577,7 +560,6 @@ def malla_de(piezas, nombre):
     uvl = bm.loops.layers.uv.new('UVMap')
     dl = bm.verts.layers.deform.new()
     grupos = []
-    planas = []
     for pz in piezas:
         vs = [bm.verts.new(forma(pz.nombre, p)) for p in pz.v]
         for v, w in zip(vs, pz.w):
@@ -593,6 +575,8 @@ def malla_de(piezas, nombre):
             for loop, i in zip(cara.loops, f):
                 loop[uvl].uv = pz.uv[i]
             cara.smooth = fi not in pz.planas
+    # Soldar la costura longitudinal de los tubos sin perder las UV por esquina.
+    bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=1e-6)
     me = bpy.data.meshes.new(nombre)
     bm.to_mesh(me)
     bm.free()

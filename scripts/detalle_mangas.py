@@ -75,6 +75,7 @@ def dar_vuelta(bm, bordes, desplazamiento):
         e.smooth = False
         for esquina, punto in zip(cara.loops, (ub, ua, ua.lerp(centro, .18), ub.lerp(centro, .18))):
             esquina[uv].uv = punto
+    return vuelta
 
 
 def transicion(t):
@@ -118,6 +119,82 @@ def ajustar_short(obj):
     bm.to_mesh(obj.data)
     bm.free()
     obj.data.update()
+
+
+def cerrar_pernera(obj, bm, cuerpo, piel, signo):
+    """Volver la tela hasta el corte real del muslo, incluso al separar las piernas."""
+    def boca(malla):
+        return [e for e in malla.edges if e.is_boundary and
+                all(signo * v.co.x > 0 and .63 < v.co.z < .71 for v in e.verts)]
+
+    bordes = boca(bm)
+    corte = boca(piel)
+    # La rodilla tira del costado al sentarse. Redondear la boca y pasar
+    # el ruedo al muslo antes de doblar la tela, sin mover el asiento.
+    lado = 'Left' if signo > 0 else 'Right'
+    muslo = obj.vertex_groups['mixamorig:' + lado + 'UpLeg'].index
+    pesos = bm.verts.layers.deform.active
+    centro = Vector((signo * .133, -.037, .645))
+    anillo = {v for e in bordes for v in e.verts}
+    for v in bm.verts:
+        if v.co.x * signo <= 0 or v.co.z >= .76:
+            continue
+        # Repartir el largo para no estirar sólo la franja pintada del ribete.
+        if v not in anillo:
+            v.co.z -= .021 * transicion((.76 - v.co.z) / .095)
+            continue
+        r = v.co - centro
+        r.z = 0
+        v.co = centro + r.normalized() * .084
+        v[pesos].clear()
+        v[pesos][muslo] = 1.
+
+    def doblar(v):
+        return (centro - v.co).normalized() * .004 + Vector((0., 0., .002))
+
+    vuelta = dar_vuelta(bm, bordes, doblar)
+
+    # Copiar la orilla con sus pesos exactos. El corte es irregular y tiene
+    # menos vértices que el short. El forro une ambos anillos sin tapar la pierna.
+    grupos = piel.verts.layers.deform.active
+    base = {}
+    for e in corte:
+        for v in e.verts:
+            if v in base:
+                continue
+            base[v] = bm.verts.new(v.co)
+            for i, peso in v[grupos].items():
+                g = obj.vertex_groups[cuerpo.vertex_groups[i].name]
+                base[v][pesos][g.index] = peso
+    interior = [bm.edges.new(tuple(base[v] for v in e.verts)) for e in corte]
+    doblez = [bm.edges.get(tuple(vuelta[v] for v in e.verts)) for e in bordes]
+    muestras = {v: v.link_faces[0] for v in vuelta.values()}
+    forro = bmesh.ops.bridge_loops(bm, edges=doblez + interior)['faces']
+    # Sólo las caras nuevas toman color del revés del dobladillo.
+    uv = bm.loops.layers.uv.active
+    for cara in forro:
+        muestra = next(muestras[v] for v in cara.verts if v in muestras)
+        for esquina, origen in zip(cara.loops, muestra.loops):
+            esquina[uv].uv = origen[uv].uv
+        cara.material_index = muestra.material_index
+        cara.smooth = True
+
+
+def short_joaquin():
+    obj = bpy.data.objects['joaquin_short']
+    cuerpo = bpy.data.objects['joaquin_cuerpo']
+    bm, piel = bmesh.new(), bmesh.new()
+    try:
+        bm.from_mesh(obj.data)
+        piel.from_mesh(cuerpo.data)
+        for signo in (-1, 1):
+            cerrar_pernera(obj, bm, cuerpo, piel, signo)
+        bm.normal_update()
+        bm.to_mesh(obj.data)
+        obj.data.update()
+    finally:
+        bm.free()
+        piel.free()
 
 
 def ajustar_ruedo(obj, bm, quien):
@@ -289,19 +366,33 @@ def exterior_cuello(bm):
             elemento.co += elemento.normal * .0015
 
 
-def espalda_nilo(bm):
+def espalda_nilo(obj, bm):
     """Tender el canesú entre los omóplatos y soltar la camisa hacia la cintura."""
+    pesos = bm.verts.layers.deform.active
+    columna = [obj.vertex_groups['mixamorig:Spine' + n].index for n in ('', '1', '2')]
     for v in bm.verts:
         x, y, z = v.co
         if y <= .012 or z <= 1.065 or z >= 1.465 or abs(x) >= .196:
             continue
-        alto = transicion((1.465 - z) / .108)
-        bajo = transicion((z - 1.065) / .27)
-        lateral = transicion((.196 - abs(x)) / .168)
-        # Al flexionar el brazo lejano, el puño se proyectaba detrás
-        # del torso en Gamer. El paño cubre ese hueco sin mover la manga.
-        centro = .094 * alto * bajo * lateral
-        v.co.y += centro * transicion((y - .012) / .046)
+        # Conservar la holgura de la sisa. En el centro llevar el paño a
+        # un perfil común en vez de sumar un bulto al relieve de la espalda.
+        fondo = transicion((y - .012) / .046)
+        centro = transicion((.155 - abs(x)) / .106)
+        sisa = min(.014, .094 * transicion((.196 - abs(x)) / .168))
+        sisa *= transicion((1.465 - z) / .108) * transicion((z - 1.065) / .27)
+        u = centro * fondo * transicion((z - 1.065) / .206) * transicion((1.465 - z) / .112)
+        v.co.y += u * (.118 - .85 * x*x - y) + (1 - centro) * fondo * sisa
+        # Al inclinarse sobre el teclado el centro cuelga de la columna,
+        # mientras que los costados conservan el movimiento de los hombros.
+        if not u:
+            continue
+        fibra = v[pesos]
+        alto = transicion((z - 1.19) / .216)
+        total = sum(fibra.values())
+        for g, peso in list(fibra.items()):
+            fibra[g] = peso * (1 - u) / total
+        for g, peso in zip(columna, (.75, .25 * (1 - alto), .25 * alto)):
+            fibra[g] = fibra.get(g, 0.) + u * peso
 
 
 def ajustar_costados(bm, quien):
@@ -348,10 +439,12 @@ def aplicar(quien):
         despejar_axila(quien)
     if quien == 'ivan':
         ajustar_short(bpy.data.objects['ivan_short'])
+    elif quien == 'joaquin':
+        short_joaquin()
     ajustar_ruedo(obj, bm, quien)
     ajustar_costados(bm, quien)
     if quien == 'nilo':
-        espalda_nilo(bm)
+        espalda_nilo(obj, bm)
         bordes = [e for e in bm.edges if e.is_boundary and all(v.co.z < .84 for v in e.verts)]
         dar_vuelta(bm, bordes, lambda v: Vector((-.16 * v.co.x, -.21 * (v.co.y + .03), .009)))
     bm.normal_update()

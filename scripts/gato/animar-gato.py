@@ -100,13 +100,15 @@ COLA_ARRIBA = dict(cola1=(38, 0, 0), cola2=(8, 0, 0), cola3=(-8, 0, 0), cola4=(-
 
 PARADO = postura(cuello=(4, 0, 0), cabeza=(-2, 0, 0), **COLA_ARRIBA)
 
+# La muñeca tiene que quedar al alcance de los dos huesos del brazo.
+# El lomo se curva sobre el anca y es el cuello el que levanta la cabeza.
 SENTADO = postura(
-    cadera_loc=V(0, 0.012, -0.072), cadera=(-60, 0, 0), lomo=(12, 0, 0), pecho=(16, 0, 0),
-    cuello=(-6, 0, 0), cabeza=(36, 0, 0),
+    cadera_loc=V(0, 0.012, -0.072), cadera=(-48, 0, 0), lomo=(25, 0, 0), pecho=(17, 0, 0),
+    cuello=(-32, 0, 0), cabeza=(36, 0, 0),
     # La cola baja al piso y da la vuelta por la derecha hasta las manos.
-    cola1=(62, 0, -12), cola2=(6, 0, -38), cola3=(0, 0, -44), cola4=(0, 0, -40), cola5=(0, 0, -30),
-    ik_mano__X=V(0.030, -0.110, 0.031), ik_dedo__X=V(0.030, -0.134, 0.008),
-    ik_pata__X=V(0.052, -0.035, 0.012), ik_talon__X=V(0.058, 0.012, 0.016),
+    cola1=(40, 0, -12), cola2=(27, 0, -38), cola3=(0, 0, -44), cola4=(0, 0, -40), cola5=(0, 0, -30),
+    ik_mano__X=V(0.036, -0.115, 0.031), ik_dedo__X=V(0.036, -0.138, 0.008),
+    ik_pata__X=V(0.062, 0.004, 0.012), ik_talon__X=V(0.062, 0.025, 0.048),
     polo_tras__X=V(0.09, -0.12, 0.14),
 )
 
@@ -116,8 +118,8 @@ ECHADO = postura(
     cadera_loc=V(0, 0.01, -0.088), cadera=(1, 0, 0), lomo=(0, 0, 0), pecho=(-4, 0, 0),
     cuello=(10, 0, 0), cabeza=(-6, 0, 0),
     cola1=(-8, 0, -30), cola2=(0, 0, -40), cola3=(0, 0, -40), cola4=(0, 0, -36), cola5=(0, 0, -25),
-    ik_mano__X=V(0.034, -0.085, 0.018), ik_dedo__X=V(0.030, -0.055, 0.009), polo_del__X=V(0.06, 0.10, 0.0),
-    ik_pata__X=V(0.072, 0.030, 0.012), ik_talon__X=V(0.080, 0.078, 0.018), polo_tras__X=V(0.14, -0.10, 0.10),
+    ik_mano__X=V(0.034, -0.111, 0.045), ik_dedo__X=V(0.034, -0.101, 0.026), polo_del__X=V(0.06, 0.10, 0.0),
+    ik_pata__X=V(0.072, 0.036, 0.012), ik_talon__X=V(0.072, 0.057, 0.048), polo_tras__X=V(0.14, -0.10, 0.10),
 )
 
 
@@ -130,12 +132,15 @@ def caminar(t):
     f = (t / DURACION_PASO) % 1.0
     w = 2 * math.pi * f
     p = dict(PARADO)
-    p['cadera_loc'] = V(0, 0.003 * math.sin(2 * w), -0.004 + 0.004 * math.cos(2 * w))
+    p['cadera_loc'] = V(0, 0.003 * math.sin(2 * w), -0.012 + 0.004 * math.cos(2 * w))
     p['cadera'] = (0, 2.5 * math.sin(w + 1.2), 3.0 * math.sin(w))
-    p['lomo'] = (0, 0, -2.0 * math.sin(w))
+    # En el doble apoyo delantero se abren más los brazos. Bajar los hombros
+    # durante ese tramo permite alcanzar las dos huellas sin acortar el paso.
+    baja = 5.5 + 3.5 * math.cos(2 * w - 1.2 * math.pi)
+    p['lomo'] = (baja, 0, -2.0 * math.sin(w))
     p['pecho'] = (0, -1.5 * math.sin(w + 1.2), -2.0 * math.sin(w))
     # La cabeza casi quieta: el cuello devuelve lo que se mueve el cuerpo.
-    p['cuello'] = (8, 0, 3.5 * math.sin(w))
+    p['cuello'] = (8 - baja, 0, 3.5 * math.sin(w))
     p['cabeza'] = (-6 + 1.5 * math.sin(2 * w), 0, 0)
     for i in range(5):
         base = COLA_ARRIBA[f'cola{i + 1}']
@@ -171,6 +176,7 @@ def parado(t):
     w = 2 * math.pi * t / 3.0
     p = dict(PARADO)
     p['lomo'] = (0.8 * math.sin(2 * w), 0, 0)
+    p['cadera_loc'] = V(0, 0, min(0, .002 * math.sin(2 * w)))
     p['cuello'] = (4, 0, 6 * math.sin(w))
     p['cabeza'] = (-2 + 1.5 * math.sin(w + 0.7), 0, 3 * math.sin(w))
     for i in range(5):
@@ -197,9 +203,9 @@ def sentado(t):
     """Sentado, mirando: la cola marca el tiempo con la punta y una oreja se va hacia atrás."""
     w = 2 * math.pi * t / 4.0
     p = dict(SENTADO)
-    p['pecho'] = (16 + 0.8 * math.sin(2 * w), 0, 0)
-    p['cuello'] = (-6, 0, 8 * math.sin(w))
-    p['cabeza'] = (36 + 2 * math.sin(w + 1), 0, 4 * math.sin(w + 0.3))
+    p['pecho'] = (SENTADO['pecho'][0] + 0.8 * math.sin(2 * w), 0, 0)
+    p['cuello'] = (SENTADO['cuello'][0], 0, 8 * math.sin(w))
+    p['cabeza'] = (SENTADO['cabeza'][0] + 2 * math.sin(w + 1), 0, 4 * math.sin(w + 0.3))
     p['cola5'] = (0, 0, -30 + 14 * math.sin(2 * w))
     p['cola4'] = (0, 0, -40 + 6 * math.sin(2 * w - 0.6))
     p['oreja.R'] = (0, 0, -18 * max(0.0, math.sin(w + 2.0)) ** 10)
@@ -221,9 +227,9 @@ def cabeza_lamiendo(p, inclina, lame):
     Girada así, la boca sale al costado y la mano con ella: de frente se ven las dos
     al lado del pecho, no una detrás de la otra.
     """
-    p['cuello'] = (-6 + 18 * inclina + 5 * lame, 0, -20 * inclina)
-    p['cabeza'] = (36 + 8 * inclina + 9 * lame, 14 * inclina, -26 * inclina)
-    p['pecho'] = (16 + 6 * inclina, 0, -9 * inclina)
+    p['cuello'] = (SENTADO['cuello'][0] + 18 * inclina + 5 * lame, 0, -20 * inclina)
+    p['cabeza'] = (SENTADO['cabeza'][0] + 8 * inclina + 9 * lame, 14 * inclina, -26 * inclina)
+    p['pecho'] = (SENTADO['pecho'][0] + 6 * inclina, 0, -9 * inclina)
     return p
 
 
@@ -265,7 +271,7 @@ def lamerse(t):
 
 
 def acostarse(t):
-    """De sentado a echado: las manos se adelantan y el cuerpo baja hacia adelante."""
+    """De sentado a echado: recoge las manos bajo el pecho mientras baja."""
     d = 1.6
     s = suave(t / d)
     p = mezclar(SENTADO, ECHADO, s)
@@ -295,27 +301,28 @@ def durmiendo(t):
 
 def estirarse(t):
     """Las manos bien adelante, el pecho al piso y el anca arriba; se sostiene y vuelve."""
-    d = 2.8
     ida, vuelta = suave(t / 0.9), suave((t - 1.8) / 1.0)
     k = ida * (1 - vuelta)
-    p = dict(PARADO)
     estirado = postura(
-        cadera_loc=V(0, 0.02, 0.012), cadera=(26, 0, 0), lomo=(10, 0, 0), pecho=(16, 0, 0),
+        cadera_loc=V(0, 0.02, 0.009), cadera=(26, 0, 0), lomo=(10, 0, 0), pecho=(16, 0, 0),
         cuello=(-44, 0, 0), cabeza=(-10, 0, 0),
         cola1=(62, 0, 0), cola2=(10, 0, 0), cola3=(-4, 0, 0), cola4=(-10, 0, 0), cola5=(-16, 0, 0),
         # El pecho baja y los codos quedan cerca del piso: el antebrazo se apoya plano y la
         # mano, más corta que el brazo entero, deja doblar el codo. Estirada del todo parecía un palo.
-        ik_mano__X=V(0.042, -0.262, 0.016), ik_dedo__X=V(0.042, -0.294, 0.007), polo_del__X=V(0.06, 0.05, 0.16),
+        ik_mano__X=V(0.042, -0.164, 0.031), ik_dedo__X=V(0.042, -0.187, 0.008), polo_del__X=V(0.06, 0.05, 0.0),
         oreja__L=(0, 0, -12), oreja__R=(0, 0, 12),
     )
     p = mezclar(PARADO, estirado, k)
-    # Las manos se arrastran por el piso: van y vuelven sin levantarse más que un poco.
+    # Las manos se adelantan al pecho para que los codos no atraviesen el piso.
+    anticipo = 0.024 * math.sin(math.pi * k)
     # Mientras sostiene, amasa: una mano y después la otra empujan y se encogen.
     sostiene = suave((t - 0.7) / 0.3) * (1 - suave((t - 1.7) / 0.3))
     for i, lado in enumerate(LADOS):
         amasa = sostiene * max(0.0, math.sin(2 * math.pi * (t - 0.8) / 0.5 + math.pi * i))
-        p[f'ik_mano.{lado}'] = p[f'ik_mano.{lado}'] + V(0, -0.010 * amasa, 0.006 * amasa)
-        p[f'ik_dedo.{lado}'] = p[f'ik_dedo.{lado}'] + V(0, -0.006 * amasa, 0.01 * math.sin(math.pi * k))
+        delta = V(0, -anticipo - 0.010 * amasa, 0.006 * amasa)
+        for control in ('ik_mano', 'ik_dedo'):
+            n = f'{control}.{lado}'
+            p[n] = p[n] + delta
     return p
 
 
@@ -483,6 +490,12 @@ def hornear(nombre, dur, f):
     ctl = bpy.data.actions.new(f'ctl_{nombre}')
     arm.animation_data_create()
     arm.animation_data.action = ctl
+    # Sin acción sobre las patas, la IK empieza desde el último clip horneado.
+    # Dejarla partir siempre del mismo reposo evita que se inviertan las manos.
+    for pb in arm.pose.bones:
+        pb.location = (0, 0, 0)
+        pb.rotation_quaternion = (1, 0, 0, 0)
+        pb.scale = (1, 1, 1)
     claves = [b for b in arm.pose.bones if b.name in FK or b.name.startswith(('ik_', 'polo_'))]
     for fr in range(n + 1):
         aplicar(f(fr / FPS))
@@ -508,7 +521,7 @@ def main():
     controles()
     angulo_de_polo()
     global SENTADO, ECHADO
-    SENTADO = al_piso(SENTADO, {'cadera'})
+    SENTADO = al_piso(SENTADO, {'cadera'}, z=0.001)
     ECHADO = al_piso(ECHADO, {'lomo', 'pecho', 'cadera'}, z=0.022)
     global HOMBRO
     lamiendo = cabeza_lamiendo(dict(SENTADO), 1.0, 0.5)

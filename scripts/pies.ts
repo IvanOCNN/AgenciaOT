@@ -64,7 +64,27 @@ function bordeDelAro(cuarto: Document) {
   return puntos
 }
 
-function suela(malla: SkinnedMesh, lado: string) {
+// En reposo, el frente del puesto de café mira a -Z. Elegimos una vez
+// los mismos puntos físicos del calzado, sin depender del orden de índices
+// ni contar dos veces las costuras de UV.
+function marcas(malla: SkinnedMesh, vertices: Map<number, Vector3>, tobillo: Vector3) {
+  const unicos = new Map<string, Vector3>()
+  for (const [i, v] of vertices) {
+    malla.getVertexPosition(i, v).applyMatrix4(malla.matrixWorld)
+    if (v.y < 0.018) unicos.set(v.toArray().map(x => Math.round(x * 1000)).join(), v)
+  }
+  const base = [...unicos.values()]
+  function centro(puntos: Vector3[]) {
+    if (!puntos.length) throw new Error('Falta una marca en la zapatilla de Fabricio')
+    return () => puntos.reduce((s, v) => s.add(v), new Vector3()).divideScalar(puntos.length)
+  }
+  const talon = centro(base.filter(v => v.z > tobillo.z + 0.025))
+  const planta = centro(base.filter(v => v.y < 0.005))
+  const punta = centro(base.filter(v => v.z < tobillo.z - 0.180))
+  return () => ({ talon: talon(), planta: planta(), punta: punta() })
+}
+
+function suela(malla: SkinnedMesh, lado: string, tobillo?: Vector3) {
   const { skinIndex, skinWeight } = malla.geometry.attributes
   const indices = malla.geometry.index!
   const vertices = new Map<number, Vector3>()
@@ -75,7 +95,7 @@ function suela(malla: SkinnedMesh, lado: string) {
       if (skinWeight.getComponent(i, j) > skinWeight.getComponent(i, mayor)) mayor = j
     }
     const nombre = malla.skeleton.bones[skinIndex.getComponent(i, mayor)].name
-    // Parte de la zapatilla tiene más peso de pantorrilla que de pie.
+    // En otros cuerpos, parte del calzado tiene más peso de pantorrilla que de pie.
     if (nombre === lado + 'Leg' || nombre === lado + 'Foot' || nombre === lado + 'ToeBase') vertices.set(i, new Vector3())
   }
   for (let i = 0; i < indices.count; i += 3) {
@@ -83,6 +103,7 @@ function suela(malla: SkinnedMesh, lado: string) {
     if (cara.every(v => v !== undefined)) caras.push(cara)
   }
   if (!caras.length) throw new Error('Sin suela para ' + lado)
+  const huella = tobillo && marcas(malla, vertices, tobillo)
 
   // Al sentarse la punta cuelga por delante del caño. Medimos la cara
   // inferior del calzado justo sobre el metal en vez de usar esa punta.
@@ -95,7 +116,7 @@ function suela(malla: SkinnedMesh, lado: string) {
       y = Math.min(y, v.y)
     }
     let sobreAro = Infinity
-    if (!aro) return { y, sobreAro }
+    if (!aro) return { y, sobreAro, huella: huella?.() }
     const caja = new Box3()
     for (const cara of caras) {
       caja.setFromPoints(cara)
@@ -109,7 +130,7 @@ function suela(malla: SkinnedMesh, lado: string) {
         }
       }
     }
-    return { y, sobreAro }
+    return { y, sobreAro, huella: huella?.() }
   }
 }
 
@@ -126,16 +147,35 @@ export async function medirClip(io: NodeIO, cuarto: Document, caso: typeof propi
   scene.scale.setScalar(escala)
   scene.position.y = -caja.min.y * escala
   scene.applyMatrix4(new Matrix4().fromArray(puesto.getWorldMatrix()))
+  scene.updateMatrixWorld(true)
   const accion = new AnimationMixer(scene).clipAction(animations[0]).play()
   const malla = scene.getObjectByProperty('isSkinnedMesh', true) as SkinnedMesh
   const pies = ['mixamorigLeft', 'mixamorigRight'].map(lado => {
-    const medir = suela(malla, lado)
     const huesos = ['UpLeg', 'Leg', 'Foot'].map(h => scene.getObjectByName(lado + h)!)
-    return (t: number) => ({
-      ...medir(t >= 24.8 ? aro : undefined),
-      puntos: huesos.map(h => h.getWorldPosition(new Vector3()).toArray()),
-      giros: [huesos[0].parent!, ...huesos].map(h => h.getWorldQuaternion(new Quaternion()).toArray()),
-    })
+    const medir = suela(malla, lado, aro && huesos[2].getWorldPosition(new Vector3()))
+    return (t: number) => {
+      const metal = t >= 24.6 && t <= 37.8 ? aro : undefined
+      return {
+        ...medir(metal),
+        puntos: huesos.map(h => h.getWorldPosition(new Vector3()).toArray()),
+        giros: [huesos[0].parent!, ...huesos].map(h => h.getWorldQuaternion(new Quaternion()).toArray()),
+        // Probar una solución sobre el cuadro actual sin alterar la pose que
+        // recuerda AnimationMixer (no reescribe las pistas que siguen iguales).
+        probar(giros: Quaternion[]) {
+          const originales = huesos.map(h => h.quaternion.clone())
+          function poner(q: Quaternion[]) {
+            huesos.forEach((h, i) => h.quaternion.copy(q[i]))
+            huesos[0].updateMatrixWorld(true)
+          }
+          try {
+            poner(giros)
+            return medir(metal)
+          } finally {
+            poner(originales)
+          }
+        },
+      }
+    }
   })
   return {
     duracion: animations[0].duration,

@@ -149,6 +149,11 @@
   text-transform: uppercase;
 }
 
+/* Contraste de los rótulos sobre la escena, siguiendo la silueta de cada letra. */
+@utility sombra-rotulo {
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.95), 0 0 3px rgb(0 0 0 / 0.75);
+}
+
 /* Grano sobre HTML y canvas por igual: ata el texto con el render pixelado. */
 .grano {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");

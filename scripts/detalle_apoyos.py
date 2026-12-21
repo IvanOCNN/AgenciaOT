@@ -3,6 +3,44 @@ import bpy
 import numpy as np
 
 
+def fijar_suelas(zapato, tobillo):
+    """Cada zapatilla y la parte baja de su media viajan con el pie.
+
+    La transferencia desde el cuerpo daba hasta un 72 % del talón a la
+    canilla. Separar por islas evita doblar la lengüeta junto con la media.
+    """
+    vertices = zapato.data.vertices
+    vecinos = [set() for _ in vertices]
+    for arista in zapato.data.edges:
+        a, b = arista.vertices
+        vecinos[a].add(b)
+        vecinos[b].add(a)
+    pendientes = set(range(len(vertices)))
+    while pendientes:
+        isla = []
+        pila = [pendientes.pop()]
+        while pila:
+            i = pila.pop()
+            isla.append(i)
+            nuevos = vecinos[i] & pendientes
+            pendientes -= nuevos
+            pila.extend(nuevos)
+        lado = 'Left' if vertices[isla[0]].co.x > 0 else 'Right'
+        pie = zapato.vertex_groups['mixamorig:' + lado + 'Foot']
+        pierna = zapato.vertex_groups['mixamorig:' + lado + 'Leg']
+        media = min(vertices[i].co.z for i in isla) > .04
+        for grupo in zapato.vertex_groups:
+            grupo.remove(isla)
+        pie.add(isla, 1, 'REPLACE')
+        if media:
+            for i in isla:
+                t = min(1., max(0., (vertices[i].co.z - tobillo.z) / .055))
+                peso = t*t*(3 - 2*t)
+                if peso > 0:
+                    pie.add([i], 1 - peso, 'REPLACE')
+                    pierna.add([i], peso, 'REPLACE')
+
+
 def aplicar(quien, mascara, pintar):
     cuerpo = bpy.data.objects[quien + '_cuerpo']
     huesos = cuerpo.parent.data.bones
@@ -11,6 +49,9 @@ def aplicar(quien, mascara, pintar):
     rodilla = huesos['mixamorig:LeftLeg'].head_local
     tobillo = huesos['mixamorig:LeftFoot'].head_local
     codo = huesos['mixamorig:LeftForeArm'].head_local
+
+    if quien == 'fabricio':
+        fijar_suelas(zapato, tobillo)
 
     def perfil(d, ancho):
         return np.exp(-(d / ancho)**2)

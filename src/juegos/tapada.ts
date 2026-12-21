@@ -10,7 +10,7 @@ const _rayo = new Raycaster()
  * Si entre la cámara y una caja de juego hay algo del estudio, como en la
  * inspección. Lo que se juega está horneado adentro de la caja: por eso el margen.
  */
-export function tapada(e: ThreeEvent<PointerEvent | MouseEvent>, espacio: Object3D | undefined) {
+export function tapada(e: Pick<ThreeEvent<PointerEvent | MouseEvent>, 'ray' | 'distance'>, espacio: Object3D | undefined) {
   if (!espacio) return false
   _rayo.ray.copy(e.ray)
   _rayo.far = e.distance
