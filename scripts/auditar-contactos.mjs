@@ -8,6 +8,9 @@
 // del brazo en la pausa de la extracción.
 // Falla ante cruces de palma o dedo con objetos, cabeza o prendas,
 // o si la bombilla no llega a la cara durante alguno de los sorbos.
+// En ambos clips del sillón comprueba la muñeca izquierda, el antebrazo
+// contra el termo y los apoyos a ≤2 mm en cada clave y al menos tres
+// muestras entre ellas.
 // Los cruces entre dedos se informan aparte y no cambian el código de salida.
 //
 // Informe de referencia de prod3 (20/12/2026, 2567 cuadros). Para comparar
@@ -424,6 +427,12 @@ function profundidad(a,b,resultado,clave) {
 }
 
 const mano=/\.(pulgar|índice|medio|anular|meñique|palma)[ID]$/
+const partesMano = ['palma', 'pulgar', 'índice', 'medio', 'anular', 'meñique']
+// Joaquín envuelve el cuerpo del termo; Fabricio lo toma del asa.
+const agarresTermo = {
+  'joaquin/viendo': partesMano.map(p => `piel.${p}I / @termo`),
+  'fabricio/viendo': ['índice', 'medio'].map(p => `piel.${p}I / @termo.asa`),
+}
 
 // En el modelo vestido el short es la capa pantalón. Importa también
 // la mano libre y todo el recorrido, aunque no sea el intervalo del agarre.
@@ -439,20 +448,29 @@ function agarre(a,b) {
   return lado && a.nombre.endsWith(lado) && !b.nombre.endsWith('.bombilla')
 }
 
-function medir(regiones, reposo=false) {
+function medir(regiones, reposo=false, sillon=false) {
   const datos={}
   for (let i=0; i<regiones.length; i++) {
     const a=regiones[i]
     for (let j=i; j<regiones.length; j++) {
       const b=regiones[j]
       const sorbo = a.nombre === 'piel.cabeza' && b.nombre === '@mate.bombilla'
-      if (regresion && !a.esMano && !b.esMano && !sorbo) continue
+      const munecaI = sillon && (
+        a.nombre.endsWith('.palmaI') && b.nombre.endsWith('.antebrazoI') ||
+        b.nombre.endsWith('.palmaI') && a.nombre.endsWith('.antebrazoI')
+      )
+      // Las regiones del cuerpo preceden a las de los objetos. El codo
+      // puede cambiar de lugar aunque la mano siga el asa exactamente.
+      const antebrazoTermo = sillon && a.nombre === 'piel.antebrazoI' && b.prop === 'termo'
+      if (regresion && !a.esMano && !b.esMano && !sorbo && !antebrazoTermo) continue
       if (a.prop && (a.prop===b.prop || reposo) || reposo && b.prop) continue
       const grip=agarre(a,b)
       const x=a.arbol, y=b.arbol
       if (!grip && !x.caja.intersectsBox(y.caja)) continue
       const m={ longitud:0, pares:0, mayor:0 }
-      cruzar(x,y,m,!b.prop)
+      // En la muñeca dos caras pueden compartir un vértice de la costura
+      // y cruzarse más allá de él. corte ya descarta la unión sin traspaso.
+      cruzar(x,y,m,!b.prop && !munecaI)
       const contenido=a!==b && (x.caja.containsBox(y.caja) || y.caja.containsBox(x.caja))
       if (!m.pares && !grip && !contenido) continue
       const r={}
@@ -461,7 +479,11 @@ function medir(regiones, reposo=false) {
         profundidad(b,a,r,'bEnA')
       }
       if (!m.pares && !grip && !r.aEnB && !r.bEnA) continue
-      if (grip) r.hueco=m.pares ? 0 : red(Math.sqrt(distancia(x,y,Infinity)))
+      if (grip) {
+        const hueco = m.pares ? 0 : Math.sqrt(distancia(x,y,Infinity))
+        // Conservar la distancia sin redondear para aplicar los 2 mm exactos.
+        r.hueco = sillon && b.prop === 'termo' ? hueco : red(hueco)
+      }
       if (m.pares) {
         r.corte=red(m.longitud)
         r.pares=m.pares
@@ -470,7 +492,7 @@ function medir(regiones, reposo=false) {
       // Un corte transversal alcanza aunque no encontremos un punto
       // interior. A la inversa, una pieza enteramente dentro puede no cortar.
       if (regresion && (m.pares || r.aEnB || r.bEnA) &&
-          (sorbo || (a.esMano && obstaculo(b)) || (b.esMano && obstaculo(a)))) {
+          (sorbo || munecaI || antebrazoTermo || (a.esMano && obstaculo(b)) || (b.esMano && obstaculo(a)))) {
         r.regresion = true
       }
       datos[a.nombre+' / '+b.nombre]=r
@@ -481,23 +503,35 @@ function medir(regiones, reposo=false) {
 
 async function auditar(caso) {
   const { tiempos, regiones, posar, nombre }=await preparar(caso)
+  const sillon = regresion && Boolean(agarresTermo[nombre])
+  const extras = sillon ? Math.max(3, intermedios) : intermedios
   for (const r of regiones) r.vertices=[...new Set(r.caras.flatMap(c=>c.puntos))]
   if (regiones.filter(r=>r.esMano).length!==12) throw Error('Faltan dedos en '+nombre)
   for (const capa of ['prenda.', 'pantalón.', 'calzado.', 'piel.cabeza']) {
     if (!regiones.some(r=>r.nombre.startsWith(capa))) throw Error('Revisar clasificación de '+capa+' en '+nombre)
   }
-  const reposo=medir(regiones,true)
+  if (sillon) {
+    // Una región ausente dejaría de comprobar cruces y agarres en silencio.
+    const esperadas = [
+      ...partesMano.flatMap(p => [`piel.${p}I`, `piel.${p}D`]),
+      'piel.antebrazoI', '@mate', '@mate.bombilla', '@termo', '@termo.asa', '@chorro',
+    ]
+    for (const region of esperadas) {
+      if (!regiones.some(r => r.nombre === region)) throw Error('Falta región ' + region + ' en ' + nombre)
+    }
+  }
+  const reposo=medir(regiones,true,sillon)
   // Evaluar el mixer en cada instante antes de deformar la malla. Interpolar
   // distancias o posiciones de vértices perdería el arco de las falanges.
   const cuadros=[]
   for (const [i,t] of tiempos.entries()) {
     posar(t)
-    cuadros.push({ t, datos:medir(regiones) })
+    cuadros.push({ t, datos:medir(regiones,false,sillon) })
     if (i === tiempos.length - 1) break
-    for (let j=1; j<=intermedios; j++) {
-      const entre = t + (tiempos[i+1] - t) * j / (intermedios + 1)
+    for (let j=1; j<=extras; j++) {
+      const entre = t + (tiempos[i+1] - t) * j / (extras + 1)
       posar(entre)
-      cuadros.push({ t:entre, intermedio:true, datos:medir(regiones) })
+      cuadros.push({ t:entre, intermedio:true, datos:medir(regiones,false,sillon) })
     }
   }
   return { nombre, triangulos:Object.fromEntries(regiones.map(r=>[r.nombre,r.caras.length])), reposo, cuadros }
@@ -514,7 +548,7 @@ function enMano(par,t) {
 }
 
 function describir({nombre,cuadros,reposo}) {
-  console.log('\n'+nombre, cuadros.length, intermedios ? 'muestras hasta' : 'cuadros hasta',red(cuadros.at(-1).t),'s')
+  console.log('\n'+nombre, cuadros.length, cuadros.some(c=>c.intermedio) ? 'muestras hasta' : 'cuadros hasta',red(cuadros.at(-1).t),'s')
   const filas=new Map()
   for (const {t,datos} of cuadros) for (const [par,m] of Object.entries(datos)) {
     if (!filas.has(par)) filas.set(par,[])
@@ -529,7 +563,7 @@ function describir({nombre,cuadros,reposo}) {
     if (agarres.length) {
       const min=agarres.reduce((a,b)=>b.hueco<a.hueco?b:a)
       const mayor=agarres.reduce((a,b)=>b.hueco>a.hueco?b:a)
-      datos.push('hueco '+min.hueco+'@'+min.t+' a '+mayor.hueco+'@'+mayor.t,
+      datos.push('hueco '+red(min.hueco)+'@'+min.t+' a '+red(mayor.hueco)+'@'+mayor.t,
         '≤2 mm '+agarres.filter(m=>m.hueco<=2).length+'/'+agarres.length)
     }
     if (cruces.length) datos.push('cruce '+cruces.length+' ('+cruces[0].t+'…'+cruces.at(-1).t+')',
@@ -576,7 +610,21 @@ function revisar({ nombre, cuadros }) {
       ausentes++
     }
   }
-  return fallos.size + ausentes
+  // Cada palma/dedo exigido debe conservar el contacto en cada muestra.
+  // Un par sin medida también falla; no alcanza con el máximo de las filas
+  // que llegaron a existir. Los cruces se comprueban aparte, incluso con hueco 0.
+  let agarres = 0
+  for (const par of agarresTermo[nombre] ?? []) {
+    const hueco = c => Number.isFinite(c.datos[par]?.hueco) ? c.datos[par].hueco : Infinity
+    const fuera = cuadros.filter(c => hueco(c) > 2)
+    if (!fuera.length) continue
+    const peor = fuera.reduce((a, b) => hueco(b) > hueco(a) ? b : a)
+    const extras = fuera.filter(c => c.intermedio).length
+    const medida = Number.isFinite(hueco(peor)) ? `hueco ${red(hueco(peor))} mm` : 'sin medida de hueco'
+    console.error(nombre, par, '· claves', fuera.length-extras, '· intermedios', extras, '·', medida, 'a', red(peor.t), 's (máximo 2 mm)')
+    agarres++
+  }
+  return fallos.size + ausentes + agarres
 }
 
 if (isMainThread) {
