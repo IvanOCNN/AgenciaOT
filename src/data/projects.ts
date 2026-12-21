@@ -47,7 +47,7 @@ export const projects: Project[] = [
     ],
     stack: ['React', 'Spring Boot', 'PostgreSQL', 'WhatsApp Cloud API', 'WebSocket'],
     client: 'Repuestos Requena',
-    maqueta: 'requena',
+    images: ['/img/recorrido/repuestos-requena/conversaciones.webp'],
     browserUrl: 'Repuestos Requena · CRM privado',
   },
   {
@@ -67,7 +67,7 @@ export const projects: Project[] = [
     ],
     stack: ['React', 'Spring Boot', 'PostgreSQL', 'PostGIS', 'Redis', 'WebSocket'],
     url: 'https://web-production-5216d6d6.up.railway.app/',
-    maqueta: 'mobot',
+    images: ['/img/recorrido/mobot/torre.webp'],
     browserUrl: 'mobot · Web',
   },
   {
@@ -87,7 +87,7 @@ export const projects: Project[] = [
     stack: ['Next.js', 'TypeScript', 'PostgreSQL', 'Prisma', 'Mercado Pago'],
     url: 'https://cadamafrontend-production.up.railway.app/',
     client: 'CADAMA',
-    maqueta: 'cadama',
+    images: ['/img/recorrido/cadama/inicio.webp'],
     browserUrl: 'CADAMA · Tienda online',
   },
 ]

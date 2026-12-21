@@ -1,17 +1,12 @@
-import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Project } from '../data/projects'
 import { caseStudies } from '../data/caseStudies'
 
-const demos = {
-  'repuestos-requena': lazy(() => import('./maquetas/requena/MaquetaRequena')),
-  cadama: lazy(() => import('./maquetas/cadama/MaquetaCadama')),
-  mobot: lazy(() => import('./maquetas/mobot/MaquetaMobot')),
-}
+import { Recorrido } from './Recorrido'
 
 interface Props {
   obra: Project
-  visible: boolean
   ampliada: boolean
   onAmpliar: (si: boolean) => void
   controles: ReactNode
@@ -20,25 +15,7 @@ interface Props {
 const accion =
   'inline-flex min-h-11 items-center justify-center gap-2 border border-brand-cream/25 px-4 tipo-cta transition-colors hover:border-brand-green-soft hover:text-brand-green-soft focus-visible:outline-brand-green-soft'
 
-/** Si falla la descarga de una demo, el resto del portfolio sigue disponible. */
-class LimiteDemo extends Component<{ children: ReactNode }> {
-  state = { fallo: false }
-  static getDerivedStateFromError() {
-    return { fallo: true }
-  }
-
-  render() {
-    if (!this.state.fallo) return this.props.children
-    return (
-      <p role="alert" className="border border-brand-hair p-6 tipo-texto">
-        No pudimos cargar la demo. <button type="button" className="underline" onClick={() => location.reload()}>Volvé a cargar la página</button>
-      </p>
-    )
-  }
-}
-
-/** El portal conserva el chat, la reserva o el carrito al ampliar y volver. */
-export function VentanaProyecto({ obra, visible, ampliada, onAmpliar, controles }: Props) {
+export function VentanaProyecto({ obra, ampliada, onAmpliar, controles }: Props) {
   const ventana = useRef<HTMLDialogElement>(null)
   const enPagina = useRef<HTMLDivElement>(null)
   const enVentana = useRef<HTMLDivElement>(null)
@@ -61,7 +38,12 @@ export function VentanaProyecto({ obra, visible, ampliada, onAmpliar, controles 
     const d = ventana.current
     const lugar = ampliada ? enVentana.current : enPagina.current
     if (!lugar || !d) return
+    // Al sacar el recorrido del panel sticky, preservá su lugar para que
+    // Contacto no suba por encima de los botones al cerrar la ventana.
+    const hueco = enPagina.current
+    if (ampliada && hueco) hueco.style.height = hueco.offsetHeight + 'px'
     lugar.appendChild(soporte)
+    if (!ampliada && hueco) hueco.style.height = ''
     if (!ampliada) return
     d.showModal()
     const raiz = document.documentElement
@@ -74,10 +56,9 @@ export function VentanaProyecto({ obra, visible, ampliada, onAmpliar, controles 
   }, [ampliada, soporte])
 
   const caso = caseStudies[obra.id]
-  const Demo = demos[obra.id]
-  const [pantalla, setPantalla] = useState({ id: obra.id, vista: caso.initial })
-  const onVista = useCallback((vista: string) => setPantalla({ id: obra.id, vista }), [obra.id])
-  const vista = pantalla.id === obra.id ? pantalla.vista : caso.initial
+  const [paso, setPaso] = useState({ proyecto: obra.id, vista: caso.initial })
+  if (paso.proyecto !== obra.id) setPaso({ proyecto: obra.id, vista: caso.initial })
+  const vista = paso.proyecto === obra.id ? paso.vista : caso.initial
   const [titulo, pista] = caso.screens[vista] ?? caso.screens[caso.initial]
   const partes = [
     ['El problema', caso.problem],
@@ -107,7 +88,7 @@ export function VentanaProyecto({ obra, visible, ampliada, onAmpliar, controles 
           ref={enPagina}
           role="region"
           aria-label={`Demo interactiva de ${obra.name}`}
-          className="min-h-[calc(min(640px,80dvh)+40px)] min-w-0 [&_.overscroll-contain]:overscroll-y-auto"
+          className="min-h-64 min-w-0 [&_.overscroll-contain]:overscroll-y-auto"
         />
         <aside aria-label="Sobre el proyecto" className="grid min-w-0 gap-5 sm:grid-cols-2 lg:grid-cols-1">
           <div aria-live="polite" aria-atomic="true" className="border-l-2 border-brand-green-soft pl-4 sm:col-span-2 lg:col-span-1">
@@ -138,16 +119,13 @@ export function VentanaProyecto({ obra, visible, ampliada, onAmpliar, controles 
               <button type="button" onClick={() => onAmpliar(false)} aria-label="Cerrar demo" className="grid size-11 place-items-center border border-brand-hair hover:text-brand-green-soft">✕</button>
             </div>
           </div>
+          <p aria-live="polite" className="px-5 pb-3 tipo-texto">{pista}</p>
           <div ref={enVentana} className="sm:px-5 sm:pb-5" />
         </div>
       </dialog>
 
       {(cargada === obra.id || ampliada) && createPortal(
-        <LimiteDemo key={obra.id}>
-          <Suspense fallback={<p role="status" className="grid h-[min(640px,80dvh)] place-items-center bg-white/5 tipo-rotulo">Cargando demo…</p>}>
-            <Demo visible={visible || ampliada} onVista={onVista} />
-          </Suspense>
-        </LimiteDemo>,
+        <Recorrido key={obra.id} proyecto={obra.id} vista={vista} cambiar={vista => setPaso({ proyecto: obra.id, vista })} />,
         soporte,
       )}
     </>

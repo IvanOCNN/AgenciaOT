@@ -94,7 +94,6 @@ export function Presentacion() {
           <div ref={demo} className="mt-5">
             <VentanaProyecto
               obra={obra}
-              visible={visible}
               ampliada={ampliada}
               onAmpliar={setAmpliada}
               controles={controles}

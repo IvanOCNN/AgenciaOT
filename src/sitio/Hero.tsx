@@ -52,10 +52,6 @@ export function Hero() {
           {/* El contorno en puntos que asoma donde el mouse borra el relleno: `trazado.ts`. */}
           <canvas ref={puntos} aria-hidden="true" className="trazado-puntos" />
         </div>
-        {/* En celular el hero sobra de alto: la bajada baja y crece para llenarlo. */}
-        <p className="relative z-10 mt-[12vh] max-w-[26rem] tipo-texto text-brand-cream/70 max-sm:text-[16px] max-sm:leading-[1.75] sm:mt-7">
-          Creamos sistemas de gestión y tiendas online con WhatsApp, pagos y facturación integrados.
-        </p>
       </div>
 
       <div className="relative z-10 mt-auto flex flex-wrap gap-x-8 gap-y-4 pt-10">

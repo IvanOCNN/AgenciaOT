@@ -26,8 +26,9 @@ Hablemos                      cierra siempre
 ```
 
 **El hero va después del estudio** (2026-12-18, `sitio/Hero.tsx`): al abrir se ve
-el estudio, y al bajar el hero sube con un barrido de líneas. Después sigue
-el panel. La marca y Contacto ya no van
+el estudio, y al bajar el hero sube mientras el estudio se deshace en
+cuadraditos. Desde el 2026-12-21 el titular queda sin bajada debajo. Después
+sigue el panel. La marca y Contacto ya no van
 en el hero ni en una barra del panel: están en la barra fija de arriba
 (`sitio/Barra.tsx`), con el menú de la escena al centro. Ver
 [camaras.md](camaras.md#el-menú). Se probó abrir con el
@@ -35,7 +36,9 @@ hero arriba y, el mismo día, abrir parado en el hero con el estudio encima: a
 Fabri no le gustó ninguna.
 
 El estudio queda `sticky` y el panel sube encima y se queda ahí mientras se lee.
-El panel se clava hasta el final de `<main>`; el `<footer>` va afuera, para que
+En Inicio, Contacto sigue al recorrido en el flujo normal para que no tape
+los botones de navegación al mover el foco. En Servicios y Equipo el panel
+se clava hasta el final de `<main>`. El `<footer>` va afuera, para que
 un lector de pantalla lo tome como pie del sitio, y `main` termina con una copia
 invisible del pie, que mide lo mismo aunque el texto se parta (43 px, 58 en 360 px
 de ancho). El pie va encima, pegado abajo de `#estudio`. Sin la copia el panel se
@@ -54,12 +57,15 @@ titular sigue siendo HTML, con su letra y su color, y se calan dos capas con
 borra encima para que no se vean los cruces de Helvena. En reposo no hay
 máscara ni cuadros; sin mouse o con movimiento reducido, no hay efecto.
 
-**El barrido al bajar** (2026-12-21, `sitio/disolucion.ts`). Un frente de
-líneas de monitor con un filo verde sigue el scroll en los dos sentidos. La
-franja negra se adelanta al borde del hero para que no se vea el corte. Con
-`prefers-reduced-motion` sólo queda el fundido. Reemplaza la
-~~desintegración en cuadrados del 2026-12-20~~ para evitar los destellos
-aleatorios sobre el estudio sin cambiar la cámara ni los materiales.
+**Al bajar, el estudio se deshace en cuadraditos** (2026-12-20,
+`sitio/disolucion.ts`): es la entrada al revés, y va con el look PS1. Se lo
+comen desde abajo, por donde sube el hero, y uno de cada tres se prende en verde
+justo antes de irse. Es un lienzo de un píxel por cuadradito, unos 56 por alto
+de pantalla, que el CSS estira sin suavizar. Cada cuadradito se va siempre en
+el mismo momento y vuelve al subir. Lo lleno va por delante del borde del hero
+y con `prefers-reduced-motion` se funde a negro. El 2026-12-21 se probó un
+~~frente de líneas de monitor con filo verde~~ y Fabri pidió recuperar los
+cuadraditos tal como estaban en `c567abd`.
 Termina en `CIERRE`, al 70% de una pantalla, y ahí la escena deja de dibujar. Al
 50%, lo que tardaba el ojo, quedaba un rato de pantalla negra antes del título.
 
@@ -84,7 +90,7 @@ va al 150% de ancho, con las puntas afuera, porque si no el ojo salía más alto
 que ancho.
 
 Cuando ya no se ve, la escena deja de dibujar: el aviso de `publicarActo` llega
-al terminar el barrido, no cuando el hero llega arriba. El contenido, a
+al terminar la disolución, no cuando el hero llega arriba. El contenido, a
 su vez, entra de a poco: cada bloque con `data-revela` aparece al entrar en
 pantalla, ver `sitio/revelar.ts`.
 
@@ -224,15 +230,17 @@ Los enlaces públicos son para mobot y CADAMA.
 ~~La demo sólo se abría en una ventana~~ (2026-12-03). Ahora tocar una tarjeta
 o pulsar Enter lleva a la ficha. Las flechas y la tira cambian el producto y el
 relato juntos. Se pausa el avance automático al llegar a la demo para poder
-leer y escribir sin perder el trabajo. Se carga sólo la maqueta elegida cuando
+explorar las capturas. El recorrido se monta cuando
 se acerca a la vista. «Ampliar demo» lleva la misma instancia a un `<dialog>`
 nativo. Escape devuelve el foco y se puede seguir donde se estaba. Cambiar de
 producto sí reinicia el ejemplo. La página puede seguir desplazándose al llegar
-al borde de una lista dentro de la demo.
+al borde de la captura ampliada.
 
 **Equipo y contacto** (2026-12-21). La presentación de los cuatro programadores
-del NEA se lee sólo en Quiénes somos. El mapa crece un poco y el timelapse
-queda como única vista del cowork. Hablemos abre WhatsApp o un borrador de
+del NEA se lee sólo en Quiénes somos. El timelapse es la vista del cowork y
+va después de las fotos y la terminal, antes de «Desde el NEA» y su mapa. El
+video se reproduce en bucle mientras está a la vista, con su botón de pausa.
+Hablemos abre WhatsApp o un borrador de
 Gmail dirigido al estudio desde la cuenta del visitante. También se ofrece el
 correo para quien use otro cliente. Los destinos salen de `data/services.ts`
 y están disponibles en el HTML sin JavaScript.
@@ -274,20 +282,8 @@ Cómo está hecho, en `src/sitio/carrusel/`:
   el texto en un lienzo transparente: la barra, número, nombre en Helvena,
   categoría y lo que hace. Debajo, el fondo, oscurecido —parejo, y más donde va
   el texto— para que se lea encima. Un fondo sale de una de dos fuentes:
-  - **Una maqueta**, si el proyecto tiene `maqueta` en `projects.ts`: pantallas
-    de su sistema dibujadas en código con datos inventados. Hoy, Repuestos
-    Requena (`carrusel/maquetas/requena.ts`, con los datos de
-    `data/maquetas/requena.ts`): Conversaciones, Presupuestos IA, Panel del día
-    y Auditoría, en el tema claro del CRM. Y CADAMA
-    (`carrusel/maquetas/cadama.ts`, con `data/maquetas/cadama.ts`): inicio,
-    catálogo, producto, carrito lateral y pago, con los colores de la tienda.
-    Y mobot (`carrusel/maquetas/mobot.ts`, con `data/maquetas/mobot.ts`): la
-    grilla de unidades de una torre, el pipeline, la bandeja con la
-    conversación y el resumen de la IA, y el inicio con «Mi día», en el tema
-    oscuro del sistema. Sus leads, asesores y la torre son inventados: las
-    capturas del sistema tienen contactos reales de WhatsApp. Se dibujan en una vista lógica de 1040 × 638, la proporción del hueco
-    debajo de la barra.
-  - **Capturas**, si no: `images`, recortadas tipo cover y pegadas arriba.
+  - Una maqueta dibujada en código si se configura `maqueta`. Ninguno de los tres proyectos actuales usa esta opción.
+  - **Capturas** de los productos originales mediante `images`, recortadas tipo cover y pegadas arriba.
 
   Sin ninguna de las dos, queda sólo la tipográfica.
 - **Los fondos rotan** cada 3 s, con un fundido de 0,6 s y el texto quieto
@@ -328,8 +324,8 @@ por vuelta, así empalma sin salto; con movimiento reducido queda quieta y en
 renglones (`data-deco`: si no, la regla general la dejaría corrida a la mitad).
 
 `scripts/ver-carrusel.mjs` saca capturas en escritorio y celular, quieto y
-arrastrando. `scripts/ver-demos.mjs` prueba una conversación, una reserva,
-una compra simulada, la ampliación y los enlaces de contacto. Usar el build
+arrastrando. `scripts/ver-demos.mjs` prueba los recorridos con capturas,
+el zoom, la ampliación y los enlaces de contacto. Usar el build
 servido por `scripts/servir-con-csp.mjs` para verificar también los headers.
 
 ### Honestidad en las métricas
@@ -340,113 +336,24 @@ tiene métricas verificables, no muestra métricas.
 
 ---
 
-### La maqueta del CRM de Requena (2026-12-18)
+### Recorridos con capturas originales
 
-En la ficha de Repuestos Requena va una versión
-chica del CRM que se puede manejar: el visitante entiende el producto
-tocándolo, no leyéndolo. Lleva el rótulo **Demo · datos ficticios** y los datos
-salen de `src/data/maquetas/requena.ts`, inventados de punta a punta: las
-capturas del sistema real tienen clientes, teléfonos y empleados de verdad y
-no se usan.
+Las tres fichas de proyecto usan WebP en public/img/recorrido, con datos de
+prueba. Requena se captura desde su frontend con respuestas locales ficticias.
+La torre y sus cuatro estados vienen de la demo pública de mobot. La tienda
+corresponde al frontend de CADAMA con productos de prueba.
 
-- **Dónde:** `src/sitio/maquetas/requena/`. Entra con `lazy()` desde
-  `VentanaProyecto.tsx` en un chunk aparte cuando se ve la ficha.
-- **Qué se puede hacer:** cuatro vistas (Conversaciones, Presupuestos IA, Panel
-  del día, Auditoría). En Conversaciones: abrir un chat lo marca leído, se
-  escribe y se manda, `/` o el rayo abren las respuestas rápidas, la IA
-  sugiere una respuesta, la etapa se cambia y el embudo se corre, y tocar el
-  embudo filtra. Los mensajes auditados se marcan Bien / Para corregir, en el
-  chat y en la Auditoría (es el mismo estado). Al contestarle, el cliente
-  escribe y responde una vez por chat; cada 16 s entra un mensaje nuevo solo.
-- **El look es el del sistema, no el del sitio:** tema claro, `system-ui`,
-  azul `#1f6feb`. Se lee como una captura del producto adentro de la ficha.
-- **Todo en memoria:** un `useReducer` (`estado.ts`, con tests). Nada sale a la
-  red y cambiar de proyecto lo reinicia.
-- **El ancho lo mide un `ResizeObserver`, no la pantalla:** debajo de 640 px la
-  barra de íconos pasa abajo y Conversaciones muestra la bandeja o el chat, con
-  un botón para volver.
-- **Con movimiento reducido no entra nada solo.** Lo que responde a lo que hace
-  el visitante sigue andando.
-- **Escape con el menú de respuestas rápidas abierto cierra el menú, no la
-  ventana.**
-
-### La maqueta de la tienda de CADAMA (2026-12-20)
-
-En la ficha de CADAMA va una versión chica de la tienda que se puede usar
-de punta a punta, con el mismo rótulo **Demo · datos ficticios**. Las catorce
-prendas, sus precios, talles agotados y ventas salen de
-`src/data/maquetas/cadama.ts`; los costos de envío también son inventados, y
-la dirección y el WhatsApp del local no aparecen.
-
-- **Dónde:** `src/sitio/maquetas/cadama/`, con `lazy()` desde
-  `VentanaProyecto.tsx`, en su propio chunk como la de Requena.
-- **Las fotos son siluetas.** No hay fotos de la ropa: cada prenda es una
-  silueta de su color sobre el mismo color lavado (`dibujo.ts`, caminos SVG
-  de 100 × 120 que usan igual el canvas del carrusel y la demo). El sello y la
-  portada floral de la demo son los WebP del frontend de la tienda, en
-  `public/img/proyectos/cadama/`. La tarjeta sigue dibujándose en canvas.
-- **Qué se puede hacer:** buscar ("vestidos" encuentra "Vestido", sin
-  tildes), recorrer las categorías y las ofertas, ordenar (más nuevo, más
-  vendido, precio) y filtrar por stock, talle, precio y color, con los filtros
-  puestos en chips que se sacan de a uno. En la ficha se elige color y talle
-  —los agotados están tachados y no se pueden tocar— y la cantidad, y se ven
-  las medidas del talle. El carrito lateral dice cuánto falta para el envío
-  gratis, en general y en Gran Resistencia. La compra calcula el envío por
-  código postal, el 10% de la transferencia y el total, y termina en una
-  confirmación que avisa que no se cobró nada.
-- **El look es el de la tienda, no el del sitio:** bordó, rosa y crema, títulos
-  con serifa. Las letras de la tienda no se bajan: va la de reserva.
-- **Todo en memoria:** el carrito es un reducer y los filtros y el orden son
-  funciones puras (`estado.ts`, con tests). Cambiar de proyecto lo reinicia.
-- **El ancho lo deciden container queries**, no la pantalla: en el teléfono el
-  buscador baja a su renglón, las categorías se deslizan y la compra va en una
-  columna.
-- **Escape con el carrito o los filtros abiertos cierra el cajón, no la
-  ventana.**
-
-### La maqueta de mobot (2026-12-20)
-
-En la ficha de mobot va una versión chica del CRM inmobiliario, oscura como
-el sistema, con el rótulo **Demo · datos ficticios**. El desarrollo (Torre
-Ribera, dos torres de 72 unidades), los tres asesores, los doce leads y sus
-teléfonos salen de `src/data/maquetas/mobot.ts`, el mismo archivo que dibuja la
-tarjeta del carrusel. Los nombres de las capturas del sistema real no se usan:
-son contactos de verdad.
-
-- **Dónde:** `src/sitio/maquetas/mobot/`, con `lazy()` desde
-  `VentanaProyecto.tsx`, en su propio chunk como las otras dos.
-- **Arranca en el inventario**, que es lo que vende el producto: la grilla por
-  piso de cada torre, el filtro por ambientes y el buscador de unidad. Tocar
-  una unidad abre su ficha: se reserva 72 horas para un lead —primero el que
-  la consultó—, y una reservada se vende o se libera, pero **no se reserva dos
-  veces**. Reservar pasa al lead a Reserva y lo marca caliente; liberar lo
-  devuelve a Negociación.
-- **El resto del equipo trabaja al mismo tiempo:** cada 18 segundos otro
-  asesor reserva o vende una unidad, la celda titila y aparece el aviso. Si el
-  visitante ya la tocó, se salta. Con movimiento reducido o la pestaña oculta,
-  no pasa.
-- **Pipeline:** cinco columnas con su cuenta al día; las tarjetas se arrastran
-  de una a otra o se mueven con su selector, que es lo que se usa con teclado
-  y en el teléfono. Se filtra por nombre, asesor y temperatura.
-- **Leads:** la bandeja con sus filtros (por responder, míos, sin asignar,
-  calientes), el chat, el resumen de la IA y su sugerencia, que llena la caja
-  sin mandarla. Contestarle a un lead nuevo lo pasa a Contactado y te lo
-  asigna; la primera vez, el lead contesta solo. Al costado, asesor,
-  temperatura y la unidad que consultó, que lleva al inventario.
-- **Inicio:** los números salen del estado, así que cambian con lo que se hace;
-  las tareas se tachan, y la actividad anota cada reserva, venta y cambio de
-  etapa.
-- **Todo en memoria:** un reducer (`estado.ts`, con tests). Cambiar de proyecto
-  lo reinicia.
-- **Escape con la ficha de una unidad abierta la cierra y devuelve el foco a
-  la celda; en el teléfono, con un chat abierto, vuelve a la lista.** Reservar
-  saca el botón que tenía el foco, y la ficha lo toma: si no, el foco caía
-  fuera de la maqueta y Escape cerraba la ventana entera.
+Recorrido.tsx vincula las pantallas con botones sobre los controles originales.
+En caseStudies.ts cada destino tiene centro, ancho y alto en porcentajes.
+También hay botones de texto para el teclado y las pantallas chicas, y zoom
+para leer los detalles. El visitante puede recorrer los pasos capturados.
+Nunca se envían mensajes, reservas ni compras. Las maquetas anteriores se
+conservan como referencia fuera del recorrido.
 
 ## Abierto
 
 **Los fondos de futuros proyectos.** Repuestos Requena, mobot y CADAMA
-tienen su maqueta y su demo. Para cada nuevo proyecto se elige otra maqueta
+usan una captura de su recorrido como portada. Para cada nuevo proyecto se elige otra maqueta
 en `carrusel/maquetas/`, o capturas en `public/img/proyectos/<id>/01.webp`,
 `02.webp`… —1440 × 950, de la misma proporción que la tarjeta— con sus rutas
 en `images`. El carrusel las rota sin tocar código.
