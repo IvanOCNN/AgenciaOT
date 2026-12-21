@@ -413,7 +413,7 @@ resuelto y gratis.
 
 **La pantalla de carga ya no existe como pantalla: la espera es el
 espectáculo.** Negro, el espacio dibujado en líneas blancas, ondas finas de
-puntos grises sobre las superficies y un frente que barre desde el centro
+cuadrados grises sobre las superficies y un frente que barre desde el centro
 para dejar ver el estudio completo. Antes había un cartel que
 latía diciendo "ENCENDIENDO LA CABAÑA", y eso era una pantalla de carga de las
 de siempre puesta delante de la que sí queremos mostrar.
@@ -456,9 +456,11 @@ barrido. El detalle, en [la entrada del estudio](#el-estudio-es-la-portada).
 `EdgesGeometry` en el navegador le costaba a la cabaña entre 510 y 700 ms de
 hilo principal.
 
-**Las ondas del plano.** Los puntos quedan anclados a la obra. Su brillo sigue
-crestas curvas que cruzan varias superficies, con espacio negro entre ondas.
-El vidrio queda limpio. El contorno usa su propia resolución y líneas con
+**Las ondas del plano.** Los cuadrados de 7 cm quedan fijos en cada cara de la
+obra. Se encienden enteros, cada uno con su desfase y su nivel de gris. El
+patrón se curva en los ejes de la superficie. En la pared forma arcos y en el
+piso se ve más tendido por la perspectiva. El vidrio queda limpio.
+El contorno usa su propia resolución y líneas con
 bordes suavizados. El plano se retira sobre la imagen final, después de
 `Post`, para que el estilo PS1 se aplique sólo al estudio.
 

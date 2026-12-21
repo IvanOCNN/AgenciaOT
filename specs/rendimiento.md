@@ -1060,10 +1060,11 @@ la ciudad tras los vidrios, las luces y las sombras. Ningún material del
 estudio cambia de transparencia ni de programa cuando termina la entrada.
 
 Las aristas blancas se suavizan a la escala de la pantalla, sin la trama ni
-el filtro de píxeles muertos de la escena PS1. Sobre la obra se encienden
-pocos arcos finos de puntos grises separados. Las crestas avanzan de forma
-continua, también si la red tarda. Con movimiento reducido quedan quietas y
-se omite el barrido.
+el filtro de píxeles muertos de la escena PS1. La onda se calcula en el centro
+de cada cuadrado sobre la obra. Conserva el ritmo de las dos ondas originales,
+el desfase de cada celda y los cinco grises. La curva depende de la superficie
+para que la perspectiva se lea también en el piso. Las crestas avanzan aunque
+la red tarde. Con movimiento reducido quedan quietas y se omite el barrido.
 
 La precarga y el plano avanzan en paralelo. Se espera al montaje y la
 compilación de los integrantes y a la subida de las texturas del cuarto.
@@ -1084,8 +1085,9 @@ de 16 bits, el pico bajó a 31,3 MB. Cada franja usa hasta 1,5 MiB. La
 proyección y el reloj son los mismos en todo el cuadro. Por encima del área
 de Full HD se reduce la resolución del plano conservando su proporción.
 
-`scripts/probar-entrada.mjs` demora la textura de Iván 9,5 s. En la espera
-no deben verse ni vidrios ni cuerpos en la máscara. Con `?entrada=0.5` tienen
+`scripts/probar-entrada.mjs` demora la textura de Iván al menos 9,5 s. En la
+espera comprueba que los cuadrados del piso se enciendan y apaguen y que la
+máscara siga sin vidrios ni cuerpos. Con `?entrada=0.5` tienen
 que verse ambos y quedar líneas blancas en los bordes. También comprueba el
 cierre sin líneas en móvil con movimiento reducido.
 
