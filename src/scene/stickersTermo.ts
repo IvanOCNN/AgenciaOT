@@ -141,10 +141,13 @@ function envolver(geometria: BufferGeometry, local: Matrix4, mesa: boolean) {
   for (const [i, p] of puntos.entries()) {
     const r = color.getX(i), g = color.getY(i), b = color.getZ(i)
     if (p.y > 318 && r > 2 * g) {
-      const rojo = Math.min(.125, Math.max(.062, 12 * r))
-      luz.setXYZ(i, rojo, rojo * .014, rojo * .012)
+      // Conservar el reflejo del plástico y el rebaje oscuro de la boquilla.
+      const rojo = Math.min(.14, 8 * r)
+      const brillo = Math.max(0, rojo - .078) * .55
+      luz.setXYZ(i, rojo, rojo * .012 + brillo, rojo * .01 + brillo)
     } else {
-      const gris = Math.max(.0022, (r + g + b) / 3)
+      // El tapón tiene surcos más oscuros que la pintura del cilindro.
+      const gris = p.y >= 289 ? .48 * r : Math.max(.0022, (r + g + b) / 3)
       luz.setXYZ(i, gris, gris * .97, gris * 1.07)
     }
   }

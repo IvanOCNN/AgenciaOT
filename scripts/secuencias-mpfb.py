@@ -162,8 +162,9 @@ def suelto(nombre):
 def hacer_chorro():
     """El chorro de agua del termo: un prisma fino de 1 m, de z 0 a z -1. Se estira con la escala."""
     bm = bmesh.new()
-    # Con 2,8 mm, desde la cámara del living no llegaba a un píxel: nadie veía que cebaba.
-    r = 0.0045
+    # El agua cae vertical mientras el pico apunta en diagonal. La sección
+    # proyectada sobre la boca llega casi al doble de su radio en el sillón.
+    r = 0.0016
     aros = [[bm.verts.new((r * math.cos(a), r * math.sin(a), z)) for a in np.radians((0, 90, 180, 270))] for z in (0.0, -1.0)]
     for i in range(4):
         bm.faces.new((aros[0][i], aros[1][i], aros[1][(i + 1) % 4], aros[0][(i + 1) % 4]))
@@ -2803,6 +2804,9 @@ def exportar_prop(p):
 def main():
     t0 = time.time()
     os.makedirs(REVISION, exist_ok=True)
+    if '--solo-chorro' in ARGS:
+        exportar_prop(Prop(None, 'chorro', hacer_chorro()))
+        return
     pedidas = [a for a in ARGS if a in SECUENCIAS] or list(SECUENCIAS)
     arm, malla = abrir(QUIEN)
     rig = P.Rig(arm, malla)

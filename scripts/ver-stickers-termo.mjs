@@ -10,7 +10,7 @@ import { join } from 'node:path'
 import sharp from 'sharp'
 import { NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
-import { Box3, Group, Mesh, MeshBasicMaterial, Raycaster, RepeatWrapping, SRGBColorSpace, Vector3 } from 'three'
+import { AnimationMixer, Box3, Group, Matrix4, Mesh, MeshBasicMaterial, Raycaster, RepeatWrapping, SRGBColorSpace, Vector3 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'meshoptimizer'
 import {
@@ -140,22 +140,79 @@ for (let i = 0; i < g.index.count; i += 3) {
 }
 
 assert.equal(caras, 96)
-// El labio es rojo y el canal tiene sombra propia. El chorro de Joaquín
-// nace en el centro del rebaje delantero, en milímetros de espacio local.
+// El eje del tubo pasa por el origen del chorro en ambos clips. Todas
+// las medidas están en milímetros hasta emitir los rayos sobre la malla.
 const salida = new Vector3(32.052419, 356.306750, .190616)
+const angulo = 39 * Math.PI / 180
+const eje = new Vector3(Math.cos(angulo), Math.sin(angulo), 0)
 const labio = puntos.filter((p, i) => {
-  if (p.y < 354) return false
+  if (p.distanceTo(salida) > 6 || Math.abs(p.clone().sub(salida).dot(eje)) > .001) return false
   assert(g.attributes.color.getX(i) > 4 * g.attributes.color.getY(i), 'Labio sin color rojo')
   return true
 })
-assert(labio.some(p => p.distanceTo(salida) < .001), 'Cambió la salida del chorro')
-const cajaPico = new Box3().setFromPoints(labio)
-assert(cajaPico.max.z - cajaPico.min.z > 30, 'Boquilla angosta')
-assert(Math.abs(cajaPico.max.y - 357.1641) < .001)
-// La primera superficie bajo la abertura es su fondo, a 22 mm del borde.
-const rayo = new Raycaster(new Vector3(.012, .38, 0), new Vector3(0, -1, 0))
-const [fondo] = rayo.intersectObject(cuerpo)
-assert(fondo && Math.abs(fondo.point.y - .335) < .00001, 'Canal abierto o sin profundidad')
+for (const radio of [3.8, 4.85]) {
+  const aro = labio.filter(p => Math.abs(p.distanceTo(salida) - radio) < .001)
+  assert.equal(aro.length, 24, 'Boca incompleta o fuera del eje del chorro')
+  const centro = aro.reduce((s, p) => s.add(p), new Vector3()).divideScalar(aro.length)
+  assert(centro.distanceTo(salida) < .001, 'Se descentró el pico')
+}
+// Una boca pintada o un agujero que atraviese la tapa no sirven.
+for (const z of [-4.3, -3, 0, 3, 4.3]) {
+  const origen = salida.clone().addScaledVector(eje, 5)
+  origen.z += z
+  const rayo = new Raycaster(origen.multiplyScalar(.001), eje.clone().negate())
+  const [toque] = rayo.intersectObject(cuerpo)
+  const profundidad = Math.abs(z) > 4 ? 0 : 17.9
+  assert(toque && Math.abs(toque.distance * 1000 - 5 - profundidad) < .001, 'Revisar el interior del pico')
+}
+const estrias = puntos.filter(p => Math.abs(p.y - 327.2) < .001 && Math.abs(Math.hypot(p.x, p.z) - 32) < .001)
+assert.equal(estrias.length, 48, 'Revisar el relieve de la tapa')
+
+// El agua cae vertical aunque la boquilla esté inclinada. Proyectar las
+// aristas del chorro sobre la boca da su sección oblicua en cada postura.
+async function abrir(ruta) {
+  const b = await readFile('public/models/' + ruta + '.glb')
+  return loader.parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '')
+}
+const agua = (await abrir('objetos/prop-chorro')).scene
+agua.updateMatrixWorld(true)
+const esquinas = []
+agua.traverse(m => {
+  if (!m.isMesh) return
+  const pos = m.geometry.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const p = new Vector3().fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld)
+    if (Math.abs(p.y) < 1e-6) esquinas.push(p)
+  }
+})
+assert.equal(new Set(esquinas.map(p => p.toArray().join(','))).size, 4)
+for (const quien of ['joaquin', 'fabricio']) {
+  const { scene: pose, animations: [clip] } = await abrir('poses/' + quien + '/pose-viendo')
+  const termo = pose.getObjectByName('prop_termo')
+  const chorro = pose.getObjectByName('prop_chorro')
+  const mixer = new AnimationMixer(pose)
+  mixer.clipAction(clip).play()
+  let alcance = 0
+  // Antes y después de cebar el clip guarda el agua dentro del termo.
+  // Medir a 240 Hz desde que el chorro sale hasta que empieza a ocultarse.
+  const hz = 240
+  for (let i = 3.2 * hz; i <= Math.floor(5.042 * hz); i++) {
+    mixer.setTime(i / hz)
+    pose.updateMatrixWorld(true)
+    const local = new Matrix4().copy(termo.matrixWorld).invert().multiply(chorro.matrixWorld)
+    const caida = new Vector3(0, -1, 0).transformDirection(local)
+    const inicio = new Vector3().setFromMatrixPosition(local).multiplyScalar(1000)
+    assert(chorro.scale.x > .99 && inicio.distanceTo(salida) < .5, quien + ' pierde la salida del pico')
+    for (const esquina of esquinas) {
+      const p = esquina.clone().applyMatrix4(local).multiplyScalar(1000).sub(salida)
+      p.addScaledVector(caida, -p.dot(eje) / caida.dot(eje))
+      alcance = Math.max(alcance, p.length())
+    }
+  }
+  assert(alcance < 3.5 * Math.cos(Math.PI / 24), quien + ' cruza el borde del pico')
+  console.log(quien, 'radio máximo del chorro sobre la boca', alcance.toFixed(3), 'mm')
+}
+
 const conFallo = await import('../src/scene/stickersTermo.ts?fallo')
 const fallida = copiarProp()
 conFallo.aplicarStickersTermo(fallida)
@@ -164,4 +221,4 @@ const respaldo = mapaFallido.image
 imagenes.at(-1).fallo()
 await Promise.resolve()
 assert.equal(mapaFallido.image, respaldo)
-console.log('Dos termos, dos fichas,', caras, 'caras impresas, pico rojo, canal, tapa negra y carga verificados.')
+console.log('Dos termos, dos fichas,', caras, 'caras impresas, pico hueco, tapa estriada y carga verificados.')

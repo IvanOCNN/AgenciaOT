@@ -15,8 +15,12 @@ from cafe_comun import circulo, redondo
 
 # Milímetros de Blender. El agua apunta a +X, el asa a -Y y el apoyo es Z=0.
 LADOS = 48
-SALIDA = (32.052419, -0.190616, 356.306750)
-ALTO = 357.1641
+# Centro del chorro en los dos clips. Construir el tubo desde la boca
+# hacia la rótula permite cambiar la inclinación sin mover el agua.
+SALIDA = Vector((32.052419, -0.190616, 356.306750))
+INCLINACION = math.radians(39)
+EJE = Vector((math.cos(INCLINACION), 0, math.sin(INCLINACION)))
+CENTRO = SALIDA - 31.9 * EJE
 vertices, caras, tintas = [], [], []
 
 
@@ -36,7 +40,7 @@ def barrer(filas):
             caras.append([a[i-1], a[i], b[i], b[i-1]])
     caras.append(filas[-1])
     # Las piezas encastran entre sí. Dentro de cada una la pared exterior
-    # debe despejar la interior, especialmente bajo el surco del pico.
+    # debe despejar la interior, especialmente dentro del tubo del pico.
     tramo = caras[inicio:]
     arbol = BVHTree.FromPolygons(vertices, tramo)
     for i, j in arbol.overlap(arbol):
@@ -60,19 +64,36 @@ def cuerpo():
         (39, 0, .0024), (41.5, 1.1, .003), (43, 3.5, .004),
         (43, 24.5, .004), (42.84, 26, .0044), (42.84, 266, .0062),
         (41.3, 273.6, .0048), (38, 279, .0045), (37.6, 280.5, .0023),
-        # Cuello, junta bajo la tapa y faldón de cierre con un solo bisel.
+        # Junta, faldón y dos escalones que reciben el tapón a rosca.
         (37.6, 286, .003), (36.8, 287, .0022), (36.8, 289, .0022),
-        (39, 289.6, .003), (39.6, 291, .005), (39.6, 316, .005),
-        (39.1, 319, .009), (36.5, 321.8, .010), (34.5, 322.5, .007),
-        (33.5, 322.5, .004), (32.9, 321.6, .0023), (32, 321.6, .0035),
-        (31, 323.5, .008), (30, 325, .004),
+        (39, 289.6, .003), (39.6, 291, .005), (39.6, 306, .004),
+        (39.3, 307.3, .007), (38.3, 308, .008), (37, 308, .003),
+        (36.6, 309, .003), (37, 310, .007), (37, 312, .004),
+        (36, 313, .008), (34.8, 313, .004), (34.8, 314.4, .0023),
+        (35.2, 315, .005), (35.2, 316.7, .004), (34.5, 317.3, .008),
+        (32, 317.3, .0023),
     ])
-    # Asiento del pico y pulsador trasero.
-    torno([(20.5, 321, .003), (20.5, 328, .004), (19.4, 329.5, .009),
-           (18.5, 330, .004)], x=9, lados=32)
-    torno([(8.5, 320, .0023), (8.5, 327, .003), (7.6, 328.3, .007),
-           (6.6, 328.3, .0025), (6.6, 332, .005), (5.4, 333, .011),
-           (4, 333, .007)], x=-21, lados=24)
+
+
+def tapon():
+    # Estrías verticales con el valle en sombra y una arista iluminada.
+    filas = []
+    for z, escala, luz in [(316.5, .948, .55), (318.5, 1, .82),
+                           (327.2, 1, 1), (328.1, .967, 1.15)]:
+        puntos, luces = [], []
+        for i, (x, y) in enumerate(circulo(1, 3 * LADOS)):
+            radio, tono = [(32, .0023), (33.1, .0075), (33.1, .0041)][i % 3]
+            puntos.append((escala * radio * x, escala * radio * y, z))
+            luces.append(luz * tono * (1 + .25 * (x - y)))
+        filas.append(anillo(puntos, luces))
+    barrer(filas)
+    # Borde liso, redondeado por fuera y ahuecado por dentro.
+    torno([(31.2, 327.5, .003), (32.3, 328.6, .004), (32.3, 337.9, .0048),
+           (32, 338.8, .008), (31.4, 339.2, .011), (29.6, 339.2, .008),
+           (29.1, 338.6, .004), (29.1, 333.6, .0024),
+           (28.2, 332.2, .0023), (25, 331.8, .003)])
+    torno([(13.4, 331, .0023), (13.4, 332.8, .004), (12.8, 333.6, .007),
+           (11.8, 333.6, .003)], x=CENTRO.x, lados=32)
 
 
 def asa():
@@ -93,42 +114,34 @@ def asa():
 
 
 def cebador():
-    # Planta oval achatada. La boca se ensancha hacia los costados y se
-    # repliega hacia el interior para formar la canaleta de vertido.
+    # Un solo perfil para la rótula, el caño, el canto de la boca y el
+    # conducto interior. Las secciones son circulares en el plano del corte.
     filas = []
-    x0, y0, z0 = SALIDA
-    for cx, rx, ry, z, caida, surco, rojo in [
-        (9, 15, 16, 328, 0, 0, .0053),
-        (9, 15, 16, 331, 0, 0, .007),
-        (9.5, 14, 15.5, 333, 0, 0, .009),
-        (10, 13, 14.5, 337, 0, 0, .0065),
-        (12, 13, 13.5, 345, 5, 0, .006),
-        (14, 15.5, 14.5, 350, 8, 0, .0053),
-        (14, 17, 16.5, 353, 9, 0, .008),
-        (14, x0 - 14, 17, ALTO, 10, ALTO - z0, .0105),
-        (14, 16, 15.5, ALTO, 10, 2.2, .0105),
-        (15, 12.8, 9, 356.5, 10, 4, .008),
-        (14.5, 11.6, 8, 354.5, 10, 5, .0052),
-        (14, 11, 7.8, 353, 10, 5, 0),
-        (12, 8.5, 6, 340, 1, 0, 0),
-        (11, 8, 5, 335, 0, 0, 0),
+    lateral = Vector((0, 1, 0))
+    arriba = EJE.cross(lateral)
+    for distancia, radio, rojo in [
+        (-11.4, 2.2, .002), (-10, 6.1, .003), (-7, 9.3, .0042),
+        (-3.6, 11.1, .0065), (0, 11.65, .008), (4, 10.95, .007),
+        (7, 9.3, .0053), (9.3, 7.1, .0049), (10.6, 5.8, .0056),
+        (12.2, 5.35, .0065), (28.8, 5.15, .0062),
+        (30.8, 5.28, .0078), (31.6, 5.15, .0092),
+        (31.9, 4.85, .010), (31.9, 3.8, .0073),
+        (31.55, 3.5, .0032), (30.3, 3.5, .0016),
+        (28, 3.5, 0), (14, 3.5, 0),
     ]:
         puntos, luces = [], []
-        for u, v in circulo(1, 32):
-            # Frente ancho y labio rebajado en el eje del agua.
-            x = math.copysign(abs(u) ** .72, u)
-            y = math.copysign(abs(v) ** .78, v)
-            canal = max(0, 1 - abs(y) * 1.8) ** 2 if x > 0 else 0
-            h = z - caida * max(0, .68 - x) / 1.68 - surco * canal
-            puntos.append((cx + rx * x, y0 + ry * y, h))
-            # Signo negativo para el rojo que distingue stickersTermo.
-            luces.append(-rojo * (1 + .19 * y) if rojo else .0022)
+        for u, v in circulo(1, 24):
+            puntos.append(CENTRO + distancia * EJE + radio * (u * lateral + v * arriba))
+            # Reflejo angosto del plástico pulido y sombra dentro del caño.
+            luz = .88 + .32 * v + .6 * max(0, .6 * u + .8 * v) ** 16
+            luces.append(-rojo * luz if rojo else .0022)
         filas.append(anillo(puntos, luces))
     barrer(filas)
 
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 cuerpo()
+tapon()
 asa()
 cebador()
 me = bpy.data.meshes.new('termo')

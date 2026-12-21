@@ -108,9 +108,9 @@ export const objetos: ObjetoInspeccionable[] = [
     modelo: '/models/objetos/prop-termo.glb',
     lugar: [0.6041, 0.74, -0.7584],
     giro: 0.5236,
-    caja: [0.086, 0.3572, 0.1162],
+    caja: [0.086, 0.3603, 0.1162],
     ancla: 'ancla_termo_equipo',
-    presentacion: { x: 0.56, y: 2.9 },
+    presentacion: { x: 0.41, y: 3.72 },
   },
   {
     id: 'taza-latte',
