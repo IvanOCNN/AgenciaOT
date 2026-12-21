@@ -302,6 +302,20 @@ para que entren en grande, y salieron las imágenes que ya no se usaban: entre
 ellas una de código que firmaba pedidos a la API de TikTok, que no tenía nada
 que hacer en la página de un estudio.
 
+**La tira del stack** (2026-12-20). Entre "Cómo trabajamos" y "Lo que
+entregamos" corre una tira con los logos de las herramientas con que trabajamos, sin
+nombres: de borde a borde de la pantalla, desvanecida a los costados, y se
+frena con el mouse. Los nombres los lee el lector de pantalla y salen al pasar
+el mouse; la versión sin JavaScript los lista. Son dieciséis, sacados del stack
+de los proyectos y de los skills del equipo. Los logos son de Simple Icons
+(CC0), que no tiene ni OpenAI ni Playwright; `scripts/logos-stack.mjs` copia
+los que se usan a un sprite, `src/data/stack.svg`, y sus nombres a
+`src/data/stack.ts`, y es donde se suma o se saca uno. Los caminos no van en el
+JS: eran 9 kB comprimidos de más en el bundle inicial; el sprite se importa con
+`?url`, sale con hash y se cachea para siempre. Lleva dos copias de la lista y corre media tira
+por vuelta, así empalma sin salto; con movimiento reducido queda quieta y en
+renglones (`data-deco`: si no, la regla general la dejaría corrida a la mitad).
+
 `scripts/ver-carrusel.mjs` saca capturas en escritorio y celular, quieto y
 arrastrando, contra `pnpm run preview`.
 

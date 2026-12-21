@@ -1,6 +1,7 @@
 import { projects } from '../data/projects'
 import { contact, proceso, services } from '../data/services'
 import { equipo } from '../data/team'
+import { stack } from '../data/stack'
 
 /**
  * El sitio sin JavaScript: lo que va en el `<noscript>` de `index.html`. Lo
@@ -47,6 +48,7 @@ export function htmlSinJs(intro: string): string {
     `<main class="sin-js">`,
     `<h1>OT Web</h1><p>${esc(intro)}</p>`,
     `<h2>Servicios</h2>${servicios}<h3>Cómo trabajamos</h3><ul>${pasos}</ul>`,
+    `<p>Con qué trabajamos: ${esc(stack.map((l) => l.nombre).join(', '))}.</p>`,
     `<h2>Lo que hicimos</h2>${obras}`,
     `<h2>Quiénes somos</h2>${gente}`,
     `<h2>Hablemos</h2><p>Contanos qué necesitás: <a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a></p>`,

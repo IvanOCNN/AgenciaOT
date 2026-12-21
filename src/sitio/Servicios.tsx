@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { services, proceso } from '../data/services'
+import { TiraStack } from './TiraStack'
 
 /** Qué hacemos: los servicios, de a uno abierto; cómo trabajamos y qué queda del lado del cliente. */
 export function Servicios() {
@@ -103,6 +104,8 @@ export function Servicios() {
           ))}
         </ol>
       </section>
+
+      <TiraStack />
 
       <section data-revela className="revela mt-24 flex flex-wrap items-stretch sm:mt-40">
         <div className="flex min-w-0 flex-[1_1_22rem] flex-col justify-center gap-6 pb-8 sm:py-10 sm:pr-16">

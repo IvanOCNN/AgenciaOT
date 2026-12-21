@@ -358,6 +358,11 @@ body {
   }
 }
 
+/* La tira del stack: corre media tira, que es una vuelta entera de logos. */
+@keyframes tira {
+  to { transform: translateX(-50%); }
+}
+
 @keyframes parpadeo {
   0%, 50% { opacity: 1; }
   50.01%, 100% { opacity: 0; }
