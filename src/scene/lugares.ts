@@ -1,5 +1,4 @@
 import type { Ancla } from './anclas'
-import type { CharacterAction } from './CharacterModel'
 import { lugaresCuarto } from './estudio'
 import { camarasAntes, LUGARES_ANTES } from './encuadres'
 
@@ -46,8 +45,6 @@ export interface Lugar {
    * modelo, hay que volver a medirlo.
    */
   miraHorneada?: [number, number, number]
-  /** El clip de quien se ve acá, que vuelve a empezar al elegir el lugar: en la cocina, el café. */
-  reinicia?: CharacterAction
   /** Fuera del menú: se llega desde otro lugar, y a ese se vuelve. Ver `specs/inspeccion.md`. */
   volverA?: string
 }

@@ -59,7 +59,7 @@ def termo(nombre):
     return [o, base, pico, asa]
 
 
-def mate(nombre):
+def mate(nombre, bombilla_interior=False):
     """Copa negra con pie y virola alta: dos filetes lisos y, entre ellos, la
     banda oscura del cincelado con su greca en relieve."""
     negro, alpaca, cincel = 0, 1, 2
@@ -110,14 +110,18 @@ def mate(nombre):
         grano = math.sin(v.co.x * 913.0 + v.co.y * 577.0) * 0.0015 * min(1.0, r / 0.02)
         v.co.z += 0.0045 * lado + 0.0100 * max(0.0, lado * radio / max(r, 1e-6)) * math.sin(math.pi * min(1.0, r / radio)) + grano
 
-    # La bombilla: recta, apoyada en el labio, con la curva arriba y el pico chato.
+    # La bombilla: recta, con la curva arriba y el pico chato. En la mesa de
+    # Equipo pasa por el interior de la boca, lejos de la virola.
     camino = [(0.0240, 0.0770), (0.0505, 0.1275), (0.0780, 0.1795), (0.0970, 0.2155), (0.1070, 0.2320), (0.1180, 0.2440),
               (0.1300, 0.2510)]
+    if bombilla_interior:
+        camino = [(0.0080, 0.0540), (0.0230, 0.1275), (0.0610, 0.1795), (0.0900, 0.2155),
+                  (0.1070, 0.2320), (0.1180, 0.2440), (0.1300, 0.2510)]
     bombilla = C.barrido(f'{nombre}_bombilla', [(dx * r, Y_MATE + dy * r, z) for r, z in camino], C.circulo(0.0034, 6), C.mat('alpaca'),
                          escalas=[1.0, 1.0, 1.0, 1.0, 1.0, (0.8, 1.4), (0.55, 1.8)], arriba=(0, 0, 1), suave=True)
     return [cuerpo, greca, yerba, bombilla]
 
 
-def construir(nombre):
+def construir(nombre, bombilla_interior=False):
     """El termo y el mate en la colección activa, apoyados en z 0 y centrados."""
-    return C.asentar(termo(nombre) + mate(nombre))
+    return C.asentar(termo(nombre) + mate(nombre, bombilla_interior=bombilla_interior))

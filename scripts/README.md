@@ -103,7 +103,10 @@ Las poses compartidas y su ajuste:
 | `armar-gente.py` | el cuerpo sobre MPFB |
 | `vestir-gente.py` | pelo, anteojos, ropa y calzado en alta |
 | `hornear-gente.py` | al cuerpo de pocos polígonos, con textura y luz pintada |
-| `publicar-ps1.py` | publica un integrante en `public/models/<quien>-ps1/` |
+| `publicar-ps1.py` | genera y controla cuerpo y texturas en una carpeta temporal de `blender/salida/` y los instala en `public/models/<quien>-ps1/` |
+| `tejidos_ps1.py` | pinta cada molde en milímetros y deposita trama, apliques, costuras y estampas en el atlas ya existente |
+| `detalle_mangas.py`, `corte_remera.py`, `corte_basquet.py` | ajustan caída y holgura en el cuerpo y cierran los bordes de cuello, sisas y mangas antes de unir las piezas |
+| `detalle_retrato.py`, `cabello_ps1.py` | perfil de la cara, nacimiento, patillas y mechones individuales de cada retrato |
 | `detalle_manos.py`, `detalle_vestuario.py` | en la copia de exportación, dan relieve a los dedos, los brazos, las piernas y los pliegues de la ropa |
 | `movimiento-natural.mjs` | gestos y ritmo de los cinco clips propios a partir de los originales con los pies ajustados |
 | `poses-mpfb.py` | las poses de los puestos, a mano sobre el esqueleto de MPFB |
@@ -218,7 +221,12 @@ Los de red y fps van contra `pnpm run preview` (no `dev`).
 
 ### Contactos y recorrido
 
-- `node scripts/auditar-contactos.mjs public` mide manos, prendas y objetos en los cinco clips propios. Se puede filtrar por `fabricio/cafe` y pedir `--json`.
+- `node scripts/auditar-contactos.mjs public` mide manos, prendas y objetos en los cinco clips propios. Se puede filtrar por `fabricio/cafe` y pedir `--json`. `--intermedios=3` agrega tres muestras entre claves. `--regresion` devuelve un error ante cruces de manos con la cabeza, objetos o prendas. También verifica que la bombilla llegue a menos de 2 mm de la cara en cada sorbo sin atravesarla.
 - `blender -b blender/salida/cuarto/cuarto.blend -P scripts/revisar-cuadros.py -- --actualizar` recarga en memoria los cuerpos preparados con `preparar-cuarto.mjs` y recorre los clips a 30 Hz contra cuerpo y muebles.
-- `node scripts/con-preview.mjs dist -- node scripts/ver-recorrido.mjs` prueba Equipo, Cocina, Gamer y el giro completo del cuadro.
-- Tras generar los movimientos, aplicar `agarre-cafe.mjs` al café y `agarre-mate.mjs` a las dos poses del sillón. Ejecutar `apoyo-mouse.mjs` sobre el mouse recién comprimido. Cada script documenta las rutas de entrada y salida al inicio.
+- `node scripts/con-preview.mjs dist -- node scripts/ver-recorrido.mjs` prueba las fichas de mate y termo desde Equipo y Servicios, la continuidad del café al cambiar de cámara, el regreso a la máquina y el giro completo del cuadro.
+- Tras generar los movimientos, aplicar `agarre-cafe.mjs` y `circuito-cafe.mjs` en ese orden. Después de `agarre-mate.mjs` aplicar `ajuste-contacto-mate.mjs` a las dos poses del sillón sobre los cuerpos de referencia indicados por el script. Para terminar el café ejecutar `apoyar-pies.mjs`. Ejecutar `apoyo-mouse.mjs` sobre el mouse recién comprimido y `agarre-mouse.mjs` sobre el clip original de Nilo jugando. Cada script documenta las rutas de entrada y salida al inicio.
+- `cabello_ps1.py` construye el pelo durante la publicación de cada personaje.
+- `mate-inspeccion.py` y `propios/cafe/filtro_inspeccion.py` producen las versiones de detalle. Regenerarlas después del lote de objetos.
+- `extraer-termo-equipo.mjs` separa el termo y centra la bombilla en el horneado de referencia. Ver [escena](../specs/escena.md).
+- `node scripts/ver-stickers-termo.mjs <carpeta>` comprueba la costura de los dibujos sobre la pared del termo y escribe las vistas de referencia.
+- `node scripts/con-preview.mjs dist -- node scripts/ver-puntos.mjs <carpeta> [ancho alto]` mide dos cuadros de cada vista con el detector histórico de píxeles.

@@ -1032,7 +1032,7 @@ describe.skipIf(PROPIOS.length === 0)('los clips propios de public/models', () =
     })
   }, 60_000)
 
-  it('Fabricio espera frente a la máquina y vuelve a empezar con las manos y cosas en el primer cuadro', async () => {
+  it('Fabricio respira en espera, camina de vuelta y cierra el circuito sin soltar la taza', async () => {
     const pose = await io.read('public/models/poses/fabricio/pose-cafe.glb')
     for (const extension of pose.getRoot().listExtensionsUsed()) extension.dispose()
     const bytes = await io.writeBinary(pose)
@@ -1045,7 +1045,7 @@ describe.skipIf(PROPIOS.length === 0)('los clips propios de public/models', () =
     const cuadro = () => {
       scene.updateMatrixWorld(true)
       return scene.getObjectsByProperty('isObject3D', true)
-        .filter((n) => !/head$/i.test(n.name))
+        .filter((n) => /Hand|Foot|prop_|Hips/.test(n.name))
         .map((n) => n.matrixWorld.toArray())
     }
     const igual = (a: number[][], b: number[][]) =>
@@ -1058,24 +1058,32 @@ describe.skipIf(PROPIOS.length === 0)('los clips propios de public/models', () =
     igual(cuadro(), inicial)
     const cabeza = scene.getObjectByName('mixamorigHead')!
     const mirada = cabeza.quaternion.clone()
+    const torso = scene.getObjectByName('mixamorigSpine')!
+    const base = torso.quaternion.clone()
     mixer.update(1.5)
+    expect(torso.quaternion.angleTo(base)).toBeGreaterThan(0.001)
     expect(cabeza.quaternion.angleTo(mirada)).toBeGreaterThan(0.01)
     igual(cuadro(), inicial)
-    mixer.update(24)
-    igual(cuadro(), inicial)
+    for (let i = 0; i < 48; i++) {
+      mixer.update(0.25)
+      igual(cuadro(), inicial)
+    }
 
-    // En cada visita se toma la secuencia entera desde el mismo cuadro.
-    espera.stop()
-    iniciarPose(cafe, null, 0)
+    iniciarPose(cafe, espera, 0)
     igual(cuadro(), inicial)
-    mixer.update(clip.duration)
+    expect(clip.duration).toBeCloseTo(50.4)
+    const cadera = scene.getObjectByName('mixamorigHips')!
+    const maquina = cadera.position.clone()
+    mixer.update(30)
+    const banqueta = cadera.position.clone()
+    mixer.update(13)
+    const pasillo = cadera.position.clone()
+    expect(banqueta.distanceTo(maquina)).toBeGreaterThan(180)
+    expect(pasillo.distanceTo(maquina)).toBeGreaterThan(100)
+    expect(pasillo.distanceTo(banqueta)).toBeGreaterThan(100)
+    mixer.update(clip.duration - 43)
     volverAlBucle(cafe)
-    expect(cafe.time).toBeCloseTo(27)
-    cafe.stop()
-    iniciarPose(espera, null, 0)
-    igual(cuadro(), inicial)
-    espera.stop()
-    iniciarPose(cafe, null, 0)
+    expect(cafe.time).toBeCloseTo(0)
     igual(cuadro(), inicial)
     mixer.update(1)
     expect(cafe.time).toBeCloseTo(1)
@@ -1090,7 +1098,7 @@ describe.skipIf(PROPIOS.length === 0)('los clips propios de public/models', () =
     const accion = new AnimationMixer(scene).clipAction(clip)
     repetirDesdeBucle(accion)
     const inicio = c.id === 'joaquin' && c.accion === 'viendo' ? 6.4 : 0
-    const vuelta = c.accion === 'cafe' ? 27 : 0
+    const vuelta = 0
     expect(arrancaDe(accion)).toBe(inicio)
     expect(bucleDe(accion) ?? 0).toBe(vuelta)
     iniciarPose(accion, null, inicio)

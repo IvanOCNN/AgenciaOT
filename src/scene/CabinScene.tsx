@@ -199,6 +199,8 @@ export function CabinScene() {
   const contenedor = useRef<HTMLDivElement>(null)
   const aLaVista = usePausarFueraDeVista(contenedor)
   const [lugar, setLugar] = useState<Lugar>(() => lugarDePlano(window.location.hash) ?? lugarInicial)
+  // La primera visita pone en marcha el circuito. La cámara ya no gobierna el clip.
+  const [cafeIniciado, setCafeIniciado] = useState(lugar.id === 'cocina')
   const [medidas, setMedidas] = useState('midiendo…')
 
   /** El estudio cargó. Sólo lo dice `Cuarto`: ver ESPERA_MAXIMA. */
@@ -245,7 +247,7 @@ export function CabinScene() {
   // El menú sigue a la vista en la landing: desde ahí, además, lleva a donde se ve lo elegido.
   const elegirLugar = useCallback((elegido: Lugar) => {
     setLugar(elegido)
-    if (elegido.reinicia) pedirReinicio(elegido.reinicia)
+    if (elegido.id === 'cocina') setCafeIniciado(true)
     if (!actoVivo()) saltarA((elegido.seccion ?? elegido.id) === elegido.id ? 'contenido' : 'estudio')
   }, [])
   // Y al revés: el sitio también publica secciones (el salto del hero), o la cámara y el
@@ -439,7 +441,7 @@ export function CabinScene() {
         {cuartoListo && (
           <Suspense fallback={null}>
             <group visible={entrando}>
-              <Equipo cafeActivo={entrando && lugar.id === 'cocina'} />
+              <Equipo cafeActivo={entrando && cafeIniciado} />
             </group>
           </Suspense>
         )}

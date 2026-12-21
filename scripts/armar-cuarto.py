@@ -38,7 +38,7 @@ import sys
 
 import bpy  # pyright: ignore[reportMissingImports]
 import numpy as np
-from mathutils import Vector  # pyright: ignore[reportMissingImports]
+from mathutils import Matrix, Vector  # pyright: ignore[reportMissingImports]
 from mathutils.bvhtree import BVHTree  # pyright: ignore[reportMissingImports]
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -420,6 +420,41 @@ def medida_del_puesto(medidas):
     }
 
 
+def marcar_mate_termo_equipo(piezas, giro, padre, col):
+    termo = []
+    for o in piezas:
+        if '_termo' in o.name:
+            # Es inspeccionable pero quieto: conserva su sombra y su luz
+            # en el atlas. Se separa recién al terminar el horneado.
+            o['ot_termo_equipo'] = True
+            termo.append(o)
+        else:
+            o['ot_suelto'] = 'mate_equipo'
+    # El ancla es el medio de la base de la caja en los ejes propios del
+    # termo, incluido el asa. El eje cilíndrico es otro: lo necesita la
+    # impresión de los stickers para envolver la pared.
+    R = Matrix.Rotation(giro, 3, 'Z')
+    Ri = R.inverted()
+    puntos = [Ri @ (o.matrix_world @ v.co) for o in termo for v in o.data.vertices]
+    lo = Vector(tuple(min(v[i] for v in puntos) for i in range(3)))
+    hi = Vector(tuple(max(v[i] for v in puntos) for i in range(3)))
+    centro = (lo + hi) / 2
+    centro.z = lo.z
+    cuerpo = next(o for o in termo if o.name == 'mate_2_termo')
+    vs = [Ri @ (cuerpo.matrix_world @ v.co) for v in cuerpo.data.vertices]
+    eje = Vector(((min(v.x for v in vs) + max(v.x for v in vs)) / 2,
+                  (min(v.y for v in vs) + max(v.y for v in vs)) / 2, lo.z))
+    ancla = T.vacio('ancla_termo_equipo', R @ centro, giro, col=col)
+    bpy.context.view_layer.update()
+    matriz_ancla = ancla.matrix_world.copy()
+    ancla.parent = padre
+    ancla.matrix_world = matriz_ancla
+    desplazamiento = eje - centro
+    ancla['ot_eje_cilindro'] = [desplazamiento.x, desplazamiento.z, -desplazamiento.y]
+    ancla['ot_costura_sticker_grados'] = 135
+    return ancla
+
+
 def puesto(n, empty, p, mats, ocupado=True):
     """Mesa, silla, monitor y lo de cada uno, en el espacio del puesto: el
     personaje en el origen mirando a -Y."""
@@ -468,11 +503,10 @@ def puesto(n, empty, p, mats, ocupado=True):
         puesta(taza.construir(f'taza{sufijo}', esmalte='verde'), f'taza{sufijo}',
                (mundo @ P(-0.52, p['borde'] + 0.2, 0)).xy, p['tapa'], empty.rotation_euler.z, empty, ot_resolucion=2.0)
     elif n == 2:
-        piezas = puesta(mate_termo.construir(f'mate{sufijo}'), f'mate{sufijo}', (mundo @ P(0.5, p['borde'] + 0.3, 0)).xy, p['tapa'],
-                        empty.rotation_euler.z + math.radians(30), empty, ot_resolucion=2.0)
-        for o in piezas:
-            if '_termo' not in o.name:
-                o['ot_suelto'] = 'mate_equipo'
+        giro = empty.rotation_euler.z + math.radians(30)
+        piezas = puesta(mate_termo.construir(f'mate{sufijo}', bombilla_interior=True), f'mate{sufijo}',
+                        (mundo @ P(0.5, p['borde'] + 0.3, 0)).xy, p['tapa'], giro, empty, ot_resolucion=2.0)
+        marcar_mate_termo_equipo(piezas, giro, empty, col)
 
     # La silla cuelga de su propio Empty: en las mesas vacías queda corrida y
     # girada, como la deja quien se levanta.

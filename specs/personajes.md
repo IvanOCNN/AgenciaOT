@@ -2738,7 +2738,7 @@ así que se ve bien desde cualquier cámara. Las poses compartidas siguen para
 
 | quién | puesto | clip | segundos | cosas | lo más hundido |
 |---|---|---|---|---|---|
-| Fabricio | café | `poses/fabricio/pose-cafe.glb`, 137 KB | 35,4, y repite desde 27 | portafiltro, pocillo, lechera, café, cortado y dos chorros | 1,8 mm, la mano en el mango del portafiltro |
+| Fabricio | café | `poses/fabricio/pose-cafe.glb` | 50,4, vuelta completa | portafiltro, pocillo, lechera, café, cortado y dos chorros | 1,8 mm, la mano en el mango del portafiltro |
 | Nilo | gamer | `poses/nilo/pose-jugando.glb`, 51 KB | 5 | el mouse | 1,0 mm, el muslo en la tela del asiento |
 | Joaquín | sillón | `poses/joaquin/pose-viendo.glb` | 26, y arranca en 6,4 | mate, termo, chorro | 0,0 mm |
 | Iván | isla | `poses/ivan/pose-trabajar.glb` | 5 | — | 0,0 mm |
@@ -2754,8 +2754,7 @@ Fabricio conserva su clip del sillón para `?reparto=sillon:fabricio`.
 
 Las manos y el pocillo, mirando un video de alguien haciendo un café en una
 máquina de dos grupos (no se versiona; de ahí salen sólo posturas). Contra la
-máquina y la isla de verdad. **Dura 35,4 s y va una vez**: después el sitio
-repite sólo el tramo sentado, de los 27 s al final (`BUCLE`, `REPITE`).
+máquina y la isla de verdad. **Dura 50,4 s y cierra en la máquina**.
 
 1. **Traba el portafiltro** (0 a 2,1 s). Lo trae de frente con la derecha, lo
    sube al grupo del medio y lo gira 38° hasta trabarlo. El mango, por arriba
@@ -2773,27 +2772,26 @@ repite sólo el tramo sentado, de los 27 s al final (`BUCLE`, `REPITE`).
 7. **Se sienta en `banqueta_1`** (23,6 a 26,6 s), de espaldas a la isla y de
    cara al estudio, con los pies en el aro.
 8. **Toma un sorbo** (27,8 s), con el codo abajo y adelante, y lo baja delante
-   del pecho, con la derecha sobre el muslo. Mira al estudio y vuelve a tomar:
-   lo que se repite.
+   del pecho, con la derecha sobre el muslo. Al inclinar el pocillo se vacía.
+9. **Se levanta** (35,4 a 38,8 s), apoya ambos pies y sale de la banqueta.
+10. **Vuelve a la máquina** (38,8 a 47,6 s). Avanza de frente con los pasos
+    intercambiados. Recoge el codo al pasar entre la heladera y la isla y
+    levanta el pocillo para librar el portafiltro.
+11. **Retira el portafiltro** hasta el cuadro de arranque (50,4 s).
+    El clip publicado lleva `bucle: 0` y las transformaciones de cuerpo,
+    manos y objetos coinciden al cerrar.
 
-- **Por qué va una vez y no en bucle entero.** Era de 55 s: volver a la
-  máquina y sacar el portafiltro, para empezar de nuevo, se llevaban 16. Fabri
-  lo pidió de unos 30 s, con la cafetera, la caminata y el sorbo. Un bucle
-  entero tiene dos caminatas y no baja de 40; una vez y quedarse sentado, sí.
-  El café cae 2,8 s y no 5,2: de verdad tarda 25, y se lee en menos de 3.
-- **El tramo que se repite no se ve.** Su último cuadro es el de `BUCLE`
-  (`hornear` cierra con él, no con el primero) y lo que se mueve solo en el
-  tiempo da vueltas enteras ahí: el aire cada 4,2 s y la mirada al estudio
-  cada 8,4. El último cuadro es el mismo que el de `BUCLE` (0°), y el paso
-  del anteúltimo a él mueve 0,08°, lo mismo que dos cuadros sentado
-  cualesquiera. Los sorbos no bajan el nivel del pocillo: al repetir, saltaba.
-- **`BUCLE` va en los extras del `.glb`**, y el sitio lo lee del clip
-  (`bucleDeClip.ts`): el clip frena en su último cuadro y sigue desde ahí.
-  Sin `bucle`, un clip da la vuelta entera como siempre.
-- **Fabricio espera en la cocina hasta elegir Cocina.** En Equipo queda de
-  pie frente a la espresso con una pequeña mirada cíclica. Al entrar a Cocina
-  se inicia el preparado, camina y se sienta. Al salir recupera la espera y
-  una nueva visita empieza desde cero. `?clip=` conserva la pose de prueba.
+- **La primera visita a Cocina arranca el circuito**. Antes de entrar,
+  Fabricio respira y mira a los costados en un ciclo de 12 s con los
+  pies y agarres fijos. El primer clic funde la espera y la preparación
+  durante 250 ms. Cambiar de vista o volver a tocar Cocina conserva el
+  tiempo de la animación. `?clip=` sigue fijando el cuadro de prueba.
+- **Generación**. El clip de 35,4 s de Blender es la entrada del proceso.
+  Después de `movimiento-natural.mjs` y `agarre-cafe.mjs` se ejecuta
+  `node scripts/circuito-cafe.mjs <agarre.glb> <circuito.glb>`.
+  El regreso conserva el pocillo relativo a la mano izquierda y resuelve
+  codos y rodillas por cinemática inversa. Antes de publicar se ajustan las
+  suelas con `apoyar-pies.mjs` y se verifican los apoyos a 60 Hz.
 - **Sentado, las rodillas van sobre los tobillos.** Los pies apoyaban en el aro
   a 36° del frente y el polo de cada rodilla la llevaba 10 cm afuera: rodillas
   a 37 cm, tobillos a 19, y de frente las piernas se leían en X. Ahora cada pie
@@ -3437,3 +3435,69 @@ Joaquín. Al final de la generación, `agarre-cafe.mjs` corrige los giros de
 doce falanges y `agarre-mate.mjs` ajusta los sorbos de los dos clips del
 sillón. `apoyo-mouse.mjs` levanta la cola del mouse de Nilo bajo la palma
 y afina los laterales junto a los botones sin mover la base del pad.
+
+## Retratos, ropa y agarres del 21 de diciembre
+
+El perfil de cada corte se construye en `cabello_ps1.py` a partir del
+volumen, la raya, el nacimiento y la dirección de los mechones. La
+parte alta se ajusta a la altura usada al calibrar las manos. Las patillas
+y la nuca quedan unidas a la cabeza. El color se pinta en el atlas del
+personaje. Se conserva un material por cuerpo.
+
+La camisa de Nilo tiene una botonera continua y un frente más recto.
+Los ribetes y las sisas de Fabricio tienen espesor. En las remeras de
+Iván y Joaquín se corrigieron los pliegues del pecho y los dobladillos.
+Los hombros, las mangas y la flexión de los codos se ajustan sobre el
+cuerpo vestido antes de comprimirlo.
+
+Los cuatro moldes se pintan en milímetros sobre el cuerpo en reposo con
+`tejidos_ps1.py`. La distancia al borde se mide en 3D y se transfiere
+al atlas por coordenadas baricéntricas en `detalle_vestuario.py`. Se
+extiende un téxel de margen alrededor de cada isla antes de comprimir.
+El relieve acompaña la flexión con los mismos huesos del cuerpo.
+
+- Nilo usa camisa azul con canesú, bolsillo, botones y puños doblados,
+  y jean con costura a contratono. La espalda cubre el omóplato al jugar.
+- Iván usa una remera gris jaspeada de manga raglán azul y parche OT.
+- Joaquín conserva la carita en una remera cruda con puños y cuello de
+  punto y una línea de color del estampado.
+- Fabricio lleva el 23 adelante y atrás, tejido deportivo perforado,
+  paneles laterales y short a juego. El vivo acompaña al hombro al beber.
+
+`corte_remera.py` y `corte_basquet.py` trabajan después de
+`detalle_mangas.py`. El cuello tiene una vuelta interior. Los pesos de
+la musculosa se interpolan sobre la piel debajo del borde.
+`agarre-mouse.mjs` acerca pulgar y meñique a los flancos del mouse
+manteniendo el clic y la orientación de la muñeca.
+
+El ajuste final de los dos clips del sillón se calcula sobre las mallas
+de referencia de `71f8449` con `ajuste-contacto-mate.mjs`. Al cambiar
+una falange fija a una pista animada se interpola el giro. Se verifica el
+resultado en las mallas publicadas con `auditar-contactos.mjs`. Las cifras
+de cruces en apartados anteriores corresponden a las versiones de cada
+prueba, no al clip del circuito completo.
+
+En la camisa de Nilo, el puño toma el giro del brazo. El tramo hasta
+el codo se cierra con el anillo del corte de piel, copiando posiciones,
+pesos y UV del mismo atlas. El puño no acompaña el giro del mouse.
+
+Al exportar cada cuerpo se generan primero el GLB, el WebP sin pérdida
+y el KTX2 con mipmaps en un directorio temporal. Blender instala los tres
+en `public` una vez comprobada la codificación. Si falla la compresión se
+conservan los archivos del personaje anterior.
+
+### Controles sobre los cuerpos publicados
+
+- `revisar-cuadros.py -- --actualizar` comprueba 3.017 cuadros a 30 Hz en
+  Blender contra los muebles y las partes de cuerpo definidas en el control.
+- `node scripts/auditar-contactos.mjs public --regresion --intermedios=3`
+  recorre las cinco pistas a su ritmo nativo con tres pasos extra por
+  intervalo, 16.853 muestras. Comprueba las manos contra prendas, objetos
+  y cabeza. En cada sorbo la bombilla debe quedar a 2 mm o menos de la
+  superficie de la cara sin cortarla. El punto más cercano medido fue
+  0,58 mm en Joaquín y 0,75 mm en la variante de Fabricio.
+- En la unión de la palma y el antebrazo izquierdos de Fabricio en el
+  sillón alternativo, el control de pliegues encontró una línea de contacto
+  de hasta 2,52 mm sin profundidad interior medible. Es un diagnóstico de
+  superficies vecinas en la muñeca. El control de manos con objetos pasó
+  en las cinco pistas.

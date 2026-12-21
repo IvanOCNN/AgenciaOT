@@ -122,6 +122,7 @@ const puestos = raiz
 if (puestos.length === 0) throw new Error(`${ENTRADA} no trae ningún puesto_N`)
 // Un `.001` de Blender rompe el nombre que busca el sitio.
 for (const p of puestos) p.nodo.setName(p.nombre)
+prepararStickersTermo(doc)
 
 doc.createExtension(KHRTextureBasisu).setRequired(true)
 const pesos = []
@@ -136,6 +137,53 @@ const ciudad = existsSync(`${CARPETA}/ciudad.png`) ? await textura('ciudad', `${
 const filtros = (info, envuelveS, envuelveT) => info.setWrapS(envuelveS).setWrapT(envuelveT).setMinFilter(CON_MIPS).setMagFilter(LINEAL)
 /** El canal de UV del atlas de cada malla, por nombre de material. */
 const canales = {}
+
+/** El UV por esquina de Blender ya separa la costura y el hombro del termo.
+ * Cambiar el marcador U=-1 por la zona blanca del dibujo y una máscara de
+ * pared explícita, antes de cuantizar. TEXCOORD_0 sigue siendo el atlas. */
+function prepararStickersTermo(doc) {
+  const nodos = doc.getRoot().listNodes()
+  const termo = nodos.find(n => n.getName() === 'suelto_termo_equipo')
+  const ancla = nodos.find(n => n.getName() === 'ancla_termo_equipo')
+  const info = termo?.getExtras().ot_termo_equipo
+  const prims = termo?.getMesh()?.listPrimitives() ?? []
+  const color = info?.colorParedLineal
+  if (!ancla || !ancla.getExtras().ot_eje_cilindro || !Array.isArray(color) ||
+      color.length !== 3 || !color.every(v => Number.isFinite(v) && v > 0) || prims.length !== 1)
+    throw new Error('El horneado no trae el termo de Equipo y su ancla. Regenerá con armar-cuarto.py y hornear-cuarto.py.')
+  const [prim] = prims
+  const uv = prim.getAttribute('TEXCOORD_1')
+  if (prim.getMaterial()?.getName() !== 'props' || !prim.getAttribute('TEXCOORD_0') ||
+      prim.getAttribute('COLOR_0') || !uv || !prim.getIndices())
+    throw new Error('El termo de Equipo perdió el material de atlas o el segundo UV.')
+  const valores = uv.getArray().slice()
+  const pared = new Uint8Array(uv.getCount())
+  for (let i = 0; i < pared.length; i++) {
+    if (valores[i * 2] < -.5) {
+      valores[i * 2] = .5
+      valores[i * 2 + 1] = .96
+    } else {
+      if (valores[i * 2] < 0 || valores[i * 2] > 1 || valores[i * 2 + 1] < 0 || valores[i * 2 + 1] > 1)
+        throw new Error('UV de stickers del termo fuera de 0..1')
+      pared[i] = 1
+    }
+  }
+  let caras = 0
+  const indices = prim.getIndices().getArray()
+  for (let i = 0; i < indices.length; i += 3) {
+    const ids = [indices[i], indices[i+1], indices[i+2]]
+    if (!ids.every(j => pared[j] === pared[ids[0]]))
+      throw new Error('Una cara del termo mezcla pared impresa y resto.')
+    if (!pared[ids[0]]) continue
+    caras++
+    const us = ids.map(j => valores[j*2])
+    if (Math.max(...us) - Math.min(...us) >= .05) throw new Error('Costura de stickers abierta en el termo.')
+  }
+  if (caras !== 48) throw new Error(`Se esperaban 48 triángulos de pared del termo, hay ${caras}.`)
+  prim.setAttribute('TEXCOORD_1', doc.createAccessor().setType('VEC2').setArray(valores).setBuffer(uv.getBuffer()))
+  prim.setAttribute('_TERMO_PARED', doc.createAccessor().setType('SCALAR').setArray(pared).setBuffer(uv.getBuffer()))
+  console.log('[termo] 48 triángulos con UV de stickers y atlas independiente')
+}
 
 for (const mat of raiz.listMaterials()) {
   const nombre = mat.getName()
@@ -213,6 +261,13 @@ const quedan = new Set(raiz.listNodes().map((n) => n.getName()))
 for (const p of puestos) {
   if (!quedan.has(p.nombre)) escena.addChild(doc.createNode(p.nombre).setMatrix(p.matriz).setExtras(p.extras))
 }
+
+const termoPublicado = raiz.listNodes().find(n => n.getName() === 'suelto_termo_equipo')
+const primTermo = termoPublicado?.getMesh()?.listPrimitives()[0]
+if (!termoPublicado?.getExtras().ot_termo_equipo || !primTermo?.getAttribute('TEXCOORD_1') ||
+    !primTermo.getAttribute('_TERMO_PARED') || !primTermo.getAttribute('_ZONA_LUZ') || canales.props !== 0 ||
+    !raiz.listNodes().find(n => n.getName() === 'ancla_termo_equipo')?.getExtras().ot_eje_cilindro)
+  throw new Error('La publicación perdería el atlas, stickers o ancla del termo de Equipo.')
 
 await io.write(SALIDA, doc)
 let publicado = SALIDA

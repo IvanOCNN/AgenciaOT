@@ -1,5 +1,7 @@
-"""Holgura bajo la ropa al levantar los brazos en los clips propios."""
+"""Holgura en las mangas y caída de los ruedos en los clips propios."""
+import bmesh
 import bpy
+from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 
@@ -23,7 +25,7 @@ AJUSTES = {
 }
 
 
-def aplicar(quien):
+def holgura(quien):
     if quien not in AJUSTES:
         return
     nombre, zonas = AJUSTES[quien]
@@ -52,3 +54,315 @@ def aplicar(quien):
                 delta = -delta
             v.co += normal * (delta / 1000)
         malla.update()
+
+
+def dar_vuelta(bm, bordes, desplazamiento):
+    """Dobladillo con espesor. Cada cara toma color del interior de su propia isla."""
+    uv = bm.loops.layers.uv.active
+    vuelta = {}
+    for e in bordes:
+        for v in e.verts:
+            if v not in vuelta:
+                nuevo = bm.verts.new(v.co + desplazamiento(v), v)
+                vuelta[v] = nuevo
+    for e in bordes:
+        l = e.link_loops[0]
+        a, b = l.vert, l.link_loop_next.vert
+        ua, ub = l[uv].uv.copy(), l.link_loop_next[uv].uv.copy()
+        centro = l.link_loop_prev[uv].uv.copy()
+        cara = bm.faces.new((b, a, vuelta[a], vuelta[b]))
+        cara.material_index = l.face.material_index
+        e.smooth = False
+        for esquina, punto in zip(cara.loops, (ub, ua, ua.lerp(centro, .18), ub.lerp(centro, .18))):
+            esquina[uv].uv = punto
+
+
+def transicion(t):
+    t = max(0., min(1., t))
+    return t*t*(3 - 2*t)
+
+
+def despejar_axila(quien):
+    """La piel recortada bajo la axila se recoge al llevar el hombro adelante."""
+    cuerpo = bpy.data.objects[quien + '_cuerpo']
+    for v in cuerpo.data.vertices:
+        x, y, z = v.co
+        d = ((x - .177) / .038)**2 + ((z - 1.342) / .041)**2 + ((y + .009) / .085)**2
+        if quien == 'joaquin':
+            d = ((x - .187) / .052)**2 + ((z - 1.346) / .054)**2 + ((y + .009) / .085)**2
+        if d < 1:
+            v.co.x -= (.024 if quien == 'joaquin' else .014) * (1 - d)
+            v.co.z += .008 * (1 - d)
+    cuerpo.data.update()
+
+
+def ajustar_short(obj):
+    """Entallar cada pernera hacia la rodilla. El dobladillo vuelve hacia el muslo."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    for signo in (-1, 1):
+        def hacia_eje(v):
+            return Vector((signo * .133 - v.co.x, -.038 - v.co.y, 0.))
+
+        for v in bm.verts:
+            if v.co.x * signo <= 0 or v.co.z > .86:
+                continue
+            u = transicion((.86 - v.co.z) / .235)
+            r = hacia_eje(v)
+            # El ruedo azul venía del mismo ancho que la cadera.
+            v.co += r.normalized() * (u * (r.length - .078))
+            v.co.z -= .005 * u
+        bordes = [e for e in bm.edges if e.is_boundary and
+                  all(v.co.z < .66 and v.co.x * signo > 0 for v in e.verts)]
+        dar_vuelta(bm, bordes, lambda v: hacia_eje(v).normalized() * .019 + Vector((0., 0., .011)))
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+
+
+def ajustar_ruedo(obj, bm, quien):
+    """En la espalda la tela acompaña la pelvis. Las perneras siguen girando debajo."""
+    grupos = obj.vertex_groups
+    cadera = grupos['mixamorig:Hips'].index
+    muslos = [grupos['mixamorig:' + lado + 'UpLeg'].index for lado in ('Left', 'Right')]
+    pesos = bm.verts.layers.deform.active
+    bajo = min(v.co.z for v in bm.verts)
+    giro_base = {'nilo': .56, 'ivan': .33, 'joaquin': .30, 'fabricio': .42}[quien]
+    for v in bm.verts:
+        x, y, z = v.co
+        # Transición antes de la costura del costado, sin tirar del frente.
+        atras = transicion((y + .012) / .086)
+        u = atras * transicion((1.108 - z) / .145)
+        if quien == 'fabricio':
+            u *= .36
+            v.co.x *= 1 - .093 * transicion((1.048 - z) / .182)
+            v.co.y -= .012 * transicion((.985 - z) / .122) * transicion(y / .086)
+        if quien == 'nilo':
+            cinto = transicion((1.007 - z) / .185)
+            v.co.x *= 1 - .058 * cinto
+            v.co.y -= .033 * cinto * transicion(y / .094)
+            # Más abajo ya no queda jean bajo la camisa. Mantener el solape.
+            u *= .17 + .83 * transicion((z - .822) / .121)
+        if not u:
+            continue
+        fibra = v[pesos]
+        total = sum(fibra.get(g, 0.) for g in [cadera, *muslos])
+        if total <= 0:
+            continue
+        # Repartir parejo a través de la costura central. Evita dos bolsas
+        # cuando el personaje separa las rodillas para sentarse.
+        giro = giro_base * transicion((1.107 - z) / (1.107 - bajo))
+        lado = transicion((x + .073) / .146)
+        for g, peso in zip([cadera, *muslos], (1 - giro, giro * lado, giro * (1 - lado))):
+            anterior = fibra.get(g, 0.)
+            if anterior or peso:
+                fibra[g] = anterior + .92 * u * (total * peso - anterior)
+        v.co.x *= 1 - .069 * u
+        v.co.y -= .008 * u
+        v.co.z -= (.026 if quien == 'ivan' else 0.) * u
+
+
+def bajo_puno_nilo(obj, bm, brazo, eje, signo, largo, ajuste):
+    """Cerrar desde el borde real del brazo hasta dentro de la manga recogida."""
+    cuerpo = bpy.data.objects['nilo_cuerpo']
+    piel = bmesh.new()
+    piel.from_mesh(cuerpo.data)
+    uv = bm.loops.layers.uv.active
+    origen = piel.loops.layers.uv.active
+    pesos = bm.verts.layers.deform.active
+    grupos = piel.verts.layers.deform.active
+    g = obj.vertex_groups[brazo.name].index
+    borde = [e for e in piel.edges if e.is_boundary and
+             all(v.co.x * signo > .22 and v.co.z > 1.095 and
+                 .15 < (v.co - brazo.head_local).dot(eje) < .272 for v in e.verts)]
+    # El cuerpo termina en el codo porque antes quedaba oculto. Copiar
+    # sólo su borde y sus pesos en la camisa para cerrar sin mover el brazo.
+    base, medio, tope = {}, {}, {}
+    vecinos = {v: [] for e in borde for v in e.verts}
+    for e in borde:
+        for v in e.verts:
+            vecinos[v].append(e.other_vert(v))
+    for v in vecinos:
+        base[v] = bm.verts.new(v.co)
+        for i, peso in v[grupos].items():
+            grupo = obj.vertex_groups[cuerpo.vertex_groups[i].name]
+            base[v][pesos][grupo.index] = peso
+        d = (v.co + sum((p.co for p in vecinos[v]), Vector())) / 3 - brazo.head_local
+        r = (d - eje * d.dot(eje)).normalized() * .044
+        medio[v] = bm.verts.new(brazo.head_local + eje * .198 + r)
+        medio[v][pesos][g] = 1.
+        r.y += ajuste * transicion((-r.y + .025) / .071)
+        tope[v] = bm.verts.new(brazo.head_local + eje * (largo - .012) + r)
+        tope[v][pesos][g] = 1.
+    # Usar el interior de cada triángulo vecino del mismo atlas de piel.
+    for e in borde:
+        l = e.link_loops[0]
+        a, b = l.vert, l.link_loop_next.vert
+        ua, ub = l[origen].uv, l.link_loop_next[origen].uv
+        c = l.link_loop_prev[origen].uv
+        for abajo, arriba in ((base, medio), (medio, tope)):
+            f = bm.faces.new((abajo[b], abajo[a], arriba[a], arriba[b]))
+            for loop, p in zip(f.loops, (ub, ua, ua.lerp(c, .35), ub.lerp(c, .35))):
+                loop[uv].uv = p
+            f.smooth = True
+    piel.free()
+
+
+def recoger_puno_nilo(obj, bm, brazo, eje, signo, anillo):
+    """Recoger todo el contorno del puño en un plano perpendicular al húmero."""
+    # El brazo del teclado se flexiona más que el del mouse. Dejarle
+    # espacio por dentro sin inclinar la vuelta clara al girar el codo.
+    largo_final, ajuste = (.137, .032) if signo == 1 else (.166, .011)
+    pesos = bm.verts.layers.deform.active
+    g = obj.vertex_groups[brazo.name].index
+    for v in bm.verts:
+        if signo * v.co.x < .205 or v.co.z < 1.11:
+            continue
+        desde = v.co - brazo.head_local
+        largo = desde.dot(eje)
+        r = desde - eje * largo
+        if r.length > .095 or largo < .05:
+            continue
+        # Pasar gradualmente el peso al brazo y dejar libre el antebrazo.
+        u = transicion((largo - .064) / .104)
+        grupos = v[pesos]
+        for grupo, peso in list(grupos.items()):
+            if grupo != g:
+                grupos[grupo] = peso * (1 - u)
+                grupos[g] = grupos.get(g, 0.) + peso * u
+        base = .237 if v in anillo else min(largo, .233)
+        t = .05 + (base - .05) * (largo_final - .05) / (.237 - .05)
+        r = r.lerp(r.normalized() * .056, .72 * u)
+        r.y += ajuste * u * transicion((-r.y + .025) / .071)
+        v.co = brazo.head_local + eje * t + r
+    bajo_puno_nilo(obj, bm, brazo, eje, signo, largo_final, ajuste)
+
+
+def terminar_mangas(obj, bm, camisa):
+    """Un puño doblado abraza el brazo sin plegarse por la mitad con el codo."""
+    for lado, signo in (('Left', 1), ('Right', -1)):
+        nombre = 'mixamorig:' + lado
+        brazo = obj.parent.data.bones[nombre + 'Arm']
+        eje = (brazo.tail_local - brazo.head_local).normalized()
+        bordes = [e for e in bm.edges if e.is_boundary and
+                  all(signo * v.co.x > .24 and v.co.z > 1.12 for v in e.verts)]
+        anillo = {v for e in bordes for v in e.verts}
+
+        def radial(v):
+            desde = v.co - brazo.head_local
+            return desde - eje * desde.dot(eje)
+
+        if camisa:
+            recoger_puno_nilo(obj, bm, brazo, eje, signo, anillo)
+            dar_vuelta(bm, bordes, lambda v: -radial(v).normalized() * .023 - eje * .004)
+            continue
+        for v in bm.verts:
+            if signo * v.co.x < .218 or v.co.z < 1.11:
+                continue
+            largo = (v.co - brazo.head_local).dot(eje)
+            if v in anillo:
+                r = radial(v)
+                v.co += r.normalized() * (.43 * (.056 - r.length))
+                v.co += eje * (.56 * (.172 - largo))
+            r = radial(v)
+            interior = transicion((-r.y + .031) / .068)
+            u = transicion((largo - .077) / .095)
+            v.co += r.normalized() * (.004 * u)
+            v.co -= eje * (.017 * u * interior)
+        dar_vuelta(bm, bordes, lambda v: -radial(v).normalized() * .008 - eje * .004)
+
+
+def exterior_cuello(bm):
+    """La pala queda del revés al doblarse. Darle una cara visible desde afuera."""
+    pala = []
+    for cara in bm.faces:
+        x, y, z = cara.calc_center_median()
+        if z < 1.426 or abs(x) > .103 or y < -.108:
+            continue
+        if cara.normal.z < -.2 and x * cara.normal.x + (y + .03) * cara.normal.y < 0:
+            pala.append(cara)
+    copia = bmesh.ops.duplicate(bm, geom=pala)['geom']
+    bmesh.ops.reverse_faces(bm, faces=[f for f in copia if isinstance(f, bmesh.types.BMFace)])
+    bm.normal_update()
+    for elemento in copia:
+        if isinstance(elemento, bmesh.types.BMVert):
+            elemento.co += elemento.normal * .0015
+
+
+def espalda_nilo(bm):
+    """Tender el canesú entre los omóplatos y soltar la camisa hacia la cintura."""
+    for v in bm.verts:
+        x, y, z = v.co
+        if y <= .012 or z <= 1.065 or z >= 1.465 or abs(x) >= .196:
+            continue
+        alto = transicion((1.465 - z) / .108)
+        bajo = transicion((z - 1.065) / .27)
+        lateral = transicion((.196 - abs(x)) / .168)
+        # Al flexionar el brazo lejano, el puño se proyectaba detrás
+        # del torso en Gamer. El paño cubre ese hueco sin mover la manga.
+        centro = .094 * alto * bajo * lateral
+        v.co.y += centro * transicion((y - .012) / .046)
+
+
+def ajustar_costados(bm, quien):
+    """Holgura sobre la ropa subdividida en los extremos de cada clip."""
+    if quien == 'joaquin':
+        # Costado bajo el brazo que se recoge al tomar mate y clavícula opuesta.
+        for v in bm.verts:
+            x, y, z = v.co
+            u = transicion((x - .083) / .088) * transicion((.222 - x) / .035)
+            u *= transicion((z - 1.061) / .127) * transicion((1.358 - z) / .061)
+            v.co.x -= .044 * u
+            v.co.y += .012 * u * transicion((-y - .012) / .079)
+            d = ((x + .098) / .042)**2 + ((z - 1.474) / .036)**2 + ((y + .079) / .044)**2
+            v.co.y -= .005 * max(0, 1 - d)
+            d = ((x - .197) / .040)**2 + ((z - 1.344) / .044)**2 + ((y + .047) / .053)**2
+            v.co.y -= .006 * max(0, 1 - d)
+    elif quien == 'nilo':
+        # Dejar paso a la muñeca por delante de la camisa.
+        for v in bm.verts:
+            x, y, z = v.co
+            u = transicion((x - .06) / .068) * transicion((-y - .04) / .061)
+            u *= transicion((z - 1.011) / .135) * transicion((1.373 - z) / .126)
+            v.co.x -= .014 * u
+            v.co.y += .009 * u
+    elif quien == 'fabricio':
+        # La sisa acompaña el hombro al estirarse y al volver al sillón.
+        for v in bm.verts:
+            x, y, z = v.co
+            d = ((x - .14) / .059)**2 + ((z - 1.35) / .102)**2 + ((y - .08) / .068)**2
+            v.co.x -= .013 * max(0, 1 - d)
+            d = ((x + .12) / .05)**2 + ((z - 1.448) / .052)**2 + ((y + .085) / .049)**2
+            v.co.y -= .004 * max(0, 1 - d)
+            d = ((x - .132) / .048)**2 + ((z - 1.39) / .040)**2 + ((y + .12) / .046)**2
+            v.co.y -= .004 * max(0, 1 - d)
+
+
+def aplicar(quien):
+    holgura(quien)
+    nombre = {'fabricio': 'musculosa', 'nilo': 'camisa'}.get(quien, 'remera')
+    obj = bpy.data.objects[quien + '_' + nombre]
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    if nombre == 'remera':
+        despejar_axila(quien)
+    if quien == 'ivan':
+        ajustar_short(bpy.data.objects['ivan_short'])
+    ajustar_ruedo(obj, bm, quien)
+    ajustar_costados(bm, quien)
+    if quien == 'nilo':
+        espalda_nilo(bm)
+        bordes = [e for e in bm.edges if e.is_boundary and all(v.co.z < .84 for v in e.verts)]
+        dar_vuelta(bm, bordes, lambda v: Vector((-.16 * v.co.x, -.21 * (v.co.y + .03), .009)))
+    bm.normal_update()
+    if nombre == 'musculosa':
+        # En las sisas también se ve el revés cuando levanta el brazo.
+        bordes = [e for e in bm.edges if e.is_boundary and all(v.co.z > 1.2 for v in e.verts)]
+        dar_vuelta(bm, bordes, lambda v: -v.normal * .004)
+    else:
+        terminar_mangas(obj, bm, nombre == 'camisa')
+        if nombre == 'camisa':
+            exterior_cuello(bm)
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()

@@ -152,6 +152,8 @@ def grupo_de(material):
     """A qué malla del sitio va lo que lleva este material."""
     if material is None:
         return 'props'
+    if material.get('ot_termo_equipo'):
+        return 'termo_equipo'
     if material.name in SIN_HORNEAR:
         return material.name
     if material.get('ot_tile'):
@@ -831,6 +833,141 @@ def material_final(nombre, imagen, capa, luz=None):
     return m
 
 
+def preparar_termo_equipo(cuarto):
+    """La pieza quieta se hornea con el resto del atlas, pero se reconoce por
+    sus materiales hasta después del juntado por zona. Las copias son sólo
+    de este termo: el del sillón y el resto de los materiales quedan iguales.
+    """
+    ancla = bpy.data.objects.get('ancla_termo_equipo')
+    piezas = [o for o in cuarto.all_objects if o.type == 'MESH' and
+              (o.get('ot_termo_equipo') or o.name.startswith('mate_2_termo'))]
+    if len(piezas) != 4 or not ancla or 'ot_eje_cilindro' not in ancla or 'ot_costura_sticker_grados' not in ancla:
+        raise SystemExit('[hornear] Falta el termo de Equipo o su ancla. Volvé a armar cuarto.blend con armar-cuarto.py.')
+    cuerpo = next(o for o in piezas if o.name == 'mate_2_termo')
+    color = cuerpo.data.materials[0].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value
+    ancla['ot_color_pared_lineal'] = list(color[:3])
+    materiales = {}
+    for o in piezas:
+        # También acepta un .blend armado con la marca de suelto anterior.
+        if o.get('ot_suelto') == 'termo_equipo':
+            del o['ot_suelto']
+        for s in o.material_slots:
+            original = s.material
+            if original not in materiales:
+                m = original.copy()
+                m.name = original.name + '_termo_equipo'
+                m['ot_termo_equipo'] = True
+                materiales[original] = m
+            s.material = materiales[original]
+    return ancla
+
+
+def uv_termo_equipo(o, ancla):
+    """Segundo UV, de la pared cilíndrica. El primero sigue siendo Horneado.
+
+    Los UV viven por esquina, así que el exportador separa por sí solo la
+    costura y las aristas de la tapa. U=-1 marca lo que no se estampa; la
+    publicación lo convierte en máscara y UV neutro antes de cuantizar.
+    """
+    dx, dy, dz = ancla['ot_eje_cilindro']
+    eje = Vector((dx, -dz, dy))
+    inversa = ancla.matrix_world.inverted() @ o.matrix_world
+    costura = math.radians(ancla['ot_costura_sticker_grados'])
+    me = o.data
+    if len(me.uv_layers) != 1 or me.uv_layers[0].name != UV:
+        raise SystemExit('[hornear] El termo de Equipo debe conservar el atlas en el primer UV.')
+    capa = me.uv_layers.new(name='StickerTermo')
+    puntos = [inversa @ v.co - eje for v in me.vertices]
+    caras = 0
+    for p in me.polygons:
+        vs = [puntos[i] for i in p.vertices]
+        pared = min(v.z for v in vs) < .005 and max(v.z for v in vs) > .265 and all(
+            abs(math.hypot(v.x, v.y) - .043) < .0006 for v in vs)
+        if pared:
+            caras += len(p.vertices) - 2
+            us = [((math.atan2(v.x, -v.y) - costura) / (2 * math.pi)) % 1 for v in vs]
+            us = [0 if min(u, 1-u) < .002 else u for u in us]
+            if max(us) - min(us) > .5:
+                us = [u+1 if u < .5 else u for u in us]
+            if max(us) - min(us) >= .05:
+                raise SystemExit('[hornear] La costura de stickers del termo cruza una cara.')
+            for li, u, v in zip(p.loop_indices, us, vs):
+                capa.data[li].uv = (u, 1 - min(1, max(0, (.2661-v.z) / .270)))
+        else:
+            for li in p.loop_indices:
+                capa.data[li].uv = (-1, 0)
+    if caras != 48:
+        raise SystemExit(f'[hornear] Se esperaban 48 triángulos de pared del termo; hay {caras}. Revisá el cilindro.')
+    me.uv_layers.active = me.uv_layers[UV]
+    me.uv_layers[UV].active_render = True
+    centro = ancla.matrix_world @ eje
+    base = ancla.matrix_world.translation
+    caja = [max(v[k] for v in puntos) - min(v[k] for v in puntos) for k in (0, 2, 1)]
+    o['ot_termo_equipo'] = {
+        'colorParedLineal': list(ancla['ot_color_pared_lineal']),
+        'origenCilindro': [centro.x, centro.z, -centro.y],
+        'ancla': [base.x, base.z, -base.y],
+        'caja': caja,
+        'giro': ancla.matrix_world.to_euler().z,
+        'radio': .043,
+        'piso': centro.z,
+        'costuraStickerGrados': ancla['ot_costura_sticker_grados'],
+        'canalSticker': 1,
+        'atributoPared': '_termo_pared',
+    }
+    print(f'[hornear] termo de Equipo: {caras} triángulos de pared, segundo UV de stickers', flush=True)
+
+
+def mallas_de_salida(grupos, atlas, ancla_termo):
+    unidos = []
+    final_props = None
+    cualquiera = next(iter(atlas.values()))
+    for clave in sorted(grupos):
+        unido = juntar(grupos[clave], 'suelto_termo_equipo' if clave == 'termo_equipo' else f'cuarto_{clave}')
+        unidos.append(unido)
+        if clave not in SIN_HORNEAR:
+            # Para la web: las sup_* llevan dos UV; lo demás lee sólo el
+            # atlas, salvo el termo de Equipo que suma su segundo UV.
+            capas = unido.data.uv_layers
+            if clave.startswith('sup_'):
+                final = material_final(clave, bpy.data.images[f"tex_{clave[4:]}"], 'UVMap', cualquiera)
+                sobran = [c.name for c in capas if c.name not in ('UVMap', UV)]
+            else:
+                if clave in ('props', 'termo_equipo'):
+                    if final_props is None:
+                        final_props = material_final('props', cualquiera, UV)
+                    final = final_props
+                else:
+                    final = material_final(clave, cualquiera, UV)
+                sobran = [c.name for c in capas if c.name != UV]
+            for nombre in sobran:
+                capas.remove(capas[nombre])
+            unido.data.polygons.foreach_set('material_index', np.zeros(len(unido.data.polygons), np.int32))
+            unido.data.materials.clear()
+            unido.data.materials.append(final)
+            if clave == 'termo_equipo':
+                uv_termo_equipo(unido, ancla_termo)
+        print(f'[hornear]   cuarto_{clave:<14} {triangulos(unido):>7} triángulos', flush=True)
+    return unidos
+
+
+def copiar_anclas(col):
+    nuevos = []
+    for o in [o for o in bpy.data.objects if o.type == 'EMPTY' and o.name.startswith(('puesto_', 'vista_', 'ancla_'))]:
+        # Primero se libera el nombre: si no, Blender le pone .001 al nuevo.
+        nombre = o.name
+        o.name = f'{nombre}_original'
+        nuevo = bpy.data.objects.new(nombre, None)
+        nuevo.matrix_world = o.matrix_world
+        nuevo['ot_pose'] = o.get('ot_pose', '')
+        if nombre == 'ancla_termo_equipo':
+            for k in ('ot_eje_cilindro', 'ot_costura_sticker_grados', 'ot_color_pared_lineal'):
+                nuevo[k] = o[k]
+        col.objects.link(nuevo)
+        nuevos.append(nuevo)
+    return nuevos
+
+
 
 
 #: Muestras por vértice de lo suelto: son mallas chicas y no pasan por el denoiser.
@@ -919,11 +1056,12 @@ def hornear_sueltos(sueltos):
 
 def main():
     args = argumentos()
+    cuarto = bpy.data.collections['Cuarto']
+    ancla_termo = preparar_termo_equipo(cuarto)
     atenuar(args.relleno, args.lamparas)
     # Potencia de dos: la piden el mip y `empujar`, que parte a la mitad.
     tamanos = {z: max(64, 1 << round(math.log2(n * args.escala))) for z, n in ZONAS}
     dg = bpy.context.evaluated_depsgraph_get()
-    cuarto = bpy.data.collections['Cuarto']
     quietos = [o for o in cuarto.all_objects if o.type == 'MESH' and o.visible_get()]
     de_sueltos = [o for o in quietos if o.get('ot_suelto')]
     quietos = [o for o in quietos if not o.get('ot_suelto')]
@@ -1000,39 +1138,8 @@ def main():
         for parte in list(bpy.context.selected_objects):
             grupos.setdefault(grupo_de(material_de(parte)), []).append(parte)
 
-    unidos = []
-    cualquiera = next(iter(atlas.values()))
-    for clave in sorted(grupos):
-        unido = juntar(grupos[clave], f'cuarto_{clave}')
-        unidos.append(unido)
-        if clave not in SIN_HORNEAR:
-            # Para la web: las `sup_*` llevan dos UV —el de su textura y el del
-            # atlas—; lo demás, sólo el del atlas. La imagen que viaja es
-            # cualquiera: sólo dice qué UV es el del atlas.
-            capas = unido.data.uv_layers
-            if clave.startswith('sup_'):
-                final = material_final(clave, bpy.data.images[f"tex_{clave[4:]}"], 'UVMap', cualquiera)
-                sobran = [c.name for c in capas if c.name not in ('UVMap', UV)]
-            else:
-                final = material_final(clave, cualquiera, UV)
-                sobran = [c.name for c in capas if c.name != UV]
-            for nombre in sobran:
-                capas.remove(capas[nombre])
-            unido.data.polygons.foreach_set('material_index', np.zeros(len(unido.data.polygons), np.int32))
-            unido.data.materials.clear()
-            unido.data.materials.append(final)
-        print(f'[hornear]   cuarto_{clave:<14} {triangulos(unido):>7} triángulos', flush=True)
-
-    # Los puestos, las vistas y las bases de los objetos inspeccionables.
-    for o in [o for o in bpy.data.objects if o.type == 'EMPTY' and o.name.startswith(('puesto_', 'vista_', 'ancla_'))]:
-        # Primero se libera el nombre: si no, Blender le pone `.001` al nuevo.
-        nombre = o.name
-        o.name = f'{nombre}_original'
-        nuevo = bpy.data.objects.new(nombre, None)
-        nuevo.matrix_world = o.matrix_world
-        nuevo['ot_pose'] = o.get('ot_pose', '')
-        col.objects.link(nuevo)
-        unidos.append(nuevo)
+    unidos = mallas_de_salida(grupos, atlas, ancla_termo)
+    unidos += copiar_anclas(col)
 
     # Lo suelto que queda quieto viaja con el cuarto; todo, además, en `sueltos.glb`.
     if sueltos and not args.nombre:
@@ -1052,4 +1159,5 @@ def main():
     print(f'[hornear] listo en {SALIDA}')
 
 
-main()
+if __name__ == '__main__':
+    main()

@@ -2,7 +2,8 @@
  * Lo que comparten las pantallas del estudio: el tamaño del azulejo, la paleta
  * de OT Web, la letra y los íconos en píxeles.
  *
- * **Cada azulejo mide 256 × 128.** El monitor lo estira a 16:9 (o 16:10 en
+ * **El azulejo de referencia mide 256 × 128; el atlas usa 384 × 192.**
+ * El monitor lo estira a 16:9 (o 16:10 en
  * las MacBook), así que cada píxel se ve un poco más alto que ancho; la letra
  * de 5 × 7 queda angosta, como una condensada. Desde la portada una pantalla
  * ocupa entre 30 y 160 píxeles del búfer PS1: lo que se lee es la forma —una
@@ -12,6 +13,8 @@
 
 export const AZ = 256
 export const ALTO = 128
+export const AZ_DETALLE = 384
+export const ALTO_DETALLE = 192
 
 /** La paleta: la del sitio (`index.css`) y sus acentos. */
 export const PAL = {
@@ -112,6 +115,20 @@ export function medir(g: Lienzo, s: string, escala = 1) {
     else tramo += c
   }
   return ancho + (tramo ? g.measureText(tramo).width : 0)
+}
+
+/** Escribe una etiqueta en el ancho que le queda, con puntos suspensivos. */
+export function textoAjustado(g: Lienzo, s: string, x: number, y: number, ancho: number, color: string, escala = 1) {
+  if (medir(g, s, escala) <= ancho) return texto(g, s, x, y, color, escala)
+  if (medir(g, '…', escala) > ancho) return 0
+  let desde = 0
+  let hasta = s.length
+  while (desde < hasta) {
+    const medio = Math.ceil((desde + hasta) / 2)
+    if (medir(g, s.slice(0, medio) + '…', escala) <= ancho) desde = medio
+    else hasta = medio - 1
+  }
+  return texto(g, s.slice(0, desde) + '…', x, y, color, escala)
 }
 
 /** Íconos de 5 a 7 píxeles, dibujados a mano. */

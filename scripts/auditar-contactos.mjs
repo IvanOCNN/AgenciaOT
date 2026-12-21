@@ -1,7 +1,13 @@
-// node scripts/auditar-contactos.mjs blender/salida/prod3/public [fabricio/cafe] [--json]
+// node scripts/auditar-contactos.mjs [public [fabricio/cafe]] [--json] [--intermedios[=N]] [--regresion]
 // Sin carpeta usa public. --json incluye todas las medidas por cuadro, en mm.
 // Cruces de superficies y agarres en el espacio del puesto, sin muebles.
 // Los tiempos son los de las pistas (el mate cambia de ritmo), incluido el final.
+// --intermedios agrega el punto medio de cada intervalo. Con =3 agrega
+// también los dos cuartos. En JSON las muestras extra llevan intermedio:true.
+// --regresion revisa los pares con una mano y el contacto al beber mate.
+// Falla ante cruces de palma o dedo con objetos, cabeza o prendas,
+// o si la bombilla no llega a la cara durante alguno de los sorbos.
+// Los cruces entre dedos se informan aparte y no cambian el código de salida.
 //
 // Informe de referencia de prod3 (20/12/2026, 2567 cuadros). Para comparar
 // una corrección, cambiar el primer argumento por la carpeta public corregida.
@@ -39,9 +45,25 @@ import { lector, propios } from './pies.ts'
 import { cosasDeLasPistas, modeloDeCosa } from '../src/scene/cosasDeClip.ts'
 import { pistaDePose } from '../src/scene/poses.ts'
 
-const args = process.argv.slice(2).filter(x => x !== '--json')
+function opciones(args) {
+  const rutas = []
+  let intermedios = 0
+  for (const arg of args) {
+    if (arg === '--json' || arg === '--regresion') continue
+    if (arg === '--intermedios') intermedios = 1
+    else if (/^--intermedios=\d+$/.test(arg)) intermedios = Number(arg.split('=')[1])
+    else if (arg.startsWith('--')) throw Error('Opción inválida: ' + arg)
+    else rutas.push(arg)
+  }
+  if (!Number.isSafeInteger(intermedios)) throw Error('Cantidad de intermedios inválida')
+  if (rutas.length > 2) throw Error('Se esperan una carpeta y, opcionalmente, un clip')
+  const [raiz = 'public', filtro] = rutas
+  return { raiz, filtro, intermedios, json: args.includes('--json'), regresion: args.includes('--regresion') }
+}
+
 // Los workers no heredan los argumentos del proceso principal.
-const raiz = isMainThread ? args[0] ?? 'public' : workerData.raiz
+const config = isMainThread ? opciones(process.argv.slice(2)) : workerData.config
+const { raiz, filtro, intermedios, regresion } = config
 const vector = () => new Vector3()
 function red(x) {
   if (!Number.isFinite(x)) throw Error('Medida no finita')
@@ -92,7 +114,9 @@ async function preparar({ id, accion, altura, modelPath, ruta }) {
   const mixer = new AnimationMixer(scene)
   const action = mixer.clipAction(clip.resetDuration()).setLoop(LoopOnce, 1).play()
   action.clampWhenFinished = true
-  const regiones = [...partes.values()].map(r => ({ ...r, arbol: construir(r.caras) }))
+  const regiones = [...partes.values()].map(r => ({
+    ...r, esMano: mano.test(r.nombre), arbol: construir(r.caras),
+  }))
   return {
     nombre: id + '/' + accion, tiempos, regiones,
     posar(t) {
@@ -368,7 +392,7 @@ function profundidad(a,b,resultado,clave) {
   }
   for (const p of a.vertices) probar(p)
   // En las asas una arista puede atravesar el dedo de lado a lado.
-  if (a.prop || b.prop || mano.test(a.nombre) || mano.test(b.nombre)) {
+  if (a.prop || b.prop || a.esMano || b.esMano) {
     const centro=vector()
     for (const c of a.caras) {
       probar(c.getMidpoint(centro))
@@ -380,10 +404,17 @@ function profundidad(a,b,resultado,clave) {
 }
 
 const mano=/\.(pulgar|índice|medio|anular|meñique|palma)[ID]$/
+
+// En el modelo vestido el short es la capa pantalón. Importa también
+// la mano libre y todo el recorrido, aunque no sea el intervalo del agarre.
+function obstaculo(r) {
+  return Boolean(r.prop) || r.nombre === 'piel.cabeza' || r.nombre.startsWith('pantalón.') || r.nombre.startsWith('prenda.')
+}
+
 function agarre(a,b) {
   if (!b.prop || a.prop) return false
   if (a.nombre==='piel.cabeza') return /bombilla|^@taza$/.test(b.nombre)
-  if (!mano.test(a.nombre)) return false
+  if (!a.esMano) return false
   const lado={mate:'D',termo:'I',portafiltro:'D',lechera:'D',taza:'I',mouse:'D'}[b.prop]
   return lado && a.nombre.endsWith(lado) && !b.nombre.endsWith('.bombilla')
 }
@@ -394,6 +425,8 @@ function medir(regiones, reposo=false) {
     const a=regiones[i]
     for (let j=i; j<regiones.length; j++) {
       const b=regiones[j]
+      const sorbo = a.nombre === 'piel.cabeza' && b.nombre === '@mate.bombilla'
+      if (regresion && !a.esMano && !b.esMano && !sorbo) continue
       if (a.prop && (a.prop===b.prop || reposo) || reposo && b.prop) continue
       const grip=agarre(a,b)
       const x=a.arbol, y=b.arbol
@@ -414,6 +447,12 @@ function medir(regiones, reposo=false) {
         r.pares=m.pares
         r.caras=m.caras
       }
+      // Un corte transversal alcanza aunque no encontremos un punto
+      // interior. A la inversa, una pieza enteramente dentro puede no cortar.
+      if (regresion && (m.pares || r.aEnB || r.bEnA) &&
+          (sorbo || (a.esMano && obstaculo(b)) || (b.esMano && obstaculo(a)))) {
+        r.regresion = true
+      }
       datos[a.nombre+' / '+b.nombre]=r
     }
   }
@@ -423,15 +462,24 @@ function medir(regiones, reposo=false) {
 async function auditar(caso) {
   const { tiempos, regiones, posar, nombre }=await preparar(caso)
   for (const r of regiones) r.vertices=[...new Set(r.caras.flatMap(c=>c.puntos))]
-  if (regiones.filter(r=>mano.test(r.nombre)).length!==12) throw Error('Faltan dedos en '+nombre)
+  if (regiones.filter(r=>r.esMano).length!==12) throw Error('Faltan dedos en '+nombre)
   for (const capa of ['prenda.', 'pantalón.', 'calzado.', 'piel.cabeza']) {
     if (!regiones.some(r=>r.nombre.startsWith(capa))) throw Error('Revisar clasificación de '+capa+' en '+nombre)
   }
   const reposo=medir(regiones,true)
-  const cuadros=tiempos.map(t=>{
+  // Evaluar el mixer en cada instante antes de deformar la malla. Interpolar
+  // distancias o posiciones de vértices perdería el arco de las falanges.
+  const cuadros=[]
+  for (const [i,t] of tiempos.entries()) {
     posar(t)
-    return { t, datos:medir(regiones) }
-  })
+    cuadros.push({ t, datos:medir(regiones) })
+    if (i === tiempos.length - 1) break
+    for (let j=1; j<=intermedios; j++) {
+      const entre = t + (tiempos[i+1] - t) * j / (intermedios + 1)
+      posar(entre)
+      cuadros.push({ t:entre, intermedio:true, datos:medir(regiones) })
+    }
+  }
   return { nombre, triangulos:Object.fromEntries(regiones.map(r=>[r.nombre,r.caras.length])), reposo, cuadros }
 }
 
@@ -441,12 +489,12 @@ function enMano(par,t) {
   if (par.startsWith('piel.cabeza')) return true
   if (par.includes('@taza')) return t<=4.55 || t>=9.35
   if (par.includes('@lechera')) return t>=10.2 && t<=14.4
-  if (par.includes('@portafiltro')) return t<=2.1
+  if (par.includes('@portafiltro')) return t<=2.1 || t>=48.3
   return true
 }
 
 function describir({nombre,cuadros,reposo}) {
-  console.log('\n'+nombre, cuadros.length, 'cuadros hasta',red(cuadros.at(-1).t),'s')
+  console.log('\n'+nombre, cuadros.length, intermedios ? 'muestras hasta' : 'cuadros hasta',red(cuadros.at(-1).t),'s')
   const filas=new Map()
   for (const {t,datos} of cuadros) for (const [par,m] of Object.entries(datos)) {
     if (!filas.has(par)) filas.set(par,[])
@@ -472,16 +520,60 @@ function describir({nombre,cuadros,reposo}) {
   }
 }
 
+// Un diagnóstico por par, incluso con --json. Recorrer todos los clips
+// antes de fallar para ver en una sola corrida qué queda por corregir.
+function revisar({ nombre, cuadros }) {
+  const fallos = new Map()
+  for (const { t, intermedio, datos } of cuadros) {
+    for (const [par, m] of Object.entries(datos)) {
+      if (!m.regresion) continue
+      const f = fallos.get(par) ?? { claves: 0, extras: 0, profundidad: -1 }
+      if (intermedio) f.extras++
+      else f.claves++
+      const profundidad = Math.max(m.aEnB ?? 0, m.bEnA ?? 0)
+      if (profundidad > f.profundidad || (profundidad === f.profundidad && m.corte > f.corte)) {
+        Object.assign(f, { profundidad, corte: m.corte ?? 0, t })
+      }
+      fallos.set(par, f)
+    }
+  }
+  for (const [par, f] of fallos) {
+    const medida = f.profundidad ? 'profundidad estimada ' + f.profundidad : 'longitud de corte ' + f.corte
+    console.error(nombre, par, '· claves', f.claves, '· intermedios', f.extras, '·', medida, 'mm a', red(f.t), 's')
+  }
+  // Cada sorbo debe acercar la bombilla al menos una vez. Se comprueba la
+  // superficie de la cara, el ajuste específico del labio vive en agarre-mate.
+  const sorbos = {
+    'joaquin/viendo': [[7.7, 9.3], [13.6, 16]],
+    'fabricio/viendo': [[7.7, 10.3]],
+  }
+  let ausentes = 0
+  for (const [inicio, fin] of sorbos[nombre] ?? []) {
+    const contacto = cuadros.some(({ t, datos }) => t >= inicio && t <= fin &&
+      datos['piel.cabeza / @mate.bombilla']?.hueco <= 2)
+    if (!contacto) {
+      console.error(nombre, '· bombilla a más de 2 mm de la cara entre', inicio, 'y', fin, 's')
+      ausentes++
+    }
+  }
+  return fallos.size + ausentes
+}
+
 if (isMainThread) {
-  const casos=propios.filter(c=>!args[1] || c.id+'/'+c.accion===args[1])
-  if (!casos.length) throw Error('Clip desconocido '+args[1])
+  const casos=propios.filter(c=>!filtro || c.id+'/'+c.accion===filtro)
+  if (!casos.length) throw Error('Clip desconocido '+filtro)
   const informes=await Promise.all(casos.map(c=>new Promise((resolve,reject)=>{
-    new Worker(new URL(import.meta.url),{ workerData:{ raiz, caso:c } }).once('message',resolve).once('error',reject)
+    new Worker(new URL(import.meta.url),{ workerData:{ config, caso:c } }).once('message',resolve).once('error',reject)
   })))
-  if (process.argv.includes('--json')) console.log(JSON.stringify(informes))
+  if (config.json) console.log(JSON.stringify(informes))
   else {
     console.log('mm@segundo · I izquierda, D derecha · A/B en orden de la fila · cruce indica cantidad de cuadros y primero…último')
     console.log('Hueco en agarre o cara durante el clip · cruces transversales en todo el clip · profundidad estimada por muestras interiores')
     informes.forEach(describir)
+  }
+  if (regresion) {
+    const fallos = informes.reduce((n, informe) => n + revisar(informe), 0)
+    console.error('Regresión de manos · clips', informes.length, '· fallos', fallos)
+    if (fallos) process.exitCode = 1
   }
 } else parentPort.postMessage(await auditar(workerData.caso))

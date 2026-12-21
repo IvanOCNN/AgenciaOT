@@ -96,6 +96,23 @@ export const objetos: ObjetoInspeccionable[] = [
     presentacion: { x: 0.6, y: 0.55 },
   },
   {
+    id: 'termo-equipo',
+    nombre: 'Termo',
+    que: 'El azul de la ronda de mate, con los stickers del estudio',
+    datos: [
+      { etiqueta: 'Altura', valor: '36 cm' },
+      { etiqueta: 'Pico', valor: 'Cebador' },
+      { etiqueta: 'Color', valor: 'Azul noche' },
+    ],
+    nota: 'La vuelta de **RUTA 12** también llegó al termo. Entre una carrera y otra, Joaquín se encarga de que no se corte la ronda.',
+    modelo: '/models/objetos/prop-termo.glb',
+    lugar: [0.6041, 0.74, -0.7584],
+    giro: 0.5236,
+    caja: [0.0874, 0.3572, 0.1162],
+    ancla: 'ancla_termo_equipo',
+    presentacion: { x: 0.15, y: 2.9 },
+  },
+  {
     id: 'taza-latte',
     nombre: 'Latte',
     que: 'Una taza con rosetta, recién servida en la barra',

@@ -24,7 +24,8 @@ import { encodeToKTX2 } from 'ktx2-encoder'
 import sharp from 'sharp'
 import { KHR_DF_TRANSFER_SRGB, read } from 'three/examples/jsm/libs/ktx-parse.module.js'
 
-const MODELOS = 'public/models'
+// Durante la exportación se comprime en una carpeta temporal por personaje.
+const MODELOS = process.argv[3] ?? 'public/models'
 
 /** El modo `uastc` de `publicar-cuarto.mjs`, el del atlas de luz. */
 const UASTC = { isUASTC: true, uastcLDRQualityLevel: 2, needSupercompression: true, enableRDO: true, rdoQualityLevel: 1.5 }

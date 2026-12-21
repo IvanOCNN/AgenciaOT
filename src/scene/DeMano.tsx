@@ -13,6 +13,7 @@ import { useEffect, useMemo } from 'react'
 import { useLoader } from '@react-three/fiber'
 import { Mesh, MeshStandardMaterial } from 'three'
 import type { Group, Material } from 'three'
+import { aplicarStickersTermo } from './stickersTermo'
 import { OptionalGLTFLoader } from './cargadores'
 import { modeloDeCosa, usarCosas } from './cosasDeClip'
 import { MATE, RATON, TAZA } from './enLaMano'
@@ -67,8 +68,9 @@ function useModelo(ruta: string, ps1: boolean) {
       o.material = nuevo
       materiales.push(nuevo)
     })
+    if (ruta === modeloDeCosa('termo')) aplicarStickersTermo(modelo)
     return { modelo, materiales }
-  }, [scene, ps1])
+  }, [scene, ps1, ruta])
   useEffect(() => () => materiales.forEach((m) => m.dispose()), [materiales])
   return modelo
 }

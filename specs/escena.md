@@ -1481,3 +1481,22 @@ pantalla trabaje con datos reales en vez de suposiciones.
 Para medir sin abrir el navegador, `pnpm run medir` imprime la caja de cada
 malla del estudio publicado en coordenadas del mundo; con un `.glb` y un filtro
 de nombre, mide ése.
+
+### Termo de la mesa y bombilla de Equipo
+
+El cuarto `e7d9927663` conserva las luces, materiales y triángulos del
+horneado anterior. La bombilla queda dentro de la virola y el termo
+de la mesa es una malla aparte, `suelto_termo_equipo`, con origen de
+inspección en `ancla_termo_equipo`. El atlas sigue usando el primer canal
+de UV. El segundo y el atributo `_termo_pared` ubican los stickers sin
+volver a pintar el asa, la tapa ni el pico.
+
+Para reproducir el ajuste puntual se necesita el GLB original
+`cuarto.de9ee07f24.glb` de `5848957`, extraído con `git archive`.
+Ejecutar `node scripts/extraer-termo-equipo.mjs src/scene/cuarto-publicado.json <salida> <glb-original>`
+y publicar el GLB y el manifiesto juntos. Los índices y la agrupación
+dependen de ese horneado. En el siguiente horneado partir de `armar-cuarto.py` para
+incluir el ancla y la bombilla corregida. `hornear-cuarto.py` conserva
+el termo en el atlas al iluminarlo y lo separa al exportar. El publicador
+preserva los atributos de las caras laterales. Comprobar el resultado
+con `node scripts/ver-stickers-termo.mjs` sin repetir la extracción manual.

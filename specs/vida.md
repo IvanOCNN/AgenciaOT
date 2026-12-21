@@ -85,9 +85,10 @@ vea Spotify corriendo, lo que sea, pero que ande".
 
 **Cada pantalla tiene la forma del programa que todos conocen**, para que se
 reconozca de lejos: el editor con su barra de actividad, su explorador y su
-barra de estado azul; el reproductor con la columna negra, el botón verde y la
-barra de abajo; el programa de diseño con su marco gris y la selección azul; la
-terminal con un agente que lee, edita y prueba. **Todo se dibuja en el lienzo:
+barra de estado azul, ahora acompañado por un agente en el panel derecho; el
+reproductor con la columna negra, una carátula grande, controles y botón verde;
+el programa de diseño con su marco gris y la selección azul; la notebook del
+escritorio vacío muestra un video inventado del Paraná. **Todo se dibuja en el lienzo:
 ni una imagen ni un logo de nadie**, y los nombres que aparecen son nuestros o
 inventados. Lo que se diseña, se programa y se publica en ellas es OT Web.
 
@@ -95,23 +96,29 @@ inventados. Lo que se diseña, se programa y se publica en ellas es OT Web.
 |---|---|---|---|---|
 | 0 | iMac de la isla, la de quien trabaja | el programa de diseño, con la portada de OT armándose: capas, mesa de trabajo, propiedades | un cursor elige piezas (recuadro, tiradores, medida), el de "Nilo" mira, el botón cambia de color | 12/s |
 | 1 | iMac de al lado | las métricas del sitio | la curva de visitas corre, los números suben, "en vivo" late | 6/s |
-| 2 | iMac de enfrente | el reproductor: la columna con las listas, la lista "Trasnoche" con su tapa en mosaico y su botón verde, seis temas, y la barra de abajo | el tema que suena va en verde con sus barritas, la barra avanza, el ecualizador late a 120 por minuto, pasa de tema | 12/s |
-| 3 | iMac de adelante en Equipo | el editor: barra de actividad, explorador con el árbol del proyecto, pestañas, `reparto.ts`, `vida.ts` y `lugares.ts` de verdad (`codigo.ts`) con el tema oscuro, minimapa y barra de estado azul | se teclea de a ratos, el cursor titila, el renglón largo corre, cambia de archivo (y de pestaña y de fila del árbol) al terminar | 12/s |
+| 2 | iMac de enfrente | el reproductor: biblioteca, lista "Trasnoche", seis temas y la carátula de lo que suena, dibujada en 80 × 80 (río, puente, ruta o vinilo), controles, avance y volumen | pasa de tema, cambia la tapa, la barra avanza y el ecualizador late a 120 por minuto | 12/s |
+| 3 | iMac de adelante en Equipo | el editor: árbol del proyecto, pestañas, migas, `reparto.ts`, `vida.ts` y `lugares.ts` de verdad (`codigo.ts`), minimapa, barra de estado azul y lateral del agente (`terminal.ts`) | se teclea y cambia el archivo; el agente lee, busca, edita con diff en rojo y verde y corre pruebas, en tres conversaciones inventadas | 12/s |
 | 4 | MacBook de la isla | bloqueada: el río de noche, la hora, la contraseña | la hora, desde las 23:47 | 1/s |
-| 5 | MacBook del escritorio vacío | la terminal, con un agente de IA trabajando solo en el sitio: tres pedidos en bucle de 75 s (`TAREAS`, en `terminal.ts`) | se le escribe el pedido en la caja; lee, busca, edita mostrando el diff en rojo y verde, corre los tests y cuenta qué quedó; mientras, la chispa gira con los segundos y los tokens | 6/s |
+| 5 | MacBook del escritorio vacío | video de "Archivo Litoral": el puente sobre el Paraná al caer la noche, título, controles y tres sugerencias (`video.ts`) | autos cruzan el puente, destellos sobre el agua y avance del reproductor en bucle | 6/s |
 | 6 | PC gamer | RUTA 12, carreras de noche con lluvia, en seudo 3D | la ruta, la curva, los rivales, la lluvia, el tablero | 12/s |
 | 7 | la tele del living | `tele.ts`, sin cambios; con `?vida=no`, el Pong | | 12/s |
 
 **Lo que Fabri pidió ver va donde se ve.** Desde Inicio y desde Equipo dan a la
 cámara las pantallas 2, 3 y 5; las otras tres de la isla miran para el otro
-lado. Ahí van el reproductor, el editor y el agente.
+lado. Ahí van el reproductor, el editor con el agente, y el video.
 
-**El lienzo es de 1024 × 256, potencia de dos: cada azulejo, 256 × 128.** Antes
-era de 1024 × 320. El monitor lo estira a 16:9 (16:10 las MacBook), así que el
-píxel se ve un 12 a 25% más alto que ancho y la letra queda angosta, como una
-condensada. No hace falta más: desde Equipo, la pantalla más cercana ocupa unos
-160 × 90 píxeles del búfer PS1, y el azulejo ya tiene 1,6 por cada uno. La tele
-se dibuja a 256 × 160 como antes y se achata al pegarla.
+**El atlas pasa de 1024 × 256 a 1536 × 384**, con los mismos 4 × 2 azulejos
+(384 × 192 cada uno) y UV. Los monitores 2, 3 y 5 se dibujan a resolución
+nativa para que haya más espacio entre columnas y queden más detalles del código
+y las carátulas. Las otras apps reutilizan un lienzo de trabajo de 256 × 128
+en RAM, con ampliación por vecindad, y la tele conserva su lienzo de 256 × 160.
+Se conservan anisotropía y mipmaps para las vistas lejanas y de canto; al ampliar,
+el filtro es de vecino más cercano. El costo calculado del atlas RGBA8 con toda
+la cadena de mipmaps es 3,00 MiB, 1,67 MiB más que el anterior (tope de esta
+revisión: 3 MiB extras). Las carátulas y el fondo del video se cachean en
+lienzos 2D de RAM que no se suben como texturas independientes. Con la base
+medida de 25,4 MB por contexto, la suma calculada es 27,1 MB; queda por medir
+la VRAM real y los tiempos de dibujo en la escena integrada.
 
 **La letra es Taragüí a 8 px**, una pixel propia: cada píxel suyo cae en uno
 del lienzo y no hay borroneo. Fue la letra de la landing hasta que ésta volvió
@@ -129,7 +136,7 @@ renglones de colores. Por eso cada app tiene **una forma grande y un acento
 fuerte sobre fondo oscuro**: la barra azul del editor, el verde del
 reproductor, la curva de las métricas, los renglones rojo y verde del diff. La
 letra se gana de cerca: en
-`ver-pantallas.mjs` y en una captura ampliada se lee todo.
+`ver-pantallas.mjs` y en el atlas ampliado se leen las etiquetas y el código.
 
 **De basement se tomó la idea, no la técnica.** Su pantalla grande es una
 escena aparte que se renderiza a un `WebGLRenderTarget` de 1024² cada cuadro,
@@ -143,8 +150,10 @@ mucho contraste, una paleta corta y algo que siempre se mueve un poco.**
 pulsos— y el lienzo se sube a la placa una vez. **Todas en el mismo pulso, a
 propósito:** desfasarlas repartiría el dibujo entre cuadros, pero el lienzo se
 sube entero cada vez que algo cambia, y desfasado se subiría en casi todos los
-cuadros. Un pulso cuesta 1,7 ms de promedio y 4,1 en el peor, unos 0,35 ms por
-cuadro; medido en desarrollo con `window.__pantallasCosto` (2026-12-18).
+cuadros. El atlas anterior costaba 1,7 ms de promedio y 4,1 en el peor, unos
+0,35 ms por cuadro; medido en desarrollo con `window.__pantallasCosto`
+(2026-12-18). La revisión de carátulas, video y editor respeta el mismo pulso;
+su costo todavía no está medido en navegador.
 
 | 2026-12-17, 1050 Ti, 1600 × 900, Blender abierto por otra sesión | antes | ahora |
 |---|---|---|
@@ -180,6 +189,9 @@ URL=http://localhost:5173/ node scripts/ver-pantallas.mjs --solo 99 --lienzo
 
 `ver-pantallas.mjs` no tiene tomas escritas: lee del `.glb` publicado dónde
 está cada azulejo y hacia dónde mira, y pone la cámara de `?ajustar` enfrente.
+En desarrollo, `window.__pantallasDetalle` expone el atlas nativo; el
+diagnóstico `__pantallas` sigue devolviendo la imagen de 1024 × 256 para
+conservar el recorte de la tele de los scripts anteriores.
 
 **La pantalla va adelantada, por el ajuste de vértices PS1.** Fabri, el
 2026-12-18: "si te ponés en inicio y te ponés a ver las computadoras, aparecen
@@ -250,7 +262,8 @@ tabla.
 **Costo:** 60 fps, 26 llamadas y 263.864 triángulos, iguales con y sin vida. Ni
 una textura nueva: los autos y las ventanas son cuentas del shader del vidrio
 (18 rectángulos y 6 carriles de tres autos por fragmento), y la tele se dibuja en el mismo
-lienzo de las pantallas (de 1024 × 320 entonces; 1024 × 256 desde el 2026-12-17).
+lienzo de las pantallas (de 1024 × 320 entonces; 1024 × 256 desde el
+2026-12-17, y 1536 × 384 en esta revisión).
 
 ---
 

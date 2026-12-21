@@ -1,14 +1,14 @@
-import { CanvasTexture, SRGBColorSpace } from 'three'
+import { CanvasTexture, NearestFilter, SRGBColorSpace } from 'three'
 import { dibujarTele } from './tele'
 import { topear, VIDA } from './vida'
 import { crearEditor } from './pantallas/editor'
 import { dibujarMusica } from './pantallas/musica'
 import { dibujarDiseno } from './pantallas/diseno'
 import { dibujarMetricas } from './pantallas/metricas'
-import { dibujarTerminal } from './pantallas/terminal'
+import { dibujarVideo } from './pantallas/video'
 import { dibujarReposo } from './pantallas/reposo'
 import { dibujarJuego } from './pantallas/juego'
-import { ALTO, AZ, esperarLetra, type Lienzo } from './pantallas/pincel'
+import { ALTO, AZ, ALTO_DETALLE, AZ_DETALLE, esperarLetra, type Lienzo } from './pantallas/pincel'
 
 /**
  * Las ocho pantallas del estudio, dibujadas en vivo en una sola imagen.
@@ -21,9 +21,9 @@ import { ALTO, AZ, esperarLetra, type Lienzo } from './pantallas/pincel'
  *   0 iMac de la isla, la de quien trabaja: el programa de diseño, con la portada armándose
  *   1 iMac de al lado: las métricas del sitio, en vivo
  *   2 iMac: el reproductor de música
- *   3 iMac: el editor, con código del sitio (la de adelante en Equipo)
+ *   3 iMac: el editor, con código del sitio y un agente lateral (la de adelante en Equipo)
  *   4 MacBook de la isla: bloqueada, con la hora
- *   5 MacBook del escritorio vacío: la terminal, con un agente de IA trabajando solo
+ *   5 MacBook del escritorio vacío: un video del Paraná
  *   6 PC gamer: RUTA 12, el juego
  *   7 la tele del living: un canal prendido (`tele.ts`); con `?vida=no`, un Pong
  *
@@ -32,7 +32,7 @@ import { ALTO, AZ, esperarLetra, type Lienzo } from './pantallas/pincel'
  *
  * **Las que se ven desde Inicio y desde Equipo son la 2, la 3 y la 5**: las
  * otras tres de la isla miran para el otro lado. Por eso ahí van el
- * reproductor, el editor y el agente, que son las que Fabri pidió ver.
+ * reproductor, el editor con el agente y el video.
  *
  * Ver `specs/vida.md`, "Las pantallas".
  */
@@ -42,6 +42,7 @@ const RITMO = VIDA ? { teclas: 8, teclasMouse: 1.5, ecualiza: 1 } : { teclas: 16
 
 const COLUMNAS = 4
 const FILAS = 2
+export const MEDIDAS_ATLAS = { ancho: AZ_DETALLE * COLUMNAS, alto: ALTO_DETALLE * FILAS }
 /** La tele se dibuja a 256 × 160, como cuando el lienzo era de 1024 × 320. */
 const ALTO_TELE = 160
 
@@ -59,7 +60,10 @@ const PASO = 1 / 12
 const CADA = [1, 2, 1, 1, 12, 2, 1, 1]
 
 /** Dónde va el azulejo `i` en el lienzo: la fila de abajo es la de los azulejos 0 a 3. */
-export const origen = (i: number) => [(i % COLUMNAS) * AZ, (FILAS - 1 - Math.floor(i / COLUMNAS)) * ALTO] as const
+export const origen = (i: number) => [(i % COLUMNAS) * AZ_DETALLE, (FILAS - 1 - Math.floor(i / COLUMNAS)) * ALTO_DETALLE] as const
+
+/** Las tres que se leen de cerca se dibujan a resolución nativa. */
+export const DETALLE = [2, 3, 5] as const
 
 export interface Pantallas {
   textura: CanvasTexture
@@ -95,14 +99,17 @@ function pong(g: Lienzo, t: number, pelota: number) {
 
 export function crearPantallas(): Pantallas {
   const lienzo = document.createElement('canvas')
-  lienzo.width = AZ * COLUMNAS
-  lienzo.height = ALTO * FILAS
+  lienzo.width = MEDIDAS_ATLAS.ancho
+  lienzo.height = MEDIDAS_ATLAS.alto
   const g = lienzo.getContext('2d')!
   const textura = new CanvasTexture(lienzo)
   textura.colorSpace = SRGBColorSpace
   // Como las texturas de un glTF: la primera fila es la de arriba. Sin esto
   // cada pantalla mostraba el azulejo de la otra fila, cabeza abajo.
   textura.flipY = false
+  // De cerca quedan los píxeles enteros; de lejos se conservan mipmaps y
+  // anisotropía para evitar que titile el texto al moverse la cámara.
+  textura.magFilter = NearestFilter
   // Las MacBook y los monitores de costado se miran de canto.
   textura.anisotropy = 4
 
@@ -118,6 +125,12 @@ export function crearPantallas(): Pantallas {
   tele.width = AZ
   tele.height = ALTO_TELE
   const gTele = tele.getContext('2d')!
+  // Las demás apps conservan sus píxeles y proporciones: se pintan en un único
+  // lienzo de trabajo y se copian al atlas. Este lienzo sólo vive en RAM.
+  const base = document.createElement('canvas')
+  base.width = AZ
+  base.height = ALTO
+  const gBase = base.getContext('2d')!
   const costo = { peor: 0, total: 0, cuadros: 0 }
 
   const dibujos: ((g: Lienzo) => void)[] = [
@@ -126,7 +139,7 @@ export function crearPantallas(): Pantallas {
     (g) => dibujarMusica(g, t, energia, RITMO.ecualiza),
     (g) => editor.dibujar(g, t),
     (g) => dibujarReposo(g, t),
-    (g) => dibujarTerminal(g, t),
+    (g) => dibujarVideo(g, t),
     (g) => dibujarJuego(g, t, energia),
     (g) => {
       if (VIDA) dibujarTele(gTele, 0, 0, t)
@@ -144,9 +157,16 @@ export function crearPantallas(): Pantallas {
       g.save()
       g.translate(...origen(i))
       g.beginPath()
-      g.rect(0, 0, AZ, ALTO)
+      g.rect(0, 0, AZ_DETALLE, ALTO_DETALLE)
       g.clip()
-      dibujo(g)
+      if (DETALLE.some((indice) => indice === i)) dibujo(g)
+      else {
+        gBase.save()
+        dibujo(gBase)
+        gBase.restore()
+        g.imageSmoothingEnabled = false
+        g.drawImage(base, 0, 0, AZ_DETALLE, ALTO_DETALLE)
+      }
       g.restore()
     })
     textura.needsUpdate = true
@@ -156,13 +176,33 @@ export function crearPantallas(): Pantallas {
   // Cuando llega Taragüí, todo de nuevo: hasta ahí no se escribió nada.
   esperarLetra(() => dibujar(true))
 
+  let publicado = false
+  function publicarLienzo() {
+    // La captura de tele existente todavía recorta una celda de 256 × 128.
+    // Sólo se genera su vista del atlas cuando el diagnóstico la pide.
+    const clasico = document.createElement('canvas')
+    clasico.width = AZ * COLUMNAS
+    clasico.height = ALTO * FILAS
+    const gc = clasico.getContext('2d')!
+    Object.defineProperty(window, '__pantallas', {
+      configurable: true,
+      get() {
+        gc.imageSmoothingEnabled = true
+        gc.drawImage(lienzo, 0, 0, clasico.width, clasico.height)
+        return clasico
+      },
+    })
+    Object.assign(window, { __pantallasDetalle: lienzo })
+    publicado = true
+  }
+
   return {
     textura,
     avanzar(crudo, actividad) {
       // Para capturar las pantallas solas: `scripts/ver-pantallas.mjs --lienzo`
       // y `ver-vida.mjs --tele`. Acá y no al crearlas, porque en desarrollo se
       // crean dos y avanza una.
-      if (import.meta.env.DEV) Object.assign(window, { __pantallas: lienzo })
+      if (import.meta.env.DEV && !publicado) publicarLienzo()
       const dt = topear(crudo)
       t += dt
       energia += (actividad - energia) * Math.min(1, dt * 3)

@@ -45,19 +45,26 @@ for (const caso of propios) {
 // solución de Blender volvemos a medir la malla deformada en Three.
 for (let vuelta = 0; vuelta < 5; vuelta++) {
   const metas = []
+  const pendientes = []
   const aplicar = []
   for (const clip of clips) {
     const { caso, doc, piernas, tiempos } = clip
     const modelo = await medirClip(io, cuarto, caso, doc)
     for (const [i, t] of tiempos.entries()) {
-      for (const [lado, pie] of modelo.en(t).entries()) {
-        const d = distancia(caso.accion, pie)
+      const pies = modelo.en(t)
+      const camina = caso.accion === 'cafe' && ((t >= 14.7 && t < 24.8) || (t > 37.6 && t < 47.6))
+      for (const [lado, pie] of pies.entries()) {
+        // Al suavizar el giro del tobillo, la huella de apoyo puede
+        // levantarse aunque la otra pierna siga en pleno paso.
+        const apoya = camina && (pie.y <= pies[1 - lado].y || pie.y < .010)
+        const d = apoya ? pie.y : distancia(caso.accion, pie)
         // Al caminar la interpolación entre dos apoyos baja hasta 0,4 mm.
-        const camina = caso.accion === 'cafe' && t >= 14.7 && t < 24.8
         const margen = camina ? 0.00065 : 0.00035
-        const tolerancia = caso.accion === 'cafe' ? 0.00014 : 0.0002
+        // Cerca del aro cambia el vértice de apoyo entre dos soluciones de IK.
+        const tolerancia = camina ? 0.00014 : 0.0002
         if (d === null || Math.abs(d - margen) < tolerancia) continue
         if (!Number.isFinite(d) || Math.abs(d) > 0.03) throw new Error('Revisar apoyo en ' + caso.ruta + ' a ' + t)
+        pendientes.push(`${caso.ruta} ${t.toFixed(3)} ${lados[lado]} (${(d * 1000).toFixed(2)} mm)`)
         metas.push({ puntos: pie.puntos, giros: pie.giros, subir: margen - d })
         aplicar.push(giros => {
           for (const [j, pista] of piernas[lado].entries()) {
@@ -73,7 +80,7 @@ for (let vuelta = 0; vuelta < 5; vuelta++) {
   }
   console.log('Apoyos por ajustar:', metas.length)
   if (!metas.length) break
-  if (vuelta === 4) throw new Error('El ajuste no convergió')
+  if (vuelta === 4) throw new Error('El ajuste no convergió en ' + pendientes.join(', '))
   const archivo = join(salida, 'metas.json')
   writeFileSync(archivo, JSON.stringify(metas))
   execFileSync(blender, ['-b', '--factory-startup', '--python-exit-code', '1', '-P', 'scripts/apoyar-pies.py', '--', archivo], { stdio: 'inherit' })

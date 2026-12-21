@@ -1446,3 +1446,16 @@ mientras no hay cabaña, y lo que llega con la entrada ya cerrada —la cabaña
 incluida— entra sin el shader de la intro. Verificado a 4 y a 2 Mbps.
 
 Y quien pidió `prefers-reduced-motion` no ve la intro: la escena ya está puesta.
+
+## Estudio y ropa PS1 del 21 de diciembre
+
+En la GTX 1050 Ti, Chromium con foco, 1600 × 900 y DPR 1, la muestra de
+`medir-fps.mjs` dio 360 cuadros en 6 segundos, 37 llamadas, 188.844
+triángulos por cuadro y 1,1 ms de render en la vista inicial.
+
+A 1366 × 768, tras recorrer los seis lugares, la cafetera, el estante y
+los pósters, `medir-vram.mjs --notebook` midió 18,4 MB de texturas y
+10,0 MB de búferes para el contexto del estudio. El total de 28,4 MB
+queda bajo el presupuesto de 32 MB por contexto. Los proyectos usan
+otro contexto de 7,0 MB. La memoria de las mallas queda fuera de esta
+medición de texturas y búferes.

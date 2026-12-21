@@ -61,8 +61,21 @@ describe('el lugar de los objetos', () => {
   })
 
   it('la cocina y el mate conservan las mallas que se ocultan durante el vuelo', () => {
-    for (const id of ['espresso', 'cafetera_filtro', 'mate_equipo', 'taza_barra', 'portafiltro_0', 'portafiltro_1', 'portafiltro_2']) {
+    for (const id of ['espresso', 'cafetera_filtro', 'mate_equipo', 'termo_equipo', 'taza_barra', 'portafiltro_0', 'portafiltro_1', 'portafiltro_2']) {
       expect(nodos.has(`suelto_${id}`), id).toBe(true)
+    }
+  })
+
+  it('el termo de la mesa separa los dibujos del atlas de luz', async () => {
+    const doc = await io().read(`public${publicado.archivo}`)
+    const termo = doc.getRoot().listNodes().find(n => n.getName() === 'suelto_termo_equipo')!
+    expect(nodos.has('ancla_termo_equipo')).toBe(true)
+    expect(termo.getExtras()).toHaveProperty('ot_termo_equipo.colorParedLineal')
+    const [pared] = termo.getMesh()!.listPrimitives()
+    const mascara = pared.getAttribute('_TERMO_PARED')!
+    expect(new Set(mascara.getArray())).toEqual(new Set([0, 1]))
+    for (const nombre of ['TEXCOORD_0', 'TEXCOORD_1']) {
+      expect(pared.getAttribute(nombre)?.getCount()).toBe(mascara.getCount())
     }
   })
 
@@ -78,7 +91,7 @@ describe('el lugar de los objetos', () => {
     const delMenu = objetos.filter((o) => !o.donde).map((o) => o.id)
     expect(delMenu).not.toContain('espresso')
     expect(delMenu.filter((id) => id.startsWith('poster-'))).toHaveLength(7)
-    expect(delMenu).toEqual(expect.arrayContaining(['cafetera-filtro', 'mate-equipo', 'taza-latte']))
+    expect(delMenu).toEqual(expect.arrayContaining(['cafetera-filtro', 'mate-equipo', 'termo-equipo', 'taza-latte']))
     for (const l of lugaresCuarto) expect(objetos.filter((o) => disponible(o, l)).map((o) => o.id)).toEqual(delMenu)
   })
 
