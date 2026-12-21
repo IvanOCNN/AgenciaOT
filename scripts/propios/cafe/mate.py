@@ -115,8 +115,9 @@ def mate(nombre, bombilla_interior=False):
     camino = [(0.0240, 0.0770), (0.0505, 0.1275), (0.0780, 0.1795), (0.0970, 0.2155), (0.1070, 0.2320), (0.1180, 0.2440),
               (0.1300, 0.2510)]
     if bombilla_interior:
-        camino = [(0.0080, 0.0540), (0.0230, 0.1275), (0.0610, 0.1795), (0.0900, 0.2155),
-                  (0.1070, 0.2320), (0.1180, 0.2440), (0.1300, 0.2510)]
+        # Perfil de mate-inspeccion.py. Tubo recto a 12° hasta la boquilla.
+        camino = [(-0.007652, 0.077), (0.003082, 0.1275), (0.014135, 0.1795), (0.021787, 0.2155),
+                  (0.025294, 0.232), (0.028301, 0.241834), (0.032970, 0.250999)]
     bombilla = C.barrido(f'{nombre}_bombilla', [(dx * r, Y_MATE + dy * r, z) for r, z in camino], C.circulo(0.0034, 6), C.mat('alpaca'),
                          escalas=[1.0, 1.0, 1.0, 1.0, 1.0, (0.8, 1.4), (0.55, 1.8)], arriba=(0, 0, 1), suave=True)
     return [cuerpo, greca, yerba, bombilla]

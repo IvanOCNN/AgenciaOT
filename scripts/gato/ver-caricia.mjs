@@ -16,11 +16,18 @@ try {
   await p.addInitScript(() => {
     const fuente = AudioBufferSourceNode.prototype
     const original = fuente.start
-    window.ronroneos = []
+    // Guardar también las terminadas para detectar cualquier reinicio.
+    window.caricias = []
     fuente.start = function (...args) {
-      if (this.loop && this.buffer?.duration === 4) {
-        window.ronroneos.push(this)
-        this.addEventListener('ended', () => window.ronroneos.splice(window.ronroneos.indexOf(this), 1))
+      if (this.buffer?.duration >= 2.3 && this.buffer.duration <= 2.6) {
+        const registro = { fuente: this, fin: false, corte: false }
+        window.caricias.push(registro)
+        const detener = this.stop.bind(this)
+        this.stop = (...params) => {
+          registro.corte = true
+          detener(...params)
+        }
+        this.addEventListener('ended', () => { registro.fin = true })
       }
       return original.apply(this, args)
     }
@@ -36,7 +43,12 @@ try {
   await p.waitForTimeout(3200)
   const medir = () => p.evaluate(() => JSON.parse(document.querySelector('#medir-camara').textContent))
   const foto = nombre => p.screenshot({ path: join(salida, nombre + '.png') })
-  const sonido = () => p.evaluate(() => window.ronroneos.map(n => n.context.state))
+  const sonido = () => p.evaluate(() => window.caricias.map(({ fuente, fin, corte }) => {
+    if (fuente.loop) return 'bucle'
+    return fin ? (corte ? 'corte' : 'fin') : fuente.context.state
+  }))
+  const esperarFin = (n, timeout) => p.waitForFunction(
+    i => window.caricias[i]?.fin, n - 1, { timeout })
   async function tocar(dedo) {
     const anterior = (await medir()).paseo.acariciado
     for (const [u, v] of [[.5,.5],[.48,.62],[.55,.36],[.35,.51],[.65,.49]]) {
@@ -57,33 +69,56 @@ try {
     assert.deepEqual(await sonido(), [])
     await tocar(false)
     const quieto = (await medir()).paseo
-    await p.waitForTimeout(2500)
+    assert.deepEqual(await sonido(), ['running'])
+    await esperarFin(1, 3000)
+    await p.waitForFunction(() => JSON.parse(document.querySelector('#medir-camara').textContent)
+      .paseo.gesto === 'lamerse', null, { timeout: 4000 })
     for (let i = 0; i < 3; i++) {
       const { paseo } = await medir()
       assert.deepEqual(paseo.lugar, quieto.lugar)
       assert.equal(paseo.rumbo, quieto.rumbo)
       assert.equal(paseo.gesto, 'lamerse')
-      assert.deepEqual(await sonido(), ['running'])
+      assert.deepEqual(await sonido(), ['fin'])
       await foto('gato-lamiendose-' + i)
       await p.waitForTimeout(2200)
     }
+    await tocar(true)
+    await tocar(false)
+    assert.deepEqual(await sonido(), ['fin', 'running'])
+    // Simular el cambio en la misma pestaña sin congelar el reloj del test.
+    await p.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+      delete document.hidden
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await esperarFin(2, 1000)
+    await p.waitForTimeout(500)
+    assert.deepEqual(await sonido(), ['fin', 'corte'])
+    assert.equal((await medir()).paseo.acariciado, true)
+
+    await tocar(false)
+    await tocar(true)
+    assert.deepEqual(await sonido(), ['fin', 'corte', 'running'])
     const menu = p.getByRole('navigation', { name: 'Secciones', exact: true })
     for (const lugar of ['cocina', 'inicio']) {
       await menu.locator(`button[data-lugar="${lugar}"]`).click()
       await p.waitForFunction(id =>
         document.querySelector(`button[data-lugar="${id}"]`)?.getAttribute('aria-current') === 'true', lugar)
-      await p.waitForFunction(n => window.ronroneos.length === n, lugar === 'inicio' ? 1 : 0, { timeout: 7000 })
-      await p.waitForTimeout(500)
-      assert.deepEqual(await sonido(), lugar === 'inicio' ? ['running'] : [])
+      await esperarFin(3, 1000)
+      // El menú marca el destino al salir. Esperar también el viaje y
+      // la actualización de las medidas de pantalla antes de volver a tocar.
+      await p.waitForTimeout(2000)
+      assert.deepEqual(await sonido(), ['fin', 'corte', 'corte'])
       assert.equal((await medir()).paseo.acariciado, true)
     }
     await tocar(true)
     await p.waitForTimeout(2400)
     assert.equal((await medir()).paseo.acariciado, false)
-    assert.deepEqual(await sonido(), [])
+    assert.deepEqual(await sonido(), ['fin', 'corte', 'corte'])
     await foto('gato-sigue')
     assert.deepEqual(errores, [])
-    console.log('Mouse, lamido en el lugar, ronroneo, toque y reanudación correctos')
+    console.log('Miau único, fin natural, lamido, cortes sin reinicio y reanudación correctos')
   } catch (e) {
     await foto('fallo-gato')
     console.log(await medir().then(d => d.paseo), await sonido(), errores)

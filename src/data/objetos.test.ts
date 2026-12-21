@@ -61,6 +61,7 @@ describe('el lugar de los objetos', () => {
   })
 
   it('la cocina y el mate conservan las mallas que se ocultan durante el vuelo', () => {
+    expect(nodos.has('ancla_mate_equipo')).toBe(true)
     for (const id of ['espresso', 'cafetera_filtro', 'mate_equipo', 'termo_equipo', 'taza_barra', 'portafiltro_0', 'portafiltro_1', 'portafiltro_2']) {
       expect(nodos.has(`suelto_${id}`), id).toBe(true)
     }
@@ -86,7 +87,8 @@ describe('el lugar de los objetos', () => {
 
   it('en el estante sólo lo del estante; en el menú, el resto', () => {
     const enEstante = objetos.filter((o) => disponible(o, lugarEstante)).map((o) => o.id)
-    expect(enEstante).toHaveLength(6)
+    expect(enEstante).toHaveLength(7)
+    expect(enEstante).toContain('kaneki')
     expect(enEstante).not.toContain('espresso')
     const delMenu = objetos.filter((o) => !o.donde).map((o) => o.id)
     expect(delMenu).not.toContain('espresso')

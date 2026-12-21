@@ -1,35 +1,100 @@
-// Cuatro segundos, una inspiración y una espiración. Los 104 pulsos y
-// todas las modulaciones terminan en su fase de partida para cerrar el audio.
-export function sintetizarRonroneo(muestrasPorSegundo: number) {
-  const n = muestrasPorSegundo * 4
-  const onda = new Float32Array(n)
-  const vuelta = 2 * Math.PI
-  // Aire filtrado por dos resonancias. La semilla fija permite verificar
-  // la unión del bucle y la amplitud del mismo sonido en el navegador.
-  const lento = 1 - Math.exp(-vuelta * 74 / muestrasPorSegundo)
-  const rapido = 1 - Math.exp(-vuelta * 370 / muestrasPorSegundo)
-  const escala = Math.sqrt(muestrasPorSegundo / 8000)
-  let semilla = 371
-  let pecho = 0
-  let boca = 0
-  for (let i = 0; i < n; i++) {
-    const t = vuelta * i / n
-    const aire = Math.sin(t) + .13 * Math.sin(2 * t)
-    const fase = 104 * t - 4.4 * Math.cos(t) + .12 * Math.sin(9*t) + .06 * Math.sin(23*t)
-    const fuerza = (.18 + .73 * Math.abs(aire)) * (1 + .14 * aire + .042 * Math.sin(15*t))
-    // Resonancia de garganta. Los parciales medios dejan oír el pulso en
-    // parlantes chicos aunque éstos no reproduzcan la fundamental a 26 Hz.
-    const grave = .33 * Math.sin(fase) + .44 * Math.sin(2*fase + .3)
-    const garganta = .42 * Math.cos(3*fase) + .36 * Math.cos(4*fase + .4)
-      + .27 * Math.cos(5*fase + .8) + .17 * Math.cos(6*fase + 1.2)
-    semilla = (Math.imul(semilla, 1664525) + 1013904223) >>> 0
-    const ruido = semilla / 2147483648 - 1
-    boca += rapido * (ruido - boca)
-    pecho += lento * (boca - pecho)
-    const pulso = .5 + .5 * Math.cos(fase + .25 * Math.sin(27 * t))
-    const borde = Math.min(1, Math.min(i, n - 1 - i) / (.035 * muestrasPorSegundo))
-    const soplo = (boca - pecho) * escala * (.14 + 1.15 * pulso * pulso) * borde
-    onda[i] = .9 * Math.tanh(fuerza * (.23 * grave + .19 * garganta + soplo))
+export const FRECUENCIA_CARICIA = 16000
+const vuelta = 2 * Math.PI
+
+function rampa(t: number, inicio: number, fin: number) {
+  const u = Math.max(0, Math.min(1, (t - inicio) / (fin - inicio)))
+  return u * u * (3 - 2 * u)
+}
+
+// Un formante refuerza los armónicos cercanos a su frecuencia. Al abrir y
+// cerrar la boca se desplazan los formantes, independientemente de la nota.
+function resonador(ancho: number) {
+  const r = Math.exp(-Math.PI * ancho / FRECUENCIA_CARICIA)
+  let anterior = 0, previo = 0
+  return (entrada: number, hz: number) => {
+    const coef = 2 * r * Math.cos(vuelta * hz / FRECUENCIA_CARICIA)
+    const y = entrada + coef * anterior - r * r * previo
+    const salida = (1 - r) * (y - previo)
+    previo = anterior
+    anterior = y
+    return salida
   }
-  return onda
+}
+
+/** Una sola vocalización y una respiración corta, con los dos extremos en silencio. */
+export function crearSintesisCaricia() {
+  const onda = new Float32Array(2.45 * FRECUENCIA_CARICIA)
+  const primero = resonador(320)
+  const segundo = resonador(460)
+  const tercero = resonador(620)
+  const garganta = resonador(150)
+  const pecho = resonador(86)
+  let semilla = 371
+  function ruido() {
+    semilla = (Math.imul(semilla, 1664525) + 1013904223) >>> 0
+    return semilla / 2147483648 - 1
+  }
+
+  let fase = 0, temblor = 0
+  function maullido(t: number) {
+    // «M-ia-u». Arranca nasal, se abre con el acento y baja hasta
+    // quebrarse un poco al soltar el aire.
+    const vocal = rampa(t, .09, .25)
+    const abierta = rampa(t, .22, .46)
+    const cierre = rampa(t, .58, 1.08)
+    const hz = 329 + 249 * rampa(t, .04, .29) + 37 * rampa(t, .36, .48)
+      - 240 * rampa(t, .45, .94) - 96 * rampa(t, .91, 1.23)
+    temblor += .024 * (ruido() - temblor)
+    fase += vuelta / FRECUENCIA_CARICIA * (hz + (137 + 112 * cierre) * temblor
+      + 12 * Math.sin(35 * t + 1.3 * Math.sin(9 * t)))
+    // Pulsos de voz ricos en armónicos, con un poco de aire entre ellos.
+    const voz = Math.sin(fase) / (1.53 - 1.42 * Math.cos(fase))
+    const aire = voz + (.32 + .47 * cierre) * ruido()
+    const f1 = primero(aire, 405 + 235 * vocal + 590 * abierta - 770 * cierre)
+    const f2 = segundo(aire, 3060 - 910 * abierta - 1010 * cierre)
+    const f3 = tercero(aire, 4190 - 570 * abierta - 650 * cierre)
+    const intensidad = rampa(t, 0, .105) * (.37 + .63 * vocal)
+      * (1 - .38 * rampa(t, .4, .85)) * (1 - rampa(t, .78, 1.23))
+    return intensidad * (.12 * voz + .46 * f1 + vocal * (.43 * f2 + .19 * f3))
+  }
+
+  const fin = (onda.length - 1) / FRECUENCIA_CARICIA
+  let siguiente = .82, fuerza = 0
+  function ronronear(t: number) {
+    // Soplos irregulares sobre dos resonancias graves. Cada pulso cambia
+    // de fuerza y separación a medida que se agota la respiración.
+    if (t >= siguiente) {
+      fuerza = .72 + .28 * ruido()
+      siguiente = t + 1 / (29 - 5 * (t - .82) + 3 * ruido())
+    }
+    const pulso = fuerza * Math.exp(-95 * (siguiente - t))
+    const soplo = ruido() * (.06 + pulso)
+    const ronroneo = pecho(soplo, 103 + 12 * Math.sin(5 * t)) + .58 * garganta(soplo, 235)
+    return rampa(t, .82, 1.21) * (1 - rampa(t, 1.69, fin)) * ronroneo
+  }
+
+  // Preparar de a poco entre cuadros. Si llega el toque antes, completar
+  // sólo las muestras pendientes sin volver a calcular el principio.
+  let i = 0
+  function avanzar(cantidad: number) {
+    const hasta = Math.min(i + cantidad, onda.length)
+    for (; i < hasta; i++) {
+      const t = i / FRECUENCIA_CARICIA
+      if (t < 1.23) onda[i] = maullido(t)
+      if (t >= .82) onda[i] += ronronear(t)
+    }
+    return i === onda.length
+  }
+  return {
+    preparar(plazo: IdleDeadline) {
+      while (plazo.timeRemaining() > 2) {
+        if (avanzar(512)) return true
+      }
+      return false
+    },
+    terminar() {
+      avanzar(onda.length)
+      return onda
+    },
+  }
 }

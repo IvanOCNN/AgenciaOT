@@ -1,4 +1,4 @@
-import { sintetizarRonroneo } from './ronroneo'
+import { FRECUENCIA_CARICIA, crearSintesisCaricia } from './ronroneo'
 
 /**
  * Efectos de sonido sintetizados con Web Audio — sin archivos de audio.
@@ -166,57 +166,63 @@ export function isMuted() {
 
 export function setMuted(value: boolean) {
   muted = value
-  if (muted) pararRonroneo?.()
+  if (muted) pararCaricia?.()
   if (typeof window !== 'undefined') {
     window.localStorage.setItem(MUTE_KEY, value ? '1' : '0')
   }
 }
 
-let pararRonroneo: (() => void) | null = null
+let pararCaricia: (() => void) | null = null
 let muestra: AudioBuffer | null = null
-// El ronroneo se concentra por debajo de 1 kHz. A 12 kHz basta con
-// 48.000 muestras y el navegador interpola a la frecuencia de salida.
-const frecuencia = 12000
-let preparada: Float32Array | null = null
+let sintesis: ReturnType<typeof crearSintesisCaricia> | null = null
 
-export function prepararRonroneo() {
-  if (muted || muestra || preparada || !window.requestIdleCallback) return
-  const id = window.requestIdleCallback(() => {
-    if (!muted && !muestra) preparada = sintetizarRonroneo(frecuencia)
-  })
+export function prepararCaricia() {
+  if (muted || muestra || !window.requestIdleCallback) return
+  const preparar = (plazo: IdleDeadline) => {
+    if (muted || muestra) return
+    sintesis ??= crearSintesisCaricia()
+    if (!sintesis.preparar(plazo)) id = window.requestIdleCallback(preparar)
+  }
+  let id = window.requestIdleCallback(preparar)
   return () => window.cancelIdleCallback(id)
 }
 
 /** Se inicia en el mismo toque que sienta al gato, también en móviles. */
-export function ronronear() {
-  pararRonroneo?.()
+export function sonarCaricia(alTerminar: () => void) {
+  pararCaricia?.()
   if (muted) return null
   const audio = ensureContext()
   if (!audio || !master) return null
   if (!muestra) {
-    const onda = preparada ?? sintetizarRonroneo(frecuencia)
-    preparada = null
-    muestra = audio.createBuffer(1, onda.length, frecuencia)
+    const onda = (sintesis ?? crearSintesisCaricia()).terminar()
+    sintesis = null
+    muestra = audio.createBuffer(1, onda.length, FRECUENCIA_CARICIA)
     muestra.getChannelData(0).set(onda)
   }
   const fuente = audio.createBufferSource()
   fuente.buffer = muestra
-  fuente.loop = true
   const volumen = audio.createGain()
-  volumen.gain.value = 0
-  volumen.gain.setTargetAtTime(.72, audio.currentTime, .13)
+  volumen.gain.value = .4
   fuente.connect(volumen).connect(master)
+  // Un «ended» tardío de la caricia anterior no debe cortar la nueva.
+  const terminar = () => {
+    if (pararCaricia !== parar) return
+    pararCaricia = null
+    alTerminar()
+  }
+  const parar = () => {
+    if (pararCaricia !== parar) return
+    terminar()
+    const ahora = audio.currentTime
+    volumen.gain.setTargetAtTime(0, ahora, .004)
+    fuente.stop(audio.state === 'running' ? ahora + .025 : ahora)
+  }
   fuente.onended = () => {
     fuente.disconnect()
     volumen.disconnect()
+    terminar()
   }
+  pararCaricia = parar
   fuente.start()
-  const parar = () => {
-    if (pararRonroneo !== parar) return
-    pararRonroneo = null
-    volumen.gain.setTargetAtTime(0, audio.currentTime, .045)
-    fuente.stop(audio.currentTime + .25)
-  }
-  pararRonroneo = parar
   return parar
 }

@@ -2700,15 +2700,18 @@ en bucle (Joaquín, 26: ver más abajo):
   del sillón: cambiarlo obliga a rehacer los dos, como `ESCALA_MATE`.
 - **El chorro tiene 4,5 mm de radio** (`hacer_chorro`). Con 2,8 no llegaba a
   un píxel desde el living y nadie veía que cebaba.
-- **El mate es de calabaza y propio** (`hacer_mate_de_calabaza`): panza
-  ancha, cuello angosto, virola de alpaca, la yerba en montañita sobre el
-  borde y la bombilla fina, clara, con el pico doblado. El de `poses-mpfb.py`,
-  un torno parejo y naranja con una bombilla gruesa, se leía como un vaso con
-  sorbete. La boca, el alto y la punta de la bombilla no cambian, así que el
-  agarre y el sorbo tampoco.
-- **El termo lleva dos bandas de acero** (`bandas_del_termo`), en el pie y
-  en el pie de la tapa, con material propio (ver arriba). Antes era un caño
-  azul liso.
+- **El mate publicado sale de la ficha**. `hacer_mate_de_calabaza` queda como
+  referencia para generar la pose inicial. `mate-de-mano.mjs` conserva todas
+  las caras de la copa, la yerba, la virola y la bombilla de `mate-equipo.glb`.
+  Usa la misma textura en WebP a 512², con una escala uniforme de 0,83.
+  `sorbo-mate.mjs` ajusta el agarre de ambos clips del sillón. El índice
+  se abre a la altura de la virola, el medio y el anular rodean el cono y
+  el meñique queda debajo del pie. Se resuelve el codo derecho conservando
+  las longitudes del brazo. La muñeca y el mate giran juntos durante cada
+  sorbo. El blanco es la línea de la boca de cada cara, comprobada en
+  primeros planos de los clips, incluyendo ambos sorbos de Joaquín.
+- **El termo de la escena y de la mano** comparte el mismo cuerpo negro
+  y el pico rojo. Sólo varían las siete calcomanías de cada uno.
 - **El termo tiene fondo.** En el cuarto apoya en la mesa y no tenía: un
   agujero de 40 mm de radio en la base. Levantado para cebar, de costado se
   veía la remera a través y el termo parecía metido en la panza. Del glTF
@@ -3519,6 +3522,27 @@ punta hacia arriba y 0,93 mm de desplazamiento máximo en un apoyo.
 En la ida y la vuelta el brazo derecho se abre por fuera del muslo.
 A la vuelta se espera a que la mano pase el borde de la isla antes de
 separarla del pantalón.
+
+### Las perneras de Fabricio
+
+El ribete rodea las dos rodillas al caminar, sentarse en la banqueta y
+recostarse en el sillón. El short es más largo que el de Joaquín. El corte
+de piel subía en zigzag dentro de la tela y, al doblar la rodilla, la
+pantorrilla cruzaba el ruedo. Por eso `corte_basquet.py` termina primero
+los pliegues y recién después llama a `cerrar_short` de `detalle_mangas.py`.
+
+`pernera_basquet` corta la piel a 56 cm en reposo, redondea la hilera
+vecina para evitar una punta oscura y reparte la flexión de la corva entre
+muslo y pantorrilla. El doblez vuelve 4 mm hacia adentro. El forro copia
+posición y pesos de la orilla de piel, y toma sus UV del paño oscuro
+delantero para que la franja blanca lateral termine en el ribete.
+
+El GLB de Fabricio tiene 17.879 triángulos y pesa 165.832 bytes. El WebP
+generado fue idéntico y se conservó el KTX2. En Blender 5.3, a 30 Hz,
+el control local sobre el GLB descomprimido recorrió 1.513 cuadros de
+`cafe` y 421 de `viendo` sin cruces en las perneras ni con las manos.
+Los 182 triángulos del forro y los 216 del doblez conservaron área en
+la malla y en las UV.
 
 ### Controles sobre los cuerpos publicados
 

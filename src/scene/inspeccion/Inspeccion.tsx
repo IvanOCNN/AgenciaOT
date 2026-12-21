@@ -301,7 +301,7 @@ function tapada(e: ThreeEvent<PointerEvent | MouseEvent>, espacio: Object3D | un
 
 /** La caja invisible donde está el objeto en el estudio: recibe el cursor y el clic. */
 function Zona({ objeto, enMano }: { objeto: ObjetoInspeccionable; enMano: boolean }) {
-  // En la mesa hay menos de 12 cm entre ejes. Las cajas de 20 cm se
+  // En la mesa hay unos 15 cm entre ejes. Las cajas de 20 cm se
   // pisaban y un clic en la bombilla podía abrir la ficha del termo.
   const radio = objeto.id === 'mate-equipo' ? 0.065 : objeto.id === 'termo-equipo' ? 0.05 : 0
   const [ancho, alto, fondo] = objeto.caja.map((m) => m * (objeto.aumento ?? 1))
@@ -513,14 +513,22 @@ function Suelto({
     const pieza = cuarto.getObjectByName(`suelto_${nombre}`)
     if (!pieza) return
     const base = cuarto.getObjectByName(objeto.ancla)?.getWorldPosition(new Vector3()) ?? new Vector3(...objeto.lugar)
+    if (objeto.id === 'termo-equipo') {
+      // Centro local del cuerpo y el asa, girados juntos. El centro de
+      // la caja mundial cambia al girar el asa.
+      base.fromArray(objeto.lugar)
+    }
     if (objeto.donde === 'estante') {
       // El pico del pato y el lente desplazan el centro respecto del origen de Blender.
       const centro = new Box3().setFromObject(pieza, true).getCenter(new Vector3())
       base.x = centro.x
       base.z = centro.z
     }
+    let actual = pieza
     const mostrar = (visible: boolean) => {
-      pieza.visible = visible && !(nombre === 'taza_barra' && cosaEnUso('taza'))
+      // El termo puede terminar de cargar con la ficha ya en vuelo.
+      if (!actual.parent) actual = cuarto.getObjectByName(`suelto_${nombre}`) ?? actual
+      actual.visible = visible && !(nombre === 'taza_barra' && cosaEnUso('taza'))
     }
     origen.current = { mostrar, base }
     return () => {
@@ -550,11 +558,18 @@ function Suelto({
       // Las caras separadas por décimas de milímetro (las pegatinas del cubo)
       // se cruzan si cada vértice salta por separado. El píxel final sigue siendo PS1.
       const nuevo = new MeshStandardMaterial({ map: antes.map, roughness: 0.55, metalness: 0 })
+      if (objeto.id === 'kaneki') {
+        // La felpa difunde los reflejos. Con el brillo de la loza se
+        // blanqueaban el traje y los surcos del pelo bajo la luz frontal.
+        nuevo.roughness = .94
+        nuevo.color.setScalar(.78)
+      }
       if (termo) {
         nuevo.vertexColors = true
-        // La chapa y las tapas conservan el color horneado. El papel de
-        // los stickers recibe la ganancia extra sólo en la zona impresa.
-        nuevo.color.setScalar(antes.map ? 6 : 1.6)
+        // Los dos acabados se iluminan igual que en la mano y la mesa.
+        // La pared lleva además la impresión elegida al abrir la ficha.
+        nuevo.roughness = .84
+        nuevo.color.setScalar(antes.map ? 5.5 : 3.4)
         antes.dispose()
       }
       nuevo.onBeforeCompile = (shader) => {
@@ -578,7 +593,7 @@ function Suelto({
     () => () => {
       for (const m of materiales) {
         const mapa = (m as MeshStandardMaterial).map
-        if (mapa?.name !== 'stickers-termo') mapa?.dispose()
+        mapa?.dispose()
         m.dispose()
       }
     },
@@ -629,7 +644,7 @@ function Suelto({
     g.scale.setScalar(1 + (aumento - 1) * (1 - s))
     _qOrigen.setFromEuler(_euler.set(0, objeto.giro, 0))
     if (original?.mano) {
-      original.mano.localToWorld(_origen.set(0, objeto.caja[1] / 2, 0))
+      original.mano.localToWorld(_origen.copy(modelo.position).negate())
       original.mano.getWorldQuaternion(_qOrigen)
     }
 

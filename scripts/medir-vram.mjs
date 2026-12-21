@@ -148,7 +148,7 @@ const abiertos = await p.evaluate(async () => {
   await new Promise((listo) => setTimeout(listo, 6000))
   return window.__vram.texturas - antes
 })
-// El peor caso del estante: los seis pedidos (el cursor pasó por todos) y uno abierto. El tope se mide así.
+// Pasar por las siete piezas, abrir a Kaneki y medir los modelos que siguen en memoria.
 let estante = null
 const senal = p.getByRole('button', { name: /Ir al estante/ })
 if (abiertos !== null) {
@@ -163,12 +163,16 @@ if (abiertos !== null) {
     await p.waitForTimeout(5000)
     const marcas = p.locator('button[aria-label^="Mirar de cerca"]:visible')
     const n = await marcas.count()
-    if (n !== 6) throw new Error(`Se esperaban seis piezas del estante, hay ${n}`)
+    if (n !== 7) throw new Error(`Se esperaban siete piezas del estante, hay ${n}`)
+    const peluche = p.getByRole('button', { name: 'Mirar de cerca: Peluche de Kaneki', exact: true })
     for (let i = 0; i < n; i++) await marcas.nth(i).focus()
+    await peluche.focus()
     await p.keyboard.press('Enter')
     await p.waitForFunction(() => window.__inspeccion.estado.progreso > 0.99)
     await p.waitForTimeout(8000)
-    estante = { n, suma: (await p.evaluate(() => window.__vram.texturas)) - antes }
+    const { abiertos, id } = await p.evaluate(() => ({ abiertos: [...window.__inspeccion.estado.pedidos], id: window.__inspeccion.estado.abierto }))
+    if (id !== 'kaneki' || !abiertos.includes(id)) throw Error('El peluche no quedó en inspección')
+    estante = { n, abiertos, suma: (await p.evaluate(() => window.__vram.texturas)) - antes }
   }
 }
 // Los pósters: se tocan desde cualquier lugar, así que el tope es de cuántos quedan pedidos (TOPE_PEDIDOS).
@@ -198,7 +202,7 @@ await nav.close()
 const mb = (b) => (b / 1048576).toFixed(1)
 if (abiertos !== null) console.log(`la cafetera abierta suma ${(abiertos / 1048576).toFixed(2)} MB de texturas`)
 if (posters) console.log(`los siete pósters, de a uno, y Soda abierto: quedan ${posters.quedan.length} (${posters.quedan.join(', ')}); suman ${(posters.suma / 1048576).toFixed(2)} MB sobre Pool sin nada pedido`)
-if (estante) console.log(`el estante con ${estante.n} pedidos y uno abierto, contra la cafetera abierta: ${(estante.suma / 1048576).toFixed(2)} MB`)
+if (estante) console.log(`el estante con ${estante.n} visitados, ${estante.abiertos.length} en memoria y Kaneki abierto, contra la cafetera abierta: ${(estante.suma / 1048576).toFixed(2)} MB`)
 console.log(`texturas en la placa   ${mb(v.texturas)} MB  (${v.llamadas} reservas)`)
 console.log(`render targets        ${mb(v.bufers)} MB`)
 // El tope es por contexto: cada uno tiene su memoria y su Context Lost.

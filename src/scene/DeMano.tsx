@@ -11,7 +11,7 @@
  */
 import { useEffect, useMemo } from 'react'
 import { useLoader } from '@react-three/fiber'
-import { Mesh, MeshStandardMaterial } from 'three'
+import { Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three'
 import type { Group, Material } from 'three'
 import { aplicarStickersTermo } from './stickersTermo'
 import { OptionalGLTFLoader } from './cargadores'
@@ -62,16 +62,20 @@ function useModelo(ruta: string, ps1: boolean) {
     // Una copia: la escena del caché es una sola, y la geometría se comparte.
     const modelo = scene.clone(true)
     const materiales: Material[] = []
+    const termo = ruta === modeloDeCosa('termo')
     modelo.traverse((o) => {
       if (!(o instanceof Mesh)) return
-      const nuevo = comoQuienLoLleva(o.material as MeshStandardMaterial, ps1)
+      const nuevo = termo ? materialSuelto() : comoQuienLoLleva(o.material as MeshStandardMaterial, ps1)
       o.material = nuevo
       materiales.push(nuevo)
     })
-    if (ruta === modeloDeCosa('termo')) aplicarStickersTermo(modelo)
+    if (termo) aplicarStickersTermo(modelo)
     return { modelo, materiales }
   }, [scene, ps1, ruta])
-  useEffect(() => () => materiales.forEach((m) => m.dispose()), [materiales])
+  useEffect(() => () => materiales.forEach((m) => {
+    if (m instanceof MeshBasicMaterial && m.map?.name === 'impresion-termo') m.map.dispose()
+    m.dispose()
+  }), [materiales])
   return modelo
 }
 
@@ -107,7 +111,7 @@ export function CosaDeClip({ nombre, ps1 }: Props & { nombre: string }) {
   const modelo = useModelo(modeloDeCosa(nombre), ps1)
   // Lo del cuarto que reemplaza se esconde recién con ésta montada (`Cuarto.tsx`):
   // si su .glb falla, el termo del cuarto sigue a la vista y no queda ninguno.
-  useEffect(() => usarCosas([nombre]), [nombre])
+  useEffect(() => modelo.children.length ? usarCosas([nombre]) : undefined, [modelo, nombre])
   return (
     <group ref={grupo}>
       <primitive object={modelo} />

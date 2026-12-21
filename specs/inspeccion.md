@@ -5,7 +5,7 @@ cafetera de frente y de perfil, sola sobre negro y con su ficha al costado. El
 2026-12-14 dijo que se haga. La fase 1 fue **un objeto, la espresso, sólo en
 escritorio y detrás de `?inspeccion`**. La fase 2 (2026-12-20, pedida por Fabri
 de viva voz) suma **el estante**: una señal en Pool lleva a la biblioteca, y ahí
-seis objetos se miran de cerca igual que la espresso. Desde la fase 2 está
+hoy se pueden inspeccionar siete piezas. Desde la fase 2 está
 **prendida por omisión**; `?inspeccion=no` la apaga.
 
 Las capturas de referencia están en
@@ -65,9 +65,9 @@ código: ningún valor de acá sale de ellos.
    costado: `Cerrar [Esc]` arriba, el nombre, una tabla de etiqueta y valor
    (tipo, creador, año…) y una nota con humor, con algunas palabras en negrita
    (`**así**` en `objetos.ts`). El panel es negro entero: nada de la escena se
-   transparenta detrás de la tabla. Son el pato de goma, Suzanne, el
-   cubo de Rubik, la consola portátil, el tocadiscos y la cámara de rollo: los
-   que tienen algo para contar de cómo trabajamos.
+   transparenta detrás de la tabla. El estante tiene el pato de goma, el peluche
+   de Ken Kaneki, Suzanne, el cubo de Rubik, la consola portátil, el tocadiscos
+   y la cámara de rollo.
 
 **Quién se toca dónde.** Un objeto con `donde` se toca sólo en ese lugar fuera
 del menú; el resto, desde los lugares del menú (`disponible`, en
@@ -91,8 +91,8 @@ caché de `useGLTF` para no volver a bajarla.
 para la altura de la base de cada pieza. El vuelo arranca centrado sobre
 los límites horizontales reales de la malla. Tanto el teclado como el puntero
 esperan a que termine el regreso para abrir otra pieza. La caja y el botón usan la
-misma distribución de siete columnas y tres filas abiertas (15 huecos libres) que `biblioteca()`, verificada contra
-las seis anclas del GLB en `objetos.test.ts`. La malla `suelto_<id>` se
+misma distribución de siete columnas y tres filas abiertas (14 huecos libres) que `biblioteca()`, verificada contra
+las siete anclas del GLB en `objetos.test.ts`. La malla `suelto_<id>` se
 oculta sólo cuando se dibuja el modelo de inspección y vuelve al aterrizar
 o desmontar la vista. Durante la descarga se sigue viendo la original.
 Cada pieza tiene una escala de exhibición (`aumento`) de entre 1,1 y 4,5.
@@ -102,11 +102,19 @@ vértice inferior sobre la madera, incluido el cuerpo del pato.
 Los objetos móviles reciben luz por vértice. Se excluyen del horneado de
 sombras sobre los muebles para que al levantarlos no quede la silueta fija.
 
-**Los modelos sueltos** salen de los mismos constructores que usa
+**Seis modelos sueltos** salen de los mismos constructores que usa
 `biblioteca()` (`utileria.pato`, `mobiliario.camara`…), con una sola
 textura pintada de 512², como el piloto de la espresso, en
-`public/models/objetos/estante-<id>.glb`. Los hace la sesión que tiene Blender,
-no ésta.
+`public/models/objetos/estante-<id>.glb`. Los genera `objetos-estante.py`.
+
+**El peluche de Ken Kaneki** ocupa la columna 4 de la fila 2, contando desde
+cero. Se ve sentado al lado del pato, con el pelo en mechones de fieltro,
+un ojo gris y otro rojo. La pieza de 36 cm se muestra a escala 1,22 en el
+estante. El modelo de inspección se abre casi de frente, permite girarlo
+360° y se carga sólo al pasar el puntero o enfocar su botón. Se hizo en
+Blender tomando como referencia las dos fotos de Fabri. La luz de la copia
+del estante está horneada en los vértices y el bordado usa su propio mapa
+de 192 × 192. La ficha conserva los 14.574 triángulos y el atlas de 512.
 
 ## Los pósters
 
@@ -139,17 +147,25 @@ Fabri del 2026-12-20: grandes, nítidos, enmarcados y de frente.
 
 ## La cafetera, el mate, el termo y el latte
 
-La ficha del mate recupera el perfil y la decoración anteriores al
-cambio de modelo. Conserva el fondo cerrado y la bombilla dentro de la
-yerba. Los termos de mano, mesa e inspección comparten las catorce
-calcomanías que eligió Fabri de su lámina. La impresión es un WebP sin
-pérdida de 512 × 512, compuesto antes de publicar. Durante la descarga el
-termo mantiene su azul. El frente muestra a Boca y Messi. Al girarlo se ven
-Cerati, Fernet, el Diego, Love Mate, AC/DC, Gardel, Back to the Future, AFA,
-la Libertadores, Deadpool, The Beatles y Playadito. La fuente está en
-`origen/texturas/lamina-stickers-termo.png`.
+La bombilla del mate conserva un tramo recto inclinado 12° desde la yerba
+hasta la boquilla. Sólo se curva la punta. La mesa y la ficha conservan
+la misma silueta al girar el mate de perfil. En el sillón la mano usa la
+misma malla y las mismas UV. Ver el ajuste de los dedos en [personajes](personajes.md).
 
-La cafetera de goteo de la ficha tiene dos jarras, placas, controles
+Los dos termos usan el modelo de la mano con cilindro, pie, tapa y asa
+negro mate y pico cebador rojo. La misma geometría de `prop-termo.glb`
+ocupa el lugar del termo de referencia de la mesa. Mientras llega el archivo se ve el
+termo horneado y se puede entrar al estudio aunque la descarga falle. Cada inspección mantiene la impresión
+del objeto que se tocó, incluso después de visitar el otro puesto.
+
+La lámina de `origen/texturas/lamina-stickers-termo.png` se reparte en dos
+WebP sin pérdida de 512 × 512, uno por lugar. Equipo lleva Boca, Messi,
+AFA, Libertadores, Playadito, Fernet y Love Mate. Joaquín lleva al Diego,
+Cerati, AC/DC, The Beatles, Gardel, Back to the Future y Deadpool. El
+termo conserva su negro mientras llega la impresión.
+
+La cafetera de goteo de la ficha conserva la franja naranja continua
+sin emblemas en el esmalte. Tiene dos jarras, placas, controles
 y paneles esmaltados. El mate tiene una base cerrada y la bombilla
 entra por la yerba, por dentro de la virola. El termo abre la misma
 ficha desde la mesa de Equipo y desde la mano izquierda de Joaquín
@@ -157,10 +173,9 @@ en Servicios. El blanco y el origen de regreso siguen a `prop_termo`
 durante la cebada. En la mesa, dos cilindros independientes impiden
 que el mínimo de 20 cm haga que los dos objetos se tapen al hacer clic.
 
-El termo usa el mismo `prop-termo.glb` y los mismos dibujos que el de la
-mano. La textura de los stickers comparte geometría y color por vértice
-con el acero del termo. Las UV se generan en una copia para preservar
-la malla que se usa al medir los contactos.
+La textura usa una copia de las coordenadas y del color de los vértices.
+Las posiciones originales y los índices se conservan para que las mediciones
+de manos sigan siendo válidas.
 
 Del mismo pedido: la cafetera de goteo de la mesada izquierda de la cocina
 (desde Cocina), el mate de la mesa del rincón (desde Equipo, con la yerba y la

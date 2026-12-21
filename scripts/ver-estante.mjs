@@ -1,6 +1,6 @@
 /**
  * El recorrido del estante, en capturas: Pool con su señal, el viaje, el
- * estante sin cruces, un objeto abierto, y la vuelta con Esc.
+ * estante sin cruces, cada pieza abierta, el giro de Kaneki y la vuelta a Pool.
  *
  *   URL=http://localhost:4184/ node scripts/ver-estante.mjs [carpeta] [objeto] [--video]
  *
@@ -20,7 +20,7 @@ const CARGA = 22_000
 /** Un viaje de cámara entre dos lugares, con margen. */
 const VIAJE = 4_000
 /** El nombre de la ficha de cada objeto del estante: es el de su botón. */
-const NOMBRES = { pato: 'Pato de goma', suzanne: 'Suzanne', rubik: 'Cubo de Rubik', consola: 'Consola portátil', tocadiscos: 'Tocadiscos', camara: 'Cámara de rollo' }
+const NOMBRES = { pato: 'Pato de goma', suzanne: 'Suzanne', rubik: 'Cubo de Rubik', consola: 'Consola portátil', tocadiscos: 'Tocadiscos', camara: 'Cámara de rollo', kaneki: 'Peluche de Kaneki' }
 
 mkdirSync(salida, { recursive: true })
 const nav = await chromium.launch({ args: ['--use-angle=default', '--enable-gpu', '--ignore-gpu-blocklist'] })
@@ -85,14 +85,41 @@ for (const id of Object.keys(NOMBRES)) {
   await p.mouse.move(antes.x, antes.y)
   await p.waitForTimeout(450)
   const { x, y } = await punto()
+  if (id === 'kaneki' && !await p.evaluate(({ x, y }) => document.elementFromPoint(x, y) instanceof HTMLCanvasElement, { x, y })) {
+    throw Error('El punto del peluche está tapado y no recibe el clic en el canvas')
+  }
   await p.mouse.click(x, y)
   await p.waitForFunction((id) => window.__inspeccion.estado.abierto === id && window.__inspeccion.estado.progreso > 0.99, id)
-  await foto(`pieza-${id}`)
-  await p.keyboard.press('Escape')
+  if (id === 'kaneki') {
+    const ficha = p.getByRole('dialog', { name: NOMBRES.kaneki, exact: true })
+    await ficha.waitFor({ state: 'visible' })
+    const panel = await ficha.boundingBox()
+    const centro = { x: Math.round(panel.x / 2), y: Math.round(PANTALLA.height / 2) }
+    // El cursor «grab» confirma que el rayo toca la malla cargada.
+    await p.mouse.move(centro.x, centro.y)
+    await p.waitForFunction(({ x, y }) => document.elementFromPoint(x, y)?.style.cursor === 'grab', centro)
+    await foto('pieza-kaneki-frente')
+    const giroInicial = await p.evaluate(() => window.__inspeccion.estado.giro.y)
+    await p.mouse.down()
+    await p.mouse.move(centro.x + 390, centro.y, { steps: 30 })
+    await p.mouse.up()
+    await p.waitForFunction(inicial => {
+      const { abierto, giro } = window.__inspeccion.estado
+      return abierto === 'kaneki' && Math.abs(giro.y - inicial - Math.PI) < 0.2
+    }, giroInicial)
+    // El modelo alcanza el ángulo del puntero mediante un resorte.
+    await p.waitForTimeout(800)
+    await foto('pieza-kaneki-trasera')
+    await ficha.getByRole('button', { name: 'Cerrar', exact: true }).click()
+    await ficha.waitFor({ state: 'hidden' })
+  } else {
+    await foto(`pieza-${id}`)
+    await p.keyboard.press('Escape')
+  }
   await p.waitForFunction(() => window.__inspeccion.estado.progreso === 0)
 }
 await p.keyboard.press('Escape')
-await p.waitForTimeout(VIAJE)
+await p.waitForFunction(() => window.__inspeccion.enDestino('pool'))
 await foto('7-de-vuelta')
 await senal.waitFor({ state: 'visible' })
 

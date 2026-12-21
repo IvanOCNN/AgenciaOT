@@ -1,5 +1,4 @@
 /** Intercambio de la malla con Blender. El atlas KTX2 queda en el documento original. */
-import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { deepStrictEqual } from 'node:assert'
 import { NodeIO } from '@gltf-transform/core'
@@ -9,8 +8,7 @@ import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer'
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready])
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder })
-const ruta = '5848957:public/models/objetos/mate-equipo.glb'
-const doc = await io.readBinary(execFileSync('git', ['show', ruta]))
+const doc = await io.read('public/models/objetos/mate-equipo.glb')
 const nodo = doc.getRoot().listNodes()[0]
 const malla = nodo.getMesh().listPrimitives()[0]
 const atributos = ['POSITION', 'NORMAL', 'TEXCOORD_0']

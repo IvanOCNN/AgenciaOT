@@ -82,6 +82,13 @@ async function preparar({ id, accion, altura, modelPath, ruta }) {
   scene.scale.setScalar(altura / (caja.max.y - caja.min.y))
   scene.position.y = -caja.min.y * scene.scale.y
   async function abrir(path) {
+    if (path === modeloDeCosa('mate')) {
+      // Node no tiene ImageBitmap para el WebP del mate. Quitar sólo la
+      // textura de esta copia y medir las caras y transformaciones reales.
+      const mate = await io.read(join(raiz, path))
+      for (const textura of mate.getRoot().listTextures()) textura.dispose()
+      return loader.parseAsync((await io.writeBinary(mate)).slice().buffer, '')
+    }
     const bytes = await readFile(join(raiz, path))
     return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '')
   }

@@ -1484,16 +1484,25 @@ de nombre, mide ése.
 
 ### Termo de la mesa y bombilla de Equipo
 
-El cuarto `e7d9927663` conserva las luces, materiales y triángulos del
-horneado anterior. La bombilla queda dentro de la virola y el termo
+El cuarto `2e82ffaff8` conserva el horneado anterior y agrega el peluche
+de Kaneki como malla independiente de 4.480 triángulos. `kaneki-estante.py`
+le da luz en Blender y `extraer-termo-equipo.mjs` anexa `suelto_kaneki`,
+`ancla_kaneki` y el bordado al archivo. La ubicación y la escala se toman de
+`objetos.ts`. El ancla `ancla_mate_equipo` queda en el eje de la copa.
+Se mueve junto con el mate 9 cm hacia −X y 11 cm hacia +Z en glTF para
+que la cámara de Equipo tenga línea de vista a los dos recipientes. La bombilla queda dentro de la virola y el termo
 de la mesa es una malla aparte, `suelto_termo_equipo`, con origen de
 inspección en `ancla_termo_equipo`. El atlas sigue usando el primer canal
-de UV. El segundo y el atributo `_termo_pared` ubican los stickers sin
-volver a pintar el asa, la tapa ni el pico.
+de UV. El segundo y el atributo `_termo_pared` se conservan en la malla de respaldo.
+En el sitio, `montarTermoMesa` reemplaza esa pieza por una instancia de
+`prop-termo.glb` en el eje del cilindro y le aplica la impresión de Equipo.
+Si falla la descarga queda la pieza horneada. La bombilla sigue los mismos
+siete centros de la ficha en su plano local, con 12° de inclinación y un
+arco de radio 59 mm sólo en los dos segmentos de la boquilla.
 
 Para reproducir el ajuste puntual se necesita el GLB original
 `cuarto.de9ee07f24.glb` de `5848957`, extraído con `git archive`.
-Ejecutar `node scripts/extraer-termo-equipo.mjs src/scene/cuarto-publicado.json <salida> <glb-original>`
+Ejecutar `node scripts/extraer-termo-equipo.mjs src/scene/cuarto-publicado.json <salida> <glb-original> blender/salida/kaneki/kaneki.json`
 y publicar el GLB y el manifiesto juntos. Los índices y la agrupación
 dependen de ese horneado. En el siguiente horneado partir de `armar-cuarto.py` para
 incluir el ancla y la bombilla corregida. `hornear-cuarto.py` conserva
