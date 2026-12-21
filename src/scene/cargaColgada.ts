@@ -28,6 +28,14 @@ let avances = 0
 /** Cuántos pedazos del estudio llegaron hasta ahora. */
 export const leerAvances = () => avances
 
+// La preparación del equipo y el gato se vigila aparte, una vez listo el cuarto.
+let avancesModelos = 0
+export const leerAvancesModelos = () => avancesModelos
+export const progresoModelo = (avisar?: (e: ProgressEvent) => void) => (e: ProgressEvent) => {
+  avancesModelos++
+  avisar?.(e)
+}
+
 let bajado = false
 /**
  * El .glb terminó de bajar. Desde ahí lo que falta —parsear, transcodificar el

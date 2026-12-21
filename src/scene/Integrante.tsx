@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ComponentType } from 'react'
 import { CanvasTexture } from 'three'
 import type { Group } from 'three'
@@ -98,15 +98,35 @@ function Sombra() {
   )
 }
 
-export function Integrante({ puesto, datos, cafeActivo }: { puesto: Puesto; datos: TeamMember; cafeActivo: boolean }) {
+/** Un modelo fallido cuenta como resuelto apenas se monta el respaldo. */
+function SinModelo({ onListo }: { onListo: () => void }) {
+  useEffect(onListo, [onListo])
+  return null
+}
+
+export function Integrante({ puesto, datos, cafeActivo, onListo }: {
+  puesto: Puesto
+  datos: TeamMember
+  cafeActivo: boolean
+  onListo: (puesto: string) => void
+}) {
   const punto = useAncla(puesto.ancla)
-  const objetivo = useAncla(puesto.mirarA ? { objeto: puesto.mirarA, desde: 'centro' } : null)
+  const anclaObjetivo = useMemo(() => puesto.mirarA ? { objeto: puesto.mirarA, desde: 'centro' as const } : null, [puesto.mirarA])
+  const objetivo = useAncla(anclaObjetivo)
   const giroAncla = useGiroDe(puesto.girarConElAncla ? puesto.ancla.objeto : null)
   // Oculto hasta tener el shader, como los objetos: si no, compila en el cuadro y traba.
   const [grupo, setGrupo] = useState<Group | null>(null)
   const compilado = useCompilado(grupo)
 
-  if (!punto || !datos.modelPath || (puesto.girarConElAncla && giroAncla === null)) return null
+  const marcarListo = useCallback(() => onListo(puesto.id), [onListo, puesto.id])
+  // Suspense deja montar el grupo recién con el cuerpo, la pose y sus cosas
+  // preparados. Después se espera su compilación, antes de iniciar el barrido.
+  useEffect(() => {
+    if (compilado) marcarListo()
+  }, [compilado, marcarListo])
+
+  if (!datos.modelPath) return <SinModelo onListo={marcarListo} />
+  if (!punto || (puesto.girarConElAncla && giroAncla === null) || (puesto.mirarA && !objetivo)) return null
 
   // Si el puesto dice a qué mirar, el ángulo se calcula; si no, va el directo.
   // Calcularlo es más confiable que escribir radianes a ojo.
@@ -120,7 +140,7 @@ export function Integrante({ puesto, datos, cafeActivo }: { puesto: Puesto; dato
   const enLaMano = cosa && { mano: cosa.mano, nodo: <cosa.Cosa ps1={esCuerpoPs1(datos.texturePath)} /> }
 
   return (
-    <ModelBoundary label={datos.name} fallback={null}>
+    <ModelBoundary label={datos.name} fallback={<SinModelo onListo={marcarListo} />}>
       <group ref={setGrupo} visible={compilado} position={punto.toArray()} rotation={[0, giro, 0]}>
         <Sombra />
         <CharacterModel

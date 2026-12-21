@@ -119,8 +119,8 @@ if (PS1.activo && !ShaderLib.basic.uniforms.uGrillaPs1) {
   }
   #endif
 `
-  // Sólo los programas de three que proyectan vértices. El revelado y el
-  // contorno siguen encontrando el include en su onBeforeCompile.
+  // Sólo los programas de three que proyectan vértices. Las líneas de
+  // la entrada tienen su propio shader y conservan la precisión de subpíxel.
   for (const shader of Object.values(ShaderLib)) {
     if (!shader.vertexShader.includes('#include <project_vertex>')) continue
     shader.uniforms.uGrillaPs1 = { value: grillaPs1 }

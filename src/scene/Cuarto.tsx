@@ -15,7 +15,7 @@ import {
   Vector2,
 } from 'three'
 import type { Material, Object3D, Texture } from 'three'
-import { entrada, revelarMateriales } from './revelado'
+import { entrada } from './revelado'
 import { useCompilado } from './compilar'
 import { NOMBRE_ESPACIO } from './anclas'
 import { conKTX2, OptionalGLTFLoader } from './cargadores'
@@ -23,7 +23,7 @@ import { vigilarDescarga } from './cargaColgada'
 import { aplicarStickersTermo, montarTermoMesa } from './stickersTermo'
 import { crearPantallas } from './pantallasVivas'
 import { crearVidrio, lluvia } from './lluvia'
-import { conos, crearCono } from './conos'
+import { crearCono } from './conos'
 import { REEMPLAZA, cosaEnUso, modeloDeCosa } from './cosasDeClip'
 import { colgarPendulo, moverPendulo } from './pendulo'
 import { BLOOM, CONOS, GENTE_NUEVA, HORNEADO, SIN_POST } from './luz'
@@ -94,9 +94,8 @@ function sinLuz(m: MeshStandardMaterial, pantallas: Texture, luz: Luz): Material
 
 /**
  * La paleta de lo que brilla, con la fuerza de cada color: `FUERZAS` en
- * `taller.py`, que viaja en el material. Va en una textura flotante y lineal,
- * no en el shader: el revelado de la entrada le pisa el `onBeforeCompile` a
- * todos los materiales. Lo que pasa del umbral dispara el halo de `Post`; sin
+ * `taller.py`, que viaja en el material. Va en una textura flotante y lineal.
+ * Lo que pasa del umbral dispara el halo de `Post`. Sin
  * halo no se aplica, porque sería sólo más blanco.
  */
 function conFuerzas(paleta: Texture | null, fuerzas: unknown) {
@@ -156,7 +155,6 @@ function TermoMesa({ cuarto }: { cuarto: Object3D }) {
       materiales.push(o.material)
     })
     aplicarStickersTermo(mesa, undefined, true)
-    revelarMateriales(mesa, 'aparece')
     return () => {
       mesa.removeFromParent()
       padre.add(anterior)
@@ -170,7 +168,11 @@ function TermoMesa({ cuarto }: { cuarto: Object3D }) {
 }
 
 /** El estudio, la portada: carga el .glb horneado y le pone la luz por zonas. */
-export function Cuarto({ onListo, ocultarConos = false }: { onListo?: () => void; ocultarConos?: boolean }) {
+export function Cuarto({ onListo, onPreparado, ocultarConos = false }: {
+  onListo: () => void
+  onPreparado: () => void
+  ocultarConos?: boolean
+}) {
   const gltf = useGLTF(CUARTO, undefined, undefined, extender)
   const { scene } = gltf
   const atlas = use(cargarAtlas(gltf))
@@ -178,6 +180,7 @@ export function Cuarto({ onListo, ocultarConos = false }: { onListo?: () => void
   const pantallas = useMemo(() => crearPantallas(), [])
   const antes = useRef(new Vector2())
   const porSubir = useRef<Texture[]>([])
+  const avisado = useRef(false)
   const raiz = useRef<Object3D>(null)
   const mallasCono = useRef<Mesh[]>([])
   // El péndulo del reloj, colgado de su punta: con `?vida=no` queda quieto.
@@ -189,7 +192,7 @@ export function Cuarto({ onListo, ocultarConos = false }: { onListo?: () => void
   )
 
   useEffect(() => {
-    onListo?.()
+    onListo()
   }, [onListo])
 
   useEffect(() => {
@@ -204,15 +207,13 @@ export function Cuarto({ onListo, ocultarConos = false }: { onListo?: () => void
       originales.set(o, o.material)
       o.material = previo
       if (previo.name === 'cono') {
-        // Después de lo opaco, y apagado hasta el final de la entrada (o con `?conos=no`).
+        // Después de lo opaco, salvo con `?conos=no`.
         o.renderOrder = 1
         o.visible = false
         deCono.push(o)
       }
     })
     mallasCono.current = deCono
-    // No se revela: aparece con el frente. Hasta ahí el plano es del contorno.
-    revelarMateriales(modelo, 'aparece')
     // Las texturas se suben de a una durante el plano: todas juntas en el primer
     // cuadro del barrido eran un tirón justo cuando entra el color.
     const texturas = new Set<Texture>()
@@ -241,20 +242,22 @@ export function Cuarto({ onListo, ocultarConos = false }: { onListo?: () => void
   const compilado = useCompilado(modelo)
 
   useFrame((estado, dt) => {
-    // Durante el plano no se dibuja: ni un mueble tapando las líneas.
+    // Montar el cuarto libera las anclas del equipo. Recién con el último
+    // atlas en la placa y el programa listo se puede abrir el plano.
     if (raiz.current) raiz.current.visible = compilado && (entrada.terminado || entrada.progreso.value > 0)
     const textura = porSubir.current.pop()
     if (textura) estado.gl.initTexture(textura)
+    if (compilado && !porSubir.current.length && !avisado.current) {
+      avisado.current = true
+      onPreparado()
+    }
 
     // Cuánto se movió el mouse en este cuadro: es lo que acelera las pantallas.
     const movido = estado.pointer.distanceTo(antes.current)
     antes.current.copy(estado.pointer)
     pantallas.avanzar(dt, Math.min(1, movido * 12))
-    // La ciudad aparece cuando termina la entrada: el vidrio no lleva el barrido.
     lluvia.tiempo.value = estado.clock.elapsedTime
-    lluvia.aparece.value = entrada.terminado ? Math.min(1, lluvia.aparece.value + dt * 1.2) : 0
-    conos.aparece.value = lluvia.aparece.value
-    mostrar(mallasCono.current, CONOS && entrada.terminado && !ocultarConos)
+    mostrar(mallasCono.current, CONOS && !ocultarConos)
     esconderReemplazados(reemplazados)
     moverPendulo(pendulo, estado.clock.elapsedTime)
   })

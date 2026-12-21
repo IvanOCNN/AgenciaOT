@@ -17,8 +17,7 @@ import { costoEscena } from './costo'
 import { bufer, escalaBufer } from './bufer'
 import { formatoDeLuz } from './formatoDeLuz'
 import { ajustarGrillaPs1, buferPs1, PS1 } from './ps1'
-import { entrada } from './revelado'
-import { FXAA, MASCARA, TONO, TRAMA, mezclaDeTono } from './tono'
+import { FXAA, MASCARA, TONO, TRAMA } from './tono'
 import { pintarMascara } from './mascara'
 import { crearBloom } from './bloom'
 import { BLOOM, GRADO_PS1, HALO, UMBRAL } from './luz'
@@ -31,7 +30,7 @@ const ACES = typeof window !== 'undefined' && window.location.search.includes('a
  * La pasada final: la escena se dibuja a un búfer aparte y de ahí a la
  * pantalla, con el antialias, el tono y el paso a 8 bits en una sola llamada.
  *
- * **El look es sin trama y con el tono `media`** desde el 2026-12-12: lo eligió
+ * **Sin PS1, el look es sin trama y con el tono `media`** desde el 2026-12-12: lo eligió
  * Fabri mirando las láminas. La trama Bayer sobre todo el cuadro era lo que nos
  * hacía ver granulados; ver `specs/imagen.md` y `tono.ts`, que tiene las
  * perillas. `?trama=1&tono=no` es la imagen de antes.
@@ -40,8 +39,7 @@ const ACES = typeof window !== 'undefined' && window.location.search.includes('a
  * toda en el tercio oscuro, donde 256 niveles por canal no alcanzan: queda un
  * ruido fijo de un paso de los 255, que no se ve y evita los escalones.
  *
- * **La trama sigue en el código** para `?trama=1`, para el look PS1 y para el
- * plano de la carga, que no cambió: el tono y el sin-trama entran con el color.
+ * **La trama sigue en el código** para `?trama=1` y para el look PS1.
  * Es *dither ordenado*: reduce los tonos y disimula los saltos con un patrón
  * fijo. Todo va por `#ifdef`, así que cada variante compila sólo lo suyo.
  *
@@ -95,9 +93,6 @@ const TRAMA_EN_CLAROS = 0.3
  */
 const PUNTO_SUELTO = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('muertos') ? null : 0.2
 
-/** Cuánto entran el tono y el sin-trama de `tono.ts`, de 0 a 1. Uniform compartido: se escribe por cuadro. */
-const mezcla = { value: 0 }
-
 const VERTEX = /* glsl */ `
   varying vec2 vUv;
 
@@ -118,8 +113,6 @@ const FRAGMENT = /* glsl */ `
   uniform float uTramaEnClaros;
   uniform float uTramaPs1;
   uniform vec2 uTamano;
-  // Cuánto entran el tono y el sin-trama: 0 durante el plano de la carga.
-  uniform float uMezcla;
   uniform float uExposicion;
   uniform float uGamma;
   uniform float uVineta;
@@ -268,8 +261,7 @@ const FRAGMENT = /* glsl */ `
     #ifdef BLOOM_SOLO
     lineal = gHalo;
     #elif defined(BLOOM)
-    // El halo entra con el color: el plano de la carga no brilla.
-    lineal += gHalo * uMezcla;
+    lineal += gHalo;
     #endif
     #ifdef TONO
     // Exposición, gamma, ACES y viñeta, en ese orden y sobre luz lineal.
@@ -285,9 +277,9 @@ const FRAGMENT = /* glsl */ `
     tono = mix(tono, conTinte, saturado * smoothstep(0.5, 2.0, alto) * 0.85);
     #endif
     tono *= 1.0 - uVineta * smoothstep(0.4, 1.4, length(uv - 0.5) * 2.0);
-    return mix(aPantalla(lineal), aPantalla(tono), uMezcla);
+    return aPantalla(tono);
     #elif defined(PS1)
-    return mix(aPantalla(lineal), gradoPs1(lineal), uMezcla);
+    return gradoPs1(lineal);
     #else
     #ifdef ACES
     lineal = aces(lineal);
@@ -362,6 +354,12 @@ const FRAGMENT = /* glsl */ `
     vec3 color = suavizado(uv);
     #endif
 
+    #ifdef SIN_TRAMA
+    // Sin escalones ni patrón: sólo un ruido de un paso de los 255, que es lo
+    // que evita el banding al pasar a 8 bits. Triangular, para que no module.
+    vec3 liso = color + (azar(gl_FragCoord.xy) + azar(gl_FragCoord.xy + 71.0) - 1.0) / 255.0;
+    gl_FragColor = vec4(liso, 1.0);
+    #else
     float luz = dot(color, vec3(0.2126, 0.7152, 0.0722));
     float fuerza = mix(1.0, uTramaEnClaros, smoothstep(0.0, 0.6, luz));
 
@@ -377,12 +375,6 @@ const FRAGMENT = /* glsl */ `
 
     vec3 tramado = floor(color * uNiveles + umbral + 0.5) / uNiveles;
 
-    #ifdef SIN_TRAMA
-    // Sin escalones ni patrón: sólo un ruido de un paso de los 255, que es lo
-    // que evita el banding al pasar a 8 bits. Triangular, para que no module.
-    vec3 liso = color + (azar(gl_FragCoord.xy) + azar(gl_FragCoord.xy + 71.0) - 1.0) / 255.0;
-    gl_FragColor = vec4(mix(tramado, liso, uMezcla), 1.0);
-    #else
     gl_FragColor = vec4(tramado, 1.0);
     #endif
   }
@@ -497,7 +489,6 @@ export function Post() {
         uTramaEnClaros: { value: TRAMA_EN_CLAROS },
         uTramaPs1: { value: GRADO_PS1.trama },
         uTamano: { value: new Vector2(1, 1) },
-        uMezcla: mezcla,
         uExposicion: { value: TONO?.exposicion ?? (PS1.activo ? GRADO_PS1.exposicion : 1) },
         uContraste: { value: GRADO_PS1.contraste },
         uSaturacion: { value: GRADO_PS1.saturacion },
@@ -547,13 +538,10 @@ export function Post() {
   }, [destino, material, bloom, tamano.width, tamano.height, dpr])
 
   // Prioridad 1: r3f deja de dibujar solo y el orden lo manejamos acá. Los
-  // demás `useFrame` —cámara, entrada, personajes— corren antes, sin prioridad,
+  // demás `useFrame` —cámara, personajes— corren antes, sin prioridad,
   // así que para cuando llega este cuadro la escena ya está acomodada.
   useFrame(() => {
     const t0 = performance.now()
-
-    // El tono y el sin-trama entran con el color: el plano de la carga no cambia.
-    mezcla.value = entrada.terminado ? 1 : mezclaDeTono(entrada.progreso.value)
 
     const deshacer = MASCARA ? pintarMascara(escena) : null
     // Con un objeto abierto el estudio está en negro entero: no se dibuja.

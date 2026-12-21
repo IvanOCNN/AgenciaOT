@@ -130,7 +130,7 @@ dobla como papel. La consola lo disimulaba subdividiendo la geometría, y eso
 acá sería rehacer el modelo. `?afin=` lo prende para mirarlo.
 
 **Lo que se midió en píxeles se escribe en píxeles CSS.** Los shaders que
-trabajan en `gl_FragCoord` —la entrada, el rayado— leen `escalaBufer`: píxeles
+trabajan en `gl_FragCoord` dentro del estudio leen `escalaBufer`: píxeles
 del búfer por píxel CSS. Lo escribe `Post`, y `Entrada` cuando no hay pasada
 final (`?sinpost`). Así un número dice lo mismo con PS1 o sin él, mientras
 entre en un píxel del búfer.
@@ -412,21 +412,20 @@ resuelto y gratis.
 ## Abierto
 
 **La pantalla de carga ya no existe como pantalla: la espera es el
-espectáculo.** Negro, el espacio dibujado en líneas blancas, las superficies
-entrando en bloques grises que muestran dónde va a dar la luz, y un frente que
-barre desde el centro cambiándolos por el render. Antes había un cartel que
+espectáculo.** Negro, el espacio dibujado en líneas blancas, ondas finas de
+puntos grises sobre las superficies y un frente que barre desde el centro
+para dejar ver el estudio completo. Antes había un cartel que
 latía diciendo "ENCENDIENDO LA CABAÑA", y eso era una pantalla de carga de las
 de siempre puesta delante de la que sí queremos mostrar.
 
 **Va en blanco y negro, y eso es una decisión.** Todo lo que se ve antes de que
-el barrido termine —el fondo del <html>, la cortina del DOM, el fondo del
+el barrido empiece —el fondo del <html>, la cortina del DOM, el fondo del
 canvas, las líneas del contorno y los bloques— está en negro, gris y blanco
 puros. Antes estaba teñido con el azulado de la marca (`#070d16`, `#dce8f5`) y
 el efecto era otro: el wireframe se leía como una escena nocturna a medio
 dibujar en vez de un plano técnico, y el paso del hueco al wireframe se notaba
 como **dos cargas seguidas** porque el fondo ya tenía color. El color entra
-recién con el barrido, cuando `<Entrada>` lleva el fondo del negro a
-`NOCHE_FONDO`.
+recién con el barrido. Detrás del plano, la noche ya tiene la luz definitiva.
 
 **Se llegó a sacar entera y se volvió atrás el mismo día**, el 2026-09-03. Se
 entendió mal un pedido: lo que había que sacar era la pantalla previa, no ésta.
@@ -457,7 +456,13 @@ barrido. El detalle, en [la entrada del estudio](#el-estudio-es-la-portada).
 `EdgesGeometry` en el navegador le costaba a la cabaña entre 510 y 700 ms de
 hilo principal.
 
-**El plano se rehízo contra la captura de basement el 2026-10-13.** El reclamo:
+**Las ondas del plano.** Los puntos quedan anclados a la obra. Su brillo sigue
+crestas curvas que cruzan varias superficies, con espacio negro entre ondas.
+El vidrio queda limpio. El contorno usa su propia resolución y líneas con
+bordes suavizados. El plano se retira sobre la imagen final, después de
+`Post`, para que el estilo PS1 se aplique sólo al estudio.
+
+**Antecedente de la cabaña, 2026-10-13.** El reclamo:
 "un segundo donde no se ve la cabaña y se ven líneas", los píxeles "muy grandes
 a comparación de la referencia" y el rastro del cursor "mal optimizado y
 replicado". Medido sobre la captura y arreglado en `revelado.ts`, `Entrada.tsx`
@@ -678,8 +683,8 @@ líneas que el espacio tiene, y la obra en negro es lo que tapa las de atrás y
 lleva los cuadraditos mientras `cuarto.glb` baja. Durante la carga no se ve
 ningún mueble ni persona: el estudio entra con el frente. El detalle está en
 [`rendimiento.md`](rendimiento.md#la-entrada). `Contorno.tsx` lo
-dibuja. Los vidrios no llevan el barrido: quedan negros durante la
-carga y la ciudad se enciende cuando termina.
+dibuja. Los vidrios quedan negros durante la carga. La ciudad y la lluvia se
+ven al mismo tiempo que los marcos de los ventanales, en el mismo barrido.
 
 Hay que volver a correrlo cada vez que `hornear-cuarto.py` exporta la obra.
 
@@ -1294,8 +1299,8 @@ un punto por píxel CSS —`gl_FragCoord` dividido por `escalaBufer`, y uno por
 píxel del búfer con PS1— que se espesa hacia el piso y se ralea de perfil, sin
 mezcla ni escritura de profundidad. Ojo: el glTF da vuelta la v, así que en
 three vale 1 en la boca y 0 en la punta.
-Aparece con la ciudad, al terminar la entrada, así que el plano de la carga no
-lo paga. **Los de las campanas de la isla no llegan a la tapa** (`corta` en
+Aparece con la ciudad desde el primer cuadro de color.
+**Los de las campanas de la isla no llegan a la tapa** (`corta` en
 `mobiliario.colgante`, `CONO_ISLA` en `armar-cuarto.py`): desde *equipo* la línea
 a la cara de quien se sienta pasa a 17 cm del eje del cono, a 1,25–1,36 m, y un
 cono entero la tapaba siempre, por angosto que fuera. Se cortan a 1,48 m y el
@@ -1312,9 +1317,8 @@ una cortina de puntos.
 
 **El halo.** Lo que brilla lleva una fuerza por color de la paleta (`FUERZAS`
 en `taller.py`), que viaja en el material `brilla` como `ot_fuerzas`.
-`Cuarto.tsx` arma con eso una paleta flotante y lineal —no se puede en el
-shader: el revelado de la entrada le pisa el `onBeforeCompile` a todos los
-materiales—. Lo que pasa de 1,6 en el canal más alto (`umbral`) dispara el
+`Cuarto.tsx` arma con eso una paleta flotante y lineal.
+Lo que pasa de 1,6 en el canal más alto (`umbral`) dispara el
 halo: `bloom.ts`, a la mitad del tamaño CSS del canvas —mide lo mismo con
 cualquier dpr—, umbral y dos vueltas de desenfoque separable, y se suma en luz
 lineal antes del tono. La tele y los acentos más oscuros no llegan al umbral.

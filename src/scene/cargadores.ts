@@ -6,6 +6,7 @@ import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js'
 import { DefaultLoadingManager, FileLoader, Group, Loader, TextureLoader } from 'three'
 import type { Texture, WebGLRenderer } from 'three'
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { progresoModelo } from './cargaColgada'
 
 /** El decodificador de Draco, copiado de three a `public/` en la instalación. */
 const DRACO = '/draco/'
@@ -69,7 +70,7 @@ export class TexturaLoader extends Loader<Texture> {
     archivo.load(
       url,
       (bytes) => void ktx2Preparado.then(() => ktx2.parse(bytes as ArrayBuffer, onLoad, onError)).catch(onError),
-      onProgress,
+      progresoModelo(onProgress),
       onError,
     )
   }
@@ -130,7 +131,7 @@ export class OptionalGLTFLoader extends GLTFLoader {
     onLoad: (result: GLTF) => void,
     onProgress?: (event: ProgressEvent) => void,
   ) {
-    super.load(url, onLoad, onProgress, (err) => {
+    super.load(url, onLoad, progresoModelo(onProgress), (err) => {
       console.warn(`[OT Web] Se omite un archivo que no se pudo leer: ${url}`, err)
       onLoad({ scene: new Group(), animations: [] } as unknown as GLTF)
     })
@@ -142,5 +143,14 @@ export class PersonajeGLTFLoader extends GLTFLoader {
   constructor() {
     super()
     conDecodificadores(this)
+  }
+
+  load(
+    url: string,
+    onLoad: (result: GLTF) => void,
+    onProgress?: (event: ProgressEvent) => void,
+    onError?: (error: unknown) => void,
+  ) {
+    super.load(url, onLoad, progresoModelo(onProgress), onError)
   }
 }

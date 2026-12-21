@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PACIENCIA, QUIETA, VIGILANCIA_INICIAL, colgada, leerAvances, tic, vigilarDescarga } from './cargaColgada'
+import { PACIENCIA, QUIETA, VIGILANCIA_INICIAL, colgada, leerAvances, leerAvancesModelos, progresoModelo, tic, vigilarDescarga } from './cargaColgada'
 import type { Vigilancia } from './cargaColgada'
 
 function correr(segundos: number, visible: boolean, avanzo: (s: number) => boolean, desde = VIGILANCIA_INICIAL) {
@@ -9,6 +9,18 @@ function correr(segundos: number, visible: boolean, avanzo: (s: number) => boole
 }
 
 describe('la carga colgada', () => {
+  it('los bytes de los personajes no disfrazan una descarga colgada del cuarto', () => {
+    const cuarto = leerAvances()
+    const modelos = leerAvancesModelos()
+    const evento = new Event('progress') as ProgressEvent
+    const vistos: ProgressEvent[] = []
+    progresoModelo((e) => vistos.push(e))(evento)
+    progresoModelo()(evento)
+    expect(vistos).toEqual([evento])
+    expect(leerAvancesModelos()).toBe(modelos + 2)
+    expect(leerAvances()).toBe(cuarto)
+  })
+
   it('una descarga quieta se rinde recién a la PACIENCIA', () => {
     expect(colgada(correr(PACIENCIA - 1, true, () => false))).toBe(false)
     expect(colgada(correr(PACIENCIA, true, () => false))).toBe(true)

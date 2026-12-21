@@ -225,16 +225,15 @@ Cada perilla está documentada en el archivo que la lee (`ps1.ts`, `luz.ts`,
 
 **`?entrada=` es para calibrar el plano de la carga.** Los cuadraditos se juzgan
 contra la captura de referencia, y sin esto cada número había que mirarlo en la
-ventana de tres segundos y medio que el wireframe está en pantalla — una ventana
+ventana de poco más de dos segundos que el wireframe está en pantalla — una ventana
 que además se corre sola según lo que tarde la red. Con el progreso clavado, el
 tiempo sigue corriendo y lo único que no avanza es el frente: se saca la captura
 cuando uno quiere y se comparan dos ajustes uno al lado del otro. `?entrada=0` es el plano entero; `?entrada=0.5`, el barrido por la mitad.
 
 Va de la mano con `window.__entrada`, que en desarrollo expone el estado del
-efecto —progreso, contorno, cuántos materiales tienen el shader inyectado— y es
+efecto —progreso, contorno y reloj de las ondas— y es
 lo que lee `scripts/ver-entrada.mjs` para poder decir, junto a cada captura, en
-qué punto se sacó. Una captura negra y una captura donde el efecto directamente
-no se inyectó se ven exactamente igual.
+qué punto se sacó.
 
 ---
 
@@ -265,7 +264,7 @@ src/
     luz.ts, tono.ts, ps1.ts   las perillas de la luz, del tono y del look PS1 (y sus ?parámetros)
     Post.tsx           la pasada final: PS1, tono, trama, FXAA, halo; bloom.ts, bufer.ts, formatoDeLuz.ts
     Entrada.tsx, revelado.ts, Contorno.tsx   la entrada: el barrido y el wireframe horneado
-    Precompilar.tsx, compilar.ts   compilar los shaders antes del barrido, sin trabar el hilo
+    compilar.ts        compilar los shaders antes del barrido, sin trabar el hilo
     cargadores.ts, precarga.ts, cargaColgada.ts   los loaders (Draco, KTX2), la precarga y la carga que se cuelga
     anclas.ts, useAncla.ts   ubicar cosas por el nombre de un nodo del .glb, sin coordenadas a mano
     estudio.ts         los puestos y los lugares: tres secciones y cuatro rincones
@@ -389,8 +388,8 @@ preguntar por el include: `'#include <beginnormal_vertex>'`.
 **Un `discard` desactiva el early-Z.** Es la optimización que evita sombrear
 píxeles que después quedan tapados; en un interior, con paredes detrás de
 paredes, se paga en cada cuadro y para siempre. Si hace falta ocultar algo,
-pintarlo sale más barato que descartarlo. La entrada del estudio lo usa, pero
-sólo mientras dura: al cerrar, `limpiarRevelado()` devuelve el shader de siempre.
+pintarlo sale más barato que descartarlo. El barrido usa `discard` sólo en
+el plano que se desmonta al terminar la entrada.
 
 **Modular un efecto por la luminancia del fragmento satura sobre lo blanco.** La
 nieve tiene luminancia 0,9: cualquier factor mayor que 1 la lleva al tope y la
@@ -464,9 +463,9 @@ UV.** Cada isla paga su margen en el atlas, por chica que sea: el pool solo daba
 atlas por zona viajan como `baseColor` de materiales `luz_<zona>` sin mallas:
 van después de `meshopt` o desaparecen.
 
-**`revelado.ts` pisa `onBeforeCompile` y `customProgramCacheKey`.** Un material
-que inyecta su propio shader los encadena con un accessor, como
-`MaterialPorZonas`.
+**El plano de la entrada se dibuja aparte.** Antes `revelado.ts` pisaba
+`onBeforeCompile` y `customProgramCacheKey`. Ahora `Contorno` compone las
+ondas y las líneas sobre el render definitivo, con su propia profundidad.
 
 **Un atlas de luz rectangular o con `udim_source='ORIGINAL_AABB'` no
 empaqueta.** Usaba del 12 al 18% del espacio, o pasaba del 100% con las islas

@@ -2,7 +2,6 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { useTexture } from '@react-three/drei'
-import { revelarMateriales } from './revelado'
 import { CLIP_ALIASES, clipNameFromPath } from './clips'
 import { avanzarPose, clipDePose, clipPropio, iniciarPose, sinHuesosDeMas, stripRootMotion } from './clipsDePose'
 import { arrancaDe, escucharReinicio, esperaDelCafe, reiniciar, repetirDesdeBucle, volverAlBucle } from './bucleDeClip'
@@ -522,13 +521,6 @@ function Rig({
         o.visible = i === 0
       })
     }
-
-    // Acá **no** se revela: los efectos de más abajo todavía no reemplazaron
-    // los materiales del FBX por los definitivos, y revelar ahora inyectaría el
-    // barrido en materiales que están por tirarse. Es lo que dejaba a la gente
-    // fuera del efecto: aparecían de golpe en vez de materializarse con el
-    // resto. Cada efecto que asigna materiales llama a `revelarMateriales`
-    // cuando termina, que es cuando existe el material que hay que tocar.
   }, [scene])
 
   /**
@@ -649,11 +641,6 @@ function Rig({
       }
     })
 
-    // Recién ahora, con el material definitivo puesto. Si la entrada todavía
-    // corre, el personaje se materializa con el barrido como todo lo demás; si
-    // ya pasó, esto no hace nada y entra derecho.
-    revelarMateriales(scene, true)
-
     return () => {
       for (const { mesh, original } of applied) {
         const current = mesh.material
@@ -707,9 +694,6 @@ function Rig({
       }
     })
 
-    // Con el material ya puesto, como en el efecto de la textura.
-    revelarMateriales(scene, true)
-
     return () => {
       for (const { mesh, original } of applied) {
         const current = mesh.material
@@ -719,16 +703,6 @@ function Rig({
       }
     }
   }, [scene, delCuerpo, silhouette, ghost, accentColor])
-
-  /**
-   * El caso que no toca ninguno de los dos efectos de arriba: sin textura, sin
-   * silueta y sin estela. Se queda con el material del FBX, y aun así tiene que
-   * entrar con el barrido como todo lo demás.
-   */
-  useLayoutEffect(() => {
-    if (texturePath || silhouette || ghost !== undefined) return
-    revelarMateriales(scene, true)
-  }, [scene, texturePath, silhouette, ghost])
 
   /**
    * Reproducir el clip que corresponda cuando el modelo sí tiene animaciones.

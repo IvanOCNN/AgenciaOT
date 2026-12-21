@@ -69,10 +69,7 @@ for (const ms of MOMENTOS) {
   const nombre = join(SALIDA, `entrada-${String(ms).padStart(5, '0')}ms.png`)
   await pagina.screenshot({ path: nombre })
 
-  // Y lo que la entrada dice de sí misma en ese mismo instante. Es lo que
-  // convierte "no se ve el wireframe" en un dato: si el progreso ya está en 1
-  // el barrido terminó antes de tiempo; si los materiales tratados son 0, el
-  // shader no se inyectó en ninguno y el efecto no existe.
+  // El tiempo de las ondas sigue corriendo aunque ?entrada= congele el frente.
   const e = await pagina.evaluate(() => {
     const w = window.__entrada
     if (!w) return null
@@ -80,12 +77,12 @@ for (const ms of MOMENTOS) {
       progreso: +w.estado.progreso.value.toFixed(3),
       contorno: +w.estado.contorno.value.toFixed(3),
       terminado: w.estado.terminado,
-      tratados: w.tratados,
+      tiempo: +w.estado.tiempo.value.toFixed(2),
     }
   })
 
   const det = e
-    ? `progreso ${String(e.progreso).padEnd(6)} contorno ${String(e.contorno).padEnd(6)} materiales ${String(e.tratados).padEnd(4)} terminado ${e.terminado}`
+    ? `progreso ${String(e.progreso).padEnd(6)} contorno ${String(e.contorno).padEnd(6)} ondas ${e.tiempo}s terminado ${e.terminado}`
     : '(sin __entrada)'
   console.log(`  ${String(ms).padStart(5)} ms   ${det}`)
 }

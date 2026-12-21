@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useThree } from '@react-three/fiber'
 import { WebGLRenderTarget } from 'three'
 import type { Camera, Material, Object3D, Scene, WebGLRenderer } from 'three'
-import { conMaterialesLimpios, entrada } from './revelado'
+import { SIN_POST } from './luz'
 
 /**
  * Compilar shaders sin trabar el hilo principal.
@@ -43,21 +43,17 @@ function esperar(gl: WebGLRenderer, materiales: Set<Material>) {
   })
 }
 
-/**
- * Compila lo que `objeto` usa ahora y, si la entrada sigue abierta, también lo
- * que va a usar cuando cierre: si no, el cierre recompila en el cuadro.
- */
+/** Compila los materiales de `objeto` para el destino de la pasada final. */
 export function compilar(gl: WebGLRenderer, objeto: Object3D, camara: Camera, escena: Scene) {
   bufer ??= new WebGLRenderTarget(1, 1)
   const previo = gl.getRenderTarget()
-  gl.setRenderTarget(bufer)
-  // `compile` manda los programas al driver en esta misma llamada; lo asíncrono es sólo la espera.
-  const materiales = gl.compile(objeto, camara, escena)
-  if (!entrada.terminado) {
-    for (const m of conMaterialesLimpios(objeto, () => gl.compile(objeto, camara, escena))) materiales.add(m)
+  gl.setRenderTarget(SIN_POST ? null : bufer)
+  try {
+    // `compile` manda los programas al driver en esta misma llamada.
+    return esperar(gl, gl.compile(objeto, camara, escena))
+  } finally {
+    gl.setRenderTarget(previo)
   }
-  gl.setRenderTarget(previo)
-  return esperar(gl, materiales)
 }
 
 /** `true` cuando los shaders de `objeto` están compilados: hasta ahí, mejor no mostrarlo. */

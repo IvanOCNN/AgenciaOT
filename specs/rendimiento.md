@@ -1051,13 +1051,51 @@ que la escena va a ocupar, para que no haya salto de layout.
 
 ## La entrada
 
-### El estudio entra con un plano propio (2026-12-09)
+### El plano descubre el estudio completo
+
+El primer cuadro en color ya tiene el aspecto definitivo. El plano en blanco
+y negro se dibuja aparte, con su propia profundidad. Un único frente de
+cuadraditos lo retira desde el centro. Así se ven juntos el cuarto, el equipo,
+la ciudad tras los vidrios, las luces y las sombras. Ningún material del
+estudio cambia de transparencia ni de programa cuando termina la entrada.
+
+Las aristas blancas se suavizan a la escala de la pantalla, sin la trama ni
+el filtro de píxeles muertos de la escena PS1. Sobre la obra se encienden
+pocos arcos finos de puntos grises separados. Las crestas avanzan de forma
+continua, también si la red tarda. Con movimiento reducido quedan quietas y
+se omite el barrido.
+
+La precarga y el plano avanzan en paralelo. Se espera al montaje y la
+compilación de los integrantes y a la subida de las texturas del cuarto.
+La descarga de un cuerpo por sí sola no garantiza que esté en su puesto y
+con la primera pose puesta. El fallo de un modelo queda aislado.
+
+El plano tiene un mínimo de 2,1 s desde que se monta y el barrido dura
+0,64 s, con un paso máximo de 50 ms por cuadro. Si el contorno falla o no
+llega en 12 s a la vista se omite, sin mostrar el estudio a medio preparar. Si falta
+un personaje una vez preparado el cuarto, se esperan sus archivos mientras
+haya progreso. Tras 20 s visibles sin un byte, se omiten sólo los pendientes
+para que la portada se pueda usar y no aparezcan después del barrido.
+
+**Medición en Chromium y GTX 1050 Ti.** A 1920 × 1080, el plano entero
+con su propia profundidad llevaba el contexto del estudio a 35,7 MB de
+pico. Dibujando por franjas en la misma textura de un canal y con profundidad
+de 16 bits, el pico bajó a 31,3 MB. Cada franja usa hasta 1,5 MiB. La
+proyección y el reloj son los mismos en todo el cuadro. Por encima del área
+de Full HD se reduce la resolución del plano conservando su proporción.
+
+`scripts/probar-entrada.mjs` demora la textura de Iván 9,5 s. En la espera
+no deben verse ni vidrios ni cuerpos en la máscara. Con `?entrada=0.5` tienen
+que verse ambos y quedar líneas blancas en los bordes. También comprueba el
+cierre sin líneas en móvil con movimiento reducido.
+
+### Cómo entraba el estudio con su primer plano propio (2026-12-09)
 
 Pedido de Fabricio, mirando basement: sacar los puntos blancos del cursor, que
 en la carga no se vea ningún objeto ni modelo, y que las líneas no sean una
 cuadrícula "porque sí" sino el seguimiento del espacio. Lo que sigue más abajo
-es la historia de la cabaña, que se retiró el 2026-12-16; el estudio hoy entra
-así:
+es la historia de la cabaña, que se retiró el 2026-12-16. Antes de separar
+el plano del render del estudio, la entrada funcionaba así.
 
 - **El plano es un archivo aparte y chico.** `cuarto-contorno.glb` (38 KB) trae
   tres mallas: `contorno`, las aristas de la obra; `obra`, sus triángulos; y
@@ -1411,7 +1449,7 @@ tiene que haber una entrada por archivo, con `initiatorType: "link"`.
 
 ### Si el estudio no llega
 
-A los 12 segundos (`ESPERA_MAXIMA` en `CabinScene.tsx`) se abre la cortina
+A los 12 segundos a la vista (`ESPERA_MAXIMA` en `CabinScene.tsx`) se abre la cortina
 aunque no haya llegado nada: sin eso, una red cortada dejaría la pantalla en
 negro sobre un sitio que por lo demás anda. Si el `.glb` falla con un error, la
 portada pasa a `PortadaPlana`.

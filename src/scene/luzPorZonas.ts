@@ -142,8 +142,8 @@ const CON_LUZ_PS1 = PS1.activo && (LUZ_PS1.bandas > 0 || LUZ_PS1.saturacion !== 
 /**
  * Un `MeshBasicMaterial` que lee la luz de su zona.
  *
- * **El revelado de la entrada le pisa el `onBeforeCompile` a todos los
- * materiales**, y al terminar lo deja vacío. Para que lo nuestro sobreviva, la
+ * El revelado antiguo reemplazaba `onBeforeCompile`. Para admitir otras
+ * modificaciones sin perder el shader de luz por zonas, la
  * propiedad es un accesor: lo que otro asigne se guarda y corre después de lo
  * nuestro, y lo mismo con la llave del programa.
  */
