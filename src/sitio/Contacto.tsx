@@ -1,30 +1,40 @@
 import { contact } from '../data/services'
 
-/** El cierre. El mail a la vista en vez de un "Escribinos" que lo esconde. */
+const boton =
+  'flex min-h-14 items-center justify-between gap-6 border px-5 py-3 tipo-texto transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-green-soft sm:gap-10'
+
+/** Gmail abre un borrador en la cuenta del visitante. El correo queda a la vista. */
 export function Contacto() {
   return (
     <section
       id="contacto"
-      className="relative overflow-hidden border-t border-brand-hair px-7 pb-10 pt-[72px]"
+      className="relative overflow-hidden border-t border-brand-hair px-4 pb-10 pt-[72px] sm:px-7"
     >
-      {/* Todo en un mismo envoltorio: la sección entera sube y se funde de una
-          sola vez. Quien la levanta es `clavarPie`, que frena el panel de
-          arriba; acá sólo se acompaña con el fundido. */}
       <div data-revela className="revela">
-        <div className="border border-brand-hair p-7">
+        <div className="border border-brand-hair p-4 sm:p-7">
           <h2 className="tipo-titulo">Hablemos</h2>
           <p className="mt-3.5 max-w-[34rem] tipo-texto text-brand-cream/60">
-            Contanos qué necesitás y te decimos si podemos ayudarte. Si no es lo nuestro, también
-            te lo decimos.
+            Contanos cómo trabajás y qué querés resolver. Te ayudamos a definir por dónde empezar.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <a
-              href={`mailto:${contact.email}`}
-              className="border border-brand-green-soft px-[30px] py-4 tipo-cta text-brand-green-soft transition-colors hover:bg-brand-green-soft hover:text-brand-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-green-soft"
+              href={contact.whatsapp} target="_blank" rel="noopener noreferrer"
+              className={`${boton} border-brand-green-soft bg-brand-green-soft font-bold text-brand-ink hover:bg-transparent hover:text-brand-green-soft`}
             >
-              {contact.email}
+              WhatsApp <span aria-hidden="true">↗</span>
+            </a>
+            <a
+              href={contact.gmail} target="_blank" rel="noopener noreferrer"
+              title="Abrir Gmail"
+              aria-label={`Escribir a ${contact.email} en Gmail`}
+              className={`${boton} border-brand-cream/30 hover:border-brand-green-soft hover:text-brand-green-soft`}
+            >
+              <span className="break-all">{contact.email}</span> <span aria-hidden="true">↗</span>
             </a>
           </div>
+          <a href={`mailto:${contact.email}`} className="mt-2 inline-flex min-h-11 items-center tipo-texto text-brand-cream/65 underline underline-offset-4 hover:text-brand-cream">
+            Usar otra aplicación de correo
+          </a>
         </div>
 
         {/* La firma, del ancho de la pantalla: lo último que queda en la retina. */}

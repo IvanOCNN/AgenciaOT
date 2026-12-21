@@ -51,7 +51,7 @@ export function htmlSinJs(intro: string): string {
     `<p>Con qué trabajamos: ${esc(stack.map((l) => l.nombre).join(', '))}.</p>`,
     `<h2>Lo que hicimos</h2>${obras}`,
     `<h2>Quiénes somos</h2>${gente}`,
-    `<h2>Hablemos</h2><p>Contanos qué necesitás: <a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a></p>`,
+    `<h2>Hablemos</h2><p><a href="${enlace(contact.whatsapp)}">WhatsApp</a> · <a href="${enlace(contact.gmail)}">Escribir en Gmail</a> · <a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a></p>`,
     `<p><a href="${enlace(contact.linkedin)}" rel="noopener">LinkedIn</a> · <a href="${enlace(contact.instagram)}" rel="noopener">Instagram</a></p>`,
     `<p class="aviso">La portada es una escena 3D del estudio y necesita JavaScript.</p>`,
     `</main>`,

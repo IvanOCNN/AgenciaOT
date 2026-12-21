@@ -1,164 +1,155 @@
-import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react'
-import { projects } from '../data/projects'
+import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import type { Project } from '../data/projects'
 import { caseStudies } from '../data/caseStudies'
 
-// Cada maqueta va en su propio chunk: sólo se baja al abrir su proyecto.
-const MaquetaRequena = lazy(() => import('./maquetas/requena/MaquetaRequena'))
-const MaquetaCadama = lazy(() => import('./maquetas/cadama/MaquetaCadama'))
-const MaquetaMobot = lazy(() => import('./maquetas/mobot/MaquetaMobot'))
-
-/** La demo de cada proyecto que tiene una, con lo que se le indica al visitante. */
-const DEMOS: Record<string, { pista: string; demo: ReactNode }> = {
-  'repuestos-requena': { pista: 'Elegí un chat, escribí, usá "/" para respuestas rápidas', demo: <MaquetaRequena /> },
-  cadama: { pista: 'Buscá, filtrá, elegí talle y terminá la compra', demo: <MaquetaCadama /> },
-  mobot: { pista: 'Reservá una unidad, arrastrá leads en el pipeline y contestá con la IA', demo: <MaquetaMobot /> },
+const demos = {
+  'repuestos-requena': lazy(() => import('./maquetas/requena/MaquetaRequena')),
+  cadama: lazy(() => import('./maquetas/cadama/MaquetaCadama')),
+  mobot: lazy(() => import('./maquetas/mobot/MaquetaMobot')),
 }
 
 interface Props {
-  /** El proyecto abierto, o `null` con la ventana cerrada. */
-  indice: number | null
-  onCerrar: () => void
-  /** Pasar al proyecto anterior o siguiente sin cerrar. */
-  onMover: (pasos: number) => void
+  obra: Project
+  visible: boolean
+  ampliada: boolean
+  onAmpliar: (si: boolean) => void
+  controles: ReactNode
 }
 
-const flecha =
-  'grid size-11 place-items-center border border-brand-cream/20 tipo-texto text-brand-cream/70 transition-colors hover:border-brand-green-soft hover:text-brand-green-soft'
+const accion =
+  'inline-flex min-h-11 items-center justify-center gap-2 border border-brand-cream/25 px-4 tipo-cta transition-colors hover:border-brand-green-soft hover:text-brand-green-soft focus-visible:outline-brand-green-soft'
 
-/**
- * La ficha entera de un proyecto, encima de todo. Es un `<dialog>` nativo: el
- * foco queda adentro, Escape cierra y al cerrar vuelve a donde estaba. En el
- * teléfono ocupa la pantalla y se scrollea sola, en vez de estirar la página.
- */
-export function VentanaProyecto({ indice, onCerrar, onMover }: Props) {
+/** Si falla la descarga de una demo, el resto del portfolio sigue disponible. */
+class LimiteDemo extends Component<{ children: ReactNode }> {
+  state = { fallo: false }
+  static getDerivedStateFromError() {
+    return { fallo: true }
+  }
+
+  render() {
+    if (!this.state.fallo) return this.props.children
+    return (
+      <p role="alert" className="border border-brand-hair p-6 tipo-texto">
+        No pudimos cargar la demo. <button type="button" className="underline" onClick={() => location.reload()}>Volvé a cargar la página</button>
+      </p>
+    )
+  }
+}
+
+/** El portal conserva el chat, la reserva o el carrito al ampliar y volver. */
+export function VentanaProyecto({ obra, visible, ampliada, onAmpliar, controles }: Props) {
   const ventana = useRef<HTMLDialogElement>(null)
-  const abierta = indice !== null
+  const enPagina = useRef<HTMLDivElement>(null)
+  const enVentana = useRef<HTMLDivElement>(null)
+  const [soporte] = useState(() => document.createElement('div'))
+  const [cargada, setCargada] = useState<string>()
 
   useEffect(() => {
+    const hueco = enPagina.current
+    if (!hueco) return
+    const obs = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return
+      setCargada(obra.id)
+      obs.disconnect()
+    }, { rootMargin: '240px' })
+    obs.observe(hueco)
+    return () => obs.disconnect()
+  }, [obra.id])
+
+  useLayoutEffect(() => {
     const d = ventana.current
-    if (!d) return
-    if (abierta && !d.open) d.showModal()
-    if (!abierta && d.open) d.close()
-    if (!abierta) return
-    // Sin esto la rueda scrollea la página de atrás.
+    const lugar = ampliada ? enVentana.current : enPagina.current
+    if (!lugar || !d) return
+    lugar.appendChild(soporte)
+    if (!ampliada) return
+    d.showModal()
     const raiz = document.documentElement
     const antes = raiz.style.overflow
     raiz.style.overflow = 'hidden'
     return () => {
+      d.close()
       raiz.style.overflow = antes
     }
-  }, [abierta])
+  }, [ampliada, soporte])
 
-  // Cada proyecto arranca leído desde arriba.
-  useEffect(() => {
-    ventana.current?.querySelector('[data-desliza]')?.scrollTo(0, 0)
-  }, [indice])
-
-  const obra = indice === null ? null : projects[indice]
-  const caso = obra ? caseStudies[obra.id] : undefined
-  const demo = obra ? DEMOS[obra.id] : undefined
-  const partes: Array<[string, string]> = caso
-    ? [
-        ['El problema', caso.problem],
-        ['Qué hicimos', caso.solution],
-        ['Por qué así', caso.why],
-      ]
-    : []
+  const caso = caseStudies[obra.id]
+  const Demo = demos[obra.id]
+  const [pantalla, setPantalla] = useState({ id: obra.id, vista: caso.initial })
+  const onVista = useCallback((vista: string) => setPantalla({ id: obra.id, vista }), [obra.id])
+  const vista = pantalla.id === obra.id ? pantalla.vista : caso.initial
+  const [titulo, pista] = caso.screens[vista] ?? caso.screens[caso.initial]
+  const partes = [
+    ['El problema', caso.problem],
+    ['Qué hicimos', caso.solution],
+    ['Por qué así', caso.why],
+    ['Con qué', obra.stack.join(' · ')],
+  ]
 
   return (
-    <dialog
-      ref={ventana}
-      aria-labelledby="ventana-proyecto-titulo"
-      onClose={onCerrar}
-      // Tocar afuera del panel, sobre el fondo oscuro, también cierra.
-      onClick={(e) => e.target === e.currentTarget && onCerrar()}
-      className="m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-brand-cream backdrop:bg-black/75 backdrop:backdrop-blur-[2px] sm:m-auto sm:h-auto sm:max-h-[88dvh] sm:w-[min(64rem,92vw)] opacity-0 translate-y-4 transition-[opacity,translate,display,overlay] transition-discrete duration-300 open:translate-y-0 open:opacity-100 starting:open:translate-y-4 starting:open:opacity-0 motion-reduce:transition-none"
-    >
-      {obra && (
-        <div className="flex h-full max-h-[inherit] flex-col border-brand-hair bg-brand-ink sm:border">
-          <div className="flex items-center justify-between gap-4 border-b border-brand-hair px-5 py-3 sm:px-8">
-            <span className="tipo-rotulo text-brand-green-soft">
-              {String(indice! + 1).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}
-            </span>
-            <div className="flex items-center gap-2">
-              <button type="button" onClick={() => onMover(-1)} aria-label="Proyecto anterior" className={flecha}>
-                ←
-              </button>
-              <button type="button" onClick={() => onMover(1)} aria-label="Proyecto siguiente" className={flecha}>
-                →
-              </button>
-              <button type="button" onClick={onCerrar} aria-label="Cerrar" className={`${flecha} ml-3`}>
-                ✕
-              </button>
+    <>
+      <div className="mb-5 flex flex-wrap gap-3 sm:mb-7">
+        <button type="button" onClick={() => onAmpliar(true)} aria-haspopup="dialog" className={accion}>
+          <svg aria-hidden viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-4">
+            <path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5" />
+          </svg>
+          Ampliar demo
+        </button>
+        {obra.url && (
+          <a href={obra.url} target="_blank" rel="noopener noreferrer" className={`${accion} text-brand-green-soft`}>
+            Ver el sitio <span aria-hidden="true" className="text-base">↗</span>
+          </a>
+        )}
+      </div>
+
+      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_clamp(18rem,26vw,25rem)] lg:gap-[3vw]">
+        <div
+          ref={enPagina}
+          role="region"
+          aria-label={`Demo interactiva de ${obra.name}`}
+          className="min-h-[calc(min(640px,80dvh)+40px)] min-w-0 [&_.overscroll-contain]:overscroll-y-auto"
+        />
+        <aside aria-label="Sobre el proyecto" className="grid min-w-0 gap-5 sm:grid-cols-2 lg:grid-cols-1">
+          <div aria-live="polite" aria-atomic="true" className="border-l-2 border-brand-green-soft pl-4 sm:col-span-2 lg:col-span-1">
+            <p className="tipo-rotulo text-brand-green-soft">{titulo}</p>
+            <p className="mt-2 tipo-texto text-brand-cream">{pista}</p>
+          </div>
+          {partes.map(([nombre, texto]) => (
+            <div key={nombre} className="border-t border-brand-hair pt-4">
+              <h4 className="tipo-rotulo text-brand-cream/60">{nombre}</h4>
+              <p className="mt-2 tipo-texto text-brand-cream/85">{texto}</p>
+            </div>
+          ))}
+        </aside>
+      </div>
+
+      <dialog
+        ref={ventana}
+        aria-label={`Demo de ${obra.name}`}
+        onClose={() => onAmpliar(false)}
+        onClick={(e) => { if (e.target === e.currentTarget) onAmpliar(false) }}
+        className="m-auto max-h-dvh w-full max-w-none overscroll-contain bg-brand-ink text-brand-cream backdrop:bg-black/85 sm:max-h-[96dvh] sm:w-[min(92vw,80rem)] sm:border sm:border-brand-hair"
+      >
+        <div>
+          <div className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-brand-ink p-3 sm:px-5">
+            <span className="min-w-0 break-words tipo-rotulo" aria-live="polite">{obra.name}</span>
+            <div className="flex items-center gap-3">
+              {controles}
+              <button type="button" onClick={() => onAmpliar(false)} aria-label="Cerrar demo" className="grid size-11 place-items-center border border-brand-hair hover:text-brand-green-soft">✕</button>
             </div>
           </div>
-
-          <div data-desliza className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-10 pt-7 sm:px-8 sm:pt-9">
-            <p className="tipo-rotulo text-brand-cream/60">{obra.category}</p>
-            <h2
-              id="ventana-proyecto-titulo"
-              className="mt-3 break-words font-display text-[clamp(2.2rem,5vw,4rem)] font-extrabold uppercase leading-[0.92] tracking-[-0.015em]"
-            >
-              {obra.name}
-            </h2>
-            <p className="mt-4 max-w-[40rem] text-[15px] leading-[1.7] text-brand-cream/85">{obra.tagline}</p>
-            <p className="mt-3 max-w-[40rem] tipo-texto text-brand-cream/65">{obra.description}</p>
-
-            {obra.url && (
-              <a
-                href={obra.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-5 inline-flex min-h-11 items-center gap-2 border border-brand-cream/20 px-4 tipo-cta text-brand-cream/80 transition-colors hover:border-brand-green-soft hover:text-brand-green-soft"
-              >
-                Ver el sitio ↗
-              </a>
-            )}
-
-            {demo && (
-              <section aria-labelledby="maqueta-titulo" className="mt-9">
-                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                  <h3 id="maqueta-titulo" className="tipo-rotulo text-brand-green-soft">Probalo</h3>
-                  <p className="tipo-rotulo text-brand-cream/55">{demo.pista}</p>
-                </div>
-                <Suspense
-                  fallback={<div className="h-[min(660px,85dvh)] animate-pulse rounded-xl border border-brand-hair bg-white/5 motion-reduce:animate-none" />}
-                >
-                  {demo.demo}
-                </Suspense>
-              </section>
-            )}
-
-            {partes.length > 0 && (
-              <dl className="mt-10 grid gap-x-10 gap-y-7 sm:grid-cols-3">
-                {partes.map(([titulo, texto]) => (
-                  <div key={titulo} className="border-t border-brand-hair pt-4">
-                    <dt className="tipo-rotulo text-brand-green-soft">{titulo}</dt>
-                    <dd className="mt-2.5 tipo-texto text-brand-cream/75">{texto}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-
-            <div className="mt-10 grid gap-x-10 gap-y-7 sm:grid-cols-[2fr_1fr]">
-              <div className="border-t border-brand-hair pt-4">
-                <p className="tipo-rotulo text-brand-green-soft">Lo que hace</p>
-                <ul className="mt-2.5 grid list-none gap-x-8 p-0 sm:grid-cols-2">
-                  {obra.features.map((f) => (
-                    <li key={f.text} className="border-b border-brand-hair py-2.5 tipo-texto text-brand-cream/80">
-                      {f.text}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="border-t border-brand-hair pt-4">
-                <p className="tipo-rotulo text-brand-green-soft">Con qué</p>
-                <p className="mt-2.5 tipo-texto text-brand-cream/70">{obra.stack.join(' · ')}</p>
-              </div>
-            </div>
-          </div>
+          <div ref={enVentana} className="sm:px-5 sm:pb-5" />
         </div>
+      </dialog>
+
+      {(cargada === obra.id || ampliada) && createPortal(
+        <LimiteDemo key={obra.id}>
+          <Suspense fallback={<p role="status" className="grid h-[min(640px,80dvh)] place-items-center bg-white/5 tipo-rotulo">Cargando demo…</p>}>
+            <Demo visible={visible || ampliada} onVista={onVista} />
+          </Suspense>
+        </LimiteDemo>,
+        soporte,
       )}
-    </dialog>
+    </>
   )
 }

@@ -131,7 +131,7 @@ function texto(g: CanvasRenderingContext2D, p: Project, i: number, y0: number) {
   g.fillText(p.category.toUpperCase(), x, y0 + 74 + 24 + cuerpo * 0.86 + 58)
   g.letterSpacing = '0px'
 
-  // Cuatro entran sin tocar el nombre; el resto se lee en la ventana.
+  // Cuatro entran sin tocar el nombre.
   const visibles = p.features.slice(0, 4)
   g.font = `400 28px ${MONO}`
   const base = ALTO_PORTADA - 56 - (visibles.length - 1) * 48

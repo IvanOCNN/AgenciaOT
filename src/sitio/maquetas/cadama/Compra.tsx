@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { producto } from '../../../data/maquetas/cadama'
 import { SERIF, pesos } from './dibujo'
 import { costoEnvio, descuento, subtotal, unidades, type Entrega, type Linea, type Pago } from './estado'
@@ -9,9 +9,10 @@ const caja = 'bg-white p-5 @2xl:p-7'
 const campo = `${foco} mt-1.5 min-h-11 w-full border border-[#8a5a62] bg-[#f3e9e8] px-3 text-[14px] text-[#3d0a17] placeholder:text-[#9c8589]`
 
 function Paso({ n, titulo, children }: { n: number; titulo: string; children: ReactNode }) {
+  const id = useId()
   return (
-    <section className={caja} aria-labelledby={`paso-${n}`}>
-      <h4 id={`paso-${n}`} className="flex items-center gap-3 text-[22px] text-[#3d0a17]" style={{ fontFamily: SERIF }}>
+    <section className={caja} aria-labelledby={id}>
+      <h4 id={id} className="flex items-center gap-3 text-[22px] text-[#3d0a17]" style={{ fontFamily: SERIF }}>
         <span aria-hidden className="grid size-8 shrink-0 place-items-center bg-[#730020] text-[14px] font-extrabold text-white" style={{ fontFamily: 'inherit' }}>
           {n}
         </span>
@@ -72,6 +73,7 @@ const PAGOS: Array<{ id: Pago; titulo: string; sello: string; bajada: string }> 
 ]
 
 export function Compra({ lineas, ir }: Props) {
+  const id = useId()
   const [entrega, setEntrega] = useState<Entrega>('retiro')
   const [cp, setCp] = useState('')
   const [pago, setPago] = useState<Pago | null>(null)
@@ -148,10 +150,10 @@ export function Compra({ lineas, ir }: Props) {
 
           <Paso n={2} titulo="¿Cómo querés recibirlo?">
             <div className="grid gap-3">
-              <Opcion nombre="entrega" elegida={entrega === 'retiro'} onElegir={() => setEntrega('retiro')} titulo="Retiro en el local" derecha={<span className="text-[#2e6b3a]">Gratis</span>}>
+              <Opcion nombre={`${id}-entrega`} elegida={entrega === 'retiro'} onElegir={() => setEntrega('retiro')} titulo="Retiro en el local" derecha={<span className="text-[#2e6b3a]">Gratis</span>}>
                 Retirás por el local, en Resistencia. Te avisamos por WhatsApp cuando esté listo.
               </Opcion>
-              <Opcion nombre="entrega" elegida={entrega === 'domicilio'} onElegir={() => setEntrega('domicilio')} titulo="Envío a domicilio">
+              <Opcion nombre={`${id}-entrega`} elegida={entrega === 'domicilio'} onElegir={() => setEntrega('domicilio')} titulo="Envío a domicilio">
                 Ponés tu código postal y te mostramos cuánto sale.
               </Opcion>
               {entrega === 'domicilio' && (
@@ -165,10 +167,10 @@ export function Compra({ lineas, ir }: Props) {
                       value={cp}
                       onChange={(e) => setCp(e.target.value.replace(/\D/g, ''))}
                       placeholder="3500"
-                      aria-describedby="cp-ayuda"
+                      aria-describedby={`${id}-cp-ayuda`}
                     />
                   </label>
-                  <p id="cp-ayuda" className="mt-2 text-[12.5px] text-[#5a4045]" aria-live="polite">
+                  <p id={`${id}-cp-ayuda`} className="mt-2 text-[12.5px] text-[#5a4045]" aria-live="polite">
                     {envio
                       ? `${envio.zona}: ${envio.costo ? pesos(envio.costo) : 'gratis, por el monto de la compra'}.`
                       : 'Probá con 3500 (Gran Resistencia) o con 1414 (otra zona).'}
@@ -183,7 +185,7 @@ export function Compra({ lineas, ir }: Props) {
               {PAGOS.map((x) => (
                 <Opcion
                   key={x.id}
-                  nombre="pago"
+                  nombre={`${id}-pago`}
                   elegida={pago === x.id}
                   onElegir={() => setPago(x.id)}
                   titulo={x.titulo}

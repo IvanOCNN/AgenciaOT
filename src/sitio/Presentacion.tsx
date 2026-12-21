@@ -1,127 +1,107 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { projects } from '../data/projects'
 import { Carrusel, type ControlCarrusel } from './carrusel/Carrusel'
 import { VentanaProyecto } from './VentanaProyecto'
 
 const flecha =
-  'grid size-11 place-items-center border border-brand-cream/20 tipo-texto text-brand-cream/70 transition-colors hover:border-brand-green-soft hover:text-brand-green-soft'
+  'grid size-11 place-items-center border border-brand-cream/25 text-xl transition-colors hover:border-brand-green-soft hover:text-brand-green-soft focus-visible:outline-brand-green-soft'
 
-/** La ficha del proyecto que está al centro del carrusel; el resto, en la ventana. */
-function Ficha({
-  indice,
-  mover,
-  onAbrir,
-}: {
-  indice: number
-  mover: (pasos: number) => void
-  onAbrir: () => void
-}) {
-  const obra = projects[indice]
+/** La portada, el caso y la demo siempre muestran el mismo proyecto. */
+export function Presentacion() {
+  const [activo, setActivo] = useState(0)
+  const [visible, setVisible] = useState(false)
+  const [ampliada, setAmpliada] = useState(false)
+  const [conFoco, setConFoco] = useState(false)
+  const carrusel = useRef<ControlCarrusel>(null)
+  const ficha = useRef<HTMLElement>(null)
+  const demo = useRef<HTMLDivElement>(null)
+  const obra = projects[activo]
 
-  return (
-    <div className="mt-6">
-      <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-5">
-        <div aria-live="polite" className="min-w-0 flex-[1_1_22rem]">
-          <div className="flex flex-wrap items-baseline gap-x-[18px] gap-y-1.5">
-            <span className="tipo-rotulo text-brand-green-soft">{String(indice + 1).padStart(2, '0')}</span>
-            <h3 className="tipo-subtitulo min-w-0 break-words">{obra.name}</h3>
-            <span className="tipo-rotulo text-brand-cream/60">{obra.category}</span>
-          </div>
-          <p className="mt-3 max-w-[34rem] tipo-texto text-brand-cream/70">{obra.tagline}</p>
-        </div>
+  // Al llegar a la demo se detiene la deriva. Las flechas y el arrastre siguen
+  // disponibles, incluso si el lienzo ya quedó arriba de la pantalla.
+  useEffect(() => {
+    const zona = demo.current
+    if (!zona) return
+    // No alcanza con que asomen los botones al pie de una pantalla alta.
+    const obs = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), {
+      rootMargin: '0px 0px -144px 0px',
+    })
+    obs.observe(zona)
+    return () => obs.disconnect()
+  }, [])
 
-        <div className="flex items-center gap-2">
-          <span className="mr-3 tipo-rotulo text-brand-cream/60">
-            {String(indice + 1).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}
-          </span>
-          <button type="button" onClick={() => mover(-1)} aria-label="Proyecto anterior" className={flecha}>
-            ←
-          </button>
-          <button type="button" onClick={() => mover(1)} aria-label="Proyecto siguiente" className={flecha}>
-            →
-          </button>
-        </div>
-      </div>
+  const elegir = (indice: number) => {
+    setActivo(indice)
+    ficha.current?.focus({ preventScroll: true })
+    ficha.current?.scrollIntoView({ block: 'start' })
+  }
 
-      <button
-        type="button"
-        onClick={onAbrir}
-        aria-haspopup="dialog"
-        className="mt-3 min-h-11 tipo-texto text-brand-cream/70 underline underline-offset-4 transition-colors hover:text-brand-cream"
-      >
-        Ver el proyecto →
+  const controles = (
+    <div className="flex shrink-0 items-center gap-2">
+      <span className="mr-2 tipo-rotulo tabular-nums text-brand-cream/65">
+        <span className="text-brand-green-soft">{String(activo + 1).padStart(2, '0')}</span>
+        {' / '}{String(projects.length).padStart(2, '0')}
+      </span>
+      <button type="button" onClick={() => carrusel.current?.mover(-1)} aria-label="Proyecto anterior" className={flecha}>
+        ←
+      </button>
+      <button type="button" onClick={() => carrusel.current?.mover(1)} aria-label="Proyecto siguiente" className={flecha}>
+        →
       </button>
     </div>
   )
-}
-
-/** Lo que aparece parado en la entrada: lo que dejamos hecho. El hero va entre el estudio y el panel, en `Hero.tsx`. */
-export function Presentacion() {
-  const [activo, setActivo] = useState(0)
-  const [abierto, setAbierto] = useState<number | null>(null)
-  const carrusel = useRef<ControlCarrusel>(null)
-
-  // Dentro de la ventana, pasar de proyecto también mueve el carrusel de atrás.
-  const moverAbierto = (pasos: number) => {
-    setAbierto((i) => (i === null ? i : (i + pasos + projects.length) % projects.length))
-    carrusel.current?.mover(pasos)
-  }
 
   return (
-    <div
-      id="inicio"
-      className="flex flex-col gap-2.5 bg-black px-[clamp(18px,4vw,48px)] pb-6 pt-[18px]"
-    >
-      <section id="proyectos" className="pt-10">
-        <div data-revela className="revela flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-          <h2 className="tipo-titulo">Lo que hicimos</h2>
-          <p className="max-w-[24rem] tipo-texto text-brand-cream/60">
-            Sistemas propios y a medida, del problema a producción.
-          </p>
-        </div>
+    <div id="inicio" className="bg-black px-[clamp(18px,4vw,48px)] pb-14 sm:pb-24">
+      <section id="proyectos" className="pt-14">
+        <h2 data-revela className="revela tipo-titulo">Lo que hicimos</h2>
 
-        {/* A todo el ancho, sin el margen del panel: la lente dobla la tira contra los bordes. */}
-        <div className="-mx-[clamp(18px,4vw,48px)] mt-8 h-[min(100vw,34rem)] sm:h-[min(36vw,72vh,52rem)]">
+        {/* A todo el ancho para que la lente doble la tira contra los bordes. */}
+        <div className="-mx-[clamp(18px,4vw,48px)] mt-4 h-[min(84vw,30rem)] sm:h-[min(32vw,64vh,48rem)]">
           <Carrusel
             ref={carrusel}
             obras={projects}
             onActivo={setActivo}
-            onElegir={setAbierto}
-            quieto={abierto !== null}
+            onElegir={elegir}
+            quieto={visible || conFoco || ampliada}
           />
         </div>
-        <p className="mt-2 text-center tipo-rotulo text-brand-cream/50">Arrastrá para recorrer · tocá uno para verlo</p>
+        <p className="text-center tipo-rotulo text-brand-cream/55">Arrastrá para recorrer · Tocá para probar</p>
 
-        <Ficha
-          indice={activo}
-          mover={(pasos) => carrusel.current?.mover(pasos)}
-          onAbrir={() => setAbierto(activo)}
-        />
-        <VentanaProyecto indice={abierto} onCerrar={() => setAbierto(null)} onMover={moverAbierto} />
-      </section>
+        <article
+          ref={ficha}
+          tabIndex={-1}
+          aria-labelledby="proyecto-activo"
+          onFocus={() => setConFoco(true)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setConFoco(false)
+          }}
+          className="mt-8 scroll-mt-[var(--alto-barra)] border-t border-brand-hair pt-6 outline-none sm:mt-12"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+            <div aria-live="polite" aria-atomic="true" className="min-w-0 flex-[1_1_30rem]">
+              <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
+                <h3 id="proyecto-activo" className="font-display text-[clamp(1.75rem,3.2vw,3.75rem)] font-bold uppercase leading-none">
+                  {obra.name}
+                </h3>
+                <span className="tipo-rotulo text-brand-green-soft">{obra.category}</span>
+              </div>
+              <p className="mt-2.5 tipo-texto text-brand-cream/75">{obra.tagline}</p>
+            </div>
+            {controles}
+          </div>
 
-      <section className="mt-24 pb-2">
-        <div data-revela className="revela flex flex-wrap items-stretch">
-          <div className="relative min-h-[360px] min-w-0 flex-[1_1_20rem] overflow-hidden sm:min-h-[480px]">
-            <img loading="lazy" decoding="async"
-              src="/img/obra-pensamos.webp"
-              alt=""
-              className="absolute inset-0 h-full w-full object-contain opacity-85"
+          <div ref={demo} className="mt-5">
+            <VentanaProyecto
+              obra={obra}
+              visible={visible}
+              ampliada={ampliada}
+              onAmpliar={setAmpliada}
+              controles={controles}
             />
-            <div className="absolute inset-0 hidden bg-gradient-to-r from-transparent from-45% to-black sm:block" />
           </div>
-          <div className="flex min-w-0 flex-[1_1_22rem] flex-col justify-center gap-6 py-8 sm:p-10">
-            <p className="tipo-rotulo text-brand-green-soft">Cómo lo pensamos</p>
-            <p className="font-display text-[clamp(1.9rem,3.6vw,3.4rem)] font-extrabold uppercase leading-[0.98] tracking-[-0.01em]">
-              No reemplazamos a quien atiende, factura o vende.
-            </p>
-            <p className="max-w-[30rem] tipo-texto text-brand-cream/70">
-              Le sacamos de encima lo repetido, para que le quede el trabajo que sí requiere criterio.
-            </p>
-          </div>
-        </div>
+        </article>
       </section>
-
     </div>
   )
 }

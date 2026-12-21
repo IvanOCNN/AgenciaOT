@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { categorias, envioGratis, producto, productos } from '../../../data/maquetas/cadama'
 import { Compra, Listo } from './Compra'
 import { C, SANS, pesos } from './dibujo'
@@ -29,7 +29,7 @@ type Cajon = 'carrito' | 'filtros' | null
  * inventadas: recorrer, filtrar, elegir talle, llenar el carrito y terminar la
  * compra. Todo vive en memoria: nada sale a la red.
  */
-export default function MaquetaCadama() {
+export default function MaquetaCadama({ onVista }: { onVista: (vista: string) => void }) {
   const [vista, setVista] = useState<Vista>({ tipo: 'inicio' })
   const [lineas, despachar] = useReducer(carrito, [])
   const [cajon, setCajon] = useState<Cajon>(null)
@@ -37,11 +37,13 @@ export default function MaquetaCadama() {
   const [orden, setOrden] = useState<Orden>('nuevo')
   const [buscado, setBuscado] = useState('')
   const desliza = useRef<HTMLDivElement>(null)
+  const contenido = useRef<HTMLDivElement>(null)
   const antes = useRef<HTMLElement | null>(null)
 
   const ir = (v: Vista) => {
     // Otro listado arranca sin los filtros del anterior.
     if (v.tipo === 'listado' && (vista.tipo !== 'listado' || JSON.stringify(v.alcance) !== JSON.stringify(vista.alcance))) setFiltros(SIN_FILTROS)
+    if (cajon) antes.current = contenido.current
     setVista(v)
     setCajon(null)
   }
@@ -51,13 +53,26 @@ export default function MaquetaCadama() {
     desliza.current?.scrollTo(0, 0)
   }, [vista])
 
+  useEffect(() => {
+    onVista(cajon ?? vista.tipo)
+  }, [cajon, vista.tipo, onVista])
+
+  // Se devuelve después del render, cuando el contenido ya no tiene inert.
+  useLayoutEffect(() => {
+    if (cajon || !antes.current) return
+    const destino = antes.current
+    antes.current = null
+    if (destino.isConnected) destino.focus({ preventScroll: true })
+    else contenido.current?.focus({ preventScroll: true })
+  }, [cajon])
+
   const abrir = (c: Cajon) => {
-    antes.current = document.activeElement as HTMLElement | null
+    const activo = document.activeElement
+    antes.current = activo instanceof HTMLElement && desliza.current?.contains(activo) ? activo : contenido.current
     setCajon(c)
   }
   const cerrar = () => {
     setCajon(null)
-    antes.current?.focus()
   }
 
 
@@ -101,7 +116,7 @@ export default function MaquetaCadama() {
 
           <header className="flex flex-wrap items-center gap-x-4 gap-y-3 bg-white px-4 py-3 @2xl:flex-nowrap @2xl:px-8">
             <button type="button" onClick={() => ir({ tipo: 'inicio' })} className={foco} aria-label="CADAMA, ir al inicio">
-              <Logo chico />
+              <Logo />
             </button>
             <form
               role="search"
@@ -167,7 +182,7 @@ export default function MaquetaCadama() {
             </ul>
           </nav>
 
-          <main>
+          <div ref={contenido} tabIndex={-1} className="outline-none">
             {vista.tipo === 'inicio' && <Inicio ir={ir} />}
             {vista.tipo === 'listado' && (
               <Listado
@@ -194,7 +209,7 @@ export default function MaquetaCadama() {
                 }}
               />
             )}
-          </main>
+          </div>
         </div>
 
         {cajon === 'carrito' && (
@@ -220,7 +235,7 @@ export default function MaquetaCadama() {
 /** El cajón que entra por la derecha, con el fondo oscurecido. */
 function Lateral({ titulo, onCerrar, children }: { titulo: string; onCerrar: () => void; children: ReactNode }) {
   return (
-    <div className="absolute inset-0 z-10" role="dialog" aria-modal="true" aria-label={titulo}>
+    <div className="absolute inset-0 z-10" role="dialog" aria-label={titulo}>
       <button type="button" tabIndex={-1} aria-hidden onClick={onCerrar} className="absolute inset-0 size-full cursor-default bg-[#4a0012]/55" />
       <div className="absolute inset-y-0 right-0 flex w-[min(400px,100%)] flex-col bg-white shadow-[-12px_0_40px_-12px_rgba(0,0,0,0.4)] motion-safe:animate-[entra_0.25s_ease-out]">
         <div className="flex items-center justify-between bg-[#4a0012] py-2 pl-5 pr-2">

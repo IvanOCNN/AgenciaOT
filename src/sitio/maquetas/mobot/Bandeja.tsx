@@ -105,14 +105,16 @@ export function Bandeja(p: Props) {
     </section>
   )
 
-  if (p.angosto) {
-    return lead ? <Charla key={lead.id} {...p} lead={lead} onVolver={() => p.setAbierto(null)} /> : lista
-  }
-
+  // La charla sigue montada aunque al ampliar haya lugar para la lista.
+  const columnas = conPanel ? 'grid-cols-[280px_1fr_240px]' : 'grid-cols-[260px_1fr]'
   return (
-    <div className={`grid h-full min-h-0 ${conPanel ? 'grid-cols-[280px_1fr_240px]' : 'grid-cols-[260px_1fr]'}`}>
-      {lista}
-      {lead ? <Charla key={lead.id} {...p} lead={lead} conPanel={conPanel} /> : <div className="grid place-items-center text-[13px] text-[#9fb0c9]">Elegí un lead</div>}
+    <div className={`grid h-full min-h-0 ${p.angosto ? 'grid-cols-1' : columnas}`}>
+      {(!p.angosto || !lead) && lista}
+      {lead ? (
+        <Charla key={lead.id} {...p} lead={lead} conPanel={conPanel} onVolver={p.angosto ? () => p.setAbierto(null) : undefined} />
+      ) : !p.angosto && (
+        <div className="grid place-items-center text-[13px] text-[#9fb0c9]">Elegí un lead</div>
+      )}
       {conPanel && lead && <Ficha lead={lead} {...p} />}
     </div>
   )
@@ -151,12 +153,11 @@ function Charla(p: Props & { lead: Lead; onVolver?: () => void; conPanel?: boole
   const entrada = useRef<HTMLInputElement>(null)
   const fondo = useRef<HTMLDivElement>(null)
   const volver = useRef<HTMLButtonElement>(null)
-  const angosto = !!p.onVolver
   const u = unidadDe(p.estado, lead.unidad)
 
   useEffect(() => {
-    if (angosto) volver.current?.focus()
-  }, [angosto])
+    volver.current?.focus()
+  }, [])
 
   // Lo que entra en el chat abierto ya está leído.
   useEffect(() => {

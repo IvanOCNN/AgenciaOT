@@ -13,6 +13,13 @@ describe('el sitio sin JavaScript', () => {
     for (const p of projects) expect(html).toContain(p.name)
     for (const m of equipo) expect(html).toContain(m.fullName)
     expect(html).toContain(`href="mailto:${contact.email}"`)
+    expect(html).toContain(`href="${contact.whatsapp}"`)
+    expect(html).toContain(`href="${contact.gmail.replaceAll('&', '&amp;')}"`)
+  })
+
+  it('no enlaza el CRM privado y conserva las dos visitas públicas', () => {
+    expect(html).toContain('<h3>Repuestos Requena</h3>')
+    for (const p of projects.filter((p) => p.url)) expect(html).toContain(`href="${p.url}"`)
   })
 
   it('escapa el texto y no trae scripts', () => {

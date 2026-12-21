@@ -34,7 +34,7 @@ export function Sitio() {
 
   // La escena es sticky y nunca sale de vista: hace falta avisarle cuándo la
   // tapa el bloque de abajo para que deje de dibujar. Eso pasa antes de que el
-  // hero llegue arriba: en `CIERRE` los cuadraditos ya se comieron todo. La
+  // hero llegue arriba: en `CIERRE` el barrido ya lo tapó todo. La
   // marca está a esa altura y se mira contra la ventana entera: sale por
   // arriba justo ahí, y no hay otro borde que cruzar. Con una franja
   // de media pantalla, un salto que la pasaba de largo —Inicio desde Contacto—
@@ -107,9 +107,9 @@ export function Sitio() {
               <Curva lado="arriba" />
             </div>
           ) : (
-            // Los cuadraditos que se comen el estudio al bajar: `disolucion.ts`.
+            // El barrido que tapa el estudio al bajar: `disolucion.ts`.
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
-              <canvas ref={lienzo} className="absolute bottom-0 left-0 max-w-none [image-rendering:pixelated]" />
+              <canvas ref={lienzo} className="absolute inset-0 size-full [image-rendering:pixelated]" />
             </div>
           )}
         </header>

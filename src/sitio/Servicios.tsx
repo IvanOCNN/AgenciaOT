@@ -11,7 +11,7 @@ export function Servicios() {
       <div data-revela className="revela flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <h2 className="tipo-titulo">Qué hacemos</h2>
         <p className="max-w-[24rem] tipo-texto text-brand-cream/60">
-          Software a medida para negocios que ya funcionan.
+          Diseñamos, conectamos y mantenemos las herramientas que usás para vender y atender a tus clientes.
         </p>
       </div>
 
@@ -111,11 +111,10 @@ export function Servicios() {
         <div className="flex min-w-0 flex-[1_1_22rem] flex-col justify-center gap-6 pb-8 sm:py-10 sm:pr-16">
           <p className="tipo-rotulo text-brand-green-soft">Lo que entregamos</p>
           <p className="font-display text-[clamp(1.9rem,3.6vw,3.4rem)] font-extrabold uppercase leading-[0.98] tracking-[-0.01em]">
-            El código, la base y los manuales quedan de tu lado.
+            Te entregamos el código, la base de datos y los manuales.
           </p>
           <p className="max-w-[30rem] tipo-texto text-brand-cream/70">
-            Capacitamos a tu equipo hasta que lo maneje sin nosotros. Si mañana trabajás con otros,
-            no arrancan de cero.
+            Capacitamos a tu equipo para que pueda usar el sistema y dejamos documentado cómo mantenerlo.
           </p>
         </div>
         {/* Vertical: entra entera, sin recorte. */}

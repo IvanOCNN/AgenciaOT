@@ -1,6 +1,5 @@
-import { useEffect, useRef } from 'react'
 import type { Color, Silueta } from '../../../data/maquetas/cadama'
-import { ANGOSTA, C, SILUETAS, esClaro, flores, tinte } from './dibujo'
+import { ANGOSTA, C, SILUETAS, esClaro, tinte } from './dibujo'
 
 /** El anillo de foco de toda la maqueta. */
 export const foco = 'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a51549]'
@@ -21,43 +20,18 @@ export function Foto({ silueta, color, className = '' }: { silueta: Silueta; col
   )
 }
 
-/** Las peonías del hero, dibujadas a la medida de su caja. */
-export function Flores({ className = '', semilla = 11 }: { className?: string; semilla?: number }) {
-  const lienzo = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const c = lienzo.current
-    if (!c) return
-    const dibujar = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      const w = c.clientWidth
-      const h = c.clientHeight
-      if (!w || !h) return
-      c.width = Math.round(w * dpr)
-      c.height = Math.round(h * dpr)
-      const g = c.getContext('2d')!
-      g.scale(dpr, dpr)
-      flores(g, 0, 0, w, h, semilla)
-    }
-    dibujar()
-    const ro = new ResizeObserver(dibujar)
-    ro.observe(c)
-    return () => ro.disconnect()
-  }, [semilla])
-  return <canvas ref={lienzo} aria-hidden className={className} />
-}
-
-export function Logo({ chico = false }: { chico?: boolean }) {
+export function Logo() {
   return (
     <span className="flex items-center gap-2.5">
-      <Flores semilla={3} className={`${chico ? 'size-9' : 'size-11'} shrink-0 rounded-full`} />
+      <img src="/img/proyectos/cadama/cadama-sello.webp" alt="" decoding="async" className="size-10 shrink-0 rounded-full object-cover @2xl:size-12" />
       <span className="leading-none">
         <span
-          className={`block bg-clip-text font-bold text-transparent ${chico ? 'text-[22px]' : 'text-[27px]'}`}
+          className="block bg-clip-text text-[22px] font-bold tracking-[0.05em] text-transparent @2xl:text-[27px]"
           style={{ fontFamily: ANGOSTA, fontStretch: 'condensed', backgroundImage: `linear-gradient(#e9c983, ${C.dorado} 55%, #a8772f)` }}
         >
           CADAMA
         </span>
-        {!chico && <span className="mt-1 block text-[8.5px] font-semibold tracking-[0.25em] text-[#a51549]">ROPA Y BIJOUTERIE</span>}
+        <span className="mt-1 hidden text-[9px] font-semibold tracking-[0.2em] text-[#a51549] @2xl:block">ROPA Y BIJOUTERIE</span>
       </span>
     </span>
   )

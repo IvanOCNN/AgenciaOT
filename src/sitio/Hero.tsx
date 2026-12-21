@@ -54,9 +54,7 @@ export function Hero() {
         </div>
         {/* En celular el hero sobra de alto: la bajada baja y crece para llenarlo. */}
         <p className="relative z-10 mt-[12vh] max-w-[26rem] tipo-texto text-brand-cream/70 max-sm:text-[16px] max-sm:leading-[1.75] sm:mt-7">
-          Cuatro programadores del NEA argentino. <br className="hidden sm:inline" />
-          CRMs, puntos de venta, integraciones con WhatsApp <br className="hidden sm:inline" />y
-          facturación para negocios que ya funcionan.
+          Creamos sistemas de gestión y tiendas online con WhatsApp, pagos y facturación integrados.
         </p>
       </div>
 

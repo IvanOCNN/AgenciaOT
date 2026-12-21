@@ -4,6 +4,12 @@ Lo que entra al pipeline pero **no va al sitio**. `public/` se copia entero al
 build, así que un archivo fuente ahí dentro se le baja a cada visitante sin que
 nadie lo use.
 
+## `landing/`
+
+Las fotos retiradas del portfolio y del equipo se guardan fuera de `public/`
+para que no se copien al sitio. La demo de cada proyecto reemplazó la foto
+de la mano y el timelapse quedó como única vista del cowork.
+
 ## `modelos/`
 
 Los originales de los muebles, antes de adelgazarlos con
