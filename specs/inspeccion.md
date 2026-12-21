@@ -52,8 +52,7 @@ código: ningún valor de acá sale de ellos.
    a Pool y se va apenas viaja.
 2. **El lugar Estante.** Tocar la señal lleva la cámara, con el viaje de
    siempre, a la biblioteca de frente y entera (`lugarEstante`, en
-   `estudio.ts`). **No está en el menú**: es un rincón que se descubre desde
-   Pool, y el menú ya tiene seis. Se vuelve con «◂ Volver al pool» abajo a la
+   `estudio.ts`). También se llega por el menú superior. Se vuelve con «◂ Volver al inicio» abajo a la
    izquierda, con Esc (si no hay nada abierto) o eligiendo cualquier lugar del
    menú. Esc vuelve sólo con el estudio a la vista: no si se mantiene apretada
    para cerrar la ficha, ni si viene de un proyecto abierto abajo, de un campo
@@ -69,8 +68,8 @@ código: ningún valor de acá sale de ellos.
    de Ken Kaneki, Suzanne, el cubo de Rubik, la consola portátil, el tocadiscos
    y la cámara de rollo.
 
-**Quién se toca dónde.** Un objeto con `donde` se toca sólo en ese lugar fuera
-del menú; el resto, desde los lugares del menú (`disponible`, en
+**Quién se toca dónde.** Un objeto con `donde` se toca sólo en ese lugar.
+Los demás quedan disponibles fuera de Estante (`disponible`, en
 `objetos.ts`). La cafetera no se ofrece desde el estante, ni el pato desde la
 cocina.
 
@@ -197,11 +196,9 @@ como el de los pósters: `objetos.test.ts` comprueba sus dimensiones y posicione
 
 ### En el celular, no
 
-La señal no aparece y al estante no se llega. Con la pantalla parada el lienzo
-es una franja 16:9 de 390 × 219 px: la biblioteca entera cabe en unos 190 px de alto
-y el cubo queda de 3 px. Ningún objeto llega a los 44 px que pide un dedo, y la
-ficha, de 400 px, no entra al lado de nada. Si la ventana deja de ser
-escritorio parada en el estante, se ve Pool.
+En móvil la vista Estante se abre desde el menú y se conserva al rotar el
+dispositivo. La inspección de objetos y la señal de Pool siguen disponibles
+sólo en escritorio.
 
 ## Dónde vive
 
@@ -302,7 +299,7 @@ seis décimos del vuelo.
   cerca: …», invisible hasta que tiene el foco (abajo a la izquierda). En el
   estante las marcas ya son esos botones, y la señal de Pool también se alcanza
   con Tab: las que no se ven quedan `inert`, fuera del Tab. Al entrar al
-  estante el foco cae en «Volver al pool», y al volver en «[Ir al estante]»; al
+  estante el foco cae en «Volver al inicio»; al
   cerrar una ficha vuelve a la marca que la abrió apenas deja de estar `inert`
   (`foco.ts`). El menú anuncia el lugar nuevo con su `aria-live`. Enter abre; el foco pasa a
   «Cerrar», las flechas giran, Esc cierra y el foco vuelve al botón. Las

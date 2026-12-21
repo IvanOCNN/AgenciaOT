@@ -7,8 +7,6 @@ import type { Intersection } from 'three'
 import { lugarEstante, lugaresCuarto } from './estudio'
 import { CON_ACCION, cede, zonasDeLugar, zonasDesde } from './zonas'
 import type { ZonaDeLugar } from './zonas'
-import { MESA_EN_EL_ESTUDIO } from '../juegos/pool/abierto'
-import { MONITOR_GAMER } from '../juegos/ruta/abierto'
 import publicado from './cuarto-publicado.json'
 
 /** Dónde está cada puesto en el estudio publicado, en metros de three. */
@@ -31,7 +29,7 @@ describe('las zonas señalables', () => {
   })
 
   it('cada caja envuelve a quien está en ese lugar', () => {
-    const quien = { servicios: 'puesto_sillon', equipo: 'puesto_isla', gamer: 'puesto_gamer', cocina: 'puesto_cafe' }
+    const quien = { servicios: 'puesto_sillon', equipo: 'puesto_isla', cocina: 'puesto_cafe' }
     for (const [lugar, puesto] of Object.entries(quien)) {
       expect(puestos.has(puesto), puesto).toBe(true)
       // El puesto está al ras del piso: se mira a la altura del medio de la caja.
@@ -40,9 +38,8 @@ describe('las zonas señalables', () => {
     }
   })
 
-  it('la del pool envuelve la mesa, y la de la gamer el monitor', () => {
-    expect(adentro(zona('pool'), MESA_EN_EL_ESTUDIO.lugar)).toBe(true)
-    expect(adentro(zona('gamer'), MONITOR_GAMER.lugar)).toBe(true)
+  it('sólo se llega a Pool y Gamer desde el menú', () => {
+    expect(zonasDeLugar.some(z => z.lugar === 'pool' || z.lugar === 'gamer')).toBe(false)
   })
 
   it('desde un lugar no está la suya, y desde el estante no hay ninguna', () => {
@@ -52,15 +49,15 @@ describe('las zonas señalables', () => {
   })
 
   it('cede ante algo con acción propia delante o adentro, no detrás', () => {
-    const mesa = zona('pool')
+    const mesa = zona('cocina')
     const cruce = (accion: boolean, distance: number, punto: number[]) => {
       const o = new Object3D()
       if (accion) o.userData[CON_ACCION] = true
       return { object: o, distance, point: new Vector3(...punto) } as Intersection
     }
     const lejos = [20, 0, 20]
-    // La caja de la mesa de jugar está adentro de la zona, más lejos que su cara.
-    expect(cede([cruce(false, 5, lejos), cruce(true, 6, MESA_EN_EL_ESTUDIO.lugar)], mesa, 5)).toBe(true)
+    // La caja de la cafetera está adentro de la zona, más lejos que su cara.
+    expect(cede([cruce(false, 5, lejos), cruce(true, 6, mesa.centro)], mesa, 5)).toBe(true)
     // Algo delante de la cara, como una taza.
     expect(cede([cruce(true, 3, lejos)], mesa, 5)).toBe(true)
     // Un póster en la pared del fondo no le saca el toque.
@@ -69,7 +66,7 @@ describe('las zonas señalables', () => {
   })
 
   it('encuentra la acción propia en un padre del objeto intersectado', () => {
-    const mesa = zona('pool')
+    const mesa = zona('cocina')
     const grupo = new Group()
     grupo.userData[CON_ACCION] = true
     const hijo = new Object3D()

@@ -15,6 +15,9 @@ import { CLIP_ALIASES, clipNameFromPath } from './clips'
  */
 
 describe('lugares', () => {
+  it('ofrece el estante en el menú y vuelve a Inicio sin entrar a Pool', () => {
+    expect(lugares.find(l => l.id === 'estante')?.volverA).toBe('inicio')
+  })
   it('tiene al menos una vista', () => {
     expect(lugares.length).toBeGreaterThan(0)
   })

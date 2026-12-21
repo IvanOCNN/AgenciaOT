@@ -10,11 +10,10 @@ piezas de ningún juego existente.
 
 ## Qué hace
 
-1. **Tocar la mesa.** La mesa de pool del estudio tiene una caja invisible
+1. **Elegir Pool en el menú superior.** Sólo allí se puede jugar. La mesa de pool del estudio tiene una caja invisible
    encima. Con el cursor arriba, mano; al tocarla —clic o dedo— aparece el
    botón **Jugar al pool** donde se tocó. Se va con Esc, con un toque en otro
-   lado o al mover la página. El primer hover o el primer toque ya empieza a
-   bajar el juego.
+   lado o al mover la página. El juego se carga al entrar a Pool.
 2. **Jugar.** El juego tapa la pantalla entera y **la escena 3D deja de
    dibujar** (`frameloop` en `never`): queda el último cuadro debajo y los 60
    fps son del juego.
@@ -23,10 +22,8 @@ piezas de ningún juego existente.
 4. **Salir.** El botón de arriba o Esc vuelven al estudio. La partida queda
    como estaba: al volver a la mesa sigue.
 
-Por teclado: un botón *Jugar al pool* invisible hasta que tiene el foco, abajo
-a la izquierda. Tanto éste como las ofertas flotantes usan texto crema con
-sombra por glifo y sin placa ni borde; el foco visible tiene contorno verde.
-Desde otro lugar, *Ir a Pool* tiene el mismo estilo. Adentro, las flechas giran
+El botón «Jugar al pool» tiene fondo negro al 65 % y foco visible.
+Queda abajo a la izquierda hasta tocar la mesa. Adentro, las flechas giran
 el taco (con Mayúscula, fino) y
 cambian la fuerza, Enter o espacio tiran, Tab da vueltas entre los botones del
 juego y Esc sale. Los avisos se leen en una región `aria-live`, y mientras
@@ -142,7 +139,7 @@ que cae y el taco, con tope de tres por cuadro. Respeta el silencio de
 |---|---|
 | `src/juegos/pool/abierto.ts` | si se está jugando y dónde se ofreció; la mesa en el estudio; la carga perezosa |
 | `src/juegos/pool/ZonaPool.tsx` | la caja sobre la mesa, dentro del canvas |
-| `src/juegos/pool/OfertaPool.tsx` | el botón "Jugar al pool", con `src/juegos/Oferta.tsx`, y desde otro lugar también "Ir a Pool" (`specs/camaras.md`); la caja se pregunta si algo la tapa con `src/juegos/tapada.ts`. Los dos los comparte RUTA 12 (`specs/ruta.md`) |
+| `src/juegos/pool/OfertaPool.tsx` | el botón "Jugar al pool", con `src/juegos/Oferta.tsx`, sólo desde Pool (`specs/camaras.md`); la caja se pregunta si algo la tapa con `src/juegos/tapada.ts`. Los dos los comparte RUTA 12 (`specs/ruta.md`) |
 | `src/juegos/pool/JuegoPool.tsx` | el juego: el lienzo, los punteros, el teclado y el HTML de encima |
 | `src/juegos/pool/motor.ts` | la partida: fases, turnos, el golpe, la compu animada |
 | `src/juegos/pool/fisica.ts` · `reglas.ts` · `guia.ts` · `ia.ts` | lo puro, con sus tests |

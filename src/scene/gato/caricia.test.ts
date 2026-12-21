@@ -44,7 +44,7 @@ describe('el gato al recibir una caricia', () => {
     expect(a.at(-1)).toBe(0)
     const pico = a.reduce((m, y) => Math.max(m, Math.abs(y)), 0)
     expect(pico).toBeGreaterThan(.2)
-    expect(pico).toBeLessThan(1)
+    expect(pico).toBeLessThan(.75)
     const energia = (inicio: number, fin: number) => {
       const tramo = a.subarray(inicio * FRECUENCIA_CARICIA, fin * FRECUENCIA_CARICIA)
       return tramo.reduce((n, y) => n + y * y, 0) / tramo.length

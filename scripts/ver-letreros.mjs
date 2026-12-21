@@ -27,8 +27,7 @@ try {
     await destino(id)
   }
 
-  // Se comprueba el elemento, sus hijos y sus pseudoelementos: la placa
-  // también podría estar en el contenedor de las dos ofertas.
+  // Se comprueba el elemento, sus hijos y sus pseudoelementos.
   const sinPlaca = async (caja, nombre) => {
     const placas = await caja.evaluate(elemento => {
       const transparente = color => color === 'transparent' || color === 'rgba(0, 0, 0, 0)'
@@ -52,21 +51,39 @@ try {
   const conSombra = async rotulo => {
     assert.notEqual(await rotulo.evaluate(nodo => getComputedStyle(nodo).textShadow), 'none', 'Falta la sombra de los glifos')
   }
+  const conPlacaDeJuego = async rotulo => {
+    const rgba = await rotulo.evaluate(nodo => {
+      const ctx = document.createElement('canvas').getContext('2d')
+      ctx.fillStyle = getComputedStyle(nodo).backgroundColor
+      ctx.fillRect(0, 0, 1, 1)
+      return [...ctx.getImageData(0, 0, 1, 1).data]
+    })
+    assert.deepEqual(rgba.slice(0, 3), [0, 0, 0], 'El fondo del juego debe ser negro')
+    assert.ok(Math.abs(rgba[3] - 255 * .65) <= 1, 'El fondo del juego debe tener un 65 % de opacidad')
+    await conSombra(rotulo)
+  }
 
   const { width, height } = pagina.viewportSize()
   const enPantalla = ({ x, y }) => x > 0 && y > 0 && x < width && y < height
   const jugarPool = pagina.getByRole('button', { name: /^jugar al pool$/i }).and(pagina.locator('.pool-oferta'))
-  const irPool = pagina.getByRole('button', { name: /^ir a pool$/i }).and(pagina.locator('.pool-oferta-ir'))
+  const fijoPool = pagina.locator('.pool-oferta-fija')
+  const fijoRuta = pagina.locator('.ruta-oferta-fija')
+  const ofertaUnica = async clase => {
+    const clases = await pagina.locator('[data-oferta]').evaluateAll(bs => bs.map(b => b.dataset.oferta))
+    assert.deepEqual(clases, clase ? [clase] : [])
+    assert.equal(await pagina.getByRole('button', { name: /^ir a (pool|gamer)$/i }).count(), 0)
+  }
   const ofertaPool = async () => {
+    await pagina.waitForFunction(() => window.__pool)
     const mesa = await pagina.evaluate(() => window.__pool.enPantalla())
-    assert.ok(enPantalla(mesa), 'La mesa de pool debe quedar en cuadro desde Gamer')
+    assert.ok(enPantalla(mesa), 'La mesa de pool debe quedar en cuadro desde Pool')
     await pagina.mouse.move(mesa.x, mesa.y, { steps: 3 })
     await pagina.waitForTimeout(250)
     const punto = await pagina.evaluate(() => window.__pool.enPantalla())
     assert.ok(enPantalla(punto), 'La mesa salió de cuadro antes del toque')
     await pagina.mouse.click(punto.x, punto.y)
     await jugarPool.waitFor({ state: 'visible' })
-    await irPool.waitFor({ state: 'visible' })
+    await ofertaUnica('pool-oferta')
   }
   const cerrarJuego = async (nombre, clave) => {
     const juego = pagina.getByRole('dialog', { name: nombre, exact: true })
@@ -79,32 +96,36 @@ try {
 
   await pagina.goto(process.env.URL ?? 'http://localhost:4173/', { waitUntil: 'domcontentloaded' })
   await pagina.bringToFront()
-  await pagina.waitForFunction(() => window.__inspeccion && window.__zonas && window.__pool && window.__ruta, null, { timeout: 60_000 })
+  await pagina.waitForFunction(() => window.__inspeccion && window.__zonas, null, { timeout: 60_000 })
   await pagina.evaluate(async () => { await document.fonts.ready })
 
-  // #10: desde Gamer, la mesa ofrece jugar o viajar a Pool.
+  // #10: sólo se puede jugar en el lugar elegido en el menú.
   await ir('gamer')
+  await pagina.waitForFunction(() => window.__ruta && !window.__pool)
+  await ofertaUnica('ruta-oferta')
+  await ir('pool')
+  await pagina.waitForFunction(() => window.__pool && !window.__ruta)
+  await fijoPool.waitFor({ state: 'visible' })
+  await ofertaUnica('pool-oferta')
+  await conPlacaDeJuego(fijoPool)
   await ofertaPool()
   await foto('10-oferta-pool')
-  await sinPlaca(jugarPool.locator('xpath=..'), 'Oferta de Pool')
-  await conSombra(jugarPool)
-  await conSombra(irPool)
+  await conPlacaDeJuego(jugarPool)
   await jugarPool.click()
   await cerrarJuego('Pool: bola ocho', '__juegoPool')
-  await destino('gamer')
-  await ofertaPool()
-  await irPool.click()
   await destino('pool')
+  await pagina.waitForFunction(() => document.activeElement?.dataset.oferta === 'pool-oferta')
+  await ofertaUnica('pool-oferta')
 
-  // #11: buscar la zona proyectada de la PC gamer. Si el monitor o un mueble
-  // tapa el centro de la caja, probar alrededor, en otras vistas si hace falta.
-  const etiqueta = pagina.getByText('[Ir a Gamer]', { exact: true })
-  const buscarGamer = async () => {
+  // #11: buscar la zona proyectada de los escritorios. Si un mueble tapa el
+  // centro de la caja, probar alrededor, en otras vistas si hace falta.
+  const etiqueta = pagina.getByText('[Ir a Equipo]', { exact: true })
+  const buscarEquipo = async () => {
     const paso = Math.min(width, height) / 40
     const desplazamientos = [0, -1, 1, -2, 2, -3, 3]
-    for (const lugar of ['pool', 'inicio', 'servicios', 'equipo', 'cocina']) {
+    for (const lugar of ['pool', 'inicio', 'servicios', 'cocina', 'gamer']) {
       if (lugar !== 'pool') await ir(lugar)
-      const centro = await pagina.evaluate(() => window.__zonas.enPantalla().find(z => z.lugar === 'gamer'))
+      const centro = await pagina.evaluate(() => window.__zonas.enPantalla().find(z => z.lugar === 'equipo'))
       if (!centro?.delante) continue
       for (const dy of desplazamientos) {
         for (const dx of desplazamientos) {
@@ -112,33 +133,35 @@ try {
           if (!enPantalla(punto)) continue
           await pagina.mouse.move(punto.x, punto.y, { steps: 3 })
           await pagina.waitForTimeout(200)
-          if (!(await pagina.evaluate(() => window.__zonas.senalada() === 'gamer'))) continue
+          if (!(await pagina.evaluate(() => window.__zonas.senalada() === 'equipo'))) continue
           const caja = await etiqueta.boundingBox()
           if (caja && enPantalla(caja) && enPantalla({ x: caja.x + caja.width, y: caja.y + caja.height })) return punto
         }
       }
     }
-    assert.fail('No apareció [Ir a Gamer] sobre la zona de la PC gamer')
+    assert.fail('No apareció [Ir a Equipo] sobre la zona de los escritorios')
   }
-  const gamer = await buscarGamer()
-  await foto('11-ir-a-gamer')
-  await sinPlaca(etiqueta, 'Etiqueta de Gamer')
+  const equipo = await buscarEquipo()
+  await foto('11-ir-a-equipo')
+  await sinPlaca(etiqueta, 'Etiqueta de Equipo')
   await conSombra(etiqueta)
-  await pagina.mouse.click(gamer.x, gamer.y)
-  await destino('gamer')
+  await pagina.mouse.click(equipo.x, equipo.y)
+  await destino('equipo')
+  await ofertaUnica()
 
-  // Señal fija de RUTA 12: llegar tocando la zona y abrir el juego desde ella.
-  const fija = pagina.getByRole('button', { name: /^jugar a ruta 12$/i }).and(pagina.locator('.ruta-oferta-fija'))
+  // Señal fija de RUTA 12: llegar por el menú y abrir el juego desde ella.
+  await ir('gamer')
   await botonLugar('gamer').hover()
-  await fija.waitFor({ state: 'visible' })
+  await fijoRuta.waitFor({ state: 'visible' })
+  await ofertaUnica('ruta-oferta')
   await foto('12-gamer-fija')
-  await sinPlaca(fija, 'Oferta fija de Gamer')
-  await conSombra(fija)
-  await fija.click()
+  await conPlacaDeJuego(fijoRuta)
+  await fijoRuta.click()
   await cerrarJuego('RUTA 12: carreras', '__juegoRuta')
   await destino('gamer')
+  await pagina.waitForFunction(() => document.activeElement?.dataset.oferta === 'ruta-oferta')
   assert.deepEqual(errores, [])
-  console.log('Letreros sin placas y acciones verificadas')
+  console.log('Letreros, placas de juegos y navegación verificados')
 } finally {
   await navegador.close()
 }

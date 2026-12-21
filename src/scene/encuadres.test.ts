@@ -168,8 +168,8 @@ const camara = (l: Lugar) => posicionDe(l, mira(l))
 const parado = (l: Lugar): Lugar => ({ ...l, ...l.parado })
 /** Apaisado y parado: son dos recorridos distintos. */
 const recorridos = [
-  { nombre: 'apaisado', lugares: lugaresCuarto },
-  { nombre: 'parado', lugares: lugaresCuarto.map(parado) },
+  { nombre: 'apaisado', lugares: [...lugaresCuarto, lugarEstante] },
+  { nombre: 'parado', lugares: [...lugaresCuarto, lugarEstante].map(parado) },
 ]
 
 describe('el FOV de un lugar', () => {

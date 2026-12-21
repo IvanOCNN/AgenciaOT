@@ -1,6 +1,6 @@
 /**
  * Las zonas señalables del estudio: tocar el sillón lleva a Servicios, los
- * escritorios a Equipo, la PC gamer a Gamer, la mesa a Pool y la barra a
+ * escritorios a Equipo, y la barra a
  * Cocina. Ver `specs/camaras.md`.
  */
 import type { Intersection } from 'three'
@@ -19,13 +19,11 @@ export interface ZonaDeLugar {
 /*
   Las cajas salen de `armar-cuarto.py` pasado a three, (x, z, −y), y se
   ajustaron mirándolas con `?zonas=ver`. Envuelven el mueble con lo que tiene
-  encima: la lámpara del pool, la silla y la torre de la gamer.
+  encima.
 */
 export const zonasDeLugar: ZonaDeLugar[] = [
   { lugar: 'servicios', texto: '[Ir a Servicios]', centro: [6.95, 0.45, -2.5], tam: [1.9, 0.9, 2.8] },
   { lugar: 'equipo', texto: '[Ir a Equipo]', centro: [-1.25, 0.6, -1.3], tam: [2.8, 1.2, 2.4] },
-  { lugar: 'gamer', texto: '[Ir a Gamer]', centro: [0, 0.75, 4.45], tam: [1.6, 1.5, 1.2] },
-  { lugar: 'pool', texto: '[Ir a Pool]', centro: [5.37, 1.2, 2.86], tam: [2.6, 2.4, 1.6] },
   { lugar: 'cocina', texto: '[Ir a Cocina]', centro: [-5.8, 0.55, -3.1], tam: [4.2, 1.1, 3.6] },
 ]
 
@@ -56,7 +54,7 @@ export function cede(cruces: Intersection[], zona: ZonaDeLugar, distancia: numbe
   )
 }
 
-/** Las zonas que se tocan desde un lugar: todas menos la suya, y ninguna fuera del menú (el estante). */
+/** Las zonas que se tocan desde un lugar: todas menos la suya, y ninguna en el estante. */
 export function zonasDesde(lugar: { id: string; volverA?: string }) {
   return lugar.volverA ? [] : zonasDeLugar.filter((z) => z.lugar !== lugar.id)
 }

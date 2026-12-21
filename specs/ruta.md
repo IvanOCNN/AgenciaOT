@@ -13,16 +13,13 @@ Taragüí.
 
 ## Cómo se entra y se sale
 
-- **Tocar el monitor de Nilo** (en cualquier lugar desde donde se vea) muestra
-  "Jugar a RUTA 12" donde se tocó, como el pool, y fuera de Gamer también "Ir a
-  Gamer" (`specs/camaras.md`). La caja invisible está en
+- Sólo en Gamer se puede jugar. Tocar el monitor mueve el botón
+  «Jugar a RUTA 12» al punto del toque. La caja invisible está en
   `MONITOR_GAMER` (`abierto.ts`), sacada de `armar-cuarto.py` y
   `setup_gamer.py`: si el setup se mueve en Blender, hay que moverla acá.
 - **Parado en Gamer**, el mismo botón queda fijo abajo a la izquierda: es la
   señal de que ahí se juega, y el juego se baja apenas se llega.
-- Las ofertas flotantes, la fija y la que aparece con el foco del teclado
-  comparten el estilo del pool: texto crema, sombra por glifo y área de toque
-  transparente, con contorno verde al tener el foco visible.
+- El botón usa el mismo fondo negro al 65 % que el pool y tiene foco visible.
 - Se sale con Esc o con "Salir". La carrera queda **en pausa** donde estaba y al
   volver se sigue o se larga de nuevo. El foco vuelve como en el pool
   ([`pool.md`](pool.md)): al botón que lo abrió o al de la oferta.

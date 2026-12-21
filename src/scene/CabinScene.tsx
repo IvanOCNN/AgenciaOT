@@ -284,9 +284,9 @@ export function CabinScene() {
   // Sólo en escritorio, y `?inspeccion=no` la apaga: ver specs/inspeccion.md.
   const escritorio = useMedia(CONSULTA_ESCRITORIO)
   const inspeccionando = INSPECCION && escritorio && escenaLista && !sinPost
-  // El estante no está en el menú: se llega por la señal de Pool y se vuelve ahí.
+  // El estante también se abre desde su señal en Pool.
   const irAlEstante = useCallback(() => elegirLugar(lugarEstante), [elegirLugar])
-  // Las zonas del estudio y la segunda acción de las ofertas llevan a un lugar del menú.
+  // Las zonas del estudio llevan a un lugar del menú.
   const irA = useCallback(
     (id: string) => {
       const destino = lugares.find((l) => l.id === id)
@@ -294,16 +294,14 @@ export function CabinScene() {
     },
     [elegirLugar],
   )
-  const irAPool = useCallback(() => irA('pool'), [irA])
-  const irAGamer = useCallback(() => irA('gamer'), [irA])
   const volver = useCallback(() => {
     const atras = lugares.find((l) => l.id === lugar.volverA)
-    if (atras) elegirLugar(atras)
+    if (!atras) return
+    elegirLugar(atras)
+    document.querySelector<HTMLButtonElement>(`button[data-lugar="${atras.id}"]`)?.focus({ preventScroll: true })
   }, [lugar, elegirLugar])
-  // Con la pantalla parada el lienzo es una franja apaisada (ver abajo) y se ve
-  // el mismo encuadre que en la PC: `lugar.parado` ya no se aplica. Si deja de
-  // ser escritorio parado en el estante, se ve el lugar al que vuelve.
-  const encuadre = inspeccionando || !lugar.volverA ? lugar : (lugares.find((l) => l.id === lugar.volverA) ?? lugar)
+  const enPool = POOL_ACTIVO && escenaLista && !ajustando && lugar.id === 'pool'
+  const enGamer = RUTA_ACTIVA && escenaLista && !ajustando && lugar.id === 'gamer'
 
   useEffect(() => {
     const reloj = setTimeout(() => setRendido(true), ESPERA_MAXIMA)
@@ -406,11 +404,11 @@ export function CabinScene() {
         <fog attach="fog" args={PS1.activo && PS1.niebla ? ['#000000', PS1.niebla.cerca, PS1.niebla.lejos] : ['#000000', 30, 130]} />
 
         {/* Fuera de `?ajustar` el FOV lo lleva <CamaraLugares>, con el reloj de su viaje. */}
-        {ajustando && <FovAdaptable lugar={encuadre} />}
+        {ajustando && <FovAdaptable lugar={lugar} />}
         <CuartoLuces />
 
         <Suspense fallback={null}>
-          <Cuarto onListo={marcarLista} ocultarConos={encuadre.id === 'equipo'} />
+          <Cuarto onListo={marcarLista} ocultarConos={lugar.id === 'equipo'} />
         </Suspense>
 
         {/*
@@ -457,17 +455,17 @@ export function CabinScene() {
         {/* Los objetos que se miran de cerca. `Post` dibuja su escena aparte. */}
         {inspeccionando && <Inspeccion lugar={lugar} onIrAlEstante={irAlEstante} />}
         {/* La mesa de pool: tocarla ofrece jugar. */}
-        {POOL_ACTIVO && escenaLista && !ajustando && <ZonaPool />}
+        {enPool && <ZonaPool />}
         {/* El monitor de la PC gamer: tocarlo ofrece jugar a lo que juega Nilo. */}
-        {RUTA_ACTIVA && escenaLista && !ajustando && <ZonaRuta />}
-        {/* El sillón, los escritorios, la gamer, el pool y la barra: tocarlos lleva a su lugar. */}
+        {enGamer && <ZonaRuta />}
+        {/* El sillón, los escritorios y la barra: tocarlos lleva a su lugar. */}
         {escenaLista && !ajustando && <ZonasLugar lugar={lugar} jugando={jugando || jugandoRuta} onIr={irA} />}
 
         {/* Fuera del Suspense: la cámara tiene que mandar aunque algo no cargue. */}
         {ajustando ? (
-          <AjustarCamara lugar={encuadre} onValores={setMedidas} />
+          <AjustarCamara lugar={lugar} onValores={setMedidas} />
         ) : (
-          <CamaraLugares lugar={encuadre} activo={dibujando} />
+          <CamaraLugares lugar={lugar} activo={dibujando} />
         )}
         {/*
           En desarrollo siempre, y en la versión compilada cuando la URL lo pide
@@ -502,12 +500,12 @@ export function CabinScene() {
       <Cortina abierta={cuartoListo || planoListo || rendido} />
 
       {/* Va en la barra fija del sitio y entra cuando la escena ya se ve. */}
-      <MenuLugares lugares={lugares} actual={encuadre} onElegir={elegirLugar} visible={escenaLista} />
+      <MenuLugares lugares={lugares} actual={lugar} onElegir={elegirLugar} visible={escenaLista} />
 
       {inspeccionando && <FichaInspeccion lugar={lugar} />}
 
       {escenaLista && !ajustando && <EtiquetaZona />}
-      {POOL_ACTIVO && escenaLista && !ajustando && <OfertaPool irAPool={lugar.id === 'pool' ? undefined : irAPool} />}
+      {enPool && <OfertaPool />}
       {jugando && (
         <ModelBoundary label="pool" fallback={<FallaPool />}>
           <Suspense fallback={<CargandoPool />}>
@@ -515,7 +513,7 @@ export function CabinScene() {
           </Suspense>
         </ModelBoundary>
       )}
-      {RUTA_ACTIVA && escenaLista && !ajustando && <OfertaRuta enGamer={lugar.id === 'gamer' && !jugandoRuta} irAGamer={lugar.id === 'gamer' ? undefined : irAGamer} />}
+      {enGamer && <OfertaRuta />}
       {jugandoRuta && (
         <ModelBoundary label="ruta" fallback={<FallaRuta />}>
           <Suspense fallback={<CargandoRuta />}>

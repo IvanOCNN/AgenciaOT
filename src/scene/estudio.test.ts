@@ -39,13 +39,13 @@ describe('el estudio', () => {
     expect(publicado.archivo).toMatch(/^\/models\/escena\/cuarto\.[0-9a-f]{10}\.glb$/)
   })
 
-  it('el estante no está en el menú y vuelve a un lugar que sí', () => {
-    expect(lugaresCuarto).not.toContain(lugarEstante)
+  it('el estante figura una vez en el menú y puede volver a Inicio', () => {
+    expect(lugares.filter(l => l.id === lugarEstante.id)).toHaveLength(1)
     expect(lugaresCuarto.map((l) => l.id)).toContain(lugarEstante.volverA)
   })
 
   it('sin `?camaras=antes`, sus vistas son las del sitio', () => {
-    expect(lugares).toBe(lugaresCuarto)
+    expect(lugares).toEqual([...lugaresCuarto, lugarEstante])
   })
 
   it('trae una vista por sección, para que el menú y las secciones anden, y después los rincones', () => {

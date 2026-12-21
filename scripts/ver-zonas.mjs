@@ -6,8 +6,7 @@
  * Con --ver abre `?zonas=ver` y saca una captura por lugar con las cajas en
  * líneas. Sin eso recorre cada zona: pasa el cursor por su medio y dice si
  * apareció la etiqueta (✔), si algo con acción propia la tapa (·) o si queda
- * fuera de cuadro (—). Al final toca el sillón desde Inicio y la mesa de pool
- * desde Gamer, y dice a dónde fue y qué ofreció.
+ * fuera de cuadro (—). Al final toca el sillón desde Inicio y verifica los juegos desde el menú.
  *
  * Con --objetos, en cambio, pasa por cada póster y objeto que se mira de cerca
  * que esté en cuadro, en una grilla de 9 puntos alrededor de su medio. Cuenta
@@ -26,7 +25,7 @@ const MIRABLES = ['cafetera-filtro', 'mate-equipo', 'taza-latte', 'poster-soda',
 const GRILLA = [-16, 0, 16].flatMap((dx) => [-16, 0, 16].map((dy) => [dx, dy]))
 const [carpeta = 'blender/salida/zonas'] = args
 const URL = process.env.URL ?? 'http://localhost:4173/'
-const LUGARES = ['Inicio', 'Servicios', 'Equipo', 'Gamer', 'Pool', 'Cocina']
+const LUGARES = ['Inicio', 'Servicios', 'Equipo', 'Gamer', 'Pool', 'Cocina', 'Estante']
 mkdirSync(carpeta, { recursive: true })
 
 const nav = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu'] })
@@ -95,20 +94,8 @@ if (!VER && !OBJETOS) {
   await p.screenshot({ path: `${carpeta}/sillon.png` })
 
   await ir('Gamer')
-  const mesa = await p.evaluate(() => window.__pool?.enPantalla())
-  if (mesa) {
-    await p.mouse.move(mesa.x, mesa.y, { steps: 3 })
-    await p.waitForTimeout(250)
-    await p.mouse.click(mesa.x, mesa.y)
-    await p.waitForTimeout(600)
-    const botones = await p.evaluate(() => [...document.querySelectorAll('.pool-oferta, .pool-oferta-ir')].map((b) => b.textContent.trim()))
-    console.log(`tocar la mesa desde Gamer ofrece: ${botones.join(' | ')}; sigue en ${await actual()}`)
-    await p.screenshot({ path: `${carpeta}/mesa.png` })
-    // Tocar afuera con la oferta abierta sólo la cierra.
-    const sofa = (await p.evaluate(() => window.__zonas.enPantalla())).find((z) => z.lugar === 'servicios')
-    await p.mouse.click(sofa.x, sofa.y)
-    await p.waitForTimeout(4000)
-    console.log(`tocar el sillón con la oferta abierta: sigue en ${await actual()}`)
-  }
+  if (await p.locator('[data-oferta="pool-oferta"]').count()) throw Error('Pool disponible desde Gamer')
+  await ir('Pool')
+  await p.locator('[data-oferta="pool-oferta"]').waitFor()
 }
 await nav.close()

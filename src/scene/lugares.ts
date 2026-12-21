@@ -1,5 +1,5 @@
 import type { Ancla } from './anclas'
-import { lugaresCuarto } from './estudio'
+import { lugarEstante, lugaresCuarto } from './estudio'
 import { camarasAntes, LUGARES_ANTES } from './encuadres'
 
 /** Una vista del estudio: el menú la muestra y la cámara va hasta ahí. */
@@ -45,11 +45,11 @@ export interface Lugar {
    * modelo, hay que volver a medirlo.
    */
   miraHorneada?: [number, number, number]
-  /** Fuera del menú: se llega desde otro lugar, y a ese se vuelve. Ver `specs/inspeccion.md`. */
+  /** Destino de regreso desde una vista de detalle. Ver `specs/inspeccion.md`. */
   volverA?: string
 }
 
 /** Las del estudio, salvo con `?camaras=antes`: las de antes del 2026-12-17. */
-export const lugares: Lugar[] = camarasAntes ? LUGARES_ANTES : lugaresCuarto
+export const lugares: Lugar[] = camarasAntes ? LUGARES_ANTES : [...lugaresCuarto, lugarEstante]
 
 export const lugarInicial = lugares[0]
