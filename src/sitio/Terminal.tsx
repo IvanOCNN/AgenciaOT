@@ -12,13 +12,11 @@ const BORRADO = 4
 
 interface Props {
   persona?: TeamMember
-  /** Qué está haciendo en la escena, del sorteo de esta carga. */
-  haciendo?: string
   /** Todas las fichas posibles, para reservar el alto de la más larga. */
-  todos?: { persona: TeamMember; haciendo?: string }[]
+  todos?: TeamMember[]
 }
 
-const NINGUNO: NonNullable<Props['todos']> = []
+const NINGUNO: TeamMember[] = []
 
 /**
  * El `cd` a la carpeta de alguien. La barra se arma con `String.fromCharCode`
@@ -50,7 +48,7 @@ type Renglon = { texto: string; clase?: string }
  * primero que se ve al cambiar de ficha. La ruta sale del `id` —minúsculas y
  * sin tildes—, que es justo como se ve un nombre de carpeta de verdad.
  */
-function renglones(persona?: TeamMember, haciendo?: string): Renglon[] {
+function renglones(persona?: TeamMember): Renglon[] {
   if (!persona) {
     return [
       { texto: ruta(), clase: 'crt-comando' },
@@ -68,7 +66,6 @@ function renglones(persona?: TeamMember, haciendo?: string): Renglon[] {
     { texto: '' },
     { texto: persona.bio },
     { texto: '' },
-    ...(haciendo ? [{ texto: `EN LA ESCENA · ${haciendo}`, clase: 'crt-tenue' }] : []),
     ...(persona.skills?.length
       ? [{ texto: `STACK · ${persona.skills.join(' · ')}`, clase: 'crt-tenue' }]
       : []),
@@ -108,14 +105,11 @@ function usePantalla(destino: Renglon[], quieto: boolean) {
   return quieto ? { lineas: destino, largo: unir(destino).length } : pantalla
 }
 
-export function Terminal({ persona, haciendo, todos = NINGUNO }: Props) {
+export function Terminal({ persona, todos = NINGUNO }: Props) {
   const quieto =
     typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const destino = useMemo(() => renglones(persona, haciendo), [persona, haciendo])
-  const moldes = useMemo(
-    () => [renglones(), ...todos.map((t) => renglones(t.persona, t.haciendo))],
-    [todos],
-  )
+  const destino = useMemo(() => renglones(persona), [persona])
+  const moldes = useMemo(() => [renglones(), ...todos.map((t) => renglones(t))], [todos])
   const { lineas, largo } = usePantalla(destino, quieto)
   const terminado = lineas === destino && largo >= unir(destino).length
 

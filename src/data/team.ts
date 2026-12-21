@@ -94,8 +94,8 @@ export const equipo: TeamMember[] = [
     fullName: 'Ivan O. Connor',
     subtitle: 'Fundador',
     role: 'Full-Stack Developer',
-    bio: 'Programador recibido. Arma el producto de punta a punta, del schema de la base al último detalle de la interfaz.',
-    education: 'Programador Universitario — UNNE, Corrientes (recibido)',
+    bio: 'Técnico recibido. Arma el producto de punta a punta, del schema de la base al último detalle de la interfaz.',
+    education: 'Técnico en Informática — UNNE (recibido)',
     location: 'Corrientes, Argentina',
     skills: ['Java 21', 'Spring Boot', 'React', 'TypeScript', 'PostgreSQL', 'Three.js'],
     // v3: Meshy desde una foto + auto-rig de Mixamo, 31.073 triángulos.
