@@ -594,7 +594,8 @@ def biblioteca(mats):
     pieza('tocadiscos', 1, 1, 0, 1.1, u.tocadiscos)
     pieza('pato', 3, 2, 0.4, 2.1, u.pato, escala=1.5)
     pieza('camara', 5, 1, -0.3, 2.8, mobiliario.camara, mats)
-    pieza('suzanne', 0, 3, 0, 2.9, u.busto_suzanne)
+    # Kaneki ocupa el nicho (0, 3): publicar-cuarto.mjs lo añade con su atlas
+    # y luz propios, tomando la posición de objetos.ts.
     pieza('consola', 3, 3, 0, 2.8, u.consola_portatil)
     pieza('rubik', 6, 3, 0.3, 4.5, u.cubo_rubik)
     return e

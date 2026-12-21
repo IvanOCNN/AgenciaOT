@@ -11,33 +11,33 @@ const blancoRgba = [255, 255, 255, 255]
 // Centros y anchos en milímetros desde la costura y el borde superior.
 const impresiones = {
   mesa: [
-    { nombre: 'CABJ', recorte: [106, 315, 171, 389], x: 124, y: 51, ancho: 58, giro: 4 },
+    { nombre: 'CABJ', recorte: [106, 315, 171, 389], x: 124, y: 45, ancho: 52, giro: 4 },
     {
-      nombre: 'Messi', recorte: [114, 29, 176, 116], x: 134, y: 159, ancho: 70, giro: -5,
+      nombre: 'Messi', recorte: [114, 29, 176, 116], x: 134, y: 139, ancho: 63, giro: -5,
       limite: [[119, 29], [176, 29], [176, 116], [114, 116], [114, 88], [119, 79]],
       blancos: [[116, 91], [121, 83], [132, 77], [151, 77], [165, 83], [174, 91], [169, 94], [117, 94]],
     },
-    { nombre: 'AFA', recorte: [180, 305, 236, 379], x: 48, y: 172, ancho: 63, giro: 5 },
+    { nombre: 'AFA', recorte: [180, 305, 236, 379], x: 48, y: 150, ancho: 57, giro: 5 },
     {
-      nombre: 'Copa Libertadores', recorte: [183, 380, 216, 466], x: 217, y: 194, ancho: 42, giro: 6,
+      nombre: 'Copa Libertadores', recorte: [183, 380, 216, 466], x: 217, y: 170, ancho: 38, giro: 6,
       limite: [[183, 380], [213, 380], [213, 419], [216, 430], [216, 466], [183, 466]],
     },
-    { nombre: 'Playadito', recorte: [281, 159, 333, 193], x: 92, y: 245, ancho: 70, giro: 5 },
-    { nombre: 'Fernet', recorte: [22, 340, 46, 430], x: 218, y: 61, ancho: 28, giro: -5 },
-    { nombre: 'Love Mate', recorte: [282, 95, 335, 154], x: 43, y: 54, ancho: 62, giro: 7 },
+    { nombre: 'Playadito', recorte: [281, 159, 333, 193], x: 92, y: 214, ancho: 63, giro: 5 },
+    { nombre: 'Fernet', recorte: [22, 340, 46, 430], x: 218, y: 53, ancho: 25, giro: -5 },
+    { nombre: 'Love Mate', recorte: [282, 95, 335, 154], x: 43, y: 47, ancho: 56, giro: 7 },
   ],
   mano: [
     {
-      nombre: 'Diego Maradona', recorte: [180, 180, 249, 249], x: 132, y: 61, ancho: 84, giro: 5,
+      nombre: 'Diego Maradona', recorte: [180, 180, 249, 249], x: 132, y: 53, ancho: 76, giro: 5,
       blancos: [[182, 247], [185, 236], [195, 228], [207, 225], [222, 225], [234, 232], [246, 238], [246, 247]],
     },
-    { nombre: 'Cerati', recorte: [278, 27, 335, 95], x: 138, y: 177, ancho: 78, giro: -7 },
-    { nombre: 'AC/DC', recorte: [23, 256, 113, 299], x: 62, y: 243, ancho: 91, giro: -5 },
-    { nombre: 'The Beatles', recorte: [200, 141, 273, 180], x: 211, y: 238, ancho: 92, giro: -6 },
-    { nombre: 'Gardel', recorte: [288, 255, 336, 316], x: 219, y: 105, ancho: 64, giro: 7 },
-    { nombre: 'Back to the Future', recorte: [24, 300, 103, 336], x: 57, y: 133, ancho: 88, giro: -6 },
+    { nombre: 'Cerati', recorte: [278, 27, 335, 95], x: 138, y: 155, ancho: 70, giro: -7 },
+    { nombre: 'AC/DC', recorte: [23, 256, 113, 299], x: 62, y: 213, ancho: 82, giro: -5 },
+    { nombre: 'The Beatles', recorte: [200, 141, 273, 180], x: 211, y: 208, ancho: 83, giro: -6 },
+    { nombre: 'Gardel', recorte: [288, 255, 336, 316], x: 219, y: 92, ancho: 58, giro: 7 },
+    { nombre: 'Back to the Future', recorte: [24, 300, 103, 336], x: 57, y: 116, ancho: 79, giro: -6 },
     {
-      nombre: 'Deadpool', recorte: [109, 396, 175, 466], x: 52, y: 53, ancho: 66, giro: 7,
+      nombre: 'Deadpool', recorte: [109, 396, 175, 466], x: 52, y: 46, ancho: 59, giro: 7,
       limite: [[124, 396], [175, 396], [175, 466], [109, 466], [109, 431], [122, 418]],
     },
   ],
@@ -146,7 +146,7 @@ function construirTexturaTermo(lamina, anchoLamina, stickersTermo, modelo) {
   const tinta = fondo()
   const ocupados = new Uint8Array(ladoTexturaTermo ** 2)
   const escala = ladoTexturaTermo / 270
-  const escalaY = escala * altoImpresoTermo
+  const escalaY = ladoTexturaTermo * altoImpresoTermo / 240
   for (const sticker of stickersTermo) {
     const { rgba, ancho, alto } = recortarSticker(lamina, anchoLamina, sticker)
     const factor = sticker.ancho / ancho

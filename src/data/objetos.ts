@@ -90,10 +90,10 @@ export const objetos: ObjetoInspeccionable[] = [
     modelo: '/models/objetos/mate-equipo.glb',
     lugar: [0.4479, 0.74, -0.7616],
     giro: 3.6652,
-    caja: [0.1054, 0.252, 0.1064],
+    caja: [0.114, 0.252, 0.1064],
     ancla: 'ancla_mate_equipo',
     // De tres cuartos y desde arriba: la yerba y la bombilla a la vista.
-    presentacion: { x: 0.6, y: 0.55 },
+    presentacion: { x: 0.52, y: -0.42 },
   },
   {
     id: 'termo-equipo',
@@ -108,9 +108,9 @@ export const objetos: ObjetoInspeccionable[] = [
     modelo: '/models/objetos/prop-termo.glb',
     lugar: [0.6041, 0.74, -0.7584],
     giro: 0.5236,
-    caja: [0.0874, 0.3572, 0.1162],
+    caja: [0.086, 0.3572, 0.1162],
     ancla: 'ancla_termo_equipo',
-    presentacion: { x: 0.15, y: 2.9 },
+    presentacion: { x: 0.56, y: 2.9 },
   },
   {
     id: 'taza-latte',
@@ -132,7 +132,7 @@ export const objetos: ObjetoInspeccionable[] = [
     presentacion: { x: 0.8, y: 0.45 },
   },
 
-  // Arriba, el cubo, la consola y Suzanne. El pato ocupa el centro.
+  // Arriba, Kaneki, la consola y el cubo. El pato ocupa el centro.
   {
     id: 'pato',
     nombre: 'Pato de goma',
@@ -162,33 +162,14 @@ export const objetos: ObjetoInspeccionable[] = [
       { etiqueta: 'Altura', valor: '36 cm, sentado' },
     ],
     nota:
-      'Lo sentamos al lado del pato para que le haga compañía en las guardias. Cuando el pato ya escuchó el mismo problema tres veces, **Kaneki lo mira con otros ojos**.',
+      'Desde su nicho le hace compañía al pato en las guardias. Cuando el pato ya escuchó el mismo problema tres veces, **Kaneki lo mira con otros ojos**.',
     modelo: '/models/objetos/estante-kaneki.glb',
-    lugar: enElEstante(4, 2),
+    lugar: enElEstante(0, 3),
     aumento: 1.22,
     giro: DE_FRENTE + 0.14,
     presentacion: { x: 0.08, y: -0.12 },
     caja: [0.291, 0.36, 0.2485],
     ancla: 'ancla_kaneki',
-    donde: 'estante',
-  },
-  {
-    id: 'suzanne',
-    nombre: 'Suzanne',
-    que: 'La mona de Blender, en arcilla y sobre un pedestal',
-    datos: [
-      { etiqueta: 'Tipo', valor: 'Malla de prueba' },
-      { etiqueta: 'Viene con', valor: 'Blender, desde 2002' },
-      { etiqueta: 'Caras', valor: '500' },
-    ],
-    nota:
-      'La mona que trae Blender para probar una luz antes de tener algo que iluminar. Este estudio salió del mismo programa: **paredes, muebles y espresso, modelados y horneados por nosotros**, sin un solo modelo comprado. Ella estuvo primero.',
-    modelo: '/models/objetos/estante-suzanne.glb',
-    lugar: enElEstante(0, 3),
-    aumento: 2.9,
-    giro: DE_FRENTE,
-    caja: [0.11, 0.143, 0.11],
-    ancla: 'ancla_suzanne',
     donde: 'estante',
   },
   {

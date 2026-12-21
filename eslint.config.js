@@ -6,8 +6,8 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  // `.claude` guarda los worktrees de las sesiones: copias enteras del repo.
-  globalIgnores(['dist', '.claude', 'blender/salida/deploy-*/**']),
+  // Las sesiones y las comparaciones de Blender guardan copias del repo.
+  globalIgnores(['dist', '.claude', 'blender/salida/**']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

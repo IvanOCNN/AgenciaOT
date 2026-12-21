@@ -8,7 +8,9 @@ cincelada con una greca. La yerba en montañita y la bombilla apoyada en el
 labio, del lado bajo de la yerba. Sin los stickers del termo de verdad.
 """
 
+import json
 import math
+from pathlib import Path
 
 import cafe_comun as C
 
@@ -111,13 +113,12 @@ def mate(nombre, bombilla_interior=False):
         v.co.z += 0.0045 * lado + 0.0100 * max(0.0, lado * radio / max(r, 1e-6)) * math.sin(math.pi * min(1.0, r / radio)) + grano
 
     # La bombilla: recta, con la curva arriba y el pico chato. En la mesa de
-    # Equipo pasa por el interior de la boca, lejos de la virola.
+    # Equipo descansa contra el labio interior de la virola.
     camino = [(0.0240, 0.0770), (0.0505, 0.1275), (0.0780, 0.1795), (0.0970, 0.2155), (0.1070, 0.2320), (0.1180, 0.2440),
               (0.1300, 0.2510)]
     if bombilla_interior:
-        # Perfil de mate-inspeccion.py. Tubo recto a 12° hasta la boquilla.
-        camino = [(-0.007652, 0.077), (0.003082, 0.1275), (0.014135, 0.1795), (0.021787, 0.2155),
-                  (0.025294, 0.232), (0.028301, 0.241834), (0.032970, 0.250999)]
+        perfil = json.loads(Path(__file__).with_name('bombilla.json').read_text(encoding='utf-8'))
+        camino = [(r, z) for r, z, _ in perfil]
     bombilla = C.barrido(f'{nombre}_bombilla', [(dx * r, Y_MATE + dy * r, z) for r, z in camino], C.circulo(0.0034, 6), C.mat('alpaca'),
                          escalas=[1.0, 1.0, 1.0, 1.0, 1.0, (0.8, 1.4), (0.55, 1.8)], arriba=(0, 0, 1), suave=True)
     return [cuerpo, greca, yerba, bombilla]

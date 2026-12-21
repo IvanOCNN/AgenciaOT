@@ -11,6 +11,7 @@ import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'meshoptimizer'
 import {lector,propios} from './pies.ts'
 import {pistaDePose} from '../src/scene/poses.ts'
+import perfil from './propios/cafe/bombilla.json' with { type: 'json' }
 
 const io = await lector()
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
@@ -27,13 +28,15 @@ function girar(h, rotacion) {
 
 // Resolver hombro y codo en el plano más próximo a la postura original.
 // La mano conserva la orientación del recipiente también entre sorbos.
-function llevar(arm, fore, hand, punto, giro) {
+function llevar(arm, fore, hand, punto, giro, peso) {
   const a = arm.getWorldPosition(v()), b = fore.getWorldPosition(v()), c = hand.getWorldPosition(v())
   const largo = a.distanceTo(b), corto = b.distanceTo(c)
   const d = a.distanceTo(punto)
   assert(d < largo+corto && d > Math.abs(largo-corto),'Fuera de alcance')
   const eje = punto.clone().sub(a).normalize()
-  const polo = b.clone().sub(a)
+  // Al beber, acercar el codo al costado y dejarlo por debajo del hombro.
+  // El plano original acompañaba la inclinación de la copa y lo levantaba.
+  const polo = b.clone().sub(a).normalize().lerp(v(-.80,-.52,.35),peso)
   polo.addScaledVector(eje,-polo.dot(eje)).normalize()
   const x = (largo*largo-corto*corto+d*d)/(2*d)
   const codo = eje.clone().multiplyScalar(x).addScaledVector(polo,Math.sqrt(largo*largo-x*x)).add(a)
@@ -93,29 +96,36 @@ for(const caso of propios.filter(p=>p.accion==='viendo')){
     return pista.getOutput()
   })
   const centro = v(-.0061,-.005,-.002)
-  const punta = v(.02735,.21435,0)
-  const labio = caso.id==='joaquin' ? v(.05582,.21399,.00006) : v(.0655,.2086,.0001)
+  const [radio,alto] = perfil.at(-1)
+  const punta = v(radio*.83,alto*.83+.006,0)
+  const cabeza = scene.getObjectByName('mixamorigHead')
+  // Coordenadas locales de la boca de cada personaje. Un pequeño margen
+  // frontal mantiene el extremo achatado delante de la piel.
+  const labio = caso.id==='joaquin' ? v(0,3.3,14.48) : v(0,2.25,14.72)
+  const vertical = q().setFromAxisAngle(v(0,1,0),MathUtils.degToRad(caso.id==='joaquin'?52:54))
   for(const [i,t] of tiempos.entries()){
     action.time=t
     mixer.update(0)
     scene.updateMatrixWorld(true)
-    const peso=intervalos[caso.id].reduce((w,[a,b])=>w+MathUtils.smootherstep(t,a-.56,a)-MathUtils.smootherstep(t,b,b+.56),0)
-    if (caso.id==='joaquin') labio.lerpVectors(v(.05582,.21399,.00006),v(.05465,.21160,.00188),MathUtils.smootherstep(t,10,13))
-    const giro = q().setFromAxisAngle(v(0,0,1),MathUtils.degToRad(-9*peso))
-    // Trasladar solidariamente la muñeca y la copa. En el sorbo la punta
-    // llega al labio y en la cebada la boca queda bajo el chorro original.
-    const delta = labio.clone().sub(punta.clone().applyQuaternion(giro)).sub(centro).multiplyScalar(peso)
-    const origen = centro.clone().add(delta)
+    const peso=intervalos[caso.id].reduce((w,[a,b])=>w+MathUtils.smootherstep(t,a-.95,a)-MathUtils.smootherstep(t,b,b+.95),0)
+    // La orientación queda fija. Al subir el brazo, la punta recorre el
+    // último tramo hasta el labio, sin pivotar la copa como un vaso.
+    const giro = mate.quaternion.clone().invert().multiply(vertical).normalize()
+    const destino = mate.worldToLocal(cabeza.localToWorld(labio.clone())).sub(punta.clone().applyQuaternion(giro))
+    const origen = centro.clone().lerp(destino,peso)
+    // La montañita de yerba ahora presenta otro lado al chorro. Subir
+    // el agarre entero durante la cebada, sin mover el mate en la palma.
+    const cebada = MathUtils.smootherstep(t,2,3.1)-MathUtils.smootherstep(t,5.2,6.3)
+    origen.y += .0015*cebada
     posicion.getOutput().setElement(i,origen.clone().applyQuaternion(mate.quaternion).add(mate.position).toArray())
-    if(Math.abs(peso)<1e-8) continue
     const originales=huesos.map(b=>b.quaternion.clone())
     const muneca=huesos[2]
     const punto=mate.worldToLocal(muneca.getWorldPosition(v())).sub(centro).applyQuaternion(giro).add(origen)
     const ref=mate.getWorldQuaternion(q())
     const rot=ref.clone().multiply(giro).multiply(ref.invert()).multiply(muneca.getWorldQuaternion(q()))
-    llevar(...huesos,mate.localToWorld(punto),rot)
+    llevar(...huesos,mate.localToWorld(punto),rot,peso)
     huesos.forEach((h,j)=>guardar(rotaciones[j],i,h.quaternion))
-    guardar(rotaciones[3],i,mate.quaternion.clone().normalize().multiply(giro))
+    guardar(rotaciones[3],i,vertical.clone())
     huesos.forEach((h,j)=>h.quaternion.copy(originales[j]))
   }
   await mkdir(join(salida,caso.id),{recursive:true})

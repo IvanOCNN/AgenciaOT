@@ -148,7 +148,7 @@ const abiertos = await p.evaluate(async () => {
   await new Promise((listo) => setTimeout(listo, 6000))
   return window.__vram.texturas - antes
 })
-// Pasar por las siete piezas, abrir a Kaneki y medir los modelos que siguen en memoria.
+// Pasar por las seis piezas, abrir a Kaneki y medir los modelos que siguen en memoria.
 let estante = null
 const senal = p.getByRole('button', { name: /Ir al estante/ })
 if (abiertos !== null) {
@@ -163,7 +163,7 @@ if (abiertos !== null) {
     await p.waitForTimeout(5000)
     const marcas = p.locator('button[aria-label^="Mirar de cerca"]:visible')
     const n = await marcas.count()
-    if (n !== 7) throw new Error(`Se esperaban siete piezas del estante, hay ${n}`)
+    if (n !== 6) throw new Error(`Se esperaban seis piezas del estante, hay ${n}`)
     const peluche = p.getByRole('button', { name: 'Mirar de cerca: Peluche de Kaneki', exact: true })
     for (let i = 0; i < n; i++) await marcas.nth(i).focus()
     await peluche.focus()
@@ -176,13 +176,13 @@ if (abiertos !== null) {
   }
 }
 // Los pósters: se tocan desde cualquier lugar, así que el tope es de cuántos quedan pedidos (TOPE_PEDIDOS).
-// El cursor pasa por los ocho, de a uno, y se abre el más pesado.
+// El cursor pasa por los siete, de a uno, y se abre el más pesado.
 let posters = null
 if (abiertos !== null) {
   await p.keyboard.press('Escape')
-  await p.waitForTimeout(500)
+  await p.waitForFunction(() => window.__inspeccion.estado.progreso === 0)
   await p.keyboard.press('Escape')
-  await p.waitForTimeout(4000)
+  await p.waitForFunction(() => window.__inspeccion.enDestino('inicio'))
   const antes = await p.evaluate(() => window.__vram.texturas)
   posters = await p.evaluate(async () => {
     const ins = window.__inspeccion
@@ -201,7 +201,7 @@ const v = await p.evaluate(() => ({ ...window.__vram, desconocidos: [...window._
 await nav.close()
 const mb = (b) => (b / 1048576).toFixed(1)
 if (abiertos !== null) console.log(`la cafetera abierta suma ${(abiertos / 1048576).toFixed(2)} MB de texturas`)
-if (posters) console.log(`los siete pósters, de a uno, y Soda abierto: quedan ${posters.quedan.length} (${posters.quedan.join(', ')}); suman ${(posters.suma / 1048576).toFixed(2)} MB sobre Pool sin nada pedido`)
+if (posters) console.log(`los siete pósters, de a uno, y Soda abierto: quedan ${posters.quedan.length} (${posters.quedan.join(', ')}); suman ${(posters.suma / 1048576).toFixed(2)} MB sobre Inicio`)
 if (estante) console.log(`el estante con ${estante.n} visitados, ${estante.abiertos.length} en memoria y Kaneki abierto, contra la cafetera abierta: ${(estante.suma / 1048576).toFixed(2)} MB`)
 console.log(`texturas en la placa   ${mb(v.texturas)} MB  (${v.llamadas} reservas)`)
 console.log(`render targets        ${mb(v.bufers)} MB`)

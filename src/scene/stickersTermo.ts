@@ -165,8 +165,9 @@ function envolver(geometria: BufferGeometry, local: Matrix4, mesa: boolean) {
       const angulo = Math.atan2(x, z) / (2 * Math.PI)
       const costura = Math.abs(x) < .1 && z > 0
       const u = costura ? Number(izquierda) : (angulo + 1) % 1
-      // El termo de Equipo tiene la costura rotada 135° respecto del asa.
-      uv.setXY(j, u - (mesa ? 135 / 360 : 0), altoImpresoTermo * (266.1 - y) / 270)
+      // La pared lisa va de 26 a 266 mm. La lámina entera cabe antes
+      // del bisel del pie, incluso en la última fila de calcomanías.
+      uv.setXY(j, u - (mesa ? 135 / 360 : 0), altoImpresoTermo * (266 - y) / 240)
       const intensidad = Math.max(color.getX(j), color.getY(j), color.getZ(j))
       const gris = Math.min(.14, Math.max(.055, intensidad * 18))
       luz.setXYZ(j, gris, gris, gris)

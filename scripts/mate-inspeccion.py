@@ -22,18 +22,13 @@ def camino(cx, cz):
     rumbo = math.radians(40)
     radial = Vector((math.cos(rumbo), 0, -math.sin(rumbo)))
     vertical = Vector((0, 1, 0))
-    inclinacion = math.radians(12)
-    base = Vector((cx, .113, cz))
-    for altura in (.077, .1275, .1795, .2155, .232):
-        centro = base + (altura - base.y) * (vertical + radial * math.tan(inclinacion))
+    # Perfil común de la mesa, la ficha y la mano. Radio y altura en
+    # metros, tangente en grados. El cuello sólo se curva al llegar al pico.
+    perfil = json.loads((RAIZ / 'scripts/propios/cafe/bombilla.json').read_text(encoding='utf-8'))
+    for radio, altura, grados in perfil:
+        centro = Vector((cx, altura, cz)) + radial * radio
+        inclinacion = math.radians(grados)
         yield centro, vertical * math.cos(inclinacion) + radial * math.sin(inclinacion)
-    # Arco tangente al tubo. Sólo se doblan los últimos dos tramos.
-    radio = .059
-    for grados in (22, 32):
-        angulo = math.radians(grados)
-        avance = radio * (math.cos(inclinacion) - math.cos(angulo))
-        alto = radio * (math.sin(angulo) - math.sin(inclinacion))
-        yield centro + radial * avance + vertical * alto, vertical * math.cos(angulo) + radial * math.sin(angulo)
 
 
 def main():
@@ -108,19 +103,21 @@ def main():
         return BVHTree.FromPolygons(puntos, f, all_triangles=True)
 
     tubo = arbol(caras_bombilla)
-    assert not tubo.overlap(arbol(caras_cuerpo)), 'La bombilla atraviesa la copa'
+    pared = arbol(caras_cuerpo)
+    assert not tubo.overlap(pared), 'La bombilla atraviesa la copa'
     assert tubo.overlap(arbol(caras_yerba)), 'La bombilla no entra en la yerba'
-    # Distancia radial conservadora al interior de la virola en toda su altura.
-    radios = []
+    # Medir contra la virola real. Su perfil se ensancha al llegar al borde
+    # y la sección de la bombilla en contacto queda entre dos anillos.
+    distancias = []
     for f in caras_bombilla:
         for a, b in zip(f, f[1:] + f[:1]):
             p, q = puntos[a], puntos[b]
-            for y in (.089, .1238, p[1]):
-                if .089 <= y <= .1238 and min(p[1], q[1]) <= y <= max(p[1], q[1]) and p[1] != q[1]:
+            for y in (.120, .1215, .122, .1238):
+                if min(p[1], q[1]) <= y <= max(p[1], q[1]) and p[1] != q[1]:
                     t = (y-p[1])/(q[1]-p[1])
-                    radios.append(math.hypot(p[0]+t*(q[0]-p[0])-cx, p[2]+t*(q[2]-p[2])-cz))
-    holgura = .0466 * math.cos(math.pi / 28) - max(radios)
-    assert holgura > .03
+                    distancias.append(pared.find_nearest(Vector(p).lerp(Vector(q), t))[3])
+    holgura = min(distancias)
+    assert .0001 < holgura < .001, f'Apoyo fuera de tolerancia: {holgura*1000:.2f} mm'
     for anillo in centros:
         print('Centro GLB:', tuple(round(sum(puntos[i][e] for i in anillo)/6, 6) for e in range(3)))
     subprocess.run([*INTERCAMBIO, str(salida / 'mate-equipo.glb')], cwd=RAIZ,

@@ -16,7 +16,7 @@ import math
 import bmesh  # pyright: ignore[reportMissingImports]
 import bpy  # pyright: ignore[reportMissingImports]
 import numpy as np
-from mathutils import Matrix, Vector  # pyright: ignore[reportMissingImports]
+from mathutils import Vector  # pyright: ignore[reportMissingImports]
 
 from texturas import TECLADOS
 
@@ -126,14 +126,6 @@ def _objeto(nombre, bm, material, padre, col, lugar=(0, 0, 0), rot=(0, 0, 0)):
 def bisel(o, ancho=0.002, segmentos=2):
     m = o.modifiers.new('bisel', 'BEVEL')
     m.width, m.segments, m.limit_method = ancho, segmentos, 'ANGLE'
-    return o
-
-
-def suavizar(o, nivel=1):
-    m = o.modifiers.new('suave', 'SUBSURF')
-    m.levels = m.render_levels = nivel
-    for p in o.data.polygons:
-        p.use_smooth = True
     return o
 
 
@@ -562,26 +554,6 @@ def consola_portatil(nombre, lugar, giro, padre, col):
     placa(f'{nombre}_pilas', 0.068, 0.052, 0.003, 0.004, (0, -0.015, -0.037), cuerpo, base, col)
     placa(f'{nombre}_cartucho', 0.061, 0.048, 0.006, 0.003, (0, -0.015, 0.047), marco, base, col)
     caja(f'{nombre}_etiqueta', (0.047, 0.002, 0.029), (0, -0.018, 0.048), boton, base, col)
-    return e
-
-
-def busto_suzanne(nombre, lugar, giro, padre, col):
-    """Suzanne, la mona de Blender, en un pedestal: el guiño para el que modela."""
-    e = vacio(nombre, lugar, giro, padre, col)
-    arcilla = mat('suzanne_arcilla', (0.85, 0.45, 0.2), 0.55)
-    piedra = mat('pedestal', (0.12, 0.12, 0.13), 0.6)
-    cilindro(f'{nombre}_pedestal', 0.055, 0.06, (0, 0, 0.03), piedra, e, col, lados=24)
-    # El operador la crea mirando a -Y y con la frente arriba; bmesh, de otra manera.
-    bpy.ops.mesh.primitive_monkey_add(size=1)
-    mona = bpy.context.active_object
-    me = mona.data
-    me.transform(Matrix.Rotation(math.pi, 4, 'Z') @ Matrix.Scale(0.07, 4))
-    bpy.data.objects.remove(mona)
-    o = bpy.data.objects.new(f'{nombre}_cabeza', me)
-    col.objects.link(o)
-    o.data.materials.append(arcilla)
-    o.parent, o.location = e, (0, 0, 0.06 + 0.05)
-    suavizar(o, 1)
     return e
 
 
