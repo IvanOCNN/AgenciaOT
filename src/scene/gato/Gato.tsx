@@ -7,7 +7,6 @@ import { OptionalGLTFLoader, PersonajeGLTFLoader, TexturaLoader } from '../carga
 import { ARCHIVOS_GATO, clavado, GATO } from './archivos'
 import { useCompilado } from '../compilar'
 import { LUZ_PROPIA_PS1, PS1, texturaPs1 } from '../ps1'
-import { revelarMateriales } from '../revelado'
 import { topear } from '../vida'
 import { NOMBRE_ESPACIO } from '../anclas'
 import { llegada } from '../llegada'
@@ -28,9 +27,12 @@ const horario = armarHorario()
 
 interface Props { interactivo: boolean }
 
-export function Gato({ interactivo }: Props) {
+export function Gato({ interactivo, onListo }: Props & { onListo: () => void }) {
   const [grupo, setGrupo] = useState<Group | null>(null)
   const compilado = useCompilado(grupo)
+  useEffect(() => {
+    if (!GATO || compilado) onListo()
+  }, [compilado, onListo])
   if (!GATO) return null
   return (
     // El nombre lo busca `?medir`, que lo mide aparte de la gente.
@@ -83,7 +85,6 @@ function Cuerpo({ interactivo }: Props) {
       // La esfera de un SkinnedMesh es la de la pose de reposo: echado o estirado se sale.
       o.frustumCulled = false
     })
-    revelarMateriales(escena, true)
     return () => {
       material.dispose()
       color.dispose()

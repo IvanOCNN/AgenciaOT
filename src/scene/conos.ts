@@ -2,9 +2,6 @@ import { FrontSide, ShaderMaterial } from 'three'
 import type { Material, Texture } from 'three'
 import { escalaBufer } from './bufer'
 
-/** De 0 a 1: los conos aparecen cuando termina la entrada. */
-export const conos = { aparece: { value: 0 } }
-
 const VERTICE = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vNormal;
@@ -22,7 +19,6 @@ const VERTICE = /* glsl */ `
 const FRAGMENTO = /* glsl */ `
   uniform sampler2D uPaleta;
   uniform float uEscala;
-  uniform float uAparece;
   varying vec2 vUv;
   varying vec3 vNormal;
   varying vec3 vVista;
@@ -43,7 +39,7 @@ const FRAGMENTO = /* glsl */ `
     // Cerca de la lente se apaga: un cono entre la cámara y alguien le punteaba la cara.
     densidad *= smoothstep(2.0, 3.6, length(vVista));
     // Un punto por píxel CSS; con PS1, donde el píxel del búfer es más grande, uno por píxel del búfer.
-    if (bayer4(gl_FragCoord.xy / max(uEscala, 1.0)) >= densidad * uAparece) discard;
+    if (bayer4(gl_FragCoord.xy / max(uEscala, 1.0)) >= densidad) discard;
     gl_FragColor = vec4(color * mix(0.8, 0.3, vUv.y), 1.0);
     #include <colorspace_fragment>
   }
@@ -60,7 +56,7 @@ const FRAGMENTO = /* glsl */ `
 export function crearCono(paleta: Texture): Material {
   const m = new ShaderMaterial({
     name: 'cono',
-    uniforms: { uPaleta: { value: paleta }, uEscala: escalaBufer, uAparece: conos.aparece },
+    uniforms: { uPaleta: { value: paleta }, uEscala: escalaBufer },
     vertexShader: VERTICE,
     fragmentShader: FRAGMENTO,
     side: FrontSide,

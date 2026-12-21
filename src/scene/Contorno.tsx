@@ -1,154 +1,173 @@
-import { useEffect, useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useEffect, useLayoutEffect, useMemo } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
-import { Line, LineBasicMaterial, Mesh, MeshBasicMaterial } from 'three'
+import {
+  Color, DepthTexture, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry,
+  LineSegments, Mesh, MeshBasicMaterial, PlaneGeometry, RedFormat, Scene, ShaderMaterial,
+  UnsignedShortType, Vector3, WebGLRenderTarget,
+} from 'three'
 import type { Object3D } from 'three'
-import { barrerLineas, entrada, materialPlano } from './revelado'
+import { SIN_POST } from './luz'
+import { BARRIDO, entrada, LINEA, ONDAS, tamanoPlano, VERTICE_LINEA, VERTICE_OBRA } from './revelado'
 
 const CONTORNO = '/models/escena/cuarto-contorno.glb'
-
 useGLTF.preload(CONTORNO)
 
-/** Cuánto tarda el contorno en aparecer cuando llega, en segundos. */
-const APARICION = 0.45
+const sinLineas = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('sinlineas')
 
 /**
- * El material de las líneas. Uno solo para toda la página: el contorno se
- * dibuja una vez, y así su opacidad se puede mover en cada cuadro sin que sea
- * el resultado de ningún hook —que es lo que las reglas de react-hooks no
- * dejan tocar—.
+ * El .glb ya trae los segmentos horneados. Leer cada extremo según su índice
+ * deshace la normalización de los enteros. La matriz del nodo pone la escala.
  */
-const material = new LineBasicMaterial({
-  // Blanco puro. Era '#dce8f5', un blanco azulado, y sobre el fondo azulado de
-  // antes toda la entrada quedaba teñida: se veía como una escena nocturna a
-  // medio cargar en vez del plano en blanco y negro de la referencia.
-  color: '#ffffff',
-  transparent: true,
-  opacity: 0,
-  // Son un dibujo, no geometría de la escena: no tienen que tapar nada ni
-  // pelear por el z-buffer cuando el estudio aparece encima.
-  depthWrite: false,
-  toneMapped: false,
-})
+function tiras(lineas: LineSegments) {
+  const { index, attributes } = lineas.geometry
+  const cantidad = (index?.count ?? attributes.position.count) / 2
+  const inicio = new Float32Array(cantidad * 3)
+  const fin = new Float32Array(cantidad * 3)
+  const punto = new Vector3()
+  for (let i = 0; i < cantidad * 2; i++) {
+    punto.fromBufferAttribute(attributes.position, index ? index.getX(i) : i)
+    punto.toArray(i % 2 === 0 ? inicio : fin, Math.floor(i / 2) * 3)
+  }
 
-/**
- * La obra del estudio, que viene en el mismo archivo que las líneas: tapa las
- * de atrás y lleva los cuadraditos mientras `cuarto.glb` baja. El vidrio, negro
- * y sin trama. Ver `hornear-contorno.mjs`.
- */
-const plano = materialPlano()
-const vidrio = new MeshBasicMaterial({ color: '#000000', fog: false, toneMapped: false })
-
-/**
- * Desde y hasta dónde se desvanecen las líneas, en metros.
- *
- * De lejos dos líneas caen a menos de un píxel y con antialias apagado eso es
- * moiré: puntos fijos que parecen cuadraditos estáticos. No baja a cero porque
- * el fondo también tiene que leerse.
- */
-const CERCA = 6
-const LEJOS = 17
-const LEJOS_OPACIDAD = 0.25
-
-/**
- * Cuánto se acerca cada línea a la cámara, en fracción de su distancia.
- *
- * Las líneas de los tablones caen **sobre** la pared, a la misma profundidad,
- * y una línea y un triángulo no interpolan la profundidad igual: un tramo
- * ganaba y otro perdía, y la línea salía en guiones. Acercándola un 0,3% —3 cm
- * a diez metros— gana siempre sin asomar por detrás de nada que tenga grosor.
- */
-const ACERCAR = 0.003
-
-// Por onBeforeCompile y no por la niebla de la escena: ésa empieza a los 30 y
-// adentro del estudio no llega a actuar.
-material.onBeforeCompile = (shader) => {
-  shader.vertexShader = shader.vertexShader
-    .replace('void main() {', 'varying float vDistLinea;\nvoid main() {')
-    .replace(
-      '#include <fog_vertex>',
-      '#include <fog_vertex>\n  vDistLinea = -(modelViewMatrix * vec4(transformed, 1.0)).z;',
-    )
-    // Sólo la profundidad: x e y quedan como las dejó el chunk.
-    .replace(
-      '#include <project_vertex>',
-      `#include <project_vertex>
-  vec4 cercaLinea = projectionMatrix * vec4(mvPosition.xyz * ${(1 - ACERCAR).toFixed(4)}, 1.0);
-  gl_Position.z = cercaLinea.z / cercaLinea.w * gl_Position.w;`,
-    )
-  barrerLineas(shader)
-
-  shader.fragmentShader = shader.fragmentShader
-    .replace('void main() {', 'varying float vDistLinea;\nvoid main() {')
-    .replace(
-      '#include <opaque_fragment>',
-      `#include <opaque_fragment>
-      gl_FragColor.a *= mix(
-        1.0,
-        ${LEJOS_OPACIDAD.toFixed(2)},
-        smoothstep(${CERCA.toFixed(1)}, ${LEJOS.toFixed(1)}, vDistLinea)
-      );`,
-    )
+  const tira = new PlaneGeometry(2, 2)
+  const geometria = new InstancedBufferGeometry()
+  geometria.setIndex(tira.index)
+  geometria.setAttribute('position', tira.attributes.position)
+  geometria.setAttribute('inicio', new InstancedBufferAttribute(inicio, 3))
+  geometria.setAttribute('fin', new InstancedBufferAttribute(fin, 3))
+  geometria.instanceCount = cantidad
+  return geometria
 }
 
-/**
- * El estudio dibujado en líneas.
- *
- * Es lo primero que se ve: el espacio entero en contorno, con la cámara ya en
- * su lugar, mientras el modelo con textura todavía está bajando. Pesa una
- * fracción de `cuarto.glb`, así que llega mucho antes — y esa diferencia no es
- * un detalle de implementación, es el efecto.
- *
- * Las aristas vienen horneadas por `scripts/hornear-contorno.mjs`. Sacarlas en
- * el navegador cuesta entre 510 y 700 ms de hilo principal, que es exactamente
- * el momento en el que no se puede frenar nada.
- */
-/** ?sinlineas: dibuja sin contorno, para saber qué capa produce un artefacto. */
-const sinLineas =
-  typeof window !== 'undefined' && window.location.search.includes('sinlineas')
-
-export function Contorno({ onListo }: { onListo?: () => void }) {
-  const { scene } = useGLTF(CONTORNO)
-  const aparicion = useRef(0)
-
-
-  /**
-   * El objeto entero, no sólo su geometría.
-   *
-   * El .glb va cuantizado a 14 bits, y la escala y el corrimiento que deshacen
-   * esa cuantización viven en el **nodo padre**, no en la malla. Quedarse sólo
-   * con la geometría los tira, y el contorno aparece diminuto al lado del
-   * origen en vez de alrededor de la cámara. Costó un rato entenderlo.
-   */
-  const objeto = useMemo(() => {
-    const copia = scene.clone(true)
-    copia.traverse((o: Object3D) => {
-      // Modo LINES: el GLTFLoader devuelve LineSegments, que hereda de Line y
-      // no de Mesh. Buscar Mesh acá no encuentra nada.
-      if (o instanceof Line) o.material = material
-      else if (o instanceof Mesh) o.material = o.name === 'vidrios' ? vidrio : plano
-    })
-    return copia
-  }, [scene])
-
-  // Montar es haber cargado: <Suspense> no monta a sus hijos antes. Es la
-  // señal para que la cortina se abra, porque recién acá hay algo que mostrar.
-  useEffect(() => {
-    onListo?.()
-  }, [onListo])
-
-  useFrame((_, delta) => {
-    aparicion.current = Math.min(1, aparicion.current + delta / APARICION)
-    // Dos cosas la gobiernan: cuánto lleva desde que llegó, y cuánto le permite
-    // la entrada. La segunda es la que la apaga cuando el render ya la tapó.
-    material.opacity = aparicion.current * entrada.contorno.value
+function prepararPlano(original: Object3D) {
+  const destino = new WebGLRenderTarget(1, 1, {
+    format: RedFormat,
+    depthTexture: new DepthTexture(1, 1, UnsignedShortType),
+  })
+  const escena = new Scene()
+  escena.background = new Color(0)
+  const obra = new ShaderMaterial({
+    // Evitar que el borde de una cara de canto corte en guiones su propia línea.
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+    vertexShader: VERTICE_OBRA,
+    fragmentShader: ONDAS,
+    uniforms: { uResolucion: entrada.resolucion, uTiempo: entrada.tiempo, uFranja: entrada.franja },
+  })
+  const vidrio = new MeshBasicMaterial({ color: 0 })
+  const tinta = new ShaderMaterial({
+    vertexShader: VERTICE_LINEA,
+    fragmentShader: LINEA,
+    uniforms: { uResolucion: entrada.resolucion },
+    side: DoubleSide,
+    transparent: true,
+    depthWrite: false,
+    forceSinglePass: true,
   })
 
-  // dispose={null}: la geometría sale del caché de useGLTF y la comparte todo
-  // el que pida este archivo. Si r3f la liberara al desmontar, un remonte
-  // —StrictMode, sin ir más lejos— se quedaría sin líneas.
-  // Sigue montado y avisando que cargó; sólo no dibuja.
-  if (sinLineas) return null
+  const geometrias: InstancedBufferGeometry[] = []
+  const origen = original.clone(true)
+  origen.updateMatrixWorld(true)
+  origen.traverse((o) => {
+    if (!(o instanceof Mesh || o instanceof LineSegments)) return
+    const malla = o instanceof LineSegments
+      ? new Mesh(tiras(o), tinta)
+      : new Mesh(o.geometry, o.name === 'vidrios' ? vidrio : obra)
+    if (malla.geometry instanceof InstancedBufferGeometry) {
+      geometrias.push(malla.geometry)
+      // La caja del cuadrilátero base no representa las aristas instanciadas.
+      malla.frustumCulled = false
+    }
+    malla.matrixAutoUpdate = false
+    malla.matrix.copy(o.matrixWorld)
+    escena.add(malla)
+  })
 
-  return <primitive object={objeto} dispose={null} />
+  const frente = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    uniforms: {
+      uPlano: { value: destino.texture },
+      uProgreso: entrada.progreso,
+      uContorno: entrada.contorno,
+      uResolucion: entrada.resolucion,
+      uFranja: entrada.franja,
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      uniform vec2 uResolucion;
+      uniform vec2 uFranja;
+      void main() {
+        vUv = uv;
+        float y = (uFranja.x + uv.y * uFranja.y) / uResolucion.y;
+        gl_Position = vec4(position.x, y * 2.0 - 1.0, 0.0, 1.0);
+      }
+    `,
+    fragmentShader: BARRIDO,
+  }))
+  frente.frustumCulled = false
+
+  return {
+    escena, destino, frente,
+    liberar() {
+      destino.dispose()
+      frente.material.dispose()
+      frente.geometry.dispose()
+      obra.dispose()
+      vidrio.dispose()
+      tinta.dispose()
+      for (const geometria of geometrias) geometria.dispose()
+    },
+  }
+}
+
+/** El plano tiene profundidad propia. Nunca escribe en la del cuarto ni pasa por el filtro PS1. */
+export function Contorno({ onListo }: { onListo: () => void }) {
+  const { scene } = useGLTF(CONTORNO)
+  const tamano = useThree((s) => s.size)
+  const plano = useMemo(() => prepararPlano(scene), [scene])
+
+  useLayoutEffect(() => {
+    const { ancho, alto, altoFranja } = tamanoPlano(tamano.width, tamano.height)
+    plano.destino.setSize(ancho, altoFranja)
+    entrada.resolucion.value.set(ancho, alto)
+  }, [plano, tamano.width, tamano.height])
+
+  useEffect(() => {
+    onListo()
+    return plano.liberar
+  }, [onListo, plano])
+
+  // Prioridad 2, después de Post. Sin Post esta suscripción reemplaza al render automático.
+  useFrame(({ gl, scene, camera }) => {
+    if (SIN_POST) gl.render(scene, camera)
+    if (sinLineas && entrada.progreso.value === 0) {
+      gl.clear()
+      return
+    }
+    if (sinLineas || entrada.progreso.value >= 1) return
+
+    const limpiar = gl.autoClear
+    const { x: ancho, y: alto } = entrada.resolucion.value
+    const { destino, escena, frente } = plano
+    try {
+      // La cámara y el trazo siguen siendo del cuadro entero. El viewport
+      // desplaza la proyección y sólo se guarda la parte que entra en la franja.
+      for (let y = 0; y < alto; y += destino.height) {
+        entrada.franja.value.set(y, destino.height)
+        destino.viewport.set(0, -y, ancho, alto)
+        gl.setRenderTarget(destino)
+        gl.autoClear = true
+        gl.render(escena, camera)
+        gl.setRenderTarget(null)
+        gl.autoClear = false
+        gl.render(frente, camera)
+      }
+    } finally {
+      gl.autoClear = limpiar
+      gl.setRenderTarget(null)
+    }
+  }, 2)
+
+  return null
 }

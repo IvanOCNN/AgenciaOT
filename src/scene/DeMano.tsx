@@ -12,14 +12,13 @@
 import { useEffect, useMemo } from 'react'
 import { useLoader } from '@react-three/fiber'
 import { Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three'
-import type { Group, Material } from 'three'
+import type { Material } from 'three'
 import { aplicarStickersTermo } from './stickersTermo'
 import { OptionalGLTFLoader } from './cargadores'
 import { modeloDeCosa, usarCosas } from './cosasDeClip'
 import { MATE, RATON, TAZA } from './enLaMano'
 import { materialSuelto } from './luzPorZonas'
 import { LUZ_PROPIA_PS1 } from './ps1'
-import { useRevelar } from './revelado'
 
 interface Props {
   /** Si quien lo lleva es un cuerpo PS1: el objeto se ilumina como él. */
@@ -29,7 +28,7 @@ interface Props {
 /**
  * El material de un objeto con el trato de quien lo lleva. En un PS1 parte del
  * color no depende de la luz, como en su cuerpo (`CharacterModel`); si no, el
- * del `.glb`. Siempre una copia: el barrido de la entrada escribe sobre él.
+ * del `.glb`. Se usa una copia propia del material.
  *
  * Lo que es del cuarto (`suelto`, como el mouse) trae la luz del cuarto en
  * los vértices y se dibuja como lo suelto del cuarto, lo lleve quien lo lleve.
@@ -81,11 +80,9 @@ function useModelo(ruta: string, ps1: boolean) {
 
 /** La taza, en la mano que espera bajo el pico de la espresso. */
 export function Taza({ ps1 }: Props) {
-  // Con el barrido, como quien la lleva: si no, se enciende a color en el aire.
-  const grupo = useRevelar<Group>(true)
   const modelo = useModelo(TAZA.modelo, ps1)
   return (
-    <group ref={grupo} position={TAZA.centro}>
+    <group position={TAZA.centro}>
       <primitive object={modelo} />
     </group>
   )
@@ -93,10 +90,9 @@ export function Taza({ ps1 }: Props) {
 
 /** El mouse, bajo la mano derecha de quien juega: va con ella sobre el pad. */
 export function Raton({ ps1 }: Props) {
-  const grupo = useRevelar<Group>(true)
   const modelo = useModelo(RATON.modelo, ps1)
   return (
-    <group ref={grupo} position={RATON.centro} quaternion={RATON.giro}>
+    <group position={RATON.centro} quaternion={RATON.giro}>
       <primitive object={modelo} />
     </group>
   )
@@ -107,13 +103,12 @@ export function Raton({ ps1 }: Props) {
  * giro, en el nodo `prop_<nombre>` que mueve el clip. `CharacterModel` la monta.
  */
 export function CosaDeClip({ nombre, ps1 }: Props & { nombre: string }) {
-  const grupo = useRevelar<Group>(true)
   const modelo = useModelo(modeloDeCosa(nombre), ps1)
   // Lo del cuarto que reemplaza se esconde recién con ésta montada (`Cuarto.tsx`):
   // si su .glb falla, el termo del cuarto sigue a la vista y no queda ninguno.
   useEffect(() => modelo.children.length ? usarCosas([nombre]) : undefined, [modelo, nombre])
   return (
-    <group ref={grupo}>
+    <group>
       <primitive object={modelo} />
     </group>
   )
@@ -121,10 +116,9 @@ export function CosaDeClip({ nombre, ps1 }: Props & { nombre: string }) {
 
 /** El mate, en la mano de quien mira la tele. */
 export function Mate({ ps1 }: Props) {
-  const grupo = useRevelar<Group>(true)
   const modelo = useModelo(MATE.modelo, ps1)
   return (
-    <group ref={grupo} position={MATE.centro}>
+    <group position={MATE.centro}>
       <primitive object={modelo} />
     </group>
   )

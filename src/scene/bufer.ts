@@ -1,7 +1,7 @@
 /**
  * El tamaño del búfer en el que se dibuja la escena, que con el look PS1 no es
  * el del canvas. Lo escribe `Post` y lo leen los shaders que trabajan en
- * `gl_FragCoord`, como el barrido de la entrada.
+ * `gl_FragCoord` dentro del estudio. El plano de la entrada tiene su propia resolución.
  */
 export const bufer = { ancho: 1, alto: 1 }
 

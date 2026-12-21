@@ -188,6 +188,7 @@ Dejan capturas en `blender/salida/` (no se versiona).
 | `ver-menu-juegos.mjs` | acceso a Estante en seis anchos y un juego por vista | [camaras](../specs/camaras.md) |
 | `ver-imagen.mjs` | la pasada final: variantes, tira de movimiento, máscara | [imagen](../specs/imagen.md) |
 | `ver-entrada.mjs` | graba la entrada y saca capturas a tiempos exactos | |
+| `probar-entrada.mjs` | demora una textura y comprueba la ciudad y los personajes a mitad del barrido, además del móvil con movimiento reducido | |
 | `ver-vida.mjs` | lo que se mueve solo, con y sin `?vida=no` | [vida](../specs/vida.md) |
 | `ver-pantallas.mjs` | cada pantalla de cerca | |
 | `ver-inspeccion.mjs` | el hover, el vuelo y la ficha de un objeto | [inspeccion](../specs/inspeccion.md) |

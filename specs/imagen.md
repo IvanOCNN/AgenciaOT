@@ -180,7 +180,11 @@ de margen): en servicios y en equipo, **cero píxeles distintos** sobre el 62% y
 82% del cuadro; en inicio, una docena sobre 1,17 millones, que en la corrida en
 que se ubicaron estaban junto al puesto gamer.
 
-**El plano de la carga no cambió.** El tono y el sin-trama entran con el color:
+**Actualización del plano.** El trazo y las ondas se componen sobre el estudio
+ya procesado. Cada celda que se retira deja ver el tono, la trama y el halo
+definitivos, incluso durante la primera mitad del barrido.
+
+**Medición anterior.** El tono y el sin-trama entraban con el color:
 hasta la mitad del barrido no se aplica nada y de ahí al final entran de a poco
 (`mezclaDeTono`). O sea que el plano sigue llevando la trama de siempre. Con
 `?entrada=0` y `?entrada=0.5`, antes, la omisión y `?tono=fuerte` miden igual: luma media 29,4 y 30,2, p90 98 y 74, ruido 26,5 y
@@ -300,7 +304,7 @@ el anterior (copiado como `cuarto-z.glb` y abierto con `?horneado=z`), en
 `ver-entrada.mjs` a los 4 s: con `?entrada=0` luma media 23,6 contra 23,8,
 p90 77 contra 78 y ruido 27,8 en los dos; con `?entrada=0.5`, 25,4 contra 27,4
 y p90 62 contra 68, que es la mitad del cuarto que ya entró con la luz nueva.
-Los conos no se dibujan hasta el final y el halo entra con `mezclaDeTono`, que
+En esa versión los conos se dibujaban al final y el halo entraba con `mezclaDeTono`, que
 a mitad del barrido vale cero. Los números de la entrada más arriba se sacaron
 de otra forma y no se comparan con estos.
 

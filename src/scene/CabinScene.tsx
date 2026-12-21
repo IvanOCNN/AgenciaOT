@@ -2,7 +2,6 @@ import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { Canvas, useThree } from '@react-three/fiber'
 import { Cuarto, CuartoLuces } from './Cuarto'
 import { Entrada } from './Entrada'
-import { Precompilar } from './Precompilar'
 import { FovAdaptable } from './FovAdaptable'
 import { AjustarCamara } from './AjustarCamara'
 import { CamaraLugares } from './CamaraLugares'
@@ -22,7 +21,7 @@ import { Post } from './Post'
 import { ajustarGrillaPs1, PS1 } from './ps1'
 import { Cortina } from '../sitio/Cortina'
 import { PortadaPlana } from '../sitio/EscenaBoundary'
-import { VIGILANCIA_INICIAL, colgada, estudioBajado, leerAvances, tic } from './cargaColgada'
+import { QUIETA, VIGILANCIA_INICIAL, colgada, estudioBajado, leerAvances, leerAvancesModelos, tic } from './cargaColgada'
 import { saltarA } from '../sitio/saltos'
 import { publicarSeccion, escucharSeccion, escucharActo, actoVivo } from '../sitio/seccionActiva'
 import { lugares, lugarInicial, type Lugar } from './lugares'
@@ -102,32 +101,6 @@ function GrillaSinPost() {
  */
 const RESOLUCION = 1
 
-/**
- * La resolución **mientras carga**: mucho más baja que la definitiva.
- *
- * **El arranque es el peor momento para pedirle píxeles a la placa.** Mientras
- * la entrada corre está pasando todo junto: se descomprimen el estudio y la
- * gente, se compilan los shaders del revelado —que llevan el
- * triplanar y el barrido encima de cada material—, y el navegador todavía está
- * ejecutando el resto del sitio. Dibujar eso a resolución completa es apilar
- * trabajo justo donde ya está saturado.
- *
- * **Estaba en 0,4, y el argumento para dejarlo ahí era falso.** Decía que no se
- * notaba porque lo que se ve son líneas y bloques, que no hay textura que
- * perder. Es exactamente al revés: una línea de un píxel es lo que **peor**
- * sobrevive a la resolución baja. Una textura a media resolución se ve un poco
- * blanda; un wireframe a 0,4 se convierte en un escalón grueso y tembloroso, y
- * la entrada —que es puro wireframe— quedaba con el aspecto pixelado que
- * justamente no queríamos.
- *
- * Ahora es la misma que el resto. Además de verse como corresponde, saca el
- * salto de nitidez que había justo al cerrar la entrada.
- *
- * Si alguna vez hay que bajarla por rendimiento, el número a mirar primero es
- * este, pero midiendo con la ventana enfocada: ver `specs/rendimiento.md`.
- */
-const RESOLUCION_CARGA = RESOLUCION
-
 function resolucionElegida() {
   if (typeof window === 'undefined') return RESOLUCION
   const pedido = new URLSearchParams(window.location.search).get('dpr')
@@ -137,7 +110,7 @@ function resolucionElegida() {
 
 
 /**
- * Cuánto se espera al estudio antes de abrir la cortina igual.
+ * Segundos a la vista que se espera el contorno antes de omitirlo.
  *
  * Si el .glb no llega —la red se cortó, el archivo no está— el <Suspense> nunca
  * resuelve y la cortina quedaría puesta para siempre: la pantalla en negro, sin
@@ -148,32 +121,13 @@ function resolucionElegida() {
  * unos 5 s de azul liso hasta que llegaba el .glb. El barrido espera al estudio
  * de verdad; mientras, se ve el plano en líneas. Si se cuelga, `cargaColgada.ts`.
  */
-const ESPERA_MAXIMA = 12_000
+const ESPERA_MAXIMA = 12
 
-/**
- * Lo mínimo que dura la carga, en milisegundos.
- *
- * No es un retraso porque sí: **la entrada es la presentación del estudio**.
- * Con todo en caché el revelado empezaba a los 300 ms y terminaba antes de que
- * nadie hubiera mirado, y lo único que quedaba era un parpadeo raro al abrir.
- *
- * **Bajado de 4.000 a 1.400, porque el reparto estaba al revés.** Con 4 segundos
- * de espera y un barrido de 1,9, lo que más duraba de la entrada era la parte en
- * la que no pasa nada: más del doble esperando que mirando. Se leía como que el
- * sitio tarda en cargar, no como una presentación. Ahora la espera es apenas la
- * necesaria para que el plano en líneas se registre, y el peso quedó del lado
- * del barrido, que es lo que hay para ver. Ver `DURACION` en `Entrada.tsx`.
- */
-const MINIMO_CARGA = 1_400
-
-/**
- * Y lo máximo que se espera a la gente antes de revelar sin ellos.
- *
- * Son 11 MB de personajes: con red mala pueden no llegar nunca, y el estudio
- * no puede quedar rehén de eso. Si se cumple este tiempo entra la escena igual y
- * la gente aparece después, como aparecía antes.
- */
-const ESPERA_EQUIPO = 9_000
+/** Un archivo fallido deja de ser una condición de espera. */
+function Omitir({ onListo }: { onListo: () => void }) {
+  useEffect(onListo, [onListo])
+  return null
+}
 
 /**
  * La portada: el estudio de noche, con el equipo adentro.
@@ -184,10 +138,7 @@ const ESPERA_EQUIPO = 9_000
  * El scroll no mueve la cámara, y eso es lo que nos deja apagar el render
  * cuando la portada sale de pantalla.
  *
- * **La entrada.** No hay pantalla de carga tapando el canvas: la carga *es* la
- * escena. Primero el plano en líneas, después las superficies en **bloques
- * grises**, y un frente que barre desde el centro cambiándolos por el render de
- * verdad. Recién ahí entra la gente.
+ * El plano se retira sobre el estudio ya iluminado y con todos en sus puestos.
  *
  * El estudio no espera (2026-12-09): su plano trae la obra consigo y monta de
  * entrada, mientras `cuarto.glb` baja.
@@ -205,29 +156,19 @@ export function CabinScene() {
 
   /** El estudio cargó. Sólo lo dice `Cuarto`: ver ESPERA_MAXIMA. */
   const [cuartoListo, setCuartoListo] = useState(false)
+  const [planoListo, setPlanoListo] = useState(false)
   /** Se acabó la paciencia: la cortina se abre aunque no haya nada. */
   const [rendido, setRendido] = useState(false)
   /** La descarga del estudio se quedó quieta: la portada pasa a plano. Ver cargaColgada.ts. */
   const [colgado, setColgado] = useState(false)
-  /** Los archivos de la gente ya bajaron (o se acabó la paciencia). */
-  const [equipoBajado, setEquipoBajado] = useState(false)
-  /** Se cumplió el tiempo mínimo de carga. */
-  const [tiempoCumplido, setTiempoCumplido] = useState(false)
-  /** El revelado terminó: entra todo lo demás. */
+  const [cuartoPreparado, setCuartoPreparado] = useState(false)
+  const [equipoListo, setEquipoListo] = useState(false)
+  const [gatoListo, setGatoListo] = useState(false)
+  const [esperaAgotada, setEsperaAgotada] = useState(false)
   const [escenaLista, setEscenaLista] = useState(false)
 
-  /**
-   * Recién acá se revela, y se revela **todo junto**.
-   *
-   * Si el espacio entraba apenas llegaba, la gente aparecía segundos más
-   * tarde, de a uno, encima de una escena quieta: se veía como si la página
-   * cargara dos veces. El barrido espera a los tres: el estudio, la gente y el
-   * tiempo mínimo.
-   */
-  const listoParaEntrar = cuartoListo && equipoBajado && tiempoCumplido
-  /** Los shaders ya compilaron en paralelo: recién ahí se barre y se muestra la gente. */
-  const [compilado, setCompilado] = useState(false)
-  const entrando = listoParaEntrar && compilado
+  const modelosListos = equipoListo && gatoListo
+  const entrando = (planoListo || rendido) && cuartoPreparado && (modelosListos || esperaAgotada)
   // La gente monta invisible mientras baja el estudio: al aparecer, cada clip propio va desde el principio.
   useEffect(() => {
     if (entrando) pedirReinicio('todos')
@@ -236,10 +177,12 @@ export function CabinScene() {
   // Estables a propósito: son dependencias de efectos allá abajo, y una función
   // nueva por render los haría disparar en cada vuelta.
   const marcarLista = useCallback(() => setCuartoListo(true), [])
-  const marcarCompilado = useCallback(() => setCompilado(true), [])
+  const marcarPreparado = useCallback(() => setCuartoPreparado(true), [])
+  const marcarEquipo = useCallback(() => setEquipoListo(true), [])
+  const marcarGato = useCallback(() => setGatoListo(true), [])
   /** El plano en líneas ya se dibuja: con eso alcanza para abrir la cortina. */
-  const [planoListo, setPlanoListo] = useState(false)
   const marcarPlano = useCallback(() => setPlanoListo(true), [])
+  const omitirPlano = useCallback(() => setRendido(true), [])
   const marcarEntrada = useCallback(() => setEscenaLista(true), [])
 
   // El sitio lee esto para saber qué contenido mostrar al bajar.
@@ -304,9 +247,13 @@ export function CabinScene() {
   const enGamer = RUTA_ACTIVA && escenaLista && !ajustando && lugar.id === 'gamer'
 
   useEffect(() => {
-    const reloj = setTimeout(() => setRendido(true), ESPERA_MAXIMA)
-    return () => clearTimeout(reloj)
-  }, [])
+    if (planoListo || rendido) return
+    let segundos = 0
+    const reloj = setInterval(() => {
+      if (document.visibilityState === 'visible' && ++segundos >= ESPERA_MAXIMA) omitirPlano()
+    }, 1000)
+    return () => clearInterval(reloj)
+  }, [planoListo, rendido, omitirPlano])
 
   // Un .glb que cuelga sin fallar dejaría el plano en líneas para siempre.
   useEffect(() => {
@@ -327,23 +274,22 @@ export function CabinScene() {
   // después: son los dos pedidos más pesados de la portada y no hay motivo para
   // hacerlos en fila.
   useEffect(() => {
-    let vivo = true
-    const rendirse = setTimeout(() => vivo && setEquipoBajado(true), ESPERA_EQUIPO)
-
-    void precargarEquipo().then(() => {
-      if (vivo) setEquipoBajado(true)
-    })
-    // Después de la gente: son 200 KB que no tienen que demorarla.
+    precargarEquipo()
     precargarGato()
-
-    const minimo = setTimeout(() => vivo && setTiempoCumplido(true), MINIMO_CARGA)
-
-    return () => {
-      vivo = false
-      clearTimeout(rendirse)
-      clearTimeout(minimo)
-    }
   }, [])
+
+  useEffect(() => {
+    if (!cuartoPreparado || modelosListos || esperaAgotada) return
+    let vigilancia = VIGILANCIA_INICIAL
+    let vistos = leerAvancesModelos()
+    const reloj = setInterval(() => {
+      const ahora = leerAvancesModelos()
+      vigilancia = tic(vigilancia, document.visibilityState === 'visible', ahora !== vistos)
+      vistos = ahora
+      if (vigilancia.sinAvance >= QUIETA) setEsperaAgotada(true)
+    }, 1000)
+    return () => clearInterval(reloj)
+  }, [cuartoPreparado, modelosListos, esperaAgotada])
 
   if (colgado && !cuartoListo) return <PortadaPlana motivo="la descarga del estudio se quedó quieta" />
 
@@ -363,12 +309,7 @@ export function CabinScene() {
         // interior el ángulo importa más que la distancia, porque alejarse te
         // mete en una pared. Ver `specs/camaras.md`.
         camera={{ position: [2.0, 2.1, 3.3], fov: 75 }}
-        // **Sube cuando la escena está lista, no antes.** Ver RESOLUCION_CARGA:
-        // durante la entrada se dibuja a la cuarta parte de los píxeles, y como
-        // lo que se ve son líneas y bloques, no se pierde nada. El post-proceso
-        // sigue este número solo —toma el `dpr` del store para dimensionar su
-        // búfer—, así que el ahorro es doble: el lienzo y el búfer intermedio.
-        dpr={escenaLista ? resolucionElegida() : RESOLUCION_CARGA}
+        dpr={resolucionElegida()}
         // Sin antialias en el canvas: la escena se dibuja a un búfer aparte, al
         // que el MSAA del canvas no llega. Los bordes los suaviza el FXAA de
         // `Post`; con PS1, el escalón es parte del look.
@@ -389,26 +330,16 @@ export function CabinScene() {
         role="img"
         aria-label="Escena 3D: el estudio de noche, con la luna por el ventanal y los cuatro integrantes trabajando en una isla de computadoras, entre un living, una mesa de pool y una barra de café. Para recorrerla, usá el menú de vistas."
       >
-        {/*
-          **Arranca en negro puro, y ahí se queda toda la carga.** La entrada
-          es en blanco y negro —wireframe blanco, bloques grises, fondo negro—
-          y el color entra recién con el barrido: <Entrada> lleva el fondo de
-          acá al azul de la noche a medida que el frente avanza. El salto es de
-          luz y no de color, porque de noche no hay a dónde ir desde el oscuro.
-
-          La niebla va con el fondo y arranca lejos, a 30 metros: adentro no
-          tiene nada que hacer. Con PS1 es la niebla de la consola, que tapa lo
-          lejano del estudio: `PS1.niebla`.
-        */}
-        <color attach="background" args={['#000000']} />
-        <fog attach="fog" args={PS1.activo && PS1.niebla ? ['#000000', PS1.niebla.cerca, PS1.niebla.lejos] : ['#000000', 30, 130]} />
+        {/* La noche ya está lista detrás del plano negro, incluso con ?entrada= fijo. */}
+        <color attach="background" args={[entrando ? '#0a1220' : '#000000']} />
+        <fog attach="fog" args={PS1.activo && PS1.niebla ? ['#0d1626', PS1.niebla.cerca, PS1.niebla.lejos] : ['#0d1626', 30, 130]} />
 
         {/* Fuera de `?ajustar` el FOV lo lleva <CamaraLugares>, con el reloj de su viaje. */}
         {ajustando && <FovAdaptable lugar={lugar} />}
         <CuartoLuces />
 
         <Suspense fallback={null}>
-          <Cuarto onListo={marcarLista} ocultarConos={lugar.id === 'equipo'} />
+          <Cuarto onListo={marcarLista} onPreparado={marcarPreparado} ocultarConos={lugar.id === 'equipo'} />
         </Suspense>
 
         {/*
@@ -420,14 +351,15 @@ export function CabinScene() {
           desmonta al cerrar la entrada: quedaba a opacidad 0 y se seguía
           dibujando.
         */}
-        {!escenaLista && (
-          <Suspense fallback={null}>
-            <Contorno onListo={marcarPlano} />
-          </Suspense>
+        {!escenaLista && !rendido && (
+          <ModelBoundary label="contorno" fallback={<Omitir onListo={omitirPlano} />}>
+            <Suspense fallback={null}>
+              <Contorno onListo={marcarPlano} />
+            </Suspense>
+          </ModelBoundary>
         )}
 
-        <Precompilar pedir={listoParaEntrar} onListo={marcarCompilado} />
-        <Entrada activo={entrando} onTerminado={marcarEntrada} />
+        <Entrada activo={entrando} conPlano={planoListo} onTerminado={marcarEntrada} />
 
         {/*
           La gente monta apenas hay estudio de donde colgarla —cada `Integrante`
@@ -439,15 +371,17 @@ export function CabinScene() {
         {cuartoListo && (
           <Suspense fallback={null}>
             <group visible={entrando}>
-              <Equipo cafeActivo={entrando && cafeIniciado} />
+              <Equipo onListo={marcarEquipo} omitirPendientes={esperaAgotada} cafeActivo={entrando && cafeIniciado} />
             </group>
           </Suspense>
         )}
-        {/* El gato, en su propio Suspense: la gente no lo espera. Ver specs/gato.md. */}
-        {cuartoListo && (
+        {/* Si falla el gato, el barrido sigue con los demás modelos. */}
+        {cuartoListo && (!esperaAgotada || gatoListo) && (
           <Suspense fallback={null}>
             <group visible={entrando}>
-              <Gato interactivo={escenaLista && dibujando && !ajustando} />
+              <ModelBoundary label="gato" fallback={<Omitir onListo={marcarGato} />}>
+                <Gato onListo={marcarGato} interactivo={escenaLista && dibujando && !ajustando} />
+              </ModelBoundary>
             </group>
           </Suspense>
         )}
@@ -497,7 +431,7 @@ export function CabinScene() {
 
       {/* La cortina se queda hasta que haya algo que mirar: un hueco en negro sin
           cortina se lee como si la página cargara dos veces. */}
-      <Cortina abierta={cuartoListo || planoListo || rendido} />
+      <Cortina abierta={planoListo || rendido || escenaLista} />
 
       {/* Va en la barra fija del sitio y entra cuando la escena ya se ve. */}
       <MenuLugares lugares={lugares} actual={lugar} onElegir={elegirLugar} visible={escenaLista} />

@@ -12,7 +12,7 @@ const reloj = relojTopado()
 /** Las ventanas que cambian; sin ninguna, una vacía: un array de largo 0 no compila. */
 const RECTS = VENTANAS.length ? VENTANAS : [[0, 0, 0, 0] as const]
 
-/** Lo que anima al vidrio. Fuera de React, como `entrada`: cambia en cada cuadro. */
+/** Lo que anima al vidrio. Fuera de React: cambia en cada cuadro. */
 export const lluvia = {
   /** Se le escribe el reloj de three y da uno que no salta: ver `vida.ts`. */
   tiempo: {
@@ -23,8 +23,6 @@ export const lluvia = {
       reloj.llegar(total)
     },
   },
-  /** De 0 a 1: la ciudad aparece cuando termina la entrada. */
-  aparece: { value: 0 },
   /** Cuánto brilla la ciudad: `?ciudad=`. Sin perilla, entera. */
   brillo: { value: CIUDAD },
 }
@@ -46,7 +44,6 @@ const VERTICE = /* glsl */ `
 const FRAGMENTO = /* glsl */ `
   uniform sampler2D uCiudad;
   uniform float uTiempo;
-  uniform float uAparece;
   uniform float uBrillo;
   #ifdef VIDA
   uniform vec4 uVentanas[${RECTS.length}];
@@ -250,7 +247,7 @@ const FRAGMENTO = /* glsl */ `
     color += velo * length(desvio) * 0.3;
     color += (velo + 0.03) * (cae(vVidrio, uTiempo) + 0.6 * cae(vVidrio * 1.7 + 7.7, uTiempo * 1.25)) * 0.5;
 
-    gl_FragColor = vec4(color * uAparece * uBrillo, 1.0);
+    gl_FragColor = vec4(color * uBrillo, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -266,7 +263,6 @@ export function crearVidrio(ciudad: Texture) {
     uniforms: {
       uCiudad: { value: ciudad },
       uTiempo: lluvia.tiempo,
-      uAparece: lluvia.aparece,
       uBrillo: lluvia.brillo,
       uVentanas: { value: RECTS.map(([a, b, c, d]) => new Vector4(a, b, c, d)) },
     },

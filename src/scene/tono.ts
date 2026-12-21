@@ -1,7 +1,7 @@
 import { PS1 } from './ps1'
 
 /**
- * El look de la pasada final (`Post.tsx`): **sin trama y con el tono `media`**.
+ * El look de la pasada final (`Post.tsx`) sin PS1: **sin trama y con el tono `media`**.
  * Lo eligió Fabri el 2026-12-12 mirando las láminas; hasta ese día era la trama
  * Bayer a 24 niveles y sin tono. Las medidas de cada cosa: `specs/imagen.md`.
  *
@@ -49,7 +49,7 @@ export const TONOS: Record<string, Tono> = {
  */
 const LOOK_NUEVO = !PS1.activo
 
-/** Un número de la URL, acotado: una gamma en 0 da NaN hasta con la mezcla en cero. */
+/** Un número de la URL, acotado: una gamma en 0 da NaN. */
 const numero = (nombre: string, porOmision: number, minimo: number, maximo: number) => {
   const pedido = q?.get(nombre)
   const n = pedido ? Number(pedido) : NaN
@@ -77,14 +77,3 @@ export const FXAA = !q?.has('sinfxaa')
 
 /** `?mascara`: la escena pintada por clases, para `scripts/medir-imagen.mjs`. */
 export const MASCARA = q?.has('mascara') ?? false
-
-/**
- * Cuánto del tono y del sin-trama se aplica según el progreso de la entrada.
- *
- * El plano de la carga queda como siempre: hasta la mitad del barrido no entra
- * nada, y de ahí al final entra de a poco, junto con el color.
- */
-export function mezclaDeTono(progreso: number) {
-  const t = Math.min(1, Math.max(0, (progreso - 0.5) / 0.5))
-  return t * t * (3 - 2 * t)
-}
