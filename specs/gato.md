@@ -6,8 +6,8 @@ hecho, por dónde anda, qué hace en cada parada y cómo se comprueba que no
 atraviesa nada.
 
 **Decidido el 2026-12-20.** El gato es propio, hecho entero en Blender con el
-look PS1 de la gente. Recorre el estudio por un camino fijo, se para en cinco
-lugares y se lame en todos. `?gato=no` lo saca.
+look PS1 de la gente. Recorre el estudio por un camino fijo con cinco
+paradas. Arranca caminando y sólo se lame cuando lo acarician. `?gato=no` lo saca.
 
 ---
 
@@ -15,9 +15,10 @@ lugares y se lame en todos. `?gato=no` lo saca.
 
 Se toca el cuerpo visible con mouse o dedo. Un arrastre, un mueble
 interpuesto, un juego o la ficha de otro objeto no lo activan. El primer
-toque conserva su posición y rumbo, lo lleva a sentado y repite el clip
-de aseo. Un segundo toque lo devuelve a su pose anterior y reanuda el
-recorrido desde el mismo punto. Se puede interrumpir una transición.
+toque conserva su posición y rumbo, lo lleva a sentado y reproduce una
+sola vez los 4,4 s de aseo. Después se levanta solo y retoma la marcha
+desde el mismo punto. Si estaba descansando, da por terminada esa pausa.
+Un segundo toque permite interrumpir el gesto y volver a la pose anterior.
 
 Sólo el primer toque reproduce un maullido real de 1,31 s. Usamos el cuarto
 maullido de [Felis silvestris catus meows](https://commons.wikimedia.org/wiki/File:Felis_silvestris_catus_meows.ogg),
@@ -25,7 +26,7 @@ de Tobias Puderer. El fragmento y su adaptación se distribuyen bajo
 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Se recortó
 desde 6,76 s, con filtro pasaaltos de 115 Hz y fundidos en los extremos.
 El MP3 mono de 44,1 kHz y 128 kbps incluye los créditos en sus metadatos.
-El lamido sigue en silencio hasta el segundo toque. Soltar al gato, cambiar
+El lamido termina en silencio. Interrumpir la caricia, cambiar
 de cámara (incluso por corte), perder visibilidad, inspeccionar o silenciar
 los juegos corta el sonido. Volver a verlo o quitar el silencio no lo inicia,
 incluso si se lo acarició en silencio.
@@ -145,22 +146,22 @@ de la cocina, sin entrar. Son 28,5 m.
 
 | parada | dónde (three) | qué hace |
 |---|---|---|
-| gamer | 1,08, 3,39 | se sienta, se lame, se echa y duerme 36 s, se levanta y se estira |
-| pool | 3,64, 1,88 | se sienta, se lame y sigue |
-| living | 5,15, −1,3 | se sienta y se lame dos veces, de cara al centro del estudio |
-| cocina | −3,47, −2,81 | se sienta, se lame, se levanta y se estira |
-| inicio | −1,52, 2,51 | se sienta y se lame dos veces, de tres cuartos a la cámara de Inicio |
+| gamer | 1,08, 3,39 | se sienta, se echa, duerme 6 s y se levanta |
+| pool | 3,64, 1,88 | mira hacia la ciudad y sigue |
+| living | 5,15, −1,3 | se sienta de cara al centro del estudio y se levanta |
+| cocina | −3,47, −2,81 | se estira junto a la barra |
+| inicio | −1,52, 2,51 | mira un instante a cámara y sigue |
 
-La vuelta entera dura 249,4 s, y el 61% de ese tiempo está quieto. Cada visita
-arranca al llegar a la parada de Inicio (`ARRANQUE`), a los 210,5 s de la vuelta.
+La vuelta dura 125,1 s. Camina el 78 % del tiempo y reparte los otros 27 s
+entre las cinco paradas. Cada visita arranca a la salida de Inicio
+(`salidas[ARRANQUE]`, 113,7 s), con unos 11 s de marcha hasta la zona gamer.
 
 **Desde Inicio se veía chico.** Es la vista con que abre el sitio, y la medida
 dio entre 23 y 45 px de alto a 1600 × 900, porque la vuelta pasa lejos de esa
 cámara (living, pool, gamer). No se agrandó: la escala es la de un gato de
 verdad al lado de las sillas. Se le agregó una parada en el tramo que pasa más
-cerca, entre los escritorios y la gamer, y cada visita arranca ahí. Con la curva nueva se le ve el hocico y mide
-65 px en el cuadro de aseo medido a 1600 × 900. Después camina a la gamer, que también
-se ve desde Inicio, y se duerme.
+cerca, entre los escritorios y la gamer. Sale de ahí hacia la gamer, que
+también se ve desde Inicio, donde duerme seis segundos.
 
 `scripts/gato/medir-gato.mjs` lo mide con `?medir` (el gato va aparte de la
 gente, en `gato`) y proyecta la vuelta entera con la cámara de esa medida:
@@ -208,12 +209,13 @@ Son tres comprobaciones, de la más rápida a la más fiel:
 3. **Blender, vértice por vértice**:
 
    ```bash
-   node scripts/gato/muestras-del-gato.mjs 0.1  # el estudio sin comprimir y 2495 muestras de la vuelta
+   node scripts/gato/muestras-del-gato.mjs 0.1  # el estudio sin comprimir y 1252 muestras de la vuelta
    blender --background --factory-startup --python scripts/gato/chequear-gato.py
    ```
 
    En cada muestra pone al gato con su clip y su segundo, y prueba cada vértice
-   con la regla de `chequear-traspaso.py`. En las 2.495 muestras del recorrido del 2026-12-21 se registraron cero cruces.
+   con la regla de `chequear-traspaso.py`. En las 1.252 muestras del paseo
+   autónomo se registraron cero cruces.
    Para comprobar que el chequeo mira, `MUESTRAS=otro.json` prueba otras
    muestras. Un gato puesto adrede en la mesa ratona da "cabeza 3,0 cm
    adentro".
@@ -221,7 +223,8 @@ Son tres comprobaciones, de la más rápida a la más fiel:
 `recorrido.test.ts` prueba la lógica pura: que la curva cierre y el rumbo no
 salte, que no pase de la velocidad sin patinar, que el ciclo de `caminar`
 avance un `PASO` por vuelta, que los pesos sumen uno y que cada transición
-termine donde empieza la siguiente.
+termine donde empieza la siguiente. `caricia.test.ts` interrumpe cada tramo,
+incluida la siesta, y comprueba que se lama una vez y siga sin saltos.
 
 ## En el sitio (`src/scene/gato/Gato.tsx`)
 
@@ -234,8 +237,8 @@ son 256 KiB que no tienen que demorarla. Con `?sinps1` lleva el material común,
 como la gente.
 
 El mezclador no avanza solo. En cada cuadro, cada acción recibe el segundo y el
-peso que dice el horario, y `mixer.update(0)` los aplica. El reloj es
-`relojTopado`: al volver a la pestaña el gato no salta.
+peso que dice el horario, y `mixer.update(0)` los aplica. `topear` limita el
+avance del reloj para que el gato no salte al volver a la pestaña.
 
 Lleva una mancha de sombra como la de la gente, estirada a lo largo del cuerpo.
 
@@ -248,11 +251,11 @@ volvieron a medir el 2026-12-20, con párpados y parpadeo: 60 con y sin gato.
 
 ```
 ?gato=no    sin gato
-?gato=112   clavado en ese segundo de su vuelta: para capturas (6, gamer lamiéndose;
-            30, durmiendo; 82, pool; 112, living; 173, cocina; 218, inicio)
+?gato=113   fija el segundo para capturas (6, siesta en gamer, 29, pool,
+            49, living, 87, cocina y 113, inicio)
 ```
 
-Con `ver-cerca.mjs --extra gato=112 --toma nombre=desde:hacia` se mira de cerca.
+Con `ver-cerca.mjs --extra gato=113 --toma nombre=desde:hacia` se mira de cerca.
 
 ## Lo que falta
 

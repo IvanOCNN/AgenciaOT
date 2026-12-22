@@ -1,29 +1,65 @@
 import { describe, expect, it, vi } from 'vitest'
-import { armarHorario, DURACION, estadoDelGato, FUNDIDO } from './recorrido'
+import { armarHorario, DURACION, estadoDelGato, FUNDIDO, VELOCIDAD } from './recorrido'
 import { paseo } from './caricia'
 import { setMuted, sonarCaricia } from '../audio/sfx'
 
 const h = armarHorario()
 
 describe('el gato al recibir una caricia', () => {
-  for (const clip of Object.keys(DURACION)) {
-    it('interrumpe ' + clip + ' y reanuda en el mismo punto', () => {
-      const tramo = h.tramos.find(t => t.clip === clip)!
+  for (const tramo of h.tramos) {
+    it(`interrumpe ${tramo.clip} en ${tramo.t0.toFixed(1)} s y retoma la marcha solo`, () => {
       const t = (tramo.t0 + tramo.t1) / 2
       const antes = estadoDelGato(h, t)
       const gato = paseo(h, t)
       gato.tocar()
-      for (let i = 0; i < 540; i++) {
-        const e = gato.avanzar(1 / 30)
-        expect([e.x, e.z, e.rumbo]).toEqual([antes.x, antes.z, antes.rumbo])
+      const dt = 1 / 30
+      let anterior = antes
+      let lamido = 0
+      // Incluso si tiene que despertarse, en diez segundos ya dio un paso.
+      for (let i = 0; i < 10 * 30; i++) {
+        const e = gato.avanzar(dt)
+        expect(Math.hypot(e.x - anterior.x, e.z - anterior.z)).toBeLessThanOrEqual(VELOCIDAD * dt + 1e-6)
         expect(e.capas.reduce((n, c) => n + c.peso, 0)).toBeCloseTo(1)
-        if (i >= 65) expect(e.capas[0]).toMatchObject({ clip: 'lamerse', peso: 1 })
+        const aseo = e.capas.find(c => c.clip === 'lamerse')
+        if (aseo) {
+          expect(aseo.tiempo).toBeGreaterThanOrEqual(lamido)
+          lamido = aseo.tiempo
+          expect([e.x, e.z, e.rumbo]).toEqual([antes.x, antes.z, antes.rumbo])
+        }
+        anterior = e
       }
-      gato.tocar()
-      expect(gato.avanzar(3)).toEqual(antes)
-      expect(gato.avanzar(.1)).toEqual(estadoDelGato(h, t + .1))
+      expect(lamido).toBe(DURACION.lamerse)
+      expect(gato.activo).toBe(false)
+      expect(anterior.velocidad).toBeGreaterThan(0)
+      expect(Math.hypot(anterior.x - antes.x, anterior.z - antes.z)).toBeGreaterThan(.3)
     })
   }
+
+  it('un segundo toque puede cortar el lamido antes de que termine', () => {
+    const t = h.salidas.inicio + 2
+    const gato = paseo(h, t)
+    gato.tocar()
+    for (let i = 0; i < 30; i++) gato.avanzar(.1)
+    expect(gato.avanzar(0).capas[0].clip).toBe('lamerse')
+    gato.tocar()
+    expect(gato.avanzar(3)).toEqual(estadoDelGato(h, t))
+    expect(gato.avanzar(.1)).toEqual(estadoDelGato(h, t + .1))
+  })
+
+  it('un tercer toque durante el fundido conserva la fase del lamido', () => {
+    const gato = paseo(h, h.salidas.inicio + 2)
+    const dt = 1 / 60
+    gato.tocar()
+    for (let i = 0; i < 180; i++) gato.avanzar(dt)
+    gato.tocar()
+    const antes = gato.avanzar(dt).capas[0]
+    gato.tocar()
+    const despues = gato.avanzar(dt).capas[0]
+    expect(despues.clip).toBe('lamerse')
+    expect(despues.tiempo).toBeCloseTo(antes.tiempo + dt, 6)
+    for (let i = 0; i < 360; i++) gato.avanzar(dt)
+    expect(gato.avanzar(dt).velocidad).toBeGreaterThan(0)
+  })
 
   it('admite un segundo toque durante la transición, también con la cámara de prueba', () => {
     const gato = paseo(h, 30, 0)

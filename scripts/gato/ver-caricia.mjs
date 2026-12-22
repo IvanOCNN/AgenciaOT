@@ -49,6 +49,11 @@ try {
   }))
   const esperarFin = (n, timeout) => p.waitForFunction(
     i => window.caricias[i]?.fin, n - 1, { timeout })
+  const esperarMarcha = desde => p.waitForFunction(([x, , z]) => {
+    const { paseo } = JSON.parse(document.querySelector('#medir-camara').textContent)
+    return !paseo.acariciado && paseo.gesto === 'caminar'
+      && Math.hypot(paseo.lugar[0] - x, paseo.lugar[2] - z) > .12
+  }, desde, { timeout: 20000 })
   async function tocar(dedo) {
     const anterior = (await medir()).paseo.acariciado
     for (const [u, v] of [[.5,.5],[.48,.62],[.55,.36],[.35,.51],[.65,.49]]) {
@@ -65,6 +70,9 @@ try {
 
   try {
     console.log('Inicio', (await medir()).gato)
+    const inicial = (await medir()).paseo
+    assert.equal(inicial.gesto, 'caminar')
+    await esperarMarcha(inicial.lugar)
     await foto('gato-antes')
     assert.deepEqual(await sonido(), [])
     await tocar(false)
@@ -74,17 +82,20 @@ try {
     await esperarFin(1, 3000)
     await p.waitForFunction(() => JSON.parse(document.querySelector('#medir-camara').textContent)
       .paseo.gesto === 'lamerse', null, { timeout: 4000 })
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 2; i++) {
       const { paseo } = await medir()
       assert.deepEqual(paseo.lugar, quieto.lugar)
       assert.equal(paseo.rumbo, quieto.rumbo)
       assert.equal(paseo.gesto, 'lamerse')
       assert.deepEqual(await sonido(), ['fin'])
       await foto('gato-lamiendose-' + i)
-      await p.waitForTimeout(2200)
+      await p.waitForTimeout(650)
     }
+    // Debe volver a andar aunque nadie vuelva a tocarlo.
+    await esperarMarcha(quieto.lugar)
+    assert.deepEqual(await sonido(), ['fin'])
+    await foto('gato-sigue')
     await tocar(true)
-    await tocar(false)
     await p.waitForFunction(() => window.caricias.length === 2)
     assert.deepEqual(await sonido(), ['fin', 'running'])
     // Simular el cambio en la misma pestaña sin congelar el reloj del test.
@@ -103,25 +114,22 @@ try {
     await tocar(true)
     await p.waitForFunction(() => window.caricias.length === 3)
     assert.deepEqual(await sonido(), ['fin', 'corte', 'running'])
+    const ultimo = (await medir()).paseo
     const menu = p.getByRole('navigation', { name: 'Secciones', exact: true })
     for (const lugar of ['cocina', 'inicio']) {
       await menu.locator(`button[data-lugar="${lugar}"]`).click()
       await p.waitForFunction(id =>
         document.querySelector(`button[data-lugar="${id}"]`)?.getAttribute('aria-current') === 'true', lugar)
       await esperarFin(3, 1000)
-      // El menú marca el destino al salir. Esperar también el viaje y
-      // la actualización de las medidas de pantalla antes de volver a tocar.
+      // El menú marca el destino al salir. Esperar también el viaje.
       await p.waitForTimeout(2000)
       assert.deepEqual(await sonido(), ['fin', 'corte', 'corte'])
-      assert.equal((await medir()).paseo.acariciado, true)
     }
-    await tocar(true)
-    await p.waitForTimeout(2400)
-    assert.equal((await medir()).paseo.acariciado, false)
+    await esperarMarcha(ultimo.lugar)
     assert.deepEqual(await sonido(), ['fin', 'corte', 'corte'])
-    await foto('gato-sigue')
+    await foto('gato-vuelta')
     assert.deepEqual(errores, [])
-    console.log('Miau único, fin natural, lamido, cortes sin reinicio y reanudación correctos')
+    console.log('Sale caminando, maúlla una vez, se lame al tocarlo y sigue solo, incluso al cambiar de cámara')
   } catch (e) {
     await foto('fallo-gato')
     console.log(await medir().then(d => d.paseo), await sonido(), errores)
