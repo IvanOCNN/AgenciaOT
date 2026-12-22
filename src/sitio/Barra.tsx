@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { actoVivo, escucharActo, publicarSeccion } from './seccionActiva'
 import { ID_MENU, escucharSinEscena, haySinEscena, saltarA } from './saltos'
-import { MarcaMovil, MenuMovil } from './MenuMovil'
+import { MenuMovil } from './MenuMovil'
+import { Marca } from './Marca'
+import { Musica } from './Musica'
 import { irAAnclaMovil, useMenuMovil } from './navegacionMovil'
 
 const SECCIONES = [
@@ -12,8 +14,7 @@ const SECCIONES = [
 
 /**
  * La barra de arriba, fija en toda la página: el menú al centro, y la marca y
- * Contacto a los costados. Sobre el estudio es transparente y sólo se ve el
- * menú; cuando el estudio terminó de irse, toma fondo y aparecen los costados.
+ * Contacto a los costados. El casete queda a mano también sobre el estudio.
  *
  * El menú lo pone la escena, que es la que sabe de lugares. Sin WebGL o con la
  * escena caída va uno de respaldo con las tres secciones.
@@ -26,18 +27,13 @@ export function Barra({ seccion }: { seccion: string }) {
 
   return (
     <div
-      className={`pointer-events-none fixed inset-x-0 top-0 z-40 grid h-[var(--alto-barra)] grid-cols-[1fr_auto] items-center gap-3 border-b px-4 transition-colors duration-500 min-[900px]:grid-cols-[1fr_auto_1fr] min-[900px]:px-7 ${
+      className={`pointer-events-none fixed inset-x-0 top-0 z-40 grid h-[var(--alto-barra)] grid-cols-[1fr_auto_auto] items-center gap-1 border-b px-4 transition-colors duration-500 [reading-flow:grid-rows] min-[900px]:grid-cols-[1fr_auto_1fr] min-[900px]:gap-3 min-[900px]:px-7 ${
         enLaEscena ? 'border-brand-hair bg-black min-[900px]:border-transparent min-[900px]:bg-transparent' : 'border-brand-hair bg-black'
       }`}
     >
-      {movil ? <MarcaMovil /> : (
-        <div inert={enLaEscena} className={`flex items-center gap-3 ${costado}`}>
-          <img src="/img/marca.webp" alt="" className="block w-[30px]" />
-          <span className="tipo-rotulo">OT Web</span>
-        </div>
-      )}
+      <Marca role="img" aria-label="OT Web" className="w-7 text-brand-cream drop-shadow-md min-[900px]:w-10" />
 
-      <div id={ID_MENU} className="min-w-0 justify-self-end min-[900px]:justify-self-center">
+      <div id={ID_MENU} className="min-w-0 justify-self-end max-[900px]:order-last min-[900px]:justify-self-center">
         {sinEscena && (movil ? (
           <MenuMovil
             secciones={SECCIONES}
@@ -70,13 +66,16 @@ export function Barra({ seccion }: { seccion: string }) {
         ))}
       </div>
 
-      <a
-        inert={enLaEscena}
-        href="#contacto"
-        className={`hidden justify-self-end border border-brand-cream/20 px-4.5 py-2.5 tipo-cta text-brand-cream/70 hover:border-brand-green-soft hover:text-brand-green-soft min-[900px]:block ${costado}`}
-      >
-        Contacto
-      </a>
+      <div className="flex items-center justify-self-end min-[900px]:gap-2 min-[1120px]:gap-5">
+        <a
+          inert={enLaEscena}
+          href="#contacto"
+          className={`hidden border border-brand-cream/20 px-2 py-2.5 tipo-cta text-brand-cream/70 hover:border-brand-green-soft hover:text-brand-green-soft min-[900px]:block min-[1120px]:px-4.5 ${costado}`}
+        >
+          Contacto
+        </a>
+        <Musica />
+      </div>
     </div>
   )
 }

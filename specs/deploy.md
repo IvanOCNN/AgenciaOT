@@ -55,7 +55,7 @@ Todo lo que se abre a partir de ahí está abierto por una razón concreta.
 | `style-src 'unsafe-inline'` | Tailwind y React inyectan estilos en el documento. Es la concesión de siempre y la de menor riesgo: no permite ejecutar código. |
 | `img-src data: blob:` | three genera texturas y previews en memoria. |
 | `font-src 'self'` | Ya no hace falta nada más: las tres tipografías se sirven desde el repo. |
-| `media-src 'self'` | El timelapse de la sección de equipo (`/video/`). |
+| `media-src 'self'` | El timelapse de la sección de equipo (`/video/`) y la música del casete, servida desde el mismo sitio. |
 | `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'` | El piso de siempre: nada de plugins, nadie reescribe la base, nadie nos mete en un iframe. |
 
 **Si algo de la escena deja de verse después de tocar esto, mirá la consola
@@ -127,9 +127,9 @@ abre el archivo que nombra el JSON: si no se publicó, falla.
   `Marca.tsx`; `contenido.test.ts` falla si `index.html` pide un archivo que no
   está), o la
   imagen sigue diciendo el nombre viejo mientras el título dice el nuevo—, y en
-  el sitio de abajo: el logo y el nombre de
-  `Barra.tsx`, el pie de `Sitio.tsx`, la firma de `Contacto.tsx` (hoy dice
-  «OT Development») y el mensaje de `EscenaBoundary.tsx`; `Hero.tsx` sólo dibuja
+  el sitio de abajo: el nombre accesible del logo en
+  `Barra.tsx`, `MenuMovil.tsx`, `Sitio.tsx`, `sinJs.ts` y `EscenaBoundary.tsx`,
+  y la firma de `Contacto.tsx` (hoy dice «OT Development»). `Hero.tsx` sólo dibuja
   el logo en vector, sin nombre.
 
   **Ojo al buscarlo:** en JSX el apóstrofo se escribe `&apos;`, así que buscar

@@ -66,6 +66,3 @@ así (2026-12-20).
    para que cada uno vea sólo sus partidas, CORS sin `*`, límite de pedidos y
    nada de datos personales. Hoy el sitio no tiene backend, y no se arranca
    sin el dominio ([`pool.md`](pool.md)).
-
-`sfx.ts` no es código muerto: espera la decisión del sonido (ver
-[`contenido.md`](contenido.md)).

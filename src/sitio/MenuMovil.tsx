@@ -1,16 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { publicarSeccion } from './seccionActiva'
 import { irAAnclaMovil } from './navegacionMovil'
 import { contact } from '../data/services'
-
-export function MarcaMovil() {
-  return (
-    <div className="flex items-center gap-2.5 text-brand-cream">
-      <img src="/img/marca.webp" alt="" className="block w-7" />
-      <span className="font-mono text-xs uppercase tracking-[0.14em]">OT Web</span>
-    </div>
-  )
-}
+import { Marca } from './Marca'
 
 interface Destino {
   id: string
@@ -18,6 +10,7 @@ interface Destino {
 }
 
 interface Props {
+  efectos?: ReactNode
   secciones: Destino[]
   rincones?: Destino[]
   actual: string
@@ -32,7 +25,7 @@ const chico = `flex w-full min-h-12 items-center justify-between gap-2 border bo
 const enlaceContacto = `inline-flex min-h-11 items-center gap-2 font-mono text-[11px] text-brand-cream/80 transition-colors hover:text-brand-green-soft ${foco}`
 
 /** El menú queda en la capa superior del navegador, con foco y scroll propios. */
-export function MenuMovil({ secciones, rincones = [], actual, detalle, onElegir, cargando }: Props) {
+export function MenuMovil({ secciones, rincones = [], actual, detalle, onElegir, cargando, efectos }: Props) {
   const ventana = useRef<HTMLDialogElement>(null)
   const desborde = useRef<string | null>(null)
   const [abierto, setAbierto] = useState(false)
@@ -104,9 +97,8 @@ export function MenuMovil({ secciones, rincones = [], actual, detalle, onElegir,
         aria-expanded={abierto}
         aria-controls="menu-movil"
         onClick={abrir}
-        className={`pointer-events-auto touch-manipulation flex min-h-11 items-center gap-3 px-1 font-mono text-[11px] uppercase tracking-[0.13em] text-brand-cream hover:text-brand-green-soft ${foco}`}
+        className={`pointer-events-auto grid size-11 touch-manipulation place-items-center text-brand-cream hover:text-brand-green-soft ${foco}`}
       >
-        Menú
         <span aria-hidden="true" className="flex w-6 flex-col gap-1.5 text-current">
           <span className="h-px w-full bg-current" />
           <span className="h-px w-full bg-current" />
@@ -125,9 +117,8 @@ export function MenuMovil({ secciones, rincones = [], actual, detalle, onElegir,
         className="pointer-events-auto fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto overscroll-contain border-0 bg-black p-0 text-brand-cream backdrop:bg-black open:flex open:flex-col"
       >
         <div className="sticky top-0 z-10 flex h-[var(--alto-barra)] shrink-0 items-center justify-between border-b border-brand-hair bg-black px-4">
-          <MarcaMovil />
-          <button type="button" aria-label="Cerrar menú" onClick={cerrar} className={`flex min-h-11 items-center gap-3 px-1 font-mono text-[11px] uppercase tracking-[0.13em] text-brand-cream hover:text-brand-green-soft ${foco}`}>
-            Cerrar
+          <Marca role="img" aria-label="OT Web" className="w-7" />
+          <button type="button" aria-label="Cerrar menú" onClick={cerrar} className={`grid size-11 place-items-center text-brand-cream hover:text-brand-green-soft ${foco}`}>
             <span aria-hidden="true" className="relative block size-6">
               <span className="absolute left-0 top-1/2 h-px w-6 rotate-45 bg-current" />
               <span className="absolute left-0 top-1/2 h-px w-6 -rotate-45 bg-current" />
@@ -173,6 +164,7 @@ export function MenuMovil({ secciones, rincones = [], actual, detalle, onElegir,
             </div>
           )}
           <div className="mt-auto pt-7">
+            {efectos}
             <div className="flex flex-wrap items-center justify-between gap-x-3 border-t border-brand-hair pt-2">
               <a data-menu-opcion href={contact.whatsapp} target="_blank" rel="noopener noreferrer" onClick={cerrar} className={enlaceContacto}>
                 WhatsApp <span aria-hidden="true" className="text-brand-green-soft">↗</span>

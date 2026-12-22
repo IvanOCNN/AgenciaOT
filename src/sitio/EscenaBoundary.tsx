@@ -1,5 +1,6 @@
 import { Component, useEffect } from 'react'
 import { publicarSinEscena } from './saltos'
+import { Marca } from './Marca'
 import type { ErrorInfo, ReactNode } from 'react'
 
 /**
@@ -31,8 +32,8 @@ export function PortadaPlana({ motivo }: { motivo?: string }) {
           Chaco y Corrientes, Argentina
         </p>
 
-        <h1 className="display mt-5 text-[clamp(2.4rem,8vw,6.5rem)] leading-[0.95]">
-          OT&nbsp;Web
+        <h1 className="mt-5">
+          <Marca role="img" aria-label="OT Web" className="w-[clamp(5rem,12vw,10rem)]" />
         </h1>
 
         <p className="mt-6 max-w-[38rem] tipo-texto text-brand-cream/60">

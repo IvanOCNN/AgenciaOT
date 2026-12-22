@@ -46,7 +46,7 @@ export function htmlSinJs(intro: string): string {
   return [
     `<style>${ESTILO.trim()}</style>`,
     `<main class="sin-js">`,
-    `<h1>OT Web</h1><p>${esc(intro)}</p>`,
+    `<h1><img src="/img/marca.webp" width="80" alt="OT Web"></h1><p>${esc(intro)}</p>`,
     `<h2>Servicios</h2>${servicios}<h3>Cómo trabajamos</h3><ul>${pasos}</ul>`,
     `<p>Con qué trabajamos: ${esc(stack.map((l) => l.nombre).join(', '))}.</p>`,
     `<h2>Lo que hicimos</h2>${obras}`,
