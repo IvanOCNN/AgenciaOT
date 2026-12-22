@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { actoVivo, escucharActo, publicarSeccion } from './seccionActiva'
 import { ID_MENU, escucharSinEscena, haySinEscena, saltarA } from './saltos'
 import { MenuMovil } from './MenuMovil'
-import { Marca } from './Marca'
+import { MarcaInicio } from './Marca'
 import { Musica } from './Musica'
 import { irAAnclaMovil, useMenuMovil } from './navegacionMovil'
 
@@ -31,7 +31,7 @@ export function Barra({ seccion }: { seccion: string }) {
         enLaEscena ? 'border-brand-hair bg-black min-[900px]:border-transparent min-[900px]:bg-transparent' : 'border-brand-hair bg-black'
       }`}
     >
-      <Marca role="img" aria-label="OT Web" className="w-7 text-brand-cream drop-shadow-md min-[900px]:w-10" />
+      <MarcaInicio />
 
       <div id={ID_MENU} className="min-w-0 justify-self-end max-[900px]:order-last min-[900px]:justify-self-center">
         {sinEscena && (movil ? (

@@ -11,6 +11,7 @@ import { altoDelPanel } from './altoDelPanel'
 import { parpado } from './parpado'
 import { CIERRE, disolver } from './disolucion'
 import { Barra } from './Barra'
+import { MarcaInicio } from './Marca'
 import { Curva } from './Curva'
 
 /** `?ojo`: el cierre de antes, con los dos párpados, para comparar. */
@@ -78,7 +79,7 @@ export function Sitio() {
   // sigue leyéndose como pie, no como cuerpo de texto.
   const textoPie = (
     <p className="flex items-center gap-2 tipo-rotulo text-brand-cream/50">
-      <img loading="lazy" decoding="async" src="/img/marca.webp" alt="OT Web" className="w-5 opacity-70" />
+      <MarcaInicio pie />
       Chaco y Corrientes, Argentina
     </p>
   )
@@ -152,7 +153,7 @@ export function Sitio() {
             {/* El lugar del pie: el panel se clava hasta el final de main, y sin
                 esto se despegaría antes. Es una copia invisible, así mide lo
                 mismo aunque el texto se parta; el pie va afuera, para los lectores. */}
-            <div aria-hidden="true" className="invisible px-5 pb-7 sm:px-7">
+            <div inert aria-hidden="true" className="invisible px-5 pb-7 sm:px-7">
               {textoPie}
             </div>
           </div>
