@@ -42,8 +42,11 @@ En Inicio, Contacto sigue al recorrido en el flujo normal para que no tape
 los botones de navegación al mover el foco. En Servicios y Equipo el panel
 se clava hasta el final de `<main>`. El `<footer>` va afuera, para que
 un lector de pantalla lo tome como pie del sitio, y `main` termina con una copia
-invisible del pie, que mide lo mismo aunque el texto se parta (43 px, 58 en 360 px
-de ancho). El pie va encima, pegado abajo de `#estudio`. Sin la copia el panel se
+invisible del pie, que mide lo mismo aunque el texto se parta. El logo va
+solo junto a «Chaco y Corrientes, Argentina», con el nombre en el texto alternativo.
+En la portada plana y en la versión sin JavaScript también se muestra el
+símbolo y se conserva el nombre accesible en el título.
+El pie va encima, pegado abajo de `#estudio`. Sin la copia el panel se
 despega antes y, como Contacto mide menos que una pantalla, se ve.
 **Lo que el scroll no hace es mover la cámara**: la vista la elegís vos, y lo
 que aparece al bajar es el contenido de *ese* lugar. Se probó al revés —que el
@@ -359,6 +362,18 @@ para leer los detalles. El visitante puede recorrer los pasos capturados.
 Nunca se envían mensajes, reservas ni compras. Las maquetas anteriores se
 conservan como referencia fuera del recorrido.
 
+### Música del estudio
+
+El casete de la barra reproduce **Paraná, 3 AM**, un instrumental original
+para el estudio de 85 segundos. El MP3 se sirve desde el sitio y pesa 1,37 MB.
+Al entrar está en silencio y sólo
+se descarga al tocar el casete. El botón se pone verde al sonar. Otro toque
+pausa y el siguiente retoma desde ese punto. Al terminar vuelve al principio.
+
+Se puede navegar por el menú y recorrer el sitio sin interrumpir el tema.
+Al ocultar la pestaña se pausa y al volver retoma si estaba sonando.
+Los efectos del gato y los juegos conservan su propio control en el menú móvil.
+
 ## Abierto
 
 **Los fondos de futuros proyectos.** Repuestos Requena, mobot y CADAMA
@@ -366,15 +381,6 @@ usan capturas de su recorrido como portada: mobot rota tres y los otros, una. Pa
 en `carrusel/maquetas/`, o capturas en `public/img/proyectos/<id>/01.webp`,
 `02.webp`… —1440 × 950, de la misma proporción que la tarjeta— con sus rutas
 en `images`. El carrusel las rota sin tocar código.
-
-**Qué se hace con el ambiente sonoro.** `scene/audio/sfx.ts` tiene efectos
-sintetizados con Web Audio, sin archivos. Falta decidir si la cabaña suena
-—fuego crepitando, viento afuera— y con qué.
-
-**El botón de sonido.** Si hay audio, hace falta uno visible y apagado por
-defecto. El navegador no deja sonar nada hasta que la persona toca la pantalla:
-la consola del juego viejo llegó a escupir 178 avisos de `AudioContext was not
-allowed to start` por no respetar eso.
 
 ---
 

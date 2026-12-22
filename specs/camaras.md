@@ -194,7 +194,16 @@ mundo, no del puesto: si un puesto **rota**, hay que recalibrar.
 
 ### El menú
 
-Por debajo de 900 px la barra reúne la marca, el sonido del estudio y los juegos y el botón Menú. El diálogo de pantalla completa destaca la vista activa. Elegir un lugar cierra el menú y vuelve a la escena con el movimiento de cámara habitual. Proyectos y Contacto llevan al contenido. Escape devuelve el foco al botón.
+El logo de la izquierda queda en el mismo lugar desde la entrada al estudio
+hasta el final de la landing. Va sin texto en celular y escritorio, igual
+que el casete de [Música](contenido.md). Ambos siguen en la portada sin WebGL.
+
+Por debajo de 900 px la barra reúne la marca, el casete y las dos líneas que
+abren el menú. El botón conserva su nombre accesible. El diálogo de pantalla
+completa destaca la vista activa e incluye el control de efectos del estudio
+y los juegos. Elegir un lugar cierra el menú y vuelve a la escena con el
+movimiento de cámara habitual. Proyectos y Contacto llevan al contenido.
+Escape devuelve el foco al botón.
 
 En escritorio, `MenuLugares.tsx`: las tres secciones y, separados por una raya, los rincones,
 con las letras de la landing —JetBrains Mono a 11 px en caja alta— y una sombra
@@ -208,8 +217,8 @@ cocina. Las lámparas conservan la luz horneada.
 
 **Va centrado en la barra fija del sitio** (`sitio/Barra.tsx`, 2026-12-18):
 la escena lo monta ahí con un portal, y así sigue a mano al
-bajar a la landing. Sobre el estudio la barra es transparente y sólo se ve el
-menú; cuando el ojo se cierra toma fondo y suma la marca y Contacto. Desde la
+bajar a la landing. En escritorio, sobre el estudio la barra es transparente
+y se ven el logo, el menú y el casete. Al bajar toma fondo y suma Contacto. Desde la
 landing, una sección además baja a su contenido y un rincón sube al estudio.
 Reemplaza a la barra que tenía el panel, que repetía las tres secciones.
 

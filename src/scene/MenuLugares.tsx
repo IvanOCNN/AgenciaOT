@@ -105,22 +105,20 @@ export function MenuLugares({ lugares, actual, onElegir, visible }: Props) {
   // En el teléfono, cada elección de cámara vuelve al estudio. El salto al
   // contenido de una sección sigue siendo el comportamiento de escritorio.
   if (movil && barra) return createPortal(
-    <div className="flex items-center gap-3">
-      <SonidoMovil />
-      <MenuMovil
-        cargando={!visible}
-        secciones={secciones}
-        rincones={rincones}
-        actual={actual.id}
-        detalle={actual.detalle}
-        onElegir={id => {
-          const elegido = lugares.find(l => l.id === id)
-          if (!elegido) return
-          onElegir(elegido)
-          requestAnimationFrame(() => window.scrollTo({ top: 0 }))
-        }}
-      />
-    </div>,
+    <MenuMovil
+      efectos={<SonidoMovil />}
+      cargando={!visible}
+      secciones={secciones}
+      rincones={rincones}
+      actual={actual.id}
+      detalle={actual.detalle}
+      onElegir={id => {
+        const elegido = lugares.find(l => l.id === id)
+        if (!elegido) return
+        onElegir(elegido)
+        requestAnimationFrame(() => window.scrollTo({ top: 0 }))
+      }}
+    />,
     barra,
   )
 
@@ -133,16 +131,16 @@ export function MenuLugares({ lugares, actual, onElegir, visible }: Props) {
 function SonidoMovil() {
   const [silencio, guardar] = useState(isMuted)
   return (
-    <button type="button" aria-label="Sonido" aria-pressed={!silencio}
-      className="pointer-events-auto flex size-11 items-center justify-center gap-[3px]"
+    <button type="button" data-menu-opcion aria-pressed={!silencio}
+      className="flex min-h-11 w-full items-center justify-between border-t border-brand-hair font-mono text-[11px] uppercase tracking-widest focus-visible:outline-brand-green-soft"
       onClick={() => {
         setMuted(!silencio)
         guardar(!silencio)
       }}>
-      {[7, 16, 10, 5, 12].map(alto => (
-        <span key={alto} className="w-[2px] bg-current motion-safe:transition-all"
-          style={{ height: silencio ? 3 : alto, opacity: silencio ? 0.6 : 1 }} />
-      ))}
+      Efectos de sonido
+      <span aria-hidden="true" className={silencio ? 'text-brand-cream/65' : 'text-brand-green-soft'}>
+        {silencio ? 'No' : 'Sí'}
+      </span>
     </button>
   )
 }

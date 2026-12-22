@@ -78,8 +78,8 @@ export function Sitio() {
   // sigue leyéndose como pie, no como cuerpo de texto.
   const textoPie = (
     <p className="flex items-center gap-2 tipo-rotulo text-brand-cream/50">
-      <img loading="lazy" decoding="async" src="/img/marca.webp" alt="" className="w-5 opacity-70" aria-hidden="true" />
-      OT Web · Chaco y Corrientes, Argentina
+      <img loading="lazy" decoding="async" src="/img/marca.webp" alt="OT Web" className="w-5 opacity-70" />
+      Chaco y Corrientes, Argentina
     </p>
   )
 
