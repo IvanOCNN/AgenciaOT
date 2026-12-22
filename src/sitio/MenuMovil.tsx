@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type Reac
 import { publicarSeccion } from './seccionActiva'
 import { irAAnclaMovil } from './navegacionMovil'
 import { contact } from '../data/services'
-import { Marca } from './Marca'
+import { MarcaInicio } from './Marca'
 
 interface Destino {
   id: string
@@ -117,7 +117,7 @@ export function MenuMovil({ secciones, rincones = [], actual, detalle, onElegir,
         className="pointer-events-auto fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto overscroll-contain border-0 bg-black p-0 text-brand-cream backdrop:bg-black open:flex open:flex-col"
       >
         <div className="sticky top-0 z-10 flex h-[var(--alto-barra)] shrink-0 items-center justify-between border-b border-brand-hair bg-black px-4">
-          <Marca role="img" aria-label="OT Web" className="w-7" />
+          <MarcaInicio cerrarMenu={cerrar} />
           <button type="button" aria-label="Cerrar menú" onClick={cerrar} className={`grid size-11 place-items-center text-brand-cream hover:text-brand-green-soft ${foco}`}>
             <span aria-hidden="true" className="relative block size-6">
               <span className="absolute left-0 top-1/2 h-px w-6 rotate-45 bg-current" />

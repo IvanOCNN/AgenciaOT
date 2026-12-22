@@ -197,6 +197,10 @@ mundo, no del puesto: si un puesto **rota**, hay que recalibrar.
 El logo de la izquierda queda en el mismo lugar desde la entrada al estudio
 hasta el final de la landing. Va sin texto en celular y escritorio, igual
 que el casete de [Música](contenido.md). Ambos siguen en la portada sin WebGL.
+Tocar el logo sube al estudio y vuelve al encuadre de Inicio, incluso desde
+los rincones que ya muestran el contenido de Inicio. En el menú del celular
+también cierra el diálogo. La música sigue como estaba. Sin WebGL se vuelve
+a la portada plana con Inicio elegido.
 
 Por debajo de 900 px la barra reúne la marca, el casete y las dos líneas que
 abren el menú. El botón conserva su nombre accesible. El diálogo de pantalla

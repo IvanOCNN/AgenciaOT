@@ -43,7 +43,8 @@ los botones de navegación al mover el foco. En Servicios y Equipo el panel
 se clava hasta el final de `<main>`. El `<footer>` va afuera, para que
 un lector de pantalla lo tome como pie del sitio, y `main` termina con una copia
 invisible del pie, que mide lo mismo aunque el texto se parta. El logo va
-solo junto a «Chaco y Corrientes, Argentina», con el nombre en el texto alternativo.
+solo junto a «Chaco y Corrientes, Argentina». Igual que el de la barra,
+lleva al inicio del estudio y conserva el nombre accesible.
 En la portada plana y en la versión sin JavaScript también se muestra el
 símbolo y se conserva el nombre accesible en el título.
 El pie va encima, pegado abajo de `#estudio`. Sin la copia el panel se

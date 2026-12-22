@@ -22,11 +22,12 @@ import { ajustarGrillaPs1, PS1 } from './ps1'
 import { Cortina } from '../sitio/Cortina'
 import { PortadaPlana } from '../sitio/EscenaBoundary'
 import { QUIETA, VIGILANCIA_INICIAL, colgada, estudioBajado, leerAvances, leerAvancesModelos, tic } from './cargaColgada'
-import { saltarA } from '../sitio/saltos'
+import { escucharInicio, saltarA } from '../sitio/saltos'
 import { publicarSeccion, escucharSeccion, escucharActo, actoVivo } from '../sitio/seccionActiva'
 import { lugares, lugarInicial, type Lugar } from './lugares'
 import { usePausarFueraDeVista } from './usePausarFueraDeVista'
 import { Inspeccion } from './inspeccion/Inspeccion'
+import { cerrar as cerrarInspeccion } from './inspeccion/estado'
 import { FichaInspeccion } from './inspeccion/Ficha'
 import { MarcasInspeccion } from './inspeccion/Marcas'
 import { lugarEstante } from './estudio'
@@ -188,6 +189,10 @@ export function CabinScene() {
 
   // El sitio lee esto para saber qué contenido mostrar al bajar.
   useEffect(() => publicarSeccion(lugar.seccion ?? lugar.id), [lugar])
+  useEffect(() => escucharInicio(() => {
+    cerrarInspeccion()
+    setLugar(lugarInicial)
+  }), [])
   // El menú sigue a la vista en la landing: desde ahí, además, lleva a donde se ve lo elegido.
   const elegirLugar = useCallback((elegido: Lugar) => {
     setLugar(elegido)

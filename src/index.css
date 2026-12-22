@@ -129,7 +129,7 @@
     letter-spacing: -.045em;
   }
   #titular span { padding-left: 0; }
-  #contenido a[href="#estudio"] { display: none; }
+  #contenido > section[aria-labelledby="titular"] a[href="#estudio"] { display: none; }
   #estudio:not([data-seccion="inicio"]) #contenido > section[aria-labelledby="titular"],
   #secciones { display: none; }
   #servicios, #equipo > div:first-child {
