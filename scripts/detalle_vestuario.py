@@ -282,6 +282,9 @@ def aplicar(quien, png, apoyos=None):
     anatomia(cuerpo)
     redondear_brazos(cuerpo)
     detalle_retrato.aplicar(quien, mascara, pintar)
+    if quien == 'fabricio':
+        import tatuajes_fabricio
+        tatuajes_fabricio.aplicar(cuerpo, capa, pintar)
     for obj in bpy.data.objects:
         nombre = obj.name.removeprefix(quien + '_')
         if nombre not in PRENDAS:

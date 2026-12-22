@@ -156,15 +156,10 @@ GENTE = {
                         ancho=[(0, 0.0), (40, 0.0), (60, 0.045), (75, 0.075), (110, 0.085), (150, 0.08), (180, 0.06)]),
             # El cordón del cuello: de la nuca al pecho, en (y, z) desde la base del cuello.
             collar=dict(atras=(0.06, 0.03), frente=(-0.09, -0.10), ancho=0.005, color='#0c0c0d', x=0.085),
-            # Los tatuajes (estampados-ps1.mjs), vistos de costado: el centro en (y, z)
-            # desde los ojos o desde un hueso, y la medida (ancho, alto).
-            tatuajes=[dict(imagen='fabricio-tatuaje-cuello.png', lado=-1, centro=(0.082, -0.10), medida=(0.013, 0.072)),
-                      dict(imagen='fabricio-tatuaje-oreja.png', lado=1, centro=(0.12, -0.05), medida=(0.02, 0.065)),
-                      dict(imagen='fabricio-tatuaje-hombro.png', lado=-1, hueso='RightArm', centro=(0.01, -0.07),
-                           medida=(0.05, 0.075)),
-                      # La abeja del antebrazo derecho, de frente y a lo largo del hueso.
-                      dict(imagen='fabricio-tatuaje-antebrazo.png', hueso='RightForeArm', a_lo_largo=0.055,
-                           medida=(0.07, 0.04))],
+            # El hombro queda horneado. Cuello, antebrazo y mano se pintan juntos
+            # sobre la malla definitiva al publicar (tatuajes_fabricio.py).
+            tatuajes=[dict(imagen='fabricio-tatuaje-hombro.png', lado=-1, hueso='RightArm',
+                           centro=(0.01, -0.07), medida=(0.05, 0.075))],
             tinta='#22262c',
             # Sin las marcas de la de verdad: el 23 adelante, OT y el 23 atrás (estampados-ps1.mjs).
             musculosa=dict(base='#17171b', panel_color='#e6e3dc', panel=(-0.035, 0.045), vivo=0.024,

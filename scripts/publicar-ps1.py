@@ -129,10 +129,12 @@ def exportar(carpeta):
       const n = info.width * info.height
       if (luz.length !== 5*n) throw Error('Máscara de otra medida')
       for (let i=0; i<n; i++) {
-        const origen = luz[n+4*i+3] ? luz : data
-        const base = origen === luz ? n : 0
-        for (let c=4*i; c<4*i+3; c++)
-          data[c]=Math.min(255, Math.round(origen[base+c]*luz[i]/100))
+        // La ropa cubre la base. En los bordes de la tinta se ve la piel.
+        const alfa = luz[n+4*i+3] / 255
+        for (let c=4*i; c<4*i+3; c++) {
+          const color = data[c] * (1-alfa) + luz[n+c] * alfa
+          data[c]=Math.min(255, Math.round(color*luz[i]/100))
+        }
       }
       return sharp(data, {raw:info}).webp({lossless:true}).toBuffer()
         .then(bytes => require('node:fs').writeFileSync(process.argv[2], bytes))

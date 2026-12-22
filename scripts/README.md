@@ -33,7 +33,6 @@ Orden y comandos: [`specs/escena.md`](../specs/escena.md#el-estudio-es-la-portad
 | `texturas.py` | las texturas PS1 que se repiten (piso, ladrillo, madera…); la fuente es el PNG de `origen/texturas/` |
 | `posters.mjs` | arma la lámina de pósters `origen/texturas/posters.png` (con `posters/lamina.html`) |
 | `posters-sueltos.mjs` | los pósters sueltos para la inspección, en `public/models/objetos/` |
-| `estampados-ps1.mjs` | estampados y tatuajes de la ropa de Fabricio |
 
 Bibliotecas que usa `armar-cuarto.py` (no se corren solas):
 
@@ -103,6 +102,8 @@ Las poses compartidas y su ajuste:
 | `armar-gente.py` | el cuerpo sobre MPFB |
 | `vestir-gente.py` | pelo, anteojos, ropa y calzado en alta |
 | `hornear-gente.py` | al cuerpo de pocos polígonos, con textura y luz pintada |
+| `estampados-ps1.mjs` | dibuja estampados de ropa y máscaras de tatuajes |
+| `tatuajes_fabricio.py` | al publicar, envuelve el antebrazo derecho y proyecta la tinta en mano y cuello |
 | `publicar-ps1.py` | genera y controla cuerpo y texturas en una carpeta temporal de `blender/salida/` y los instala en `public/models/<quien>-ps1/` |
 | `tejidos_ps1.py` | pinta cada molde en milímetros y deposita trama, apliques, costuras y estampas en el atlas ya existente |
 | `detalle_mangas.py`, `corte_remera.py`, `corte_basquet.py` | ajustan caída y holgura en el cuerpo y cierran los bordes de cuello, sisas y mangas antes de unir las piezas |
