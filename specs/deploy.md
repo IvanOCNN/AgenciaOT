@@ -29,9 +29,7 @@ La versión de Node la fija `engines` en `package.json` y `.nvmrc`. Vercel lee
 las dos, así que la que corre en el deploy es la misma que corre en las cuatro
 máquinas del equipo.
 
-**Dónde está publicado** (2026-12-14): el proyecto `ot-web` del equipo O'T
-(`otarg`) en Vercel, en https://ot-web-gold.vercel.app. No hay integración con
-GitHub ni dominio: se sube a mano con `vercel deploy --prod` desde una copia
+**Dónde está publicado** (2026-12-22). El proyecto de Vercel ot-web del equipo otarg sirve https://agenciaot.com/. Cloudflare administra el DNS y Vercel redirige www al dominio raíz con 308. El alias https://ot-web-gold.vercel.app sigue disponible. Se sube a mano con `vercel deploy --prod` desde una copia
 limpia de `main` (`git archive`), así no viaja nada que no esté commiteado.
 
 La carpeta de trabajo se vincula con `vercel link --scope otarg --project ot-web`.
@@ -104,23 +102,15 @@ abre el archivo que nombra el JSON: si no se publicó, falla.
 
 ---
 
+## Indexación
+
+La única URL canónica es https://agenciaot.com/. La usan el sitemap, Open Graph y los datos estructurados. Las imágenes sociales y el logo llevan URL absoluta. El archivo robots.txt anuncia el sitemap y permite descargar los recursos de la escena. Vercel sirve ambos archivos con una hora de caché.
+
 ## Lo que todavía no está
 
 - **Analítica** (P6). No hay ninguna, así que no sabemos si alguien entra ni si
   llega al mail. Está sin decidir qué herramienta.
-- **El dominio. Todavía no hay, y `otweb.com` no es nuestro.** Estaba escrito
-  en todos lados y el 2026-09-25 se comprobó que resuelve a un servidor ajeno
-  (213.165.239.57, no Vercel) con correo propio: el mail de contacto le llegaba
-  a otra gente. El mail pasó a `otempresa@otempresa.com` (Google Workspace sobre
-  `otempresa.com`) y se sacaron las referencias. **Cuando haya dominio:**
-  - volver a poner en `index.html` el `<link rel="canonical">` y `og:url`;
-  - pasar a absolutas `og:image`, `twitter:image` y el `logo` y la `image` del
-    JSON-LD —los scrapers de WhatsApp o LinkedIn no resuelven rutas relativas,
-    así que hoy la tarjeta no sale al compartir—;
-  - volver a crear `public/sitemap.xml`, sumar su línea `Sitemap:` en
-    `robots.txt` y su regla de caché en `vercel.json`.
-
-  **Y el nombre va aparte del dominio**, en más lugares: el mismo `index.html`,
+- **Cambio de nombre.** La marca sigue siendo OT Web y el contacto sigue en otempresa@otempresa.com. El nombre figura en el `index.html`,
   el texto que `scripts/og-image.mjs` dibuja **adentro** de la tarjeta —que hay
   que volver a generar con `node scripts/og-image.mjs` (deja también el
   `logo.png` del JSON-LD y el `apple-touch-icon.png`, todos con el trazado de

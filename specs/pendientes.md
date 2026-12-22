@@ -37,10 +37,6 @@ borró de acá; lo que se decidió ese día está en
   en `ia.ts`).
 - **Jugar RUTA 12** y decir si es fácil o difícil: lo ajustan `BASES` y
   `CENTRIFUGA`, en `ruta/carrera.ts` ([`ruta.md`](ruta.md)).
-- **El dominio.** Mientras no haya uno, la tarjeta de compartir no sale en
-  WhatsApp ni LinkedIn: necesita una URL absoluta. Qué tocar cuando exista, en
-  [`deploy.md`](deploy.md#lo-que-todavía-no-está). Hoy el sitio está en
-  https://ot-web-gold.vercel.app.
 - **La analítica.** No hay ninguna. La recomendación es Vercel Web Analytics:
   no usa cookies ni pide banner. Pide prenderla en el panel de Vercel y sumar
   su origen a la CSP, así que es un cambio de seguridad y espera el OK de Fabri.

@@ -9,8 +9,4 @@ Disallow: /*?*ajustar
 Disallow: /*?*dpr=
 Disallow: /*?*sinpost
 
-# Los modelos 3D pesan y no aportan nada a la búsqueda.
-Disallow: /models/
-Disallow: /basis/
-
-# El sitemap vuelve cuando haya dominio: sus URL tienen que ser absolutas.
+Sitemap: https://agenciaot.com/sitemap.xml

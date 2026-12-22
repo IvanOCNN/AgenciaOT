@@ -125,7 +125,7 @@ describe('archivos que el HTML pide', () => {
       import.meta.glob<string>('/index.html', { query: '?raw', import: 'default', eager: true }),
     )[0]
     // Atributos y también el JSON-LD, que nombra sus archivos con `"clave": "url"`.
-    const rutas = /(?:(?:href|src|content)="|": ")(\/[^"#?]+\.\w+)"/g
+    const rutas = /(?:(?:href|src|content)="|": ")(?:https:\/\/agenciaot\.com)?(\/[^"#?]+\.\w+)"/g
     expect(faltan(html, rutas)).toEqual([])
   })
 
