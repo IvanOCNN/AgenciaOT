@@ -4,32 +4,29 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>OT Web</title>
+    <title>OT Web | Software a medida, e-commerce y automatización</title>
     <meta name="description" content="Estudio de desarrollo argentino. Creamos software a medida y tiendas online. Probá el CRM de Repuestos Requena, el de mobot y la tienda de CADAMA." />
     <meta name="theme-color" content="#070d16" />
 
-    <!--
-      Sin canonical ni og:url hasta tener dominio propio: apuntaban a otweb.com,
-      que es de otra gente. Cuando haya dominio vuelven, y las URL de imagen de
-      abajo pasan a absolutas. Ver specs/deploy.md.
-    -->
+    <link rel="canonical" href="https://agenciaot.com/" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_AR" />
     <meta property="og:site_name" content="OT Web" />
-    <meta property="og:title" content="OT Web" />
+    <meta property="og:title" content="OT Web | Software a medida, e-commerce y automatización" />
+    <meta property="og:url" content="https://agenciaot.com/" />
     <meta property="og:description" content="Estudio de desarrollo argentino. Construimos software a medida, e-commerce y herramientas operativas." />
 
     <!--
       La imagen de la tarjeta. Sin esto `summary_large_image` promete una foto
       grande y no la entrega: WhatsApp, LinkedIn y Twitter mostraban un
       rectángulo gris. **Tiene que ir absoluta** —los scrapers no resuelven rutas
-      relativas—: queda relativa hasta que haya dominio. Las medidas evitan que la
+      relativas—. Las medidas evitan que la
       tarjeta salte mientras carga.
       Se regenera con `node scripts/og-image.mjs`, junto con el logo y el ícono de iOS.
     -->
-    <meta property="og:image" content="/og-image.jpg" />
+    <meta property="og:image" content="https://agenciaot.com/og-image.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -37,9 +34,9 @@
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="OT Web" />
+    <meta name="twitter:title" content="OT Web | Software a medida, e-commerce y automatización" />
     <meta name="twitter:description" content="Estudio de desarrollo argentino. Construimos software a medida, e-commerce y herramientas operativas." />
-    <meta name="twitter:image" content="/og-image.jpg" />
+    <meta name="twitter:image" content="https://agenciaot.com/og-image.jpg" />
     <meta name="twitter:image:alt" content="OT Web. Software a medida, e-commerce y herramientas operativas. Chaco y Corrientes, Argentina." />
 
     <!--
@@ -124,8 +121,9 @@
         "@context": "https://schema.org",
         "@type": "ProfessionalService",
         "name": "OT Web",
-        "logo": "/logo.png",
-        "image": "/og-image.jpg",
+        "url": "https://agenciaot.com/",
+        "logo": "https://agenciaot.com/logo.png",
+        "image": "https://agenciaot.com/og-image.jpg",
         "description": "Estudio de desarrollo argentino. Construimos software a medida, e-commerce y herramientas operativas.",
         "address": {
           "@type": "PostalAddress",
