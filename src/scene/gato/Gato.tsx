@@ -91,7 +91,7 @@ function Cuerpo({ interactivo }: Props) {
     }
   }, [escena, textura])
 
-  const vuelta = useMemo(() => paseo(horario, horario.llegadas[ARRANQUE] ?? 0, clavado), [])
+  const vuelta = useMemo(() => paseo(horario, horario.salidas[ARRANQUE], clavado), [])
   const pantalla = useMemo(() => new Vector3(), [])
   const vistaDelToque = useRef('')
   useEffect(prepararCaricia, [])

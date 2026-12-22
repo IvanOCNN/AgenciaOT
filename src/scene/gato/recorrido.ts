@@ -108,18 +108,8 @@ export const CAMINO: Esquina[] = [
   { x: -1.84, z: 3.2, radio: .35 },
 ]
 
-const LAMERSE: Paso[] = [
-  { clip: 'parado', segundos: 1.2 },
-  { clip: 'sentarse' },
-  { clip: 'sentado', segundos: 3 },
-  { clip: 'lamerse', veces: 2 },
-  { clip: 'sentado', segundos: 4 },
-  { clip: 'lamerse' },
-  { clip: 'sentado', segundos: 2.5 },
-  { clip: 'sentarse', reves: true },
-  { clip: 'parado', segundos: 0.8 },
-]
-
+// El aseo lo dispara la caricia. Cada descanso termina de pie para que
+// también se pueda reanudar la marcha al terminar de acariciarlo.
 export const PARADAS: Parada[] = [
   {
     // Al lado de la PC gamer, donde sale el aire tibio de la torre: ahí duerme.
@@ -127,16 +117,12 @@ export const PARADAS: Parada[] = [
     tramo: 0,
     en: 0.46,
     programa: [
-      { clip: 'parado', segundos: 1 },
+      { clip: 'parado', segundos: 0.6 },
       { clip: 'sentarse' },
-      { clip: 'sentado', segundos: 2 },
-      { clip: 'lamerse' },
       { clip: 'acostarse' },
-      { clip: 'durmiendo', veces: 6 },
+      { clip: 'durmiendo' },
       { clip: 'acostarse', reves: true },
-      { clip: 'sentado', segundos: 2 },
       { clip: 'sentarse', reves: true },
-      { clip: 'estirarse' },
       { clip: 'parado', segundos: 0.6 },
     ],
   },
@@ -145,23 +131,33 @@ export const PARADAS: Parada[] = [
     id: 'pool',
     tramo: 1,
     en: 0.6,
+    programa: [{ clip: 'parado', segundos: 1.8 }],
+  },
+  {
+    // En el living, entre la tele y la mesa ratona, mira al pool.
+    id: 'living',
+    tramo: 4,
+    en: 0.5,
     programa: [
-      { clip: 'parado', segundos: 2.4 },
+      { clip: 'parado', segundos: 0.7 },
       { clip: 'sentarse' },
-      { clip: 'sentado', segundos: 6 },
-      { clip: 'lamerse' },
-      { clip: 'sentado', segundos: 2 },
+      { clip: 'sentado', segundos: 2.5 },
       { clip: 'sentarse', reves: true },
-      { clip: 'parado', segundos: 0.8 },
+      { clip: 'parado', segundos: 0.6 },
     ],
   },
-  // En el living, entre la tele y la mesa ratona, de espaldas a la pared: mira al pool.
-  { id: 'living', tramo: 4, en: 0.5, programa: LAMERSE },
-  // En la cocina, al costado de la barra: espera que caiga algo.
-  { id: 'cocina', tramo: 8, en: 0.92, programa: LAMERSE.slice(0, 5).concat([{ clip: 'sentarse', reves: true }, { clip: 'estirarse' }, { clip: 'parado', segundos: 0.5 }]) },
-  // Entre los escritorios y la gamer, lo más cerca que pasa de la cámara de Inicio: ahí
-  // arranca cada visita, así lo primero que se ve es el gato lamiéndose en primer plano.
-  { id: 'inicio', tramo: 11, en: 0.5, programa: LAMERSE },
+  {
+    id: 'cocina',
+    tramo: 8,
+    en: 0.92,
+    programa: [
+      { clip: 'parado', segundos: 0.8 },
+      { clip: 'estirarse' },
+      { clip: 'parado', segundos: 0.6 },
+    ],
+  },
+  // Entre los escritorios y la gamer, cerca de la cámara de Inicio.
+  { id: 'inicio', tramo: 11, en: 0.5, programa: [{ clip: 'parado', segundos: 1.2 }] },
 ]
 
 /** La parada donde arranca cada visita. */
@@ -278,6 +274,8 @@ export interface Horario {
   periodo: number
   /** El segundo de la vuelta en que llega a cada parada. */
   llegadas: Record<string, number>
+  /** Primer instante de marcha tras cada descanso, sin cambiar de posición. */
+  salidas: Record<string, number>
   curva: Curva
   /** Las paradas con que se armó: `estadoDelGato` dice en cuál está. */
   paradas: Parada[]
@@ -306,6 +304,7 @@ export function armarHorario(camino: Esquina[] = CAMINO, paradas: Parada[] = PAR
   const orden = [...paradas].sort((a, b) => sDeParada(curva, a) - sDeParada(curva, b))
   const tramos: Tramo[] = []
   const llegadas: Record<string, number> = {}
+  const salidas: Record<string, number> = {}
   let t = 0
   orden.forEach((parada, i) => {
     llegadas[parada.id] = t
@@ -314,6 +313,7 @@ export function armarHorario(camino: Esquina[] = CAMINO, paradas: Parada[] = PAR
       tramos.push({ t0: t, t1: t + dur, clip: paso.clip, reves: !!paso.reves })
       t += dur
     }
+    salidas[parada.id] = t
     const s0 = sDeParada(curva, parada)
     let s1 = sDeParada(curva, orden[(i + 1) % orden.length])
     if (s1 <= s0) s1 += curva.largo
@@ -321,7 +321,7 @@ export function armarHorario(camino: Esquina[] = CAMINO, paradas: Parada[] = PAR
     tramos.push({ t0: t, t1: t + dur, clip: 'caminar', reves: false, s0, s1 })
     t += dur
   })
-  return { tramos, periodo: t, curva, paradas, llegadas }
+  return { tramos, periodo: t, curva, paradas, llegadas, salidas }
 }
 
 export interface Capa {

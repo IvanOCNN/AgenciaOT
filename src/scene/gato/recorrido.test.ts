@@ -3,10 +3,12 @@ import {
   altoDelPiso,
   ALTO_ALFOMBRA,
   armarHorario,
+  ARRANQUE,
   DURACION,
   enLaCurva,
   estadoDelGato,
   EN_BUCLE,
+  FUNDIDO,
   PARADAS,
   PASO,
   sDeParada,
@@ -60,7 +62,12 @@ describe('el horario del gato', () => {
       const b = estadoDelGato(h, t + h.periodo)
       expect(b.x).toBeCloseTo(a.x, 6)
       expect(b.z).toBeCloseTo(a.z, 6)
-      expect(b.capas).toEqual(a.capas)
+      expect(b.capas.length).toBe(a.capas.length)
+      a.capas.forEach((c, i) => {
+        expect(b.capas[i].clip).toBe(c.clip)
+        expect(b.capas[i].tiempo).toBeCloseTo(c.tiempo, 9)
+        expect(b.capas[i].peso).toBeCloseTo(c.peso, 9)
+      })
     }
   })
 
@@ -105,10 +112,24 @@ describe('el horario del gato', () => {
     }
   })
 
-  it('para y arranca quieto, y cada parada se lame', () => {
+  it('sale caminando desde Inicio y pasa más de tres cuartos de la vuelta en marcha', () => {
+    const t = h.salidas[ARRANQUE]
+    expect(estadoDelGato(h, t + .5).velocidad).toBeGreaterThan(.2)
+    const a = estadoDelGato(h, t)
+    const b = estadoDelGato(h, t + 5)
+    expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(.6)
+    const caminando = h.tramos.filter(p => p.clip === 'caminar')
+    expect(caminando.reduce((s, p) => s + p.t1 - p.t0, 0)).toBeGreaterThan(.75 * h.periodo)
+  })
+
+  it('frena y arranca en cada parada sin lamerse por su cuenta', () => {
+    expect(h.tramos.some(t => t.clip === 'lamerse')).toBe(false)
     for (const p of PARADAS) {
-      expect(p.programa.some((paso) => paso.clip === 'lamerse')).toBe(true)
+      expect(h.salidas[p.id] - h.llegadas[p.id]).toBeLessThan(14)
       expect(p.programa[0].clip).toBe('parado')
+      const final = h.tramos.find(t => t.t1 === h.salidas[p.id])!
+      expect(final.clip).toBe('parado')
+      expect(final.t1 - final.t0).toBeGreaterThanOrEqual(2 * FUNDIDO)
     }
     for (const tramo of h.tramos.filter((t) => t.s0 !== undefined)) {
       expect(estadoDelGato(h, tramo.t0 + 1e-6).velocidad).toBeLessThan(0.02)

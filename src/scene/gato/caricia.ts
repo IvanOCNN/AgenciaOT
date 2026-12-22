@@ -26,7 +26,12 @@ export function paseo(horario: Horario, inicio: number, fijo: number | null = nu
   let aseo = 0
   return {
     get activo() { return activo },
-    tocar() { activo = !activo },
+    tocar() {
+      activo = !activo
+      // Al retomar un lamido que todavía se está fundiendo, conservar
+      // su fase. Sólo empezar de cero si ya llegó al último cuadro.
+      if (activo && aseo === DURACION.lamerse) aseo = 0
+    },
     avanzar(dt: number) {
       if (!activo && progreso === 0) {
         if (fijo === null) tiempo += dt
@@ -37,11 +42,10 @@ export function paseo(horario: Horario, inicio: number, fijo: number | null = nu
       const { clip, desde, hasta } = haciaSentado(principal)
       const duracion = Math.abs(hasta - desde)
       const entrada = FUNDIDO + duracion
+      const faltaParaSentarse = Math.max(0, entrada - progreso)
       progreso = Math.min(entrada + FUNDIDO, Math.max(0, progreso + (activo ? dt : -dt)))
-      if (!progreso) {
-        aseo = 0
-        return e
-      }
+      if (progreso < entrada) aseo = 0
+      if (!progreso) return e
       const u = Math.max(0, progreso - FUNDIDO)
       const t = desde + Math.sign(hasta - desde) * Math.min(u, duracion)
       const quieto = { ...e, velocidad: 0 }
@@ -57,7 +61,18 @@ export function paseo(horario: Horario, inicio: number, fijo: number | null = nu
       }
       if (progreso < entrada) return { ...quieto, capas: [capa(clip, t)] }
       const peso = suave((progreso - entrada) / FUNDIDO)
-      aseo = (aseo + dt) % DURACION.lamerse
+      // Una sola pasada. El reloj del gesto sigue aunque el maullido se
+      // corte, esté silenciado o el gato quede fuera de la cámara.
+      aseo = Math.min(aseo + Math.max(0, dt - faltaParaSentarse), DURACION.lamerse)
+      if (activo && aseo === DURACION.lamerse) {
+        activo = false
+        if (fijo === null && e.parada !== null) {
+          // Si lo despertamos, se levanta en vez de volver a dormirse.
+          // El final de la parada tiene la misma posición y el mismo rumbo.
+          tiempo = horario.salidas[e.parada] - FUNDIDO
+          progreso = FUNDIDO + DURACION.sentarse + FUNDIDO
+        }
+      }
       return { ...quieto, capas: [capa('lamerse', aseo, peso), capa(clip, hasta, 1 - peso)] }
     },
   }
