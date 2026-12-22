@@ -2170,6 +2170,21 @@ tapeta con botones y su jean se pliega en la rodilla y el tobillo. La
 musculosa conserva los vivos y las remeras conservan los estampados.
 El relieve y el color viajan con una sola malla y un solo material.
 
+### Tatuajes de Fabricio
+
+Los dos dibujos del antebrazo van en **el derecho**. La espada corre por
+el lado del codo, con la punta hacia la muñeca. Del lado del pulgar están
+la abeja y las líneas que siguen por el dorso de la mano. En el cuello,
+«Purpose» baja letra por letra a la derecha y la daga cae desde atrás de
+la oreja izquierda. El dibujo del hombro se conserva en la piel de base.
+
+`node scripts/estampados-ps1.mjs` dibuja las máscaras de tinta a partir de
+trazos propios. Al publicar `origen/personajes/fabricio.blend`, Blender
+las ubica en la piel en reposo según los huesos y las pasa al mismo atlas
+de 1024². Así el dibujo cruza las costuras de las UV y acompaña la muñeca
+sin otra malla ni otro material. Para retocarlo alcanza con regenerar las
+máscaras y ejecutar `publicar-ps1.py` sobre ese archivo.
+
 ### Movimiento de los cinco clips propios
 
 Después del ajuste de suelas, ejecutar una sola vez
