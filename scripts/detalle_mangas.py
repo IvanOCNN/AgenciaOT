@@ -488,39 +488,51 @@ def cerrar_camisa_nilo(bm):
     jean.update()
 
 
-def espalda_nilo(obj, bm):
+def perfil_pecho(co):
+    """Recoger juntos la piel y el cuello para mantener la abertura de la V."""
+    x, y, z = co
+    centro = transicion((.175 - abs(x)) / .09)
+    pecho = transicion((z - 1.245) / .125) * transicion((1.485 - z) / .10)
+    co.y += .025 * centro * pecho * transicion((-y - .020) / .061)
+
+
+def torso_nilo(obj, bm):
     """Tender el canesú entre los omóplatos y soltar la camisa hacia la cintura."""
-    # Abrir el pliegue de la sisa que recibe el LED de frente al jugar.
-    for v in bm.verts:
+    piel = bpy.data.objects['nilo_cuerpo'].data
+    for v in piel.vertices:
+        perfil_pecho(v.co)
+        # Quedó una isla de piel bajo el pectoral derecho tras recortar
+        # el cuerpo vestido. Mantenerla dentro incluso al encorvarse.
         x, y, z = v.co
-        d = ((abs(x) - .18) / .069)**2 + ((y - .022) / .082)**2 + ((z - 1.295) / .093)**2
-        if d < 1:
-            v.co.y += .034 * (1 - d)**2
-            v.co.x += .095 * x * (1 - d)**2
+        if -.115 < x < -.065 and y < -.10 and 1.27 < z < 1.31:
+            v.co.y += .035
+    piel.update()
+    # Los dos paños siguen la misma curva de la columna. Los hombros y
+    # las mangas conservan sus pesos al alejarse del eje del cuerpo.
     pesos = bm.verts.layers.deform.active
     columna = [obj.vertex_groups['mixamorig:Spine' + n].index for n in ('', '1', '2')]
     for v in bm.verts:
+        perfil_pecho(v.co)
         x, y, z = v.co
-        if y <= .012 or z <= 1.065 or z >= 1.465 or abs(x) >= .196:
-            continue
-        # Conservar la holgura de la sisa. En el centro llevar el paño a
-        # un perfil común en vez de sumar un bulto al relieve de la espalda.
-        fondo = transicion((y - .012) / .046)
-        centro = transicion((.155 - abs(x)) / .106)
-        sisa = min(.014, .094 * transicion((.196 - abs(x)) / .168))
-        sisa *= transicion((1.465 - z) / .108) * transicion((z - 1.065) / .27)
-        u = centro * fondo * transicion((z - 1.065) / .206) * transicion((1.465 - z) / .112)
-        v.co.y += u * (.118 - .85 * x*x - y) + (1 - centro) * fondo * sisa
-        # Al inclinarse sobre el teclado el centro cuelga de la columna,
-        # mientras que los costados conservan el movimiento de los hombros.
+        centro = transicion((.185 - abs(x)) / .094)
+        u = centro * transicion((z - 1.055) / .125) * transicion((1.465 - z) / .079)
         if not u:
             continue
+        if y > 0:
+            fondo = transicion(y / .065)
+            perfil = .094 - .018 * transicion((z - 1.31) / .108)
+            v.co.y += u * fondo * (perfil - .64 * x*x - y)
+        else:
+            # Rectificar la caída sin tirar de la V del cuello.
+            frente = transicion((-y - .055) / .062) * transicion((1.37 - z) / .065)
+            v.co.y += .007 * u * frente * transicion((z - 1.10) / .17)
         fibra = v[pesos]
-        alto = transicion((z - 1.19) / .216)
         total = sum(fibra.values())
+        medio = transicion((z - 1.065) / .149)
+        alto = transicion((z - 1.214) / .133)
         for g, peso in list(fibra.items()):
             fibra[g] = peso * (1 - u) / total
-        for g, peso in zip(columna, (.75, .25 * (1 - alto), .25 * alto)):
+        for g, peso in zip(columna, (1 - medio, medio - alto, alto)):
             fibra[g] = fibra.get(g, 0.) + u * peso
 
 
@@ -585,7 +597,7 @@ def aplicar(quien):
     ajustar_ruedo(obj, bm, quien)
     ajustar_costados(bm, quien)
     if quien == 'nilo':
-        espalda_nilo(obj, bm)
+        torso_nilo(obj, bm)
         bordes = [e for e in bm.edges if e.is_boundary and all(v.co.z < .84 for v in e.verts)]
         dar_vuelta(bm, bordes, lambda v: Vector((-.16 * v.co.x, -.21 * (v.co.y + .03), .009)))
     bm.normal_update()
