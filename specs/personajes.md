@@ -3491,6 +3491,13 @@ En la camisa de Nilo, el puño toma el giro del brazo. El tramo hasta
 el codo se cierra con el anillo del corte de piel, copiando posiciones,
 pesos y UV del mismo atlas. El puño no acompaña el giro del mouse.
 
+La V de la camisa tiene una vuelta interior hasta el pecho que impide ver
+el fondo entre el cuello y la piel. Al adelantar el hombro para jugar,
+la tela detrás de la manga forma un pliegue suave para que el reflejo
+rojo de la PC no parezca un corte. En la cintura, los costados del jean
+quedan debajo de la camisa al sentarse. Los tres ajustes se hacen en
+`detalle_mangas.py` antes de exportar el cuerpo de Nilo.
+
 Al exportar cada cuerpo se generan primero el GLB, el WebP sin pérdida
 y el KTX2 con mipmaps en un directorio temporal. Blender instala los tres
 en `public` una vez comprobada la codificación. Si falla la compresión se
