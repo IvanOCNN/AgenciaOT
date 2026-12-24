@@ -3498,6 +3498,15 @@ rojo de la PC no parezca un corte. En la cintura, los costados del jean
 quedan debajo de la camisa al sentarse. Los tres ajustes se hacen en
 `detalle_mangas.py` antes de exportar el cuerpo de Nilo.
 
+En Inicio hay que mirar los cinco segundos completos de `jugando`, en
+especial la inclinación hacia la pantalla y el respingo. El canesú y la
+botonera acompañan el mismo tramo del torso a cada altura. La camisa no
+debe quedar anclada a la cintura mientras avanzan los hombros.
+`camisa.test.ts` mide a 60 Hz dos franjas centrales de la prenda en el GLB
+publicado, de 1,33 a 1,36 m en reposo. Al moverse el pecho más de 1 cm,
+la tela debe desplazarse menos de 5 mm respecto de `Spine2`. En los 196
+vértices de esas franjas, el máximo bajó de 34,36 a 3,69 mm.
+
 Al exportar cada cuerpo se generan primero el GLB, el WebP sin pérdida
 y el KTX2 con mipmaps en un directorio temporal. Blender instala los tres
 en `public` una vez comprobada la codificación. Si falla la compresión se

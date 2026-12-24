@@ -178,6 +178,7 @@ export async function medirClip(io: NodeIO, cuarto: Document, caso: typeof propi
     }
   })
   return {
+    malla,
     duracion: animations[0].duration,
     en(t: number) {
       accion.time = t
