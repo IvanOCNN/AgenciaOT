@@ -469,8 +469,34 @@ def exterior_cuello(bm):
             elemento.co += elemento.normal * .0015
 
 
+def cerrar_camisa_nilo(bm):
+    """Forrar la V y mantener el jean por debajo del ruedo al sentarse."""
+    escote = [e for e in bm.edges if e.is_boundary and
+              all(v.co.z > 1.35 and v.co.y < -.035 and abs(v.co.x) < .11 for v in e.verts)]
+    # Seleccionar antes de duplicar la pala para no forrar también su revés.
+    exterior_cuello(bm)
+    # La vista sigue al cuello al agacharse y entra bajo la piel del pecho.
+    dar_vuelta(bm, escote, lambda v: Vector((-.33 * v.co.x, -.32 * v.co.y, -.008)))
+
+    jean = bpy.data.objects['nilo_jean'].data
+    for v in jean.vertices:
+        x, y, z = v.co
+        d = ((abs(x) - .157) / .055)**2 + ((z - .824) / .080)**2 + ((y + .118) / .061)**2
+        if d < 1:
+            v.co.y += .012 * (1 - d)
+            v.co.x -= .08 * x * (1 - d)
+    jean.update()
+
+
 def espalda_nilo(obj, bm):
     """Tender el canesú entre los omóplatos y soltar la camisa hacia la cintura."""
+    # Abrir el pliegue de la sisa que recibe el LED de frente al jugar.
+    for v in bm.verts:
+        x, y, z = v.co
+        d = ((abs(x) - .18) / .069)**2 + ((y - .022) / .082)**2 + ((z - 1.295) / .093)**2
+        if d < 1:
+            v.co.y += .034 * (1 - d)**2
+            v.co.x += .095 * x * (1 - d)**2
     pesos = bm.verts.layers.deform.active
     columna = [obj.vertex_groups['mixamorig:Spine' + n].index for n in ('', '1', '2')]
     for v in bm.verts:
@@ -496,6 +522,18 @@ def espalda_nilo(obj, bm):
             fibra[g] = peso * (1 - u) / total
         for g, peso in zip(columna, (.75, .25 * (1 - alto), .25 * alto)):
             fibra[g] = fibra.get(g, 0.) + u * peso
+
+
+def suavizar_sisas(malla):
+    """Continuar la luz del omóplato sobre la costura hundida de la manga."""
+    normales = []
+    for loop in malla.loops:
+        x, y, z = malla.vertices[loop.vertex_index].co
+        d = ((abs(x) - .19) / .077)**2 + ((y - .035) / .078)**2 + ((z - 1.30) / .099)**2
+        normal = malla.corner_normals[loop.index].vector
+        exterior = Vector((x, .24, .05)).normalized()
+        normales.append(normal.lerp(exterior, transicion(1.35 - d * 1.6)).normalized())
+    malla.normals_split_custom_set(normales)
 
 
 def ajustar_costados(bm, quien):
@@ -558,7 +596,9 @@ def aplicar(quien):
     else:
         terminar_mangas(obj, bm, nombre == 'camisa')
         if nombre == 'camisa':
-            exterior_cuello(bm)
+            cerrar_camisa_nilo(bm)
     bm.to_mesh(obj.data)
     bm.free()
     obj.data.update()
+    if nombre == 'camisa':
+        suavizar_sisas(obj.data)
