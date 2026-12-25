@@ -197,6 +197,7 @@ Dejan capturas en `blender/salida/` (no se versiona).
 | `ver-grilla.mjs` | tamaño de la grilla enviado a WebGL al redimensionar y rotar | [imagen](../specs/imagen.md) |
 | `ver-pool.mjs` | el pool: botón, menú, saque, vuelta | [pool](../specs/pool.md) |
 | `ver-ruta.mjs` | RUTA 12: señal, menú, carrera, vuelta | [ruta](../specs/ruta.md) |
+| `ver-idiomas-juegos.mjs` | Pool y RUTA 12 en español, inglés y portugués, con teclado y pantalla táctil | [pool](../specs/pool.md) y [ruta](../specs/ruta.md) |
 | `ver-carrusel.mjs` | el carrusel de «Lo que hicimos», en escritorio y celular | |
 | `ver-demos.mjs` | capturas interactivas, zoom, ampliación y contacto en escritorio, tablet y celular | [contenido](../specs/contenido.md) |
 | `mouse-en-carga.mjs` | cursor sobre el estudio mientras carga; una captura por segundo | |

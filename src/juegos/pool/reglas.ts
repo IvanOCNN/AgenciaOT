@@ -1,3 +1,4 @@
+import { t } from '../../idioma'
 import { esLisa, esRayada } from './fisica'
 import type { Resumen } from './fisica'
 
@@ -9,6 +10,8 @@ import type { Resumen } from './fisica'
 
 export type Grupo = 'lisas' | 'rayadas'
 export type Jugador = 0 | 1
+
+export const jugadores: [string, string] = [t('Jugador 1', 'Player 1', 'Jogador 1'), t('Jugador 2', 'Player 2', 'Jogador 2')]
 
 export interface Partida {
   turno: Jugador
@@ -34,7 +37,7 @@ export function nuevaPartida(empieza: Jugador = 0): Partida {
     soloCocina: true,
     reponerOcho: false,
     ganador: null,
-    aviso: 'Saque: acomodá la blanca en la cocina',
+    aviso: t('Saque: acomodá la blanca en la cocina', 'Break: place the cue ball behind the line', 'Saída: ponha a branca atrás da linha'),
     tiros: 0,
   }
 }
@@ -68,12 +71,14 @@ export function resolverTiro(
   partida: Partida,
   tiro: Resumen,
   enMesa: number[],
-  nombres: [string, string] = ['Jugador 1', 'Jugador 2'],
+  nombres: [string, string] = jugadores,
 ): Partida {
-  const t = partida.turno
-  const o = otro(t)
+  const turno = partida.turno
+  const o = otro(turno)
+  const actual = nombres[turno]
+  const rival = nombres[o]
   const saque = partida.tiros === 0
-  const grupo = partida.grupos[t]
+  const grupo = partida.grupos[turno]
   const metidas = tiro.metidas
   const blancaAdentro = metidas.includes(0)
   const ochoAdentro = metidas.includes(8)
@@ -81,11 +86,11 @@ export function resolverTiro(
   const propiasAntes = grupo ? enMesa.filter((id) => delGrupo(id, grupo)).length + metidas.filter((id) => delGrupo(id, grupo)).length : 7
 
   let falta: string | null = null
-  if (blancaAdentro) falta = 'la blanca adentro'
-  else if (tiro.primerToque === null) falta = 'ninguna bola tocada'
-  else if (tiro.primerToque === 8 && !(grupo && propiasAntes === 0)) falta = 'la 8 primero'
-  else if (grupo && propiasAntes > 0 && !delGrupo(tiro.primerToque, grupo)) falta = 'primero una del otro grupo'
-  else if (grupo && propiasAntes === 0 && tiro.primerToque !== 8) falta = 'primero otra que no es la 8'
+  if (blancaAdentro) falta = t('la blanca adentro', 'cue ball pocketed', 'a branca caiu')
+  else if (tiro.primerToque === null) falta = t('ninguna bola tocada', 'no ball hit', 'nenhuma bola atingida')
+  else if (tiro.primerToque === 8 && !(grupo && propiasAntes === 0)) falta = t('la 8 primero', '8-ball hit first', 'a 8 foi atingida primeiro')
+  else if (grupo && propiasAntes > 0 && !delGrupo(tiro.primerToque, grupo)) falta = t('primero una del otro grupo', 'wrong group hit first', 'primeiro uma bola do outro grupo')
+  else if (grupo && propiasAntes === 0 && tiro.primerToque !== 8) falta = t('primero otra que no es la 8', '8-ball not hit first', 'a 8 deveria ser a primeira')
 
   const siguiente: Partida = { ...partida, grupos: [...partida.grupos], tiros: partida.tiros + 1, bolaEnMano: false, soloCocina: false, reponerOcho: false }
 
@@ -94,10 +99,15 @@ export function resolverTiro(
     if (saque) {
       siguiente.reponerOcho = true
     } else {
-      const gana = grupo && propiasAntes === 0 && !falta ? t : o
+      const gana = grupo && propiasAntes === 0 && !falta ? turno : o
       siguiente.ganador = gana
-      siguiente.aviso =
-        gana === t ? `La 8 adentro: gana ${nombres[t]}` : falta ? `La 8 con falta: gana ${nombres[o]}` : `La 8 antes de tiempo: gana ${nombres[o]}`
+      if (gana === turno) {
+        siguiente.aviso = t(`La 8 adentro: gana ${actual}`, `8-ball pocketed! Winner: ${actual}`, `A 8 caiu! Vitória de ${actual}`)
+      } else if (falta) {
+        siguiente.aviso = t(`La 8 con falta: gana ${rival}`, `Foul on the 8-ball. Winner: ${rival}`, `A 8 caiu com falta. Vitória de ${rival}`)
+      } else {
+        siguiente.aviso = t(`La 8 antes de tiempo: gana ${rival}`, `8-ball pocketed early. Winner: ${rival}`, `A 8 caiu cedo demais. Vitória de ${rival}`)
+      }
       return siguiente
     }
   }
@@ -107,25 +117,37 @@ export function resolverTiro(
   if (!grupo && !falta) {
     const primera = metidas.map(grupoDe).find((g) => g !== null)
     if (primera) {
-      siguiente.grupos[t] = primera
+      siguiente.grupos[turno] = primera
       siguiente.grupos[o] = contrario(primera)
       asignado = true
     }
   }
 
-  const nuevo = siguiente.grupos[t]
+  const nuevo = siguiente.grupos[turno]
   const metioPropia = nuevo ? metidas.some((id) => delGrupo(id, nuevo)) : metidas.some((id) => id !== 0 && id !== 8)
 
   if (falta) {
     siguiente.turno = o
     siguiente.bolaEnMano = true
-    siguiente.aviso = `Falta de ${nombres[t]}: ${falta}. Bola en mano para ${nombres[o]}`
+    siguiente.aviso = t(
+      `Falta de ${actual}: ${falta}. Bola en mano para ${rival}`,
+      `Foul by ${actual}: ${falta}. Ball in hand for ${rival}`,
+      `Falta de ${actual}: ${falta}. Bola na mão para ${rival}`,
+    )
   } else if (metioPropia) {
-    siguiente.aviso = asignado ? `${nuevo === 'lisas' ? 'Lisas' : 'Rayadas'} para ${nombres[t]}. Sigue ${nombres[t]}` : `Sigue ${nombres[t]}`
+    const sigue = t(`Sigue ${actual}`, `Shoot again: ${actual}`, `${actual} joga de novo`)
+    siguiente.aviso = sigue
+    if (asignado) {
+      const bolas = nuevo === 'lisas' ? t('Lisas', 'Solids', 'Lisas') : t('Rayadas', 'Stripes', 'Listradas')
+      siguiente.aviso = t(`${bolas} para ${actual}. ${sigue}`, `${bolas} for ${actual}. ${sigue}`, `${bolas} para ${actual}. ${sigue}`)
+    }
   } else {
     siguiente.turno = o
-    siguiente.aviso = `Turno de ${nombres[o]}`
+    siguiente.aviso = t(`Turno de ${rival}`, `Next up: ${rival}`, `Vez de ${rival}`)
   }
-  if (siguiente.reponerOcho) siguiente.aviso = `La 8 cayó en el saque y vuelve a su lugar. ${siguiente.aviso}`
+  if (siguiente.reponerOcho) {
+    const aviso = t('La 8 cayó en el saque y vuelve a su lugar.', '8-ball pocketed on the break and respotted.', 'A 8 caiu na saída e voltou ao lugar.')
+    siguiente.aviso = `${aviso} ${siguiente.aviso}`
+  }
   return siguiente
 }

@@ -4,7 +4,8 @@ import { trazarGuia } from './guia'
 import type { Guia } from './guia'
 import { pensarTiro } from './ia'
 import type { Tiro } from './ia'
-import { nuevaPartida, objetivos, resolverTiro } from './reglas'
+import { t } from '../../idioma'
+import { jugadores, nuevaPartida, objetivos, resolverTiro } from './reglas'
 import type { Jugador, Partida } from './reglas'
 
 /**
@@ -75,7 +76,11 @@ export class Motor {
   }
 
   get nombres(): [string, string] {
-    return this.modo === 'compu' ? ['Vos', 'Compu'] : ['Jugador 1', 'Jugador 2']
+    return this.modo === 'compu' ? [t('Vos', 'You', 'Você'), t('Compu', 'CPU', 'CPU')] : jugadores
+  }
+
+  get aviso() {
+    return this.fase === 'pensando' ? t('La compu piensa...', 'CPU is thinking...', 'CPU pensando...') : this.partida.aviso
   }
 
   /** Le toca a una persona, en este dispositivo. */
@@ -92,7 +97,12 @@ export class Motor {
     this.saco = empieza
     this.bolas = armarMesa(this.azar)
     this.partida = nuevaPartida(empieza)
-    this.partida.aviso = `Saca ${this.nombres[empieza]}: acomodá la blanca en la cocina`
+    const nombre = this.nombres[empieza]
+    this.partida.aviso = t(
+      `Saca ${nombre}: acomodá la blanca en la cocina`,
+      `Break (${nombre}): place the cue ball behind the line`,
+      `Saída (${nombre}): ponha a branca atrás da linha`,
+    )
     this.fuerza = 0
     this.apuntando = false
     this.angulo = 0
@@ -119,7 +129,14 @@ export class Motor {
     if (this.fase !== 'colocar') return
     this.fase = 'apuntar'
     this.angulo = this.anguloSugerido()
-    if (this.partida.tiros === 0) this.partida.aviso = `Saca ${this.nombres[this.partida.turno]}: arrastrá desde la blanca y soltá`
+    if (this.partida.tiros === 0) {
+      const nombre = this.nombres[this.partida.turno]
+      this.partida.aviso = t(
+        `Saca ${nombre}: arrastrá desde la blanca y soltá`,
+        `Break (${nombre}): drag from the cue ball and release`,
+        `Saída (${nombre}): arraste a partir da branca e solte`,
+      )
+    }
     this.alCambiar()
   }
 

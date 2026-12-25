@@ -23,7 +23,7 @@ const vigilar = (p) => {
   p.on('console', (m) => m.type() === 'error' && errores.push(m.text()))
 }
 
-const ctx = await nav.newContext({ viewport: { width: 1600, height: 900 }, reducedMotion: 'no-preference' })
+const ctx = await nav.newContext({ viewport: { width: 1600, height: 900 }, locale: 'es-AR', reducedMotion: 'no-preference' })
 const p = await ctx.newPage()
 vigilar(p)
 const sacar = (nombre, pagina = p) => pagina.screenshot({ path: `${carpeta}/${nombre}.png` })
@@ -104,7 +104,7 @@ await sacar('6-de-vuelta')
 console.log('abierto después de Esc', await p.evaluate(() => Boolean(window.__juegoRuta)))
 
 // Celular apaisado, con los botones.
-const cel = await nav.newContext({ ...devices['Pixel 7 landscape'], reducedMotion: 'no-preference' })
+const cel = await nav.newContext({ ...devices['Pixel 7 landscape'], locale: 'es-AR', reducedMotion: 'no-preference' })
 const q = await cel.newPage()
 vigilar(q)
 await q.goto(URL, { waitUntil: 'domcontentloaded' })
@@ -124,7 +124,7 @@ console.log('celular', await estado(q))
 await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
 
 // Celular parado: el cuadro apaisado arriba y los botones abajo.
-const parado = await nav.newContext({ ...devices['Pixel 7'], reducedMotion: 'no-preference' })
+const parado = await nav.newContext({ ...devices['Pixel 7'], locale: 'es-AR', reducedMotion: 'no-preference' })
 const r = await parado.newPage()
 vigilar(r)
 await r.goto(URL, { waitUntil: 'domcontentloaded' })

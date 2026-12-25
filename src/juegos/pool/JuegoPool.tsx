@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { PointerEvent as PointerReact } from 'react'
 import { createPortal } from 'react-dom'
+import { t } from '../../idioma'
 import { cerrarPool } from './abierto'
 import { apuntarDesdeArrastre } from './apuntado'
 import { cargarLetra, dibujar } from './dibujo'
@@ -240,7 +241,7 @@ export default function JuegoPool() {
       tabIndex={-1}
       role="dialog"
       aria-modal="true"
-      aria-label="Pool: bola ocho"
+      aria-label={t('Pool: bola ocho', 'Pool: eight-ball', 'Sinuca: bola oito')}
       className="fixed inset-0 z-[60] flex touch-none select-none items-center justify-center bg-black/75 outline-none"
     >
       <canvas
@@ -264,34 +265,44 @@ export default function JuegoPool() {
         // En el medio de la franja de arriba, entre los dos nombres.
         style={{ top: (vista.hudArriba / 2) * (vista.escala / (window.devicePixelRatio || 1)) }}
       >
-        Salir <span aria-hidden="true">[Esc]</span>
+        {t('Salir', 'Exit', 'Sair')} <span aria-hidden="true">[Esc]</span>
       </button>
 
       {(fase === 'menu' || fase === 'fin') && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-black/55 px-6 text-center" style={LETRA_DOM}>
           {fase === 'menu' ? (
             <>
-              <h2 className="text-[32px] leading-none text-brand-cream">POOL</h2>
-              <p className="text-[16px] leading-tight text-brand-cream/75">Bola ocho: lisas contra rayadas</p>
+              <h2 className="text-[32px] leading-none text-brand-cream">{t('POOL', 'POOL', 'SINUCA')}</h2>
+              <p className="text-[16px] leading-tight text-brand-cream/75">
+                {t('Bola ocho: lisas contra rayadas', 'Eight-ball: solids vs. stripes', 'Bola oito: lisas contra listradas')}
+              </p>
               <div className="flex flex-wrap justify-center gap-3">
                 <button type="button" data-primero="" className={BOTON} style={LETRA_DOM} onClick={() => empezar('dos')}>
-                  2 jugadores
+                  {t('2 jugadores', '2 players', '2 jogadores')}
                 </button>
                 <button type="button" className={BOTON} style={LETRA_DOM} onClick={() => empezar('compu')}>
-                  Contra la compu
+                  {t('Contra la compu', 'Play the computer', 'Contra o computador')}
                 </button>
               </div>
               <p className="max-w-[34rem] text-[16px] leading-snug text-brand-cream/60">
-                Arrastrá desde la blanca para apuntar: cuanto más lejos, más fuerte. Soltá para tirar.
+                {t(
+                  'Arrastrá desde la blanca para apuntar: cuanto más lejos, más fuerte. Soltá para tirar.',
+                  'Drag back from the cue ball to aim. The farther you drag, the harder you hit. Release to shoot.',
+                  'Arraste a partir da bola branca para mirar. Quanto mais longe, mais forte a tacada. Solte para jogar.',
+                )}
               </p>
             </>
           ) : (
             <>
-              <h2 className="text-[32px] leading-none text-brand-green-soft">{motor.modo === 'compu' && partida.ganador === 0 ? '¡Ganaste!' : `Ganó ${ganador}`}</h2>
+              <h2 className="text-[32px] leading-none text-brand-green-soft">
+                {motor.modo === 'compu' && partida.ganador === 0
+                  ? t('¡Ganaste!', 'You won!', 'Você ganhou!')
+                  : t(`Ganó ${ganador}`, `${ganador} won`, `${ganador} ganhou`)}
+              </h2>
               <p className="text-[16px] leading-tight text-brand-cream/75">{partida.aviso}</p>
               <div className="flex flex-wrap justify-center gap-3">
                 <button type="button" data-primero="" className={BOTON} style={LETRA_DOM} onClick={revancha}>
-                  Revancha
+                  {t('Revancha', 'Rematch', 'Revanche')}
                 </button>
                 <button
                   type="button"
@@ -299,7 +310,7 @@ export default function JuegoPool() {
                   style={LETRA_DOM}
                   onClick={() => motor.volverAlMenu()}
                 >
-                  Cambiar de modo
+                  {t('Cambiar de modo', 'Change mode', 'Mudar de modo')}
                 </button>
               </div>
             </>
@@ -314,12 +325,12 @@ export default function JuegoPool() {
           style={{ ...LETRA_DOM, bottom: vista.hudAbajo * (vista.escala / (window.devicePixelRatio || 1)) + 16 }}
           onClick={() => motor.confirmarBlanca()}
         >
-          Listo <span aria-hidden="true">[Enter]</span>
+          {t('Listo', 'Ready', 'Pronto')} <span aria-hidden="true">[Enter]</span>
         </button>
       )}
 
       <p className="sr-only" aria-live="polite">
-        {fase === 'pensando' ? 'La compu piensa' : fase === 'menu' ? '' : partida.aviso}
+        {fase === 'menu' ? '' : motor.aviso}
       </p>
     </div>,
     document.body,

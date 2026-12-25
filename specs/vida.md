@@ -120,6 +120,10 @@ lienzos 2D de RAM que no se suben como texturas independientes. Con la base
 medida de 25,4 MB por contexto, la suma calculada es 27,1 MB; queda por medir
 la VRAM real y los tiempos de dibujo en la escena integrada.
 
+El contador de vueltas del monitor gamer usa el idioma de la página, igual
+que RUTA 12 al jugar. Taragüí incluye los acentos y la cedilla del portugués
+para que los dos juegos mantengan el mismo ancho de letra.
+
 **La letra es Taragüí a 8 px**, una pixel propia: cada píxel suyo cae en uno
 del lienzo y no hay borroneo. Fue la letra de la landing hasta que ésta volvió
 a la suya (2026-12-17); desde entonces es sólo de las pantallas y vive aparte:

@@ -161,6 +161,18 @@ def('Ó', conMarca(AGUDO5, MAY.O))
 def('Ú', conMarca(AGUDO5, MAY.U))
 def('Ü', conMarca(DIERESIS, MAY.U))
 def('Ñ', conMarca(VIRGULILLA, MAY.N))
+// Portugués de los juegos. La cedilla ocupa las dos filas de descendente.
+const CIRCUNFLEJO = ['..#..', '.#.#.']
+for (const [letra, marca] of [
+  ['à', espejo(AGUDO5)], ['â', CIRCUNFLEJO], ['ê', CIRCUNFLEJO],
+  ['ô', CIRCUNFLEJO], ['ã', VIRGULILLA], ['õ', VIRGULILLA],
+]) {
+  const base = letra.normalize('NFD')[0]
+  def(letra, conMarca(marca, MIN[base]))
+  def(letra.toUpperCase(), conMarca(marca, MAY[base.toUpperCase()]))
+}
+def('ç', [...MIN.c, '...#.', '..#..'], -2)
+def('Ç', [...MAY.C, '...#.', '..#..'], -2)
 def('¡', volteo(G.get('!').filas), -2)
 def('¿', volteo(espejo(G.get('?').filas)), -2)
 def('«', ['..#.#', '.#.#.', '#.#..', '.#.#.', '..#.#'])
