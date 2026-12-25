@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { t } from '../idioma'
 import tema from '../scene/audio/parana.mp3'
 
 /** Un solo reproductor para toda la visita, aunque cambie el menú o falle WebGL. */
@@ -49,10 +50,10 @@ export function Musica() {
       />
       <button
         type="button"
-        aria-label="Música del estudio"
+        aria-label={t('Música del estudio', 'Studio music', 'Música do estúdio')}
         aria-pressed={activo}
         aria-busy={estado === 'cargando'}
-        title={activo ? 'Pausar música' : 'Reproducir música'}
+        title={activo ? t('Pausar música', 'Pause music', 'Pausar música') : t('Reproducir música', 'Play music', 'Reproduzir música')}
         onClick={() => {
           const audio = pista.current!
           if (audio.paused) reproducir(audio)
@@ -72,7 +73,7 @@ export function Musica() {
           <path d="M11 16.5h6" stroke="var(--color-brand-green-soft)" />
         </svg>
       </button>
-      {estado === 'error' && <p role="status" className="absolute top-full right-4 bg-black px-3 py-2 text-xs text-brand-cream">No se pudo reproducir. Volvé a tocar el casete.</p>}
+      {estado === 'error' && <p role="status" className="absolute top-full right-4 bg-black px-3 py-2 text-xs text-brand-cream">{t('No se pudo reproducir. Volvé a tocar el casete.', 'Playback failed. Tap the cassette to try again.', 'Não foi possível reproduzir a música. Toque na fita para tentar de novo.')}</p>}
     </>
   )
 }

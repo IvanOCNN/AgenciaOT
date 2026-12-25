@@ -1,3 +1,4 @@
+import { t } from '../../idioma'
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { disponible, enCelular, objetoPorId, objetos } from '../../data/objetos'
@@ -126,7 +127,7 @@ export function FichaInspeccion({ lugar }: { lugar: Lugar }) {
             hoja ? 'shrink-0' : 'self-start'
           }`}
         >
-          Cerrar <span aria-hidden="true" className="pointer-coarse:hidden">[Esc]</span>
+          {t('Cerrar', 'Close', 'Fechar')} <span aria-hidden="true" className="pointer-coarse:hidden">[Esc]</span>
         </button>
 
         <div className={hoja ? 'min-w-0 pt-2' : 'mt-[8vh]'}>
@@ -153,8 +154,8 @@ export function FichaInspeccion({ lugar }: { lugar: Lugar }) {
       </p>
 
       <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-brand-cream/60">
-        <span className="pointer-coarse:hidden">Arrastrá o usá las flechas para girar</span>
-        <span className="hidden pointer-coarse:inline">Arrastrá el objeto para girarlo</span>
+        <span className="pointer-coarse:hidden">{t('Arrastrá o usá las flechas para girar', 'Drag or use the arrow keys to rotate', 'Arraste ou use as setas para girar')}</span>
+        <span className="hidden pointer-coarse:inline">{t('Arrastrá el objeto para girarlo', 'Drag the object to rotate it', 'Arraste o objeto para girá-lo')}</span>
       </p>
     </div>
   )
@@ -165,7 +166,7 @@ export function FichaInspeccion({ lugar }: { lugar: Lugar }) {
 
       {/* Para el teclado: invisibles hasta que tienen el foco. En el estante, las marcas ya son botones. */}
       {deTeclado.length > 0 && (
-        <ul className="absolute bottom-6 left-6 z-30" aria-label="Objetos del estudio">
+        <ul className="absolute bottom-6 left-6 z-30" aria-label={t('Objetos del estudio', 'Studio objects', 'Objetos do estúdio')}>
           {deTeclado.map((o) => (
             <li key={o.id}>
               <button
@@ -174,7 +175,7 @@ export function FichaInspeccion({ lugar }: { lugar: Lugar }) {
                 onFocus={() => pedir(o.id)}
                 onClick={() => abrir(o.id)}
               >
-                Mirar de cerca: {o.nombre}
+                {t('Mirar de cerca:', 'Inspect:', 'Ver de perto:')} {o.nombre}
               </button>
             </li>
           ))}
@@ -240,7 +241,7 @@ function EtiquetaCursor() {
       style={{ transform: 'translate(-9999px, -9999px)' }}
     >
       <span className="uppercase tracking-[0.18em]">{objeto.nombre}</span>
-      <span className="ml-2 text-brand-cream/60">[clic]</span>
+      <span className="ml-2 text-brand-cream/60">{t('[clic]', '[click]', '[clique]')}</span>
     </div>
   )
 }

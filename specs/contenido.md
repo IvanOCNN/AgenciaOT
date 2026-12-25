@@ -12,8 +12,13 @@ La escena impresiona. El contenido convence.
 ## Decidido
 
 El globo junto a la marca abre el selector de idioma en celular y escritorio.
-Sugiere el idioma del navegador y permite elegir entre los destinos de
-Google Translate. Al confirmar, abre la página traducida en otra pestaña.
+La landing se muestra desde el primer render en el primer idioma compatible
+del navegador (español, inglés o portugués). Si ninguno coincide, usa español.
+El selector permite fijar cualquiera de los tres en este navegador o volver
+a Automático. Cambiar de idioma recarga el sitio para sincronizar también
+los datos de la escena y el trazado del titular. Sin almacenamiento, la
+elección se conserva en la URL. El HTML sin JavaScript sigue en español.
+Los demás idiomas se abren con Google Translate en otra pestaña a pedido.
 Sólo se comparte la dirección pública sin parámetros ni fragmentos.
 El original queda abierto. La traducción alcanza el texto HTML, sin cambiar
 imágenes, videos ni texturas del estudio.

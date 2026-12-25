@@ -1,3 +1,4 @@
+import { t } from '../idioma'
 import type { Lugar } from './lugares'
 import type { Puesto } from './puestos'
 
@@ -35,8 +36,8 @@ export const lugaresCuarto: Lugar[] = [
     // biblioteca: los escritorios, el estar, el pool y la PC gamer. La cocina
     // queda a la izquierda, fuera de cuadro, con su isla y quien hace el café.
     id: 'inicio',
-    nombre: 'Inicio',
-    detalle: 'El estudio entero, con la ciudad al fondo',
+    nombre: t('Inicio', 'Home', 'Início'),
+    detalle: t('El estudio entero, con la ciudad al fondo', 'The studio with the city in the background', 'O estúdio com a cidade ao fundo'),
     ancla: { objeto: 'vista_inicio', offset: [1.49, 0.4, 1.3] },
     distancia: 8.996,
     altura: -0.1,
@@ -49,8 +50,8 @@ export const lugaresCuarto: Lugar[] = [
   {
     // El sillón entero de tres cuartos, desde al lado de la tele. 352 px/m.
     id: 'servicios',
-    nombre: 'Servicios',
-    detalle: 'El estar, con la tele',
+    nombre: t('Servicios', 'Services', 'Serviços'),
+    detalle: t('El estar, con la tele', 'The lounge and TV', 'A sala com a TV'),
     seccion: 'servicios',
     ancla: { objeto: 'puesto_sillon', offset: [-0.54, 0.83, -0.1] },
     distancia: 3.538,
@@ -65,8 +66,8 @@ export const lugaresCuarto: Lugar[] = [
     // 60 cm más alta y mirando 10 cm más abajo: a la altura de antes los brazos se
     // perdían detrás de la laptop y el monitor de adelante tapaba medio cuerpo.
     id: 'equipo',
-    nombre: 'Equipo',
-    detalle: 'La isla, con la cocina atrás',
+    nombre: t('Equipo', 'Team', 'Equipe'),
+    detalle: t('La isla, con la cocina atrás', 'The island with the kitchen behind it', 'A ilha com a cozinha ao fundo'),
     seccion: 'equipo',
     ancla: { objeto: 'puesto_isla', offset: [-0.15, 0.85, -0.12] },
     distancia: 3.397,
@@ -81,7 +82,7 @@ export const lugaresCuarto: Lugar[] = [
     // Parada mira a la persona: apaisada está en el tercio derecho y no entraba.
     id: 'gamer',
     nombre: 'Gamer',
-    detalle: 'La PC gamer, con la ciudad al fondo',
+    detalle: t('La PC gamer, con la ciudad al fondo', 'The gaming PC overlooking the city', 'O PC gamer com a cidade ao fundo'),
     seccion: 'inicio',
     // Desde el mismo punto, mirar más hacia la PC para incluir el cuadro entero.
     ancla: { objeto: 'puesto_gamer', offset: [0.8, 1.07, -0.42] },
@@ -97,8 +98,8 @@ export const lugaresCuarto: Lugar[] = [
     // biblioteca al fondo. Del rincón de enfrente se veía todo el estudio, pero
     // el viaje desde Gamer le pasaba por encima a quien juega.
     id: 'pool',
-    nombre: 'Pool',
-    detalle: 'La mesa de pool, bajo sus lámparas',
+    nombre: t('Pool', 'Pool', 'Sinuca'),
+    detalle: t('La mesa de pool, bajo sus lámparas', 'The pool table under the lights', 'A mesa de sinuca sob as luminárias'),
     seccion: 'inicio',
     ancla: { objeto: 'vista_inicio', offset: [3.3, -0.15, 4.5] },
     distancia: 3.111,
@@ -112,8 +113,8 @@ export const lugaresCuarto: Lugar[] = [
     // banquetas y quien se hace el café, con los globos por encima de su cabeza.
     // Desde arriba, parado en la cafetera, un globo le tapaba la cara.
     id: 'cocina',
-    nombre: 'Cocina',
-    detalle: 'La cocina, con el café en marcha',
+    nombre: t('Cocina', 'Kitchen', 'Cozinha'),
+    detalle: t('La cocina, con el café en marcha', 'The kitchen, with coffee brewing', 'A cozinha com o café passando'),
     seccion: 'inicio',
     ancla: { objeto: 'puesto_cafe', offset: [-0.28, 1.0, 0.326] },
     distancia: 5.089,
@@ -133,8 +134,8 @@ export const lugaresCuarto: Lugar[] = [
 */
 export const lugarEstante: Lugar = {
   id: 'estante',
-  nombre: 'Estante',
-  detalle: 'La biblioteca, con lo que guardamos',
+  nombre: t('Estante', 'Shelf', 'Estante'),
+  detalle: t('La biblioteca, con lo que guardamos', 'Our bookshelf and collection', 'A estante com a nossa coleção'),
   seccion: 'inicio',
   volverA: 'inicio',
   ancla: { objeto: 'vista_inicio', offset: [-9.08, 0.65, 3.5] },

@@ -1,4 +1,5 @@
 import { Component, useEffect } from 'react'
+import { t } from '../idioma'
 import { publicarSinEscena } from './saltos'
 import { Marca } from './Marca'
 import type { ErrorInfo, ReactNode } from 'react'
@@ -18,7 +19,7 @@ export function PortadaPlana({ motivo }: { motivo?: string }) {
   return (
     <section
       className="relative flex h-full w-full flex-col justify-center overflow-hidden bg-brand-dark px-7"
-      aria-label="Portada"
+      aria-label={t('Portada', 'Home', 'Início')}
     >
       {/* La misma grilla de la sección de presentación, quieta: da fondo sin
           pedir una sola línea de 3D. */}
@@ -29,7 +30,7 @@ export function PortadaPlana({ motivo }: { motivo?: string }) {
 
       <div className="relative mx-auto w-full max-w-[62rem]">
         <p className="tipo-rotulo text-brand-green-soft">
-          Chaco y Corrientes, Argentina
+          {t('Chaco y Corrientes, Argentina', 'Chaco and Corrientes, Argentina', 'Chaco e Corrientes, Argentina')}
         </p>
 
         <h1 className="mt-5">
@@ -37,12 +38,19 @@ export function PortadaPlana({ motivo }: { motivo?: string }) {
         </h1>
 
         <p className="mt-6 max-w-[38rem] tipo-texto text-brand-cream/60">
-          Software a medida, e-commerce y herramientas operativas. Nuestro trabajo está en
-          producción, con usuarios reales.
+          {t(
+            'Software a medida, e-commerce y herramientas operativas. Nuestro trabajo está en producción, con usuarios reales.',
+            'We build custom software, online stores and tools for day-to-day operations. Our projects are live and in use.',
+            'Criamos software sob medida, lojas virtuais e ferramentas para o dia a dia das empresas. Nossos projetos já estão em uso.',
+          )}
         </p>
 
         <p className="mt-10 tipo-rotulo text-brand-cream/50">
-          Seguí bajando para ver el estudio
+          {t(
+            'Seguí bajando para ver el estudio',
+            'Scroll down to explore the studio',
+            'Role para baixo para conhecer o estúdio',
+          )}
         </p>
 
         {/* Sólo en desarrollo: en producción, a quien mira no le sirve de nada

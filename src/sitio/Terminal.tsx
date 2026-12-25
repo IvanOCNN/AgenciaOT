@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { t } from '../idioma'
 import type { TeamMember } from '../data/team'
 
 /** Milisegundos por tick; al borrar se van varios caracteres por tick. */
@@ -53,8 +54,8 @@ function renglones(persona?: TeamMember): Renglon[] {
     return [
       { texto: ruta(), clase: 'crt-comando' },
       { texto: '' },
-      { texto: 'EN ESPERA', clase: 'crt-fuerte' },
-      { texto: 'Tocá una foto para abrir la carpeta de quien la ocupa.' },
+      { texto: t('EN ESPERA', 'STANDBY', 'EM ESPERA'), clase: 'crt-fuerte' },
+      { texto: t('Tocá una foto para abrir la carpeta de quien la ocupa.', 'Tap a photo to open that person’s folder.', 'Toque em uma foto para abrir a pasta dessa pessoa.') },
     ]
   }
   return [
@@ -124,7 +125,7 @@ export function Terminal({ persona, todos = NINGUNO }: Props) {
     ? [
         persona.socials.github && { rotulo: 'GitHub', url: persona.socials.github, icono: ICONOS.github },
         persona.socials.linkedin && { rotulo: 'LinkedIn', url: persona.socials.linkedin, icono: ICONOS.linkedin },
-        persona.socials.email && { rotulo: 'Correo', url: `mailto:${persona.socials.email}`, icono: ICONOS.correo },
+        persona.socials.email && { rotulo: t('Correo', 'Email', 'E-mail'), url: `mailto:${persona.socials.email}`, icono: ICONOS.correo },
       ].filter((r): r is { rotulo: string; url: string; icono: string } => Boolean(r))
     : []
 
@@ -174,7 +175,7 @@ export function Terminal({ persona, todos = NINGUNO }: Props) {
             </div>
 
             {/* Los enlaces entran al terminar de escribir; la barra está siempre, aunque vacía, para no cambiar el alto. */}
-            <nav className={`crt-enlaces ${terminado ? 'crt-listo' : ''}`} aria-label="Contacto">
+            <nav className={`crt-enlaces ${terminado ? 'crt-listo' : ''}`} aria-label={t('Contacto', 'Contact', 'Contato')}>
               {redes.map((r) => (
                 <a
                   key={r.rotulo}
@@ -182,7 +183,7 @@ export function Terminal({ persona, todos = NINGUNO }: Props) {
                   target="_blank"
                   rel="noreferrer"
                   tabIndex={terminado ? 0 : -1}
-                  aria-label={`${r.rotulo} de ${persona?.name}`}
+                  aria-label={t(`${r.rotulo} de ${persona?.name}`, `${persona?.name} · ${r.rotulo}`, `${r.rotulo} de ${persona?.name}`)}
                   title={r.rotulo}
                   className="crt-boton"
                 >
@@ -194,7 +195,7 @@ export function Terminal({ persona, todos = NINGUNO }: Props) {
             </nav>
 
             <footer className="crt-barra crt-pie">
-              <span>{persona ? 'FICHA' : 'ESPERANDO'}</span>
+              <span>{persona ? t('FICHA', 'PROFILE', 'PERFIL') : t('ESPERANDO', 'WAITING', 'AGUARDANDO')}</span>
               <span className="crt-linea" />
               <span className="crt-ecualizador" aria-hidden="true">
                 <i />

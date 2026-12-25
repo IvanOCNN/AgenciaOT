@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t } from '../idioma'
 import { services, proceso } from '../data/services'
 import { TiraStack } from './TiraStack'
 
@@ -9,9 +10,13 @@ export function Servicios() {
   return (
     <div id="servicios" className="bg-black px-[clamp(18px,4vw,48px)] pb-[72px] pt-10">
       <div data-revela className="revela flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-        <h2 className="tipo-titulo">Qué hacemos</h2>
+        <h2 className="tipo-titulo">{t('Qué hacemos', 'What we do', 'O que fazemos')}</h2>
         <p className="max-w-[24rem] tipo-texto text-brand-cream/60">
-          Diseñamos, conectamos y mantenemos las herramientas que usás para vender y atender a tus clientes.
+          {t(
+            'Diseñamos, conectamos y mantenemos las herramientas que usás para vender y atender a tus clientes.',
+            'We design, integrate and maintain the tools you use to sell and support your customers.',
+            'Criamos, integramos e mantemos as ferramentas que você usa para vender e atender seus clientes.',
+          )}
         </p>
       </div>
 
@@ -69,7 +74,7 @@ export function Servicios() {
                 <div id={id} className="flex flex-wrap gap-x-16 gap-y-7 pb-10 pl-[38px] sm:pb-14 sm:pl-[88px] sm:pr-[84px]">
                   <p className="min-w-0 max-w-[34rem] flex-[1_1_20rem] tipo-texto text-brand-cream/70">{s.detail}</p>
                   <div className="min-w-0 flex-[1_1_18rem]">
-                    <p className="tipo-rotulo text-brand-green-soft">Qué incluye</p>
+                    <p className="tipo-rotulo text-brand-green-soft">{t('Qué incluye', 'What’s included', 'O que está incluído')}</p>
                     <ul className="mt-3 grid list-none gap-x-8 p-0 sm:grid-cols-2">
                       {s.incluye.map((linea) => (
                         <li key={linea} className="border-t border-brand-hair py-3 tipo-texto text-brand-cream/85">
@@ -86,7 +91,7 @@ export function Servicios() {
       </div>
 
       <section className="mt-24 sm:mt-40">
-        <h3 data-revela className="revela tipo-subtitulo">Cómo trabajamos</h3>
+        <h3 data-revela className="revela tipo-subtitulo">{t('Cómo trabajamos', 'How we work', 'Como trabalhamos')}</h3>
         <ol className="mt-8 flex list-none flex-wrap gap-10 p-0 sm:gap-12">
           {proceso.map((paso, i) => (
             <li key={paso.titulo} data-revela className="revela min-w-0 flex-[1_1_18rem] border-t border-brand-hair pt-6">
@@ -109,19 +114,27 @@ export function Servicios() {
 
       <section data-revela className="revela mt-24 flex flex-wrap items-stretch sm:mt-40">
         <div className="flex min-w-0 flex-[1_1_22rem] flex-col justify-center gap-6 pb-8 sm:py-10 sm:pr-16">
-          <p className="tipo-rotulo text-brand-green-soft">Lo que entregamos</p>
+          <p className="tipo-rotulo text-brand-green-soft">{t('Lo que entregamos', 'What you get', 'O que entregamos')}</p>
           <p className="font-display text-[clamp(1.9rem,3.6vw,3.4rem)] font-extrabold uppercase leading-[0.98] tracking-[-0.01em]">
-            Te entregamos el código, la base de datos y los manuales.
+            {t(
+              'Te entregamos el código, la base de datos y los manuales.',
+              'You get the source code, the database and the manuals.',
+              'Você recebe o código-fonte, o banco de dados e os manuais.',
+            )}
           </p>
           <p className="max-w-[30rem] tipo-texto text-brand-cream/70">
-            Capacitamos a tu equipo para que pueda usar el sistema y dejamos documentado cómo mantenerlo.
+            {t(
+              'Capacitamos a tu equipo para que pueda usar el sistema y dejamos documentado cómo mantenerlo.',
+              'We train your team to use the system and document how to maintain it.',
+              'Treinamos sua equipe para usar o sistema e documentamos como fazer a manutenção.',
+            )}
           </p>
         </div>
         {/* Vertical: entra entera, sin recorte. */}
         <div className="relative min-w-0 flex-[1_1_18rem] sm:flex-[0_1_26rem]">
           <img loading="lazy" decoding="async"
             src="/img/retro.webp"
-            alt="Una terminal antigua sobre un escritorio"
+            alt={t('Una terminal antigua sobre un escritorio', 'A vintage computer terminal on a desk', 'Um terminal antigo sobre uma escrivaninha')}
             width={770}
             height={1024}
             className="block h-auto w-full opacity-85"

@@ -1,4 +1,5 @@
 import { contact } from '../data/services'
+import { t } from '../idioma'
 
 const boton =
   'flex min-h-14 items-center justify-between gap-6 border px-5 py-3 tipo-texto transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-green-soft sm:gap-10'
@@ -12,9 +13,13 @@ export function Contacto() {
     >
       <div data-revela className="revela">
         <div className="border border-brand-hair p-4 sm:p-7">
-          <h2 className="tipo-titulo">Hablemos</h2>
+          <h2 className="tipo-titulo">{t('Hablemos', 'Let’s talk', 'Vamos conversar')}</h2>
           <p className="mt-3.5 max-w-[34rem] tipo-texto text-brand-cream/60">
-            Contanos cómo trabajás y qué querés resolver. Te ayudamos a definir por dónde empezar.
+            {t(
+              'Contanos cómo trabajás y qué querés resolver. Te ayudamos a definir por dónde empezar.',
+              'Tell us how you work and what you’d like to solve. We’ll help you decide where to start.',
+              'Conte como você trabalha e o que quer resolver. Vamos ajudar você a decidir por onde começar.',
+            )}
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <a
@@ -25,15 +30,15 @@ export function Contacto() {
             </a>
             <a
               href={contact.gmail} target="_blank" rel="noopener noreferrer"
-              title="Abrir Gmail"
-              aria-label={`Escribir a ${contact.email} en Gmail`}
+              title={t('Abrir Gmail', 'Open Gmail', 'Abrir o Gmail')}
+              aria-label={t(`Escribir a ${contact.email} en Gmail`, `Email ${contact.email} using Gmail`, `Escrever para ${contact.email} no Gmail`)}
               className={`${boton} border-brand-cream/30 hover:border-brand-green-soft hover:text-brand-green-soft`}
             >
               <span className="break-all">{contact.email}</span> <span aria-hidden="true">↗</span>
             </a>
           </div>
           <a href={`mailto:${contact.email}`} className="mt-2 inline-flex min-h-11 items-center tipo-texto text-brand-cream/65 underline underline-offset-4 hover:text-brand-cream">
-            Usar otra aplicación de correo
+            {t('Usar otra aplicación de correo', 'Use another email app', 'Usar outro aplicativo de e-mail')}
           </a>
         </div>
 

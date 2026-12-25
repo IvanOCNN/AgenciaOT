@@ -1,3 +1,5 @@
+import { t } from '../idioma'
+
 import type { CharacterAction } from '../scene/CharacterModel'
 
 /**
@@ -92,10 +94,14 @@ export const equipo: TeamMember[] = [
     id: 'ivan',
     name: 'Ivan',
     fullName: 'Ivan O. Connor',
-    subtitle: 'Fundador',
-    role: 'Full-Stack Developer',
-    bio: 'Técnico recibido. Arma el producto de punta a punta, del schema de la base al último detalle de la interfaz.',
-    education: 'Técnico en Informática — UNNE (recibido)',
+    subtitle: t('Fundador', 'Founder', 'Fundador'),
+    role: t('Full-Stack Developer', 'Full-Stack Developer', 'Desenvolvedor full-stack'),
+    bio: t(
+      'Técnico recibido. Arma el producto de punta a punta, del schema de la base al último detalle de la interfaz.',
+      'A qualified IT technician, he builds products end to end, from the database schema to the finest details of the interface.',
+      'Formado em informática, desenvolve o produto de ponta a ponta, do esquema do banco de dados aos últimos detalhes da interface.',
+    ),
+    education: t('Técnico en Informática — UNNE (recibido)', 'IT Technician — UNNE (graduated)', 'Técnico em Informática — UNNE (concluído)'),
     location: 'Corrientes, Argentina',
     skills: ['Java 21', 'Spring Boot', 'React', 'TypeScript', 'PostgreSQL', 'Three.js'],
     // v3: Meshy desde una foto + auto-rig de Mixamo, 31.073 triángulos.
@@ -121,10 +127,18 @@ export const equipo: TeamMember[] = [
     id: 'fabricio',
     name: 'Fabricio',
     fullName: 'Fabricio Thompson',
-    subtitle: 'Fundador',
-    role: 'Full-Stack Developer',
-    bio: 'Backend y datos como base, full-stack en la práctica. Se ocupa de que lo que sale a producción se mantenga en pie.',
-    education: 'Tecnicatura en Programación — UTN FRRE (en curso)',
+    subtitle: t('Fundador', 'Founder', 'Fundador'),
+    role: t('Full-Stack Developer', 'Full-Stack Developer', 'Desenvolvedor full-stack'),
+    bio: t(
+      'Backend y datos como base, full-stack en la práctica. Se ocupa de que lo que sale a producción se mantenga en pie.',
+      'With a background in back-end development and data, he works across the stack and keeps systems running reliably in production.',
+      'Com experiência em back-end e dados, trabalha em todas as camadas do sistema e cuida da estabilidade das aplicações em produção.',
+    ),
+    education: t(
+      'Tecnicatura en Programación — UTN FRRE (en curso)',
+      'Programming degree — UTN FRRE (in progress)',
+      'Curso superior de Programação — UTN FRRE (em andamento)',
+    ),
     location: 'Chaco, Argentina',
     skills: ['Java 21', 'Spring Boot', 'Node.js', 'PostgreSQL', 'Docker', 'React'],
     // Modelo nuevo: Rodin con Keep Quads + Mixamo Standard Skeleton (65).
@@ -153,10 +167,18 @@ export const equipo: TeamMember[] = [
     id: 'joaquin',
     name: 'Joaquín',
     fullName: 'Joaquín Brocal',
-    subtitle: 'Co-fundador',
-    role: 'Full-Stack · DevOps',
-    bio: 'Cuarto año de Ingeniería en Sistemas. Su terreno es la infraestructura: CI/CD, contenedores y deploys que no se caen.',
-    education: 'Ingeniería en Sistemas de Información — UTN FRRE (4.º año)',
+    subtitle: t('Co-fundador', 'Co-founder', 'Cofundador'),
+    role: t('Full-Stack · DevOps', 'Full-Stack · DevOps', 'Full-stack · DevOps'),
+    bio: t(
+      'Cuarto año de Ingeniería en Sistemas. Su terreno es la infraestructura: CI/CD, contenedores y deploys que no se caen.',
+      'A fourth-year systems engineering student, he specializes in infrastructure, from CI/CD and containers to reliable deployments.',
+      'Está no quarto ano de Engenharia de Sistemas. Sua especialidade é infraestrutura, com foco em CI/CD, contêineres e implantações confiáveis.',
+    ),
+    education: t(
+      'Ingeniería en Sistemas de Información — UTN FRRE (4.º año)',
+      'Information Systems Engineering — UTN FRRE (4th year)',
+      'Engenharia de Sistemas de Informação — UTN FRRE (4º ano)',
+    ),
     location: 'Chaco, Argentina',
     skills: ['Docker', 'CI/CD', 'Railway', 'Cloudflare', 'PostgreSQL', 'TypeScript'],
     // v3: Meshy desde una foto + auto-rig de Mixamo, 31.019 triángulos.
@@ -183,10 +205,18 @@ export const equipo: TeamMember[] = [
     id: 'nilo',
     name: 'Danilo',
     fullName: 'Danilo Agustín Benitez',
-    subtitle: 'Co-fundador',
-    role: 'Full-Stack Developer',
-    bio: 'Suma en todo el recorrido del producto, de la API a la pantalla, mientras termina la tecnicatura.',
-    education: 'Tecnicatura en Programación — UTN FRRE (en curso)',
+    subtitle: t('Co-fundador', 'Co-founder', 'Cofundador'),
+    role: t('Full-Stack Developer', 'Full-Stack Developer', 'Desenvolvedor full-stack'),
+    bio: t(
+      'Suma en todo el recorrido del producto, de la API a la pantalla, mientras termina la tecnicatura.',
+      'While finishing his programming degree, he works on every part of the product, from the API to the user interface.',
+      'Enquanto conclui o curso de Programação, trabalha em todas as etapas do produto, da API à interface.',
+    ),
+    education: t(
+      'Tecnicatura en Programación — UTN FRRE (en curso)',
+      'Programming degree — UTN FRRE (in progress)',
+      'Curso superior de Programação — UTN FRRE (em andamento)',
+    ),
     location: 'Chaco, Argentina',
     skills: ['React', 'TypeScript', 'Node.js', 'Java', 'PostgreSQL', 'Tailwind'],
     // v3: Meshy desde una foto + auto-rig de Mixamo, 30.998 triángulos.
