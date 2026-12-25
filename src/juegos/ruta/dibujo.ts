@@ -1,3 +1,4 @@
+import { t as traducir } from '../../idioma'
 import { azar, circulo, PAL, rect, texto, type Lienzo } from '../../scene/pantallas/pincel'
 import { ANCHO_AUTO, LARGO, VUELTAS, cronometro, curvaEn, curvaPorVenir, distanciaEnPista, kmh, puesto, vueltaActual, type Carrera, type Mandos } from './carrera'
 import { pintarAuto, spray } from './autos'
@@ -232,7 +233,7 @@ function semaforo(g: Lienzo, v: Vista, c: Carrera) {
   const verde = c.fase !== 'largada'
   rect(g, cx - 26, y - 8, 52, 16, '#0a0a0e')
   for (let i = 0; i < 3; i++) circulo(g, cx - 16 + i * 16, y, 5, i < prendidas ? (verde ? PAL.verde : PAL.rojo) : '#2a2030')
-  const letrero = verde ? 'YA' : String(Math.ceil(c.semaforo))
+  const letrero = verde ? traducir('YA', 'GO', 'VAI') : String(Math.ceil(c.semaforo))
   texto(g, letrero, cx, y + 34, verde ? PAL.verde : PAL.crema, 3, 'centro')
 }
 
@@ -241,7 +242,7 @@ function tablero(g: Lienzo, v: Vista, c: Carrera, velocidadArriba: boolean) {
   const w = v.ancho
   texto(g, 'POS', 6, 11, PAL.suave)
   texto(g, `${puesto(c)}/8`, 6, 27, PAL.crema, 2)
-  texto(g, `VUELTA ${vueltaActual(c)}/${VUELTAS}`, w - 6, 11, PAL.suave, 1, 'der')
+  texto(g, `${traducir('VUELTA', 'LAP', 'VOLTA')} ${vueltaActual(c)}/${VUELTAS}`, w - 6, 11, PAL.suave, 1, 'der')
   const enVuelta = c.t - (c.vueltas.at(-1) ?? 0)
   texto(g, cronometro(c.fase === 'llegada' ? (c.vueltas.at(-1) ?? 0) : enVuelta), w - 6, 21, PAL.amarillo, 1, 'der')
   const y = velocidadArriba ? 44 : v.alto - 6
@@ -251,8 +252,11 @@ function tablero(g: Lienzo, v: Vista, c: Carrera, velocidadArriba: boolean) {
   for (let i = 0; i < 12; i++) rect(g, w - 66 + i * 5, y - 19, 4, 3, i >= llenas ? '#342e42' : i < 9 ? PAL.celeste : PAL.naranja)
   texto(g, 'RUTA 12', w / 2, 11, PAL.amarillo, 1, 'centro')
   const curva = curvaPorVenir(c.yo.pos, 24)
-  if (c.enPasto) texto(g, 'PASTO', 6, 40, PAL.amarillo)
-  else if (Math.abs(curva) > 0.85 && c.yo.v > 53) texto(g, curva > 0 ? 'CURVA >' : '< CURVA', 6, 40, PAL.naranja)
+  if (c.enPasto) texto(g, traducir('PASTO', 'GRASS', 'GRAMA'), 6, 40, PAL.amarillo)
+  else if (Math.abs(curva) > 0.85 && c.yo.v > 53) {
+    const aviso = traducir('CURVA', 'TURN', 'CURVA')
+    texto(g, curva > 0 ? `${aviso} >` : `< ${aviso}`, 6, 40, PAL.naranja)
+  }
 }
 
 export function dibujar(g: Lienzo, v: Vista, c: Carrera, mandos: Mandos, conTablero: boolean, conDedo = false) {
@@ -310,5 +314,5 @@ export function dibujar(g: Lienzo, v: Vista, c: Carrera, mandos: Mandos, conTabl
   if (!conTablero) return
   tablero(g, v, c, conDedo)
   if (c.fase === 'largada' || (c.fase === 'corriendo' && c.t < 1)) semaforo(g, v, c)
-  if (c.fase === 'llegada') texto(g, 'LLEGADA', v.ancho / 2, geo.horizonte - 8, PAL.verde, 3, 'centro')
+  if (c.fase === 'llegada') texto(g, traducir('LLEGADA', 'FINISH', 'CHEGADA'), v.ancho / 2, geo.horizonte - 8, PAL.verde, 3, 'centro')
 }

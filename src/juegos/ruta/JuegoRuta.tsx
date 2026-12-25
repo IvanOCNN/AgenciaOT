@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { PointerEvent as PointerReact, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { t } from '../../idioma'
 import { esperarLetra } from '../../scene/pantallas/pincel'
 import { cerrarRuta } from './abierto'
 import { cronometro, tiemposDeVuelta } from './carrera'
@@ -37,7 +38,9 @@ const TECLAS: Record<string, Mando> = {
 
 const vistaDeLaVentana = () => calcularVista(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1)
 const conDedo = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
-const ordinal = (n: number) => `${n}º`
+const ordinal = (n: number) => `${n}${t('º', n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th', 'º')}`
+const pausa = t('Pausa', 'Paused', 'Pausa')
+const freno = t('FRENO', 'BRAKE', 'FREIO')
 /** Los mandos que se dibujan detrás del menú. */
 const MUESTRA = { doblar: 0, acelera: true, frena: false }
 
@@ -194,6 +197,8 @@ export default function JuegoRuta() {
   const { fase, carrera } = partida
   const total = carrera.vueltas.at(-1) ?? 0
   const mejorVuelta = Math.min(...tiemposDeVuelta(carrera))
+  const puesto = ordinal(carrera.final ?? 8)
+  const llegada = t(`Llegaste ${puesto}`, `You finished ${puesto}`, `Você ficou em ${puesto}`)
   const escalaCss = vista.escala / (window.devicePixelRatio || 1)
 
   let tapa: ReactNode = null
@@ -201,26 +206,42 @@ export default function JuegoRuta() {
     tapa = (
       <>
         <h2 className="text-[40px] leading-none text-[#ffd23f]">RUTA 12</h2>
-        <p className="max-w-[30rem] text-[16px] leading-tight text-brand-cream/80">Carrera de noche y con lluvia por la ruta que une Corrientes y Misiones. Tres vueltas, ocho autos.</p>
+        <p className="max-w-[30rem] text-[16px] leading-tight text-brand-cream/80">
+          {t(
+            'Carrera de noche y con lluvia por la ruta que une Corrientes y Misiones. Tres vueltas, ocho autos.',
+            'Race through the rain at night on the highway between Corrientes and Misiones. Three laps, eight cars.',
+            'Corra à noite, na chuva, pela rodovia que liga Corrientes a Misiones. Três voltas, oito carros.',
+          )}
+        </p>
         <button type="button" data-primero="" className={BOTON} style={LETRA} onClick={() => partida.correr()}>
-          Correr <span aria-hidden="true">[Enter]</span>
+          {t('Correr', 'Race', 'Correr')} <span aria-hidden="true">[Enter]</span>
         </button>
-        {partida.mejor !== null && <p className="text-[16px] text-brand-cream/70">Mejor tiempo: {cronometro(partida.mejor)}</p>}
+        {partida.mejor !== null && <p className="text-[16px] text-brand-cream/70">{t('Mejor tiempo', 'Best time', 'Melhor tempo')}: {cronometro(partida.mejor)}</p>}
         <p className="max-w-[30rem] text-[16px] leading-snug text-brand-cream/60">
-          {dedo ? 'Acelera solo. Tocá ◀ ▶ para doblar y FRENO para frenar.' : '← → doblar · ↑ acelerar · ↓ frenar · P pausa'}
+          {dedo
+            ? t(
+                `Acelera solo. Tocá ◀ ▶ para doblar y ${freno} para frenar.`,
+                `Auto-accelerate is on. Tap ◀ ▶ to steer and ${freno} to slow down.`,
+                `Aceleração automática. Toque em ◀ ▶ para virar e em ${freno} para frear.`,
+              )
+            : t(
+                '← → doblar · ↑ acelerar · ↓ frenar · P pausa',
+                '← → steer · ↑ accelerate · ↓ brake · P pause',
+                '← → virar · ↑ acelerar · ↓ frear · P pausar',
+              )}
         </p>
       </>
     )
   else if (fase === 'pausa')
     tapa = (
       <>
-        <h2 className="text-[32px] leading-none text-brand-cream">Pausa</h2>
+        <h2 className="text-[32px] leading-none text-brand-cream">{pausa}</h2>
         <div className="flex flex-wrap justify-center gap-3">
           <button type="button" data-primero="" className={BOTON} style={LETRA} onClick={() => partida.seguir()}>
-            Seguir <span aria-hidden="true">[Enter]</span>
+            {t('Seguir', 'Resume', 'Continuar')} <span aria-hidden="true">[Enter]</span>
           </button>
           <button type="button" className={BOTON} style={LETRA} onClick={() => partida.correr()}>
-            Largar de nuevo
+            {t('Largar de nuevo', 'Restart race', 'Recomeçar')}
           </button>
         </div>
       </>
@@ -228,17 +249,17 @@ export default function JuegoRuta() {
   else if (fase === 'fin')
     tapa = (
       <>
-        <h2 className="text-[40px] leading-none text-brand-green-soft">{carrera.final === 1 ? '¡Ganaste!' : `Llegaste ${ordinal(carrera.final ?? 8)}`}</h2>
+        <h2 className="text-[40px] leading-none text-brand-green-soft">{carrera.final === 1 ? t('¡Ganaste!', 'You won!', 'Você venceu!') : llegada}</h2>
         <p className="text-[16px] leading-tight text-brand-cream/80">
-          Tiempo {cronometro(total)} · mejor vuelta {cronometro(mejorVuelta)}
+          {t('Tiempo', 'Time', 'Tempo')} {cronometro(total)} · {t('mejor vuelta', 'best lap', 'melhor volta')} {cronometro(mejorVuelta)}
         </p>
-        {partida.record && <p className="text-[16px] text-[#ffd23f]">¡Nuevo mejor tiempo!</p>}
+        {partida.record && <p className="text-[16px] text-[#ffd23f]">{t('¡Nuevo mejor tiempo!', 'New best time!', 'Novo recorde pessoal!')}</p>}
         <div className="flex flex-wrap justify-center gap-3">
           <button type="button" data-primero="" className={BOTON} style={LETRA} onClick={() => partida.correr()}>
-            Otra carrera <span aria-hidden="true">[Enter]</span>
+            {t('Otra carrera', 'Race again', 'Correr de novo')} <span aria-hidden="true">[Enter]</span>
           </button>
           <button type="button" className={BOTON} style={LETRA} onClick={() => partida.aMenu()}>
-            Menú
+            {t('Menú', 'Menu', 'Menu')}
           </button>
         </div>
       </>
@@ -250,7 +271,7 @@ export default function JuegoRuta() {
       tabIndex={-1}
       role="dialog"
       aria-modal="true"
-      aria-label="RUTA 12: carreras"
+      aria-label={t('RUTA 12: carreras', 'RUTA 12: racing', 'RUTA 12: corrida')}
       className="fixed inset-0 z-[60] flex touch-none select-none items-center justify-center bg-[#07041a] outline-none"
     >
       <canvas ref={lienzo} width={vista.ancho} height={vista.alto} style={{ width: vista.anchoCss, height: vista.altoCss, imageRendering: 'pixelated' }} aria-hidden="true" />
@@ -259,15 +280,15 @@ export default function JuegoRuta() {
         type="button"
         onClick={cerrarRuta}
         className="absolute left-1/2 top-3 z-10 -translate-x-1/2 font-mono text-[11px] uppercase tracking-[0.22em] text-brand-cream/80 [text-shadow:0_1px_2px_rgba(0,0,0,0.8)] hover:text-brand-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-green-soft"
-        // Debajo del título del tablero, en el medio.
-        style={{ top: Math.max(8, (window.innerHeight - vista.altoCss) / 2) + 15 * escalaCss }}
+        // El tablero está centrado en vertical, pero los menús ocupan toda la pantalla.
+        style={{ top: tapa ? 12 : Math.max(8, (window.innerHeight - vista.altoCss) / 2) + 15 * escalaCss }}
       >
-        Salir <span aria-hidden="true">[Esc]</span>
+        {t('Salir', 'Exit', 'Sair')} <span aria-hidden="true">[Esc]</span>
       </button>
 
       {tapa && (
         <div
-          className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-black/55 px-6 text-center"
+          className="absolute inset-0 flex flex-col items-center justify-center-safe gap-5 overflow-y-auto bg-black/70 px-6 pt-10 pb-4 text-center"
           style={LETRA}
         >
           {tapa}
@@ -277,21 +298,21 @@ export default function JuegoRuta() {
       {fase === 'carrera' && dedo && (
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4" style={LETRA}>
           <div className="flex gap-3">
-            <button type="button" aria-label="Doblar a la izquierda" className={MANDO} {...tocar('izq')}>
+            <button type="button" aria-label={t('Doblar a la izquierda', 'Steer left', 'Virar à esquerda')} className={MANDO} {...tocar('izq')}>
               ◀
             </button>
-            <button type="button" aria-label="Doblar a la derecha" className={MANDO} {...tocar('der')}>
+            <button type="button" aria-label={t('Doblar a la derecha', 'Steer right', 'Virar à direita')} className={MANDO} {...tocar('der')}>
               ▶
             </button>
           </div>
           <button type="button" className={`${MANDO} w-28 text-[16px]`} {...tocar('frena')}>
-            FRENO
+            {freno}
           </button>
         </div>
       )}
 
       <p className="sr-only" aria-live="polite">
-        {fase === 'fin' ? `Llegaste ${ordinal(carrera.final ?? 8)} de 8` : fase === 'pausa' ? 'Pausa' : ''}
+        {fase === 'fin' ? `${llegada} ${t('de', 'out of', 'de')} 8` : fase === 'pausa' ? pausa : ''}
       </p>
     </div>,
     document.body,

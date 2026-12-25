@@ -24,7 +24,7 @@ const vigilar = (p) => {
 }
 
 // Escritorio.
-const ctx = await nav.newContext({ viewport: { width: 1600, height: 900 }, reducedMotion: 'no-preference' })
+const ctx = await nav.newContext({ viewport: { width: 1600, height: 900 }, locale: 'es-AR', reducedMotion: 'no-preference' })
 const p = await ctx.newPage()
 vigilar(p)
 const sacar = (nombre, pagina = p) => pagina.screenshot({ path: `${carpeta}/${nombre}.png` })
@@ -126,7 +126,7 @@ await sacar('8-de-vuelta')
 console.log('jugando después de Esc', await p.evaluate(() => Boolean(window.__juegoPool)))
 
 // Celular parado, con el dedo.
-const cel = await nav.newContext({ ...devices['Pixel 7'], reducedMotion: 'no-preference' })
+const cel = await nav.newContext({ ...devices['Pixel 7'], locale: 'es-AR', reducedMotion: 'no-preference' })
 const q = await cel.newPage()
 vigilar(q)
 await q.goto(URL, { waitUntil: 'domcontentloaded' })

@@ -57,6 +57,37 @@ it('reutiliza las bolas dibujadas y sólo rehace el lienzo si cambia el radio', 
   }
 })
 
+it.each([
+  'Falta de Jugador 1: primero una del otro grupo. Bola en mano para Jugador 2',
+  'Foul by Player 1: wrong group hit first. Ball in hand for Player 2',
+  'Falta de Jogador 1: primeiro uma bola do outro grupo. Bola na mão para Jogador 2',
+])('muestra el aviso completo en un celular: %s', (aviso) => {
+  vi.stubGlobal('document', { createElement: () => ({ getContext: contexto }) })
+  try {
+    const m = new Motor(() => 0.42)
+    m.empezar('dos')
+    const v = calcularVista(390, 844, 3)
+    const filas: string[] = []
+    const g = {
+      ...contexto(),
+      fillText(s: string, x: number, y: number) {
+        // Excluye la sombra, desplazada un píxel.
+        if (x === Math.round(v.ancho / 2)) {
+          expect(y - 8).toBeGreaterThanOrEqual(v.alto - v.hudAbajo)
+          expect(s.length * 5).toBeLessThanOrEqual(v.ancho - 16)
+          filas.push(s)
+        }
+      },
+    }
+    m.partida.aviso = aviso
+    dibujar(g as unknown as CanvasRenderingContext2D, v, m)
+    expect(filas.join(' ')).toBe(m.partida.aviso)
+    expect(filas.length).toBeGreaterThan(1)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
 it('muestra la guía antes del primer arrastre', () => {
   vi.stubGlobal('document', { createElement: () => ({ getContext: contexto }) })
   try {

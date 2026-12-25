@@ -1,4 +1,5 @@
 import { ALTO, AZ, azar, PAL, rect, texto, type Lienzo } from './pincel'
+import { t as traducir } from '../../idioma'
 
 /**
  * Lo que se juega en la PC gamer: RUTA 12, carreras de noche y con lluvia por
@@ -139,7 +140,7 @@ export function dibujarJuego(g: Lienzo, t: number, energia: number) {
   const velocidad = Math.round(176 + Math.sin(t * 0.4) * 14 - Math.abs(c) * 12 + energia * 8)
   texto(g, 'POS', 6, 11, PAL.suave)
   texto(g, `${vuelta === 2 ? 2 : 3}/8`, 6, 27, PAL.crema, 2)
-  texto(g, `VUELTA ${vuelta + 1}/3`, AZ - 6, 11, PAL.suave, 1, 'der')
+  texto(g, `${traducir('VUELTA', 'LAP', 'VOLTA')} ${vuelta + 1}/3`, AZ - 6, 11, PAL.suave, 1, 'der')
   texto(g, `${Math.floor(enVuelta / 60)}:${(enVuelta % 60).toFixed(2).padStart(5, '0')}`, AZ - 6, 21, PAL.amarillo, 1, 'der')
   texto(g, String(velocidad), AZ - 30, ALTO - 6, PAL.crema, 2, 'der')
   texto(g, 'KM/H', AZ - 6, ALTO - 6, PAL.suave, 1, 'der')

@@ -46,7 +46,7 @@ export const PAL = {
  * del sitio no la usa, y las pantallas no dependen de él.
  */
 const FAMILIA = 'Taragui Pantallas'
-const ARCHIVO = `${import.meta.env.BASE_URL}fonts/pantallas/taragui.woff`
+const ARCHIVO = `${import.meta.env.BASE_URL}fonts/pantallas/taragui.woff?v=2`
 const FUENTE = (escala: number) => `${8 * escala}px "${FAMILIA}", monospace`
 
 /** Si la letra ya llegó: antes, el lienzo dibujaría con otra, borrosa. */
