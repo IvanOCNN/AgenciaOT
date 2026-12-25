@@ -11,6 +11,13 @@ La escena impresiona. El contenido convence.
 
 ## Decidido
 
+El globo junto a la marca abre el selector de idioma en celular y escritorio.
+Sugiere el idioma del navegador y permite elegir entre los destinos de
+Google Translate. Al confirmar, abre la página traducida en otra pestaña.
+Sólo se comparte la dirección pública sin parámetros ni fragmentos.
+El original queda abierto. La traducción alcanza el texto HTML, sin cambiar
+imágenes, videos ni texturas del estudio.
+
 En teléfono vertical se ve primero la cámara y debajo el título de la sección. Servicios y Equipo abren con su propio encabezado, sin repetir la presentación de Inicio.
 
 ### La estructura: el contenido depende de dónde estés parado

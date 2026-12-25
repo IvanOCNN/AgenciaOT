@@ -4,6 +4,7 @@ import { ID_MENU, escucharSinEscena, haySinEscena, saltarA } from './saltos'
 import { MenuMovil } from './MenuMovil'
 import { MarcaInicio } from './Marca'
 import { Musica } from './Musica'
+import { Traducir } from './Traducir'
 import { irAAnclaMovil, useMenuMovil } from './navegacionMovil'
 
 const SECCIONES = [
@@ -31,7 +32,10 @@ export function Barra({ seccion }: { seccion: string }) {
         enLaEscena ? 'border-brand-hair bg-black min-[900px]:border-transparent min-[900px]:bg-transparent' : 'border-brand-hair bg-black'
       }`}
     >
-      <MarcaInicio />
+      <div className="flex items-center justify-self-start min-[900px]:gap-2">
+        <MarcaInicio />
+        <Traducir />
+      </div>
 
       <div id={ID_MENU} className="min-w-0 justify-self-end max-[900px]:order-last min-[900px]:justify-self-center">
         {sinEscena && (movil ? (
