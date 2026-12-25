@@ -46,7 +46,7 @@ const tarjeta = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${
   <text x="96" y="392" font-family="Arial, Helvetica, sans-serif" font-size="27" fill="${CREMA}" opacity="0.62">Software a medida, e-commerce y herramientas operativas.</text>
   <text x="96" y="432" font-family="Arial, Helvetica, sans-serif" font-size="27" fill="${CREMA}" opacity="0.62">Productos vivos, con usuarios reales.</text>
   <text x="96" y="556" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="${VERDE}" letter-spacing="3">ESTUDIO DE DESARROLLO</text>
-  <text x="${W - 96}" y="556" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="${CREMA}" opacity="0.45" letter-spacing="2">CHACO Y CORRIENTES, AR</text>
+  <text x="${W - 96}" y="556" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="${CREMA}" opacity="0.45" letter-spacing="2">ARGENTINA</text>
 </svg>`
 
 const LOGO = 512

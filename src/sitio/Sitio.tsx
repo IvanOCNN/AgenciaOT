@@ -76,13 +76,10 @@ export function Sitio() {
     { id: 'equipo', contenido: <Equipo /> },
   ]
 
-  // /30 eran 2,46:1, la mitad del mínimo. /50 pasa AA con 4,87:1 y el pie
-  // sigue leyéndose como pie, no como cuerpo de texto.
-  const textoPie = (
-    <p className="flex items-center gap-2 tipo-rotulo text-brand-cream/50">
+  const pie = (
+    <div className="flex text-brand-cream/50">
       <MarcaInicio pie />
-      {t('Chaco y Corrientes, Argentina', 'Chaco and Corrientes, Argentina', 'Chaco e Corrientes, Argentina')}
-    </p>
+    </div>
   )
 
   return (
@@ -153,14 +150,14 @@ export function Sitio() {
             <Contacto />
             {/* El lugar del pie: el panel se clava hasta el final de main, y sin
                 esto se despegaría antes. Es una copia invisible, así mide lo
-                mismo aunque el texto se parta; el pie va afuera, para los lectores. */}
+                mismo; el pie va afuera, para los lectores. */}
             <div inert aria-hidden="true" className="invisible px-5 pb-7 sm:px-7">
-              {textoPie}
+              {pie}
             </div>
           </div>
         </main>
 
-        <footer className="absolute inset-x-0 bottom-0 z-30 bg-black px-5 pb-7 sm:px-7">{textoPie}</footer>
+        <footer className="absolute inset-x-0 bottom-0 z-30 bg-black px-5 pb-7 sm:px-7">{pie}</footer>
         </div>
       </div>
 

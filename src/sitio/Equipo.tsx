@@ -47,9 +47,9 @@ export function Equipo() {
         </h2>
         <p className="self-end tipo-texto text-brand-cream/70">
           {t(
-            'Somos una agencia de cuatro programadores del NEA argentino, los mismos que ves trabajando en el estudio de arriba. Tocá una foto para conocernos.',
-            'We’re a team of four developers from northeastern Argentina. That’s us working in the studio above. Tap a photo to meet us.',
-            'Somos quatro desenvolvedores do nordeste da Argentina. Somos nós que você vê trabalhando no estúdio acima. Toque em uma foto para nos conhecer.',
+            'Somos una agencia de cuatro programadores argentinos, los mismos que ves trabajando en el estudio de arriba. Tocá una foto para conocernos.',
+            'We’re a team of four developers from Argentina. That’s us working in the studio above. Tap a photo to meet us.',
+            'Somos quatro desenvolvedores da Argentina. Somos nós que você vê trabalhando no estúdio acima. Toque em uma foto para nos conhecer.',
           )}
         </p>
       </div>
@@ -153,9 +153,9 @@ export function Equipo() {
         className={`revela ${tira} grid items-center gap-x-10 gap-y-7 pb-10 pt-[34px] sm:grid-cols-[repeat(auto-fit,minmax(240px,1fr))]`}
       >
         <h3 className="tipo-subtitulo break-words">
-          {t('Desde el', 'Based in', 'No nordeste')}
+          {t('Desde', 'Based in', 'Direto da')}
           <br />
-          {t('NEA', 'northeastern Argentina', 'da Argentina')}
+          Argentina
         </h3>
         <div className="flex min-w-0 justify-center border border-brand-hair p-4">
           <img loading="lazy" decoding="async"
@@ -166,9 +166,9 @@ export function Equipo() {
         </div>
         <p className="tipo-texto text-brand-cream/70">
           {t(
-            'Trabajamos desde Resistencia y Corrientes con equipos de todo el país. Hablás directamente con quienes diseñan y desarrollan tu sistema.',
-            'From Resistencia and Corrientes, we work with teams across Argentina. You talk directly to the people who design and build your system.',
-            'Trabalhamos em Resistencia e Corrientes com equipes de toda a Argentina. Você fala diretamente com quem projeta e desenvolve seu sistema.',
+            'Trabajamos desde Argentina con equipos de todo el país. Hablás directamente con quienes diseñan y desarrollan tu sistema.',
+            'We’re based in Argentina and work with teams across the country. You talk directly to the people who design and build your system.',
+            'Trabalhamos na Argentina com equipes de todo o país. Você fala diretamente com quem projeta e desenvolve seu sistema.',
           )}
         </p>
       </div>
@@ -176,9 +176,9 @@ export function Equipo() {
       <div
         className={`${tira} flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5 pb-[26px] pt-[18px]`}
       >
-        <p className={rotulo}>Resistencia · Corrientes · {t('Trabajo remoto', 'Remote work', 'Trabalho remoto')}</p>
+        <p className={rotulo}>Argentina</p>
         <p className="tipo-rotulo text-brand-green-soft">
-          {t('Nordeste argentino', 'Northeastern Argentina', 'Nordeste da Argentina')}
+          {t('Trabajo remoto', 'Remote work', 'Trabalho remoto')}
         </p>
       </div>
     </div>

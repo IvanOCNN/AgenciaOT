@@ -8,6 +8,11 @@ export interface ProjectFeature {
 
 export type ProjectId = 'repuestos-requena' | 'mobot' | 'cadama'
 
+export interface Captura {
+  src: string
+  alt: string
+}
+
 export interface Project {
   id: ProjectId
   name: string
@@ -20,6 +25,10 @@ export interface Project {
   url?: string
   /** Cliente para el que se construyó. Ausente = producto propio. */
   client?: string
+  /** El año en que se hizo. Sin confirmar no se muestra: no se inventa. */
+  year?: string
+  /** Las imágenes de su página, en orden: dos a la mitad y una entera. La primera es la de la lista. */
+  gallery: Captura[]
   /**
    * Capturas reales, en public/img/proyectos/<id>/01.webp, 02.webp…: van de
    * fondo en la portada del carrusel y rotan cada 3 s. Sin ninguna, la portada
@@ -36,6 +45,7 @@ export const projects: Project[] = [
   {
     id: 'repuestos-requena',
     name: 'Repuestos Requena',
+    year: '2026',
     category: t('CRM a medida · WhatsApp + IA', 'Custom CRM · WhatsApp + AI', 'CRM sob medida · WhatsApp + IA'),
     accentColor: '#10B981',
     tagline: t(
@@ -65,12 +75,21 @@ export const projects: Project[] = [
     ],
     stack: ['React', 'Spring Boot', 'PostgreSQL', 'WhatsApp Cloud API', 'WebSocket'],
     client: 'Repuestos Requena',
+    gallery: [
+      { src: '/img/proyectos/repuestos-requena/01.webp', alt: t('Frente del local de Repuestos Requena', 'Repuestos Requena storefront', 'Fachada da loja Repuestos Requena') },
+      { src: '/img/proyectos/repuestos-requena/02.webp', alt: t('Bandeja compartida de conversaciones de WhatsApp', 'Shared inbox of WhatsApp conversations', 'Caixa de entrada compartilhada de conversas do WhatsApp') },
+      { src: '/img/proyectos/repuestos-requena/03.webp', alt: t('Auditoría de la atención con los hallazgos de la IA', 'Customer service audit with AI findings', 'Auditoria do atendimento com os achados da IA') },
+      { src: '/img/proyectos/repuestos-requena/04.webp', alt: t('Contactos con su etapa y su vendedor', 'Contacts with their stage and salesperson', 'Contatos com a etapa e o vendedor') },
+      { src: '/img/proyectos/repuestos-requena/05.webp', alt: t('Seguimientos programados por vendedor', 'Scheduled follow-ups by salesperson', 'Acompanhamentos programados por vendedor') },
+      { src: '/img/proyectos/repuestos-requena/06.webp', alt: t('Respuestas rápidas del equipo', 'The team’s quick replies', 'Respostas rápidas da equipe') },
+    ],
     images: ['/img/recorrido/repuestos-requena/conversaciones.webp'],
     browserUrl: t('Repuestos Requena · CRM privado', 'Repuestos Requena · Private CRM', 'Repuestos Requena · CRM privado'),
   },
   {
     id: 'mobot',
     name: 'mobot',
+    year: '2026',
     category: t('SaaS · CRM inmobiliario', 'SaaS · Real estate CRM', 'SaaS · CRM imobiliário'),
     accentColor: '#00E5A0',
     tagline: t(
@@ -97,12 +116,20 @@ export const projects: Project[] = [
     ],
     stack: ['React', 'Spring Boot', 'PostgreSQL', 'PostGIS', 'Redis', 'WebSocket'],
     url: 'https://web-production-5216d6d6.up.railway.app/',
+    gallery: [
+      { src: '/img/recorrido/mobot/torre.webp', alt: t('Portada con la disponibilidad de una torre', 'Home screen with tower availability', 'Início com a disponibilidade de uma torre') },
+      { src: '/img/recorrido/mobot/bandeja.webp', alt: t('Bandeja con las consultas de todos los canales', 'Inbox with inquiries from every channel', 'Caixa de entrada com consultas de todos os canais') },
+      { src: '/img/recorrido/mobot/grilla.webp', alt: t('Inventario de unidades piso por piso', 'Unit inventory floor by floor', 'Estoque de unidades andar por andar') },
+      { src: '/img/recorrido/mobot/leads.webp', alt: t('Interesados, chat y ficha de una clienta', 'Leads, chat and customer profile', 'Interessados, conversa e ficha de uma cliente') },
+      { src: '/img/recorrido/mobot/edificio.webp', alt: t('Sección para desarrolladoras', 'Section for developers', 'Seção para incorporadoras') },
+    ],
     images: ['/img/recorrido/mobot/torre.webp', '/img/recorrido/mobot/edificio.webp', '/img/recorrido/mobot/grilla.webp'],
     browserUrl: 'mobot · Web',
   },
   {
     id: 'cadama',
     name: 'CADAMA',
+    year: '2026',
     category: t('E-commerce · Ropa y bijouterie', 'E-commerce · Clothing and jewelry', 'E-commerce · Roupas e bijuterias'),
     accentColor: '#B8894A',
     tagline: t(
@@ -129,6 +156,13 @@ export const projects: Project[] = [
     stack: ['Next.js', 'TypeScript', 'PostgreSQL', 'Prisma', 'Mercado Pago'],
     url: 'https://cadamafrontend-production.up.railway.app/',
     client: 'CADAMA',
+    gallery: [
+      { src: '/img/proyectos/cadama/01.webp', alt: t('Portada de la tienda', 'Store home page', 'Página inicial da loja') },
+      { src: '/img/proyectos/cadama/02.webp', alt: t('Catálogo de remeras', 'T-shirt catalog', 'Catálogo de camisetas') },
+      { src: '/img/proyectos/cadama/03.webp', alt: t('Ficha de un producto con sus talles', 'Product page with sizes', 'Página de um produto com os tamanhos') },
+      { src: '/img/proyectos/cadama/04.webp', alt: t('Carrito abierto sobre la tienda', 'Cart open over the store', 'Carrinho aberto sobre a loja') },
+      { src: '/img/proyectos/cadama/05.webp', alt: t('Datos de envío y resumen de la compra', 'Shipping details and order summary', 'Dados de entrega e resumo da compra') },
+    ],
     images: ['/img/recorrido/cadama/inicio.webp'],
     browserUrl: t('CADAMA · Tienda online', 'CADAMA · Online store', 'CADAMA · Loja virtual'),
   },

@@ -250,8 +250,10 @@ src/
     Portada.tsx        la escena 3D, en su propio chunk
     Barra.tsx          la barra fija; al centro, el menú de lugares (por portal, `saltos.ts`)
     Hero.tsx, Presentacion.tsx, Servicios.tsx, Equipo.tsx, Contacto.tsx   las secciones
-    carrusel/          "Lo que hicimos": el carrusel de proyectos, sus portadas y maquetas
-    maquetas/requena/  la maqueta navegable de Repuestos Requena (VentanaProyecto.tsx la abre)
+    FichaProyecto.tsx, proyectoAbierto.ts   la página de cada proyecto y su dirección (#proyecto-<id>)
+    ImagenesQueRotan.tsx   la imagen de la lista: con el mouse encima pasa una cada 3 s
+    carrusel/          el carrusel de proyectos de antes: ya no se muestra
+    maquetas/          las maquetas navegables de antes: ya no se muestran
     Cortina.tsx, parpado.ts, Curva.tsx   la cortina y los párpados entre el estudio y la landing
     EscenaBoundary.tsx, webgl.ts         la portada cuando no hay WebGL o la escena se cae
     seccionActiva.ts   qué sección eligió la escena, para que el sitio la lea

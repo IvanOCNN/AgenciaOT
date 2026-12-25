@@ -1,39 +1,38 @@
 # Capturas de los proyectos
 
-Las fotos reales van en `public/img/proyectos/<id>/`. Son el fondo de la
-portada de cada proyecto en el carrusel de "Lo que hicimos", y rotan solas
-(ver [`contenido.md`](contenido.md)).
+Las imágenes de cada proyecto van en `public/img/proyectos/<id>/`. Se ven en
+"Lo que hicimos": la primera, en la lista; todas, en su página (ver
+[`contenido.md`](contenido.md)).
 
 ## Cómo agregarlas
 
-1. Guardá las capturas en `public/img/proyectos/<id>/` como `01.webp`,
+1. Guardá las imágenes en `public/img/proyectos/<id>/` como `01.webp`,
    `02.webp`…, donde `<id>` es el `id` del proyecto en `src/data/projects.ts`.
-2. En ese mismo proyecto, agregá el campo `images` con sus rutas:
+2. En ese mismo proyecto, sumalas a `gallery` en el orden en que se ven, con qué
+   muestra cada una en los tres idiomas:
 
 ```ts
-{
-  id: 'repuestos-requena',
-  // ...
-  images: ['/img/proyectos/repuestos-requena/01.webp', '/img/proyectos/repuestos-requena/02.webp'],
-}
+gallery: [
+  { src: '/img/proyectos/mobot/01.webp', alt: t('Inventario de una torre', 'Tower inventory', 'Estoque de uma torre') },
+],
 ```
 
-Listo. La portada pasa a rotar las capturas cada 3 s, sin tocar nada más. Si el
-proyecto tiene `maqueta`, manda la maqueta y `images` no se usa. Sin ninguna de
-las dos, la portada queda sólo tipográfica.
+El orden arma la página: dos a la mitad, una entera, y de nuevo.
 
 ## Recomendaciones
 
-- **Proporción de la tarjeta, 1440 × 950** (`PROPORCION` en
-  `src/sitio/carrusel/portadas.ts`, 1,509). Se recortan tipo cover: con otra
-  proporción se pierde un borde.
-- **WebP**, hasta ~400 KB cada una. Si pesan más, pasalas por
-  [squoosh.app](https://squoosh.app) antes de subirlas.
+- **16:10** en la página del proyecto y 16:9 en la lista. Se recortan por abajo:
+  lo importante, arriba.
+- **WebP**, hasta ~400 KB cada una. Las enteras, de 1920 px de ancho; las de a
+  dos, de 1200. Si pesan más, pasalas por [squoosh.app](https://squoosh.app).
+- Lo que va contra un costado (un carrito a la derecha, un título a la izquierda) se recorta
+  antes a 16:10: el sitio recorta parejo de los dos lados.
 - Sacá las capturas con la ventana **maximizada** y sin la barra de marcadores.
 
 ## Importante: anonimizar
 
-Las capturas de Requena muestran **conversaciones reales de clientes**. Antes de
+Las capturas de Requena y de mobot muestran **conversaciones y contactos reales**,
+y la compra de CADAMA, el teléfono de la tienda (tapado en `05.webp`). Antes de
 subirlas hay que tapar nombres, teléfonos y fotos de perfil. Publicar datos
 personales de los clientes de un cliente es un problema serio, y esta web es
 pública.
