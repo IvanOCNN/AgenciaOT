@@ -26,7 +26,7 @@ const CLAVES = new Set(
 )
 
 /** Lo que Taragüí no tiene se cambia por algo que sí: si no, el lienzo usa otra letra, borrosa. */
-const TIENE = /[ -~áéíóúüñÁÉÍÓÚÜÑ¡¿«»°ºª²·×©–—−‘’“”…€←→↑↓↗✕▶◀■█▓]/
+const TIENE = /[ -~áéíóúüñÁÉÍÓÚÜÑàâêôãõçÀÂÊÔÃÕÇ¡¿«»°ºª²·×©–—−‘’“”…€←→↑↓↗✕▶◀■█▓]/
 export const enLaFuente = (s: string) => [...s].map((c) => (TIENE.test(c) ? c : '?')).join('')
 
 const FICHA = /(\/\*[\s\S]*?(?:\*\/|$))|(\/\/[^\n]*)|('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)|(\d[\d_.]*(?:e[+-]?\d+)?)|([A-Za-z_$][\w$]*)|(\n)|([ \t]+)|([\s\S])/y

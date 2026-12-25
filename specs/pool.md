@@ -34,6 +34,13 @@ botón de teclado, que siempre está (`src/juegos/foco.ts`; vale para RUTA 12).
 Si el juego tarda en bajar se ve *Cargando el pool…* (Esc también sale); si no
 baja, se cierra solo y el estudio sigue.
 
+El juego usa el idioma de la página (español, inglés o portugués de Brasil)
+desde la invitación hasta la revancha. El marcador, las instrucciones, los
+avisos de falta y el resultado se traducen con `t` de `src/idioma.ts`. El
+lienzo y la región `aria-live` comparten el aviso de cada turno. Las claves de
+los modos y grupos siguen en español. En pantallas angostas el aviso se
+reparte en renglones para que se lea quién recibe la blanca tras una falta.
+
 ## Cómo se juega
 
 **Apuntar.** Se arrastra desde cerca de la blanca: el taco apunta en sentido

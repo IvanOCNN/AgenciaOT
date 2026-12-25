@@ -14,6 +14,7 @@ const ALTO_BUSCADO = 320
 /** Arriba, los nombres y las bolas de cada uno; abajo, el aviso. */
 const HUD_ARRIBA = 24
 const HUD_ABAJO = 16
+export const PASO_AVISO = 12
 /** La barra de fuerza: su grosor y su aire. */
 const BARRA = 8
 const MARGEN = 8
@@ -57,7 +58,11 @@ export function calcularVista(anchoCss: number, altoCss: number, dpr = 1): Vista
   const [mw, mh] = girada ? [corto, largo] : [largo, corto]
   // Acostada, la barra va al costado; parada, abajo.
   const libreW = ancho - 2 * MARGEN - (girada ? 0 : BARRA + MARGEN)
-  const libreH = alto - HUD_ARRIBA - HUD_ABAJO - (girada ? BARRA + MARGEN : 0)
+  // El aviso más largo combina la reposición de la ocho con una falta.
+  // Reservamos 125 caracteres de hasta 6 px, con 8 px de margen por lado.
+  const filas = Math.ceil((125 * 6) / Math.max(180, ancho - 16))
+  const hudAbajo = HUD_ABAJO + PASO_AVISO * (filas - 1)
+  const libreH = alto - HUD_ARRIBA - hudAbajo - (girada ? BARRA + MARGEN : 0)
   const s = Math.max(0.05, Math.min(libreW / mw, libreH / mh))
   const tw = Math.round(mw * s)
   const th = Math.round(mh * s)
@@ -78,7 +83,7 @@ export function calcularVista(anchoCss: number, altoCss: number, dpr = 1): Vista
     oy: ty + BORDE * s,
     barra,
     hudArriba: HUD_ARRIBA,
-    hudAbajo: HUD_ABAJO,
+    hudAbajo,
   }
 }
 

@@ -53,6 +53,7 @@ describe('el resaltador', () => {
 
   it('cambia lo que Taragüí no tiene', () => {
     expect(enLaFuente('año → ✓')).toBe('año → ?')
+    expect(enLaFuente('Aceleração · VOCÊ · PÕE')).toBe('Aceleração · VOCÊ · PÕE')
   })
 
   it('lee archivos de verdad del sitio', () => {

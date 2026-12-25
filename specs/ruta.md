@@ -11,6 +11,12 @@ seudo 3D, con la ciudad al fondo. Es diseño propio y no imita a ningún juego. 
 con la misma ruta, el mismo cielo, el mismo auto rojo y el mismo tablero, en
 Taragüí.
 
+La oferta, el menú, los mandos, los avisos del tablero, los resultados y los
+anuncios para lectores de pantalla siguen el idioma de la página (español,
+inglés o portugués de Brasil). El nombre RUTA 12 y los mejores tiempos se
+comparten entre idiomas. En los menús, Salir queda arriba de la pantalla
+para que el título no se superponga con el botón en el celular vertical.
+
 ## Cómo se entra y se sale
 
 - Sólo en Gamer se puede jugar. Tocar el monitor mueve el botón

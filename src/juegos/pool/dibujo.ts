@@ -1,7 +1,7 @@
 import { ALTO, ANCHO, LINEA_COCINA, RADIO, TRONERAS, esRayada } from './fisica'
 import type { Bola } from './fisica'
 import type { Motor } from './motor'
-import { BORDE, aBufer, aMesa, rectABufer } from './vista'
+import { BORDE, PASO_AVISO, aBufer, aMesa, rectABufer } from './vista'
 import type { Vista } from './vista'
 
 /**
@@ -43,7 +43,7 @@ export function colorDe(id: number) {
 }
 
 const FAMILIA = 'Taragui Pool'
-const ARCHIVO = `${import.meta.env.BASE_URL}fonts/pantallas/taragui.woff`
+const ARCHIVO = `${import.meta.env.BASE_URL}fonts/pantallas/taragui.woff?v=2`
 export const LETRA = `8px "${FAMILIA}", monospace`
 let cargando: Promise<unknown> | null = null
 
@@ -52,7 +52,10 @@ export function cargarLetra(): Promise<unknown> {
   if (typeof document === 'undefined' || !document.fonts || typeof FontFace === 'undefined') return Promise.resolve()
   cargando ??= new FontFace(FAMILIA, `url(${ARCHIVO}) format('woff')`)
     .load()
-    .then((cara) => void document.fonts.add(cara))
+    .then((cara) => {
+      document.fonts.add(cara)
+      ultimo = undefined
+    })
     .catch(() => undefined)
   return cargando
 }
@@ -438,17 +441,27 @@ export function dibujar(g: G, v: Vista, m: Motor) {
   dibujarMarcador(g, v, m)
 
   if (m.fase !== 'menu') {
-    const aviso = m.fase === 'pensando' ? 'La compu piensa...' : m.partida.aviso
-    texto(g, recortar(g, aviso, v.ancho - 16), Math.round(v.ancho / 2), v.alto - 5, PAL.texto, 'center')
+    const filas = renglones(g, m.aviso, v.ancho - 16)
+    const y = v.alto - 5 - (filas.length - 1) * PASO_AVISO
+    filas.forEach((fila, i) => texto(g, fila, Math.round(v.ancho / 2), y + i * PASO_AVISO, PAL.texto, 'center'))
   }
 }
 
-/** Si el aviso no entra en el ancho, con puntos suspensivos. */
-function recortar(g: G, s: string, ancho: number) {
+/** Sólo se mide de nuevo al cambiar el aviso, la fuente o el ancho. */
+let ultimo: { aviso: string; ancho: number; filas: string[] } | undefined
+function renglones(g: G, aviso: string, ancho: number) {
+  if (ultimo?.aviso === aviso && ultimo.ancho === ancho) return ultimo.filas
   g.font = LETRA
-  if (g.measureText(s).width <= ancho) return s
-  let corto = s
-  while (corto.length > 4 && g.measureText(`${corto}...`).width > ancho) corto = corto.slice(0, -1)
-  return `${corto}...`
+  const filas: string[] = []
+  let fila = ''
+  for (const palabra of aviso.split(' ')) {
+    const candidata = fila ? fila + ' ' + palabra : palabra
+    if (fila && g.measureText(candidata).width > ancho) {
+      filas.push(fila)
+      fila = palabra
+    } else fila = candidata
+  }
+  filas.push(fila)
+  ultimo = { aviso, ancho, filas }
+  return filas
 }
-
