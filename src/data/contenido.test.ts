@@ -55,6 +55,17 @@ describe('proyectos', () => {
       expect(p.stack.length, `${p.id} sin stack`).toBeGreaterThan(0)
     }
   })
+
+  it('cada proyecto tiene imágenes con texto alternativo, y existen en public/', () => {
+    const enPublic = new Set(Object.keys(import.meta.glob('/public/img/**/*')).map((k) => k.slice(7)))
+    for (const p of projects) {
+      expect(p.gallery.length, `${p.id} sin imágenes`).toBeGreaterThan(2)
+      for (const { src, alt } of p.gallery) {
+        expect(enPublic.has(src), src).toBe(true)
+        expect(alt, src).toBeTruthy()
+      }
+    }
+  })
 })
 
 describe('equipo', () => {

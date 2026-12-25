@@ -198,7 +198,8 @@ Dejan capturas en `blender/salida/` (no se versiona).
 | `ver-pool.mjs` | el pool: botón, menú, saque, vuelta | [pool](../specs/pool.md) |
 | `ver-ruta.mjs` | RUTA 12: señal, menú, carrera, vuelta | [ruta](../specs/ruta.md) |
 | `ver-idiomas-juegos.mjs` | Pool y RUTA 12 en español, inglés y portugués, con teclado y pantalla táctil | [pool](../specs/pool.md) y [ruta](../specs/ruta.md) |
-| `ver-carrusel.mjs` | el carrusel de «Lo que hicimos», en escritorio y celular | |
+| `ver-proyectos.mjs` | «Lo que hicimos»: las tarjetas que se apilan y la página de cada proyecto, en cinco tamaños | [contenido](../specs/contenido.md) |
+| `ver-carrusel.mjs` | el carrusel de antes, que ya no se muestra | |
 | `ver-demos.mjs` | capturas interactivas, zoom, ampliación y contacto en escritorio, tablet y celular | [contenido](../specs/contenido.md) |
 | `mouse-en-carga.mjs` | cursor sobre el estudio mientras carga; una captura por segundo | |
 | `carga-colgada.mjs` | qué hace la portada si el estudio no llega | |

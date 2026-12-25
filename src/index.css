@@ -97,6 +97,9 @@
   --tipo-cta: 11px;
   --tipo-rotulo: 10px;
 
+  /* El título de Lo que hicimos, clavado bajo la barra: las tarjetas se apilan desde ahí. */
+  --alto-proyectos: calc(var(--tipo-titulo) + 2.5rem);
+
   --alto-estudio: 100dvh;
   --alto-barra: 56px;
   @media (width >= 900px) {

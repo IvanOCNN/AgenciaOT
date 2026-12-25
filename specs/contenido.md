@@ -54,9 +54,8 @@ En Inicio, Contacto sigue al recorrido en el flujo normal para que no tape
 los botones de navegación al mover el foco. En Servicios y Equipo el panel
 se clava hasta el final de `<main>`. El `<footer>` va afuera, para que
 un lector de pantalla lo tome como pie del sitio, y `main` termina con una copia
-invisible del pie, que mide lo mismo aunque el texto se parta. El logo va
-solo junto a «Chaco y Corrientes, Argentina». Igual que el de la barra,
-lleva al inicio del estudio y conserva el nombre accesible.
+invisible del pie, que mide lo mismo. El pie es sólo el logo. Igual que el de
+la barra, lleva al inicio del estudio y conserva el nombre accesible.
 En la portada plana y en la versión sin JavaScript también se muestra el
 símbolo y se conserva el nombre accesible en el título.
 El pie va encima, pegado abajo de `#estudio`. Sin la copia el panel se
@@ -228,7 +227,55 @@ que hace que una página de estudio no parezca un template, y engancha con algo
 que ya estaba en el repo — el pedido de que la entrada se lea como un plano
 técnico.
 
-### Lo que hicimos es un carrusel con lente (2026-12-01)
+### Lo que hicimos son tarjetas que se apilan (2026-12-25)
+
+Pedido de Iván, con basement.studio de referencia: cada proyecto muestra una
+imagen grande a la izquierda y, al lado, qué es, de qué tipo y su nombre. Al
+bajar, el proyecto queda clavado bajo el título y **el siguiente sube y lo
+tapa** (*sticky stacking*). Reemplaza al carrusel y a la demo con capturas.
+
+- **Es `position: sticky` y nada más** (`Presentacion.tsx`): sin JS de scroll. El
+  título se clava bajo la barra y mide `--alto-proyectos`; las tarjetas, debajo.
+  La imagen es 16:9 y se recorta si la ventana es baja, para que la tarjeta entre
+  entera. Con menos de 600 px de alto no se clavan: pasan de largo.
+- **Una tarjeta más alta que la siguiente no asoma**: cada una lleva abajo una
+  franja negra. Un ancestro con `overflow: hidden` o una grilla en la lista
+  romperían el `sticky`.
+- **Con Tab** la tarjeta enfocada se lleva a donde se la ve entera; el navegador
+  da por visible a una clavada aunque esté tapada.
+
+**La página de cada proyecto** (`FichaProyecto.tsx`). A la izquierda, fijos,
+cliente, año, tipo, el relato y los otros proyectos; a la derecha las imágenes,
+**dos a la mitad y una entera**, y de nuevo (`vaEntera`; si la última queda sola,
+va entera). En el celular, todo en una columna. Es un `<dialog>` a pantalla
+completa y va en la dirección (`#proyecto-mobot`): Atrás vuelve a la lista en el
+mismo lugar y el enlace se puede compartir.
+
+- **Sin enlace al sitio** por ahora: Requena es privado. `url` sigue en los datos.
+- **El año no se inventa**: los tres son de 2026 (lo dijo Iván); `year` es opcional
+  y sin él no hay renglón.
+- **Las imágenes** son `gallery`, en `projects.ts`; la primera es la de la lista:
+  el frente del local en Requena, la portada de la tienda en CADAMA y la torre en
+  mobot. **Las pantallas de mobot y Requena, siempre con datos ficticios.**
+  Las de Requena (2026-12-25) son las de su CRM tal cual, sin tocar la interfaz:
+  corre una copia de su frontend con la API respondida en local por datos
+  inventados y sin salida a la red. Las capturas originales no se publican.
+- **Con el mouse o el foco encima**, la imagen de la lista pasa por todas las del
+  proyecto, y al salir vuelve la primera (`ImagenesQueRotan.tsx`). **La segunda
+  aparece al toque** y las que siguen, cada 3 s: con 3 s de entrada no se entendía
+  que había más. La segunda se baja junto con la primera; las demás, recién ahí, y
+  la que no llegó se saltea. En el celular no
+  hay hover: queda la primera. Con menos movimiento, cambian sin fundido.
+
+**Se prueba también en `dev`**: StrictMode monta dos veces, y el `close` del primer
+montaje llegaba tarde y cerraba la página apenas se abría. En el build no pasaba.
+
+`scripts/ver-proyectos.mjs` lo recorre y lo comprueba en cinco tamaños.
+
+### Antes: un carrusel con lente (2026-12-01 al 2026-12-25)
+
+**Ya no se muestra.** El código (`src/sitio/carrusel/`, `VentanaProyecto.tsx`,
+`Recorrido.tsx`, `src/sitio/maquetas/`) sigue en el repo sin usarse.
 
 Los proyectos eran tarjetas con borde y tres párrafos cada una, más dos franjas
 de imagen con texto: la sección se leía pesada y, con cada proyecto nuevo, iba a
@@ -255,8 +302,10 @@ producto sí reinicia el ejemplo. La página puede seguir desplazándose al lleg
 al borde de la captura ampliada.
 
 **Equipo y contacto** (2026-12-21). La presentación de los cuatro programadores
-del NEA se lee sólo en Quiénes somos. El timelapse es la vista del cowork y
-va después de las fotos y la terminal, antes de «Desde el NEA» y su mapa. El
+se lee sólo en Quiénes somos. El timelapse es la vista del cowork y
+va después de las fotos y la terminal, antes de «Desde Argentina» y su mapa.
+**El sitio dice Argentina y no Chaco, Corrientes ni el NEA** (Iván, 2026-12-25):
+nombrar las provincias daba a entender que sólo trabajamos ahí. El
 video se reproduce en bucle mientras está a la vista, con su botón de pausa.
 Hablemos abre WhatsApp o un borrador de
 Gmail dirigido al estudio desde la cuenta del visitante. También se ofrece el
@@ -356,6 +405,9 @@ tiene métricas verificables, no muestra métricas.
 
 ### Recorridos con capturas originales
 
+Desde el 2026-12-25 las capturas se ven quietas en la página de cada proyecto; lo
+de los botones encima vale sólo para `Recorrido.tsx`, que ya no se muestra.
+
 Las tres fichas de proyecto usan WebP en public/img/recorrido, con datos de
 prueba. Requena se captura desde su frontend con respuestas locales ficticias.
 De mobot se ven cinco pantallas (2026-12-21): la portada con la torre, la
@@ -389,11 +441,9 @@ Los efectos del gato y los juegos conservan su propio control en el menú móvil
 
 ## Abierto
 
-**Los fondos de futuros proyectos.** Repuestos Requena, mobot y CADAMA
-usan capturas de su recorrido como portada: mobot rota tres y los otros, una. Para cada nuevo proyecto se elige otra maqueta
-en `carrusel/maquetas/`, o capturas en `public/img/proyectos/<id>/01.webp`,
-`02.webp`… —1440 × 950, de la misma proporción que la tarjeta— con sus rutas
-en `images`. El carrusel las rota sin tocar código.
+**Las imágenes definitivas y el año de cada proyecto.** Las pasa Iván; van en
+`gallery` y `year`, en `projects.ts`. Ver
+[`capturas-de-proyectos.md`](capturas-de-proyectos.md).
 
 ---
 

@@ -1,107 +1,93 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState, useSyncExternalStore, type FocusEvent } from 'react'
 import { t } from '../idioma'
 import { projects } from '../data/projects'
-import { Carrusel, type ControlCarrusel } from './carrusel/Carrusel'
-import { VentanaProyecto } from './VentanaProyecto'
+import { FichaProyecto } from './FichaProyecto'
+import { ImagenesQueRotan } from './ImagenesQueRotan'
+import { cerrarProyecto, enlaceDeProyecto, escucharHash, proyectoDelHash } from './proyectoAbierto'
 
-const flecha =
-  'grid size-11 place-items-center border border-brand-cream/25 text-xl transition-colors hover:border-brand-green-soft hover:text-brand-green-soft focus-visible:outline-brand-green-soft'
+/** Una ventana baja no deja lugar para clavar las tarjetas: ahí pasan de largo. */
+const CLAVADA = '[@media(min-height:600px)]:sticky'
 
-/** La portada, el caso y la demo siempre muestran el mismo proyecto. */
+/**
+ * Lo que hicimos: cada proyecto queda clavado bajo el título y el que sigue sube
+ * y lo tapa. Es `position: sticky` y nada más: lo mueve el navegador.
+ */
 export function Presentacion() {
-  const [activo, setActivo] = useState(0)
-  const [visible, setVisible] = useState(false)
-  const [ampliada, setAmpliada] = useState(false)
-  const [conFoco, setConFoco] = useState(false)
-  const carrusel = useRef<ControlCarrusel>(null)
-  const ficha = useRef<HTMLElement>(null)
-  const demo = useRef<HTMLDivElement>(null)
-  const obra = projects[activo]
-
-  // Al llegar a la demo se detiene la deriva. Las flechas y el arrastre siguen
-  // disponibles, incluso si el lienzo ya quedó arriba de la pantalla.
-  useEffect(() => {
-    const zona = demo.current
-    if (!zona) return
-    // No alcanza con que asomen los botones al pie de una pantalla alta.
-    const obs = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), {
-      rootMargin: '0px 0px -144px 0px',
-    })
-    obs.observe(zona)
-    return () => obs.disconnect()
+  const obra = proyectoDelHash(useSyncExternalStore(escucharHash, () => window.location.hash))
+  const desdeLaLista = useRef(false)
+  const lista = useRef<HTMLOListElement>(null)
+  /** El proyecto con el mouse o el foco encima: el que va pasando sus imágenes. */
+  const [encima, setEncima] = useState<string | null>(null)
+  const soltar = (id: string) => setEncima((e) => (e === id ? null : e))
+  const cerrar = useCallback(() => {
+    cerrarProyecto(desdeLaLista.current)
+    desdeLaLista.current = false
   }, [])
 
-  const elegir = (indice: number) => {
-    setActivo(indice)
-    ficha.current?.focus({ preventScroll: true })
-    ficha.current?.scrollIntoView({ block: 'start' })
+  // Con Tab se llega a una tarjeta tapada por la siguiente, y el navegador la da
+  // por visible: se la lleva a donde se la ve entera.
+  const destapar = (e: FocusEvent<HTMLAnchorElement>, indice: number) => {
+    const tarjetas = lista.current?.children
+    if (!tarjetas || !e.currentTarget.matches(':focus-visible')) return
+    let y = lista.current!.getBoundingClientRect().top + window.scrollY
+    for (let i = 0; i < indice; i++) y += (tarjetas[i] as HTMLElement).offsetHeight
+    window.scrollTo({ top: y - parseFloat(getComputedStyle(tarjetas[indice]).top || '0'), behavior: 'instant' })
   }
-
-  const controles = (
-    <div className="flex shrink-0 items-center gap-2">
-      <span data-contador-proyecto className="mr-1 tipo-rotulo tabular-nums text-brand-cream/65 md:mr-2">
-        <span className="text-brand-green-soft">{String(activo + 1).padStart(2, '0')}</span>
-        {' / '}{String(projects.length).padStart(2, '0')}
-      </span>
-      <button type="button" onClick={() => carrusel.current?.mover(-1)} aria-label={t('Proyecto anterior', 'Previous project', 'Projeto anterior')} className={flecha}>
-        ←
-      </button>
-      <button type="button" onClick={() => carrusel.current?.mover(1)} aria-label={t('Proyecto siguiente', 'Next project', 'Próximo projeto')} className={flecha}>
-        →
-      </button>
-    </div>
-  )
 
   return (
     <div id="inicio" className="bg-black px-[clamp(18px,4vw,48px)] pb-14 sm:pb-24">
-      <section id="proyectos" className="pt-14">
-        <h2 data-revela className="revela tipo-titulo">{t('Lo que hicimos', 'Our work', 'Nossos projetos')}</h2>
-
-        {/* A todo el ancho para que la lente doble la tira contra los bordes. */}
-        <div className="-mx-[clamp(18px,4vw,48px)] mt-4 h-[min(84vw,30rem)] sm:h-[min(32vw,64vh,48rem)]">
-          <Carrusel
-            ref={carrusel}
-            obras={projects}
-            onActivo={setActivo}
-            onElegir={elegir}
-            quieto={visible || conFoco || ampliada}
-          />
+      <section id="proyectos" aria-labelledby="titulo-proyectos">
+        <div className={`${CLAVADA} top-[var(--alto-barra)] z-10 flex h-[var(--alto-proyectos)] items-center bg-black`}>
+          <h2 id="titulo-proyectos" data-revela className="revela tipo-titulo whitespace-nowrap">
+            {t('Lo que hicimos', 'Our work', 'Nossos projetos')}
+          </h2>
         </div>
-        <p className="text-center tipo-rotulo text-brand-cream/55">{t('Arrastrá para recorrer · Tocá para probar', 'Drag to browse · Tap to try it out', 'Arraste para explorar · Toque para testar')}</p>
 
-        <article
-          ref={ficha}
-          tabIndex={-1}
-          aria-labelledby="proyecto-activo"
-          onFocus={() => setConFoco(true)}
-          onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget)) setConFoco(false)
-          }}
-          className="mt-8 scroll-mt-[var(--alto-barra)] border-t border-brand-hair pt-6 outline-none sm:mt-12"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
-            <div aria-live="polite" aria-atomic="true" className="min-w-0 flex-[1_1_30rem]">
-              <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
-                <h3 id="proyecto-activo" className="font-display text-[clamp(1.75rem,3.2vw,3.75rem)] font-bold uppercase leading-none">
-                  {obra.name}
-                </h3>
-                <span className="tipo-rotulo text-brand-green-soft">{obra.category}</span>
-              </div>
-              <p className="mt-2.5 tipo-texto text-brand-cream/75">{obra.tagline}</p>
-            </div>
-            {controles}
-          </div>
-
-          <div ref={demo} className="mt-5">
-            <VentanaProyecto
-              obra={obra}
-              ampliada={ampliada}
-              onAmpliar={setAmpliada}
-              controles={controles}
-            />
-          </div>
-        </article>
+        <ol ref={lista}>
+          {/* El `after` tapa lo que sobresalga de una tarjeta anterior más alta. */}
+          {projects.map((p, i) => (
+            <li key={p.id} className={`${CLAVADA} top-[calc(var(--alto-barra)+var(--alto-proyectos))] border-t border-brand-hair bg-black py-4 [@media(min-height:600px)]:after:absolute after:inset-x-0 after:top-full after:h-24 after:bg-black`}>
+              <a
+                href={enlaceDeProyecto(p.id)}
+                aria-labelledby={`proyecto-${p.id}`}
+                aria-describedby={`proyecto-${p.id}-que`}
+                onClick={(e) => { desdeLaLista.current = !(e.ctrlKey || e.metaKey || e.shiftKey) }}
+                onPointerEnter={(e) => { if (e.pointerType !== 'touch') setEncima(p.id) }}
+                onPointerLeave={() => soltar(p.id)}
+                onFocus={(e) => {
+                  destapar(e, i)
+                  if (e.currentTarget.matches(':focus-visible')) setEncima(p.id)
+                }}
+                onBlur={() => soltar(p.id)}
+                className="group grid gap-x-3 gap-y-4 outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-green-soft md:grid-cols-[58fr_42fr]"
+              >
+                <div className="overflow-hidden border border-brand-hair">
+                  <ImagenesQueRotan
+                    imagenes={p.gallery}
+                    rota={encima === p.id && !obra}
+                    className="aspect-video max-h-[calc(100dvh-var(--alto-barra)-var(--alto-proyectos)-2.25rem)] w-full transition-transform duration-700 group-hover:scale-[1.02] motion-reduce:transition-none"
+                  />
+                </div>
+                <div className="flex flex-col justify-between gap-4">
+                  <div className="flex flex-col gap-x-6 gap-y-2.5 md:flex-row-reverse md:items-start md:justify-between">
+                    <h3 id={`proyecto-${p.id}`} className="tipo-subtitulo transition-colors group-hover:text-brand-green-soft md:max-w-[45%] md:text-right">
+                      {p.name}
+                    </h3>
+                    <p id={`proyecto-${p.id}-que`} className="tipo-texto leading-normal text-brand-cream/75 md:max-w-[24rem] md:min-w-0 md:flex-1">
+                      {p.description}
+                    </p>
+                  </div>
+                  <ul className="tipo-texto leading-normal">
+                    {p.category.split(' · ').map((tipo) => <li key={tipo}>{tipo}</li>)}
+                  </ul>
+                </div>
+              </a>
+            </li>
+          ))}
+        </ol>
       </section>
+
+      {obra && <FichaProyecto obra={obra} onCerrar={cerrar} />}
     </div>
   )
 }

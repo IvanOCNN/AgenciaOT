@@ -313,6 +313,9 @@ del tono del techo.
 
 ### El carrusel de Lo que hicimos (2026-12-01)
 
+**Retirado el 2026-12-25**: ya no hay un segundo contexto WebGL en la página. Lo de
+abajo queda como registro.
+
 Va en **su propio contexto WebGL**, aparte del de la escena, y sólo dibuja
 mientras se ve; la escena para cuando el panel la tapa, así que no corren los
 dos a la vez. Lo que ocupa mientras está montado:

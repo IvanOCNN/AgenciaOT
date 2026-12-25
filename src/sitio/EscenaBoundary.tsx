@@ -30,7 +30,7 @@ export function PortadaPlana({ motivo }: { motivo?: string }) {
 
       <div className="relative mx-auto w-full max-w-[62rem]">
         <p className="tipo-rotulo text-brand-green-soft">
-          {t('Chaco y Corrientes, Argentina', 'Chaco and Corrientes, Argentina', 'Chaco e Corrientes, Argentina')}
+          Argentina
         </p>
 
         <h1 className="mt-5">
