@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { t } from '../idioma'
 import { team } from '../data/team'
 import { Terminal } from './Terminal'
 
@@ -40,20 +41,23 @@ export function Equipo() {
         className="revela grid gap-x-10 gap-y-7 px-[clamp(18px,4vw,48px)] pb-11 pt-10 sm:grid-cols-[repeat(auto-fit,minmax(280px,1fr))]"
       >
         <h2 className="tipo-titulo break-words">
-          Quiénes{' '}
+          {t('Quiénes', 'Who', 'Quem')}{' '}
           <br />
-          somos
+          {t('somos', 'we are', 'somos')}
         </h2>
         <p className="self-end tipo-texto text-brand-cream/70">
-          Somos una agencia de cuatro programadores del NEA argentino, los mismos que ves
-          trabajando en el estudio de arriba. Tocá una foto para conocernos.
+          {t(
+            'Somos una agencia de cuatro programadores del NEA argentino, los mismos que ves trabajando en el estudio de arriba. Tocá una foto para conocernos.',
+            'We’re a team of four developers from northeastern Argentina. That’s us working in the studio above. Tap a photo to meet us.',
+            'Somos quatro desenvolvedores do nordeste da Argentina. Somos nós que você vê trabalhando no estúdio acima. Toque em uma foto para nos conhecer.',
+          )}
         </p>
       </div>
 
       {/* Fotos en 2×2 a la izquierda y la terminal en el espacio que queda; en celular se apilan. */}
       <div className={`${tira} grid items-start gap-x-8 gap-y-6 pb-10 pt-[26px] lg:grid-cols-[minmax(0,24rem)_minmax(0,44rem)] lg:justify-center`}>
         <div className="min-w-0">
-          <p className={`${rotulo} mb-[18px]`}>El equipo · {String(team.length).padStart(2, '0')}</p>
+          <p className={`${rotulo} mb-[18px]`}>{t('El equipo', 'The team', 'A equipe')} · {String(team.length).padStart(2, '0')}</p>
           <ul className="grid list-none grid-cols-2 gap-2.5 p-0">
             {team.map((m) => {
               const activo = m.id === elegido
@@ -79,7 +83,7 @@ export function Equipo() {
                         className="flex-none whitespace-nowrap tipo-rotulo"
                         style={{ color: m.accentColor }}
                       >
-                        {activo ? 'Cerrar' : 'Ver +'}
+                        {activo ? t('Cerrar', 'Close', 'Fechar') : t('Ver +', 'View +', 'Ver +')}
                       </span>
                     </span>
                     {activo && (
@@ -107,12 +111,16 @@ export function Equipo() {
       >
         <div className="min-w-0">
           <h3 className="tipo-subtitulo break-words">
-            El cowork,
+            {t('El cowork,', 'Our coworking space', 'Nosso coworking')}
             <br />
-            en timelapse
+            {t('en timelapse', 'in time-lapse', 'em time-lapse')}
           </h3>
           <p className="mt-4 tipo-texto text-brand-cream/70">
-            Un día de trabajo, desde que llega el primero hasta que el último apaga la luz.
+            {t(
+              'Un día de trabajo, desde que llega el primero hasta que el último apaga la luz.',
+              'A day at work, from the first person through the door to the last one to turn out the lights.',
+              'Um dia de trabalho, da chegada do primeiro à saída do último, que apaga a luz.',
+            )}
           </p>
         </div>
         <div className="relative min-w-0 overflow-hidden border border-brand-hair sm:col-span-2">
@@ -126,7 +134,7 @@ export function Equipo() {
             loop
             playsInline
             preload="none"
-            aria-label="Timelapse del cowork: un día entero de trabajo"
+            aria-label={t('Timelapse del cowork: un día entero de trabajo', 'A full day at our coworking space in time-lapse', 'Um dia inteiro de trabalho no coworking em time-lapse')}
             className="block h-auto w-full"
           />
           <button
@@ -135,7 +143,7 @@ export function Equipo() {
             aria-pressed={pausado}
             className="absolute bottom-3 right-3 border border-brand-cream/30 bg-black/70 px-3 py-1.5 tipo-rotulo text-brand-cream transition-colors hover:border-brand-green-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-green-soft"
           >
-            {pausado ? 'Reproducir' : 'Pausar'}
+            {pausado ? t('Reproducir', 'Play', 'Reproduzir') : t('Pausar', 'Pause', 'Pausar')}
           </button>
         </div>
       </div>
@@ -145,29 +153,32 @@ export function Equipo() {
         className={`revela ${tira} grid items-center gap-x-10 gap-y-7 pb-10 pt-[34px] sm:grid-cols-[repeat(auto-fit,minmax(240px,1fr))]`}
       >
         <h3 className="tipo-subtitulo break-words">
-          Desde el
+          {t('Desde el', 'Based in', 'No nordeste')}
           <br />
-          NEA
+          {t('NEA', 'northeastern Argentina', 'da Argentina')}
         </h3>
         <div className="flex min-w-0 justify-center border border-brand-hair p-4">
           <img loading="lazy" decoding="async"
             src="/img/mapa.webp"
-            alt="Mapa de Argentina"
+            alt={t('Mapa de Argentina', 'Map of Argentina', 'Mapa da Argentina')}
             className="block h-[292px] w-auto max-w-full object-contain opacity-90"
           />
         </div>
         <p className="tipo-texto text-brand-cream/70">
-          Trabajamos desde Resistencia y Corrientes con equipos de todo el país.
-          Hablás directamente con quienes diseñan y desarrollan tu sistema.
+          {t(
+            'Trabajamos desde Resistencia y Corrientes con equipos de todo el país. Hablás directamente con quienes diseñan y desarrollan tu sistema.',
+            'From Resistencia and Corrientes, we work with teams across Argentina. You talk directly to the people who design and build your system.',
+            'Trabalhamos em Resistencia e Corrientes com equipes de toda a Argentina. Você fala diretamente com quem projeta e desenvolve seu sistema.',
+          )}
         </p>
       </div>
 
       <div
         className={`${tira} flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5 pb-[26px] pt-[18px]`}
       >
-        <p className={rotulo}>Resistencia · Corrientes · Trabajo remoto</p>
+        <p className={rotulo}>Resistencia · Corrientes · {t('Trabajo remoto', 'Remote work', 'Trabalho remoto')}</p>
         <p className="tipo-rotulo text-brand-green-soft">
-          Nordeste argentino
+          {t('Nordeste argentino', 'Northeastern Argentina', 'Nordeste da Argentina')}
         </p>
       </div>
     </div>

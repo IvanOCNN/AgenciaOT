@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import { t } from '../idioma'
 import { Cortina } from './Cortina'
 import { EscenaBoundary, PortadaPlana } from './EscenaBoundary'
 import { haywebgl } from './webgl'
@@ -32,7 +33,7 @@ export function Portada() {
   // Se pregunta antes de montar nada. Sin WebGL el `<Canvas>` no tiene forma de
   // funcionar, y traerse el chunk de three —el 90% del peso— para que después
   // no se dibuje es hacerle bajar megabytes al navegador que menos puede.
-  if (!haywebgl()) return <PortadaPlana motivo="el navegador no tiene WebGL disponible" />
+  if (!haywebgl()) return <PortadaPlana motivo={t('el navegador no tiene WebGL disponible', 'WebGL is unavailable in this browser', 'o WebGL está indisponível neste navegador')} />
 
   return (
     <EscenaBoundary>

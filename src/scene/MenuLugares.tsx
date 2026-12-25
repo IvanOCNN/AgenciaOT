@@ -1,3 +1,4 @@
+import { t } from '../idioma'
 import { isMuted, setMuted } from './audio/sfx'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
@@ -81,7 +82,7 @@ export function MenuLugares({ lugares, actual, onElegir, visible }: Props) {
       inert={!visible}
       className={`relative transition-opacity duration-700 ease-out ${visible ? 'opacity-100' : 'opacity-0'}`}
     >
-      <nav aria-label="Secciones" className={`flex flex-col items-center ${SOMBRA}`}>
+      <nav aria-label={t('Secciones', 'Sections', 'Seções')} className={`flex flex-col items-center ${SOMBRA}`}>
         {/* Dónde estás parado: sólo lo anuncia el lector de pantalla. */}
         <p aria-live="polite" className="sr-only">
           {actual.detalle}
@@ -92,7 +93,7 @@ export function MenuLugares({ lugares, actual, onElegir, visible }: Props) {
           {rincones.length > 0 && (
             <>
               <span aria-hidden="true" className="hidden bg-brand-hair min-[900px]:mx-5 min-[900px]:block min-[900px]:h-3 min-[900px]:w-px" />
-              <ul aria-label="Rincones del estudio" className="flex flex-wrap items-center justify-center gap-x-2 sm:gap-x-5">
+              <ul aria-label={t('Rincones del estudio', 'Around the studio', 'Cantos do estúdio')} className="flex flex-wrap items-center justify-center gap-x-2 sm:gap-x-5">
                 {rincones.map(boton)}
               </ul>
             </>
@@ -137,9 +138,9 @@ function SonidoMovil() {
         setMuted(!silencio)
         guardar(!silencio)
       }}>
-      Efectos de sonido
+      {t('Efectos de sonido', 'Sound effects', 'Efeitos sonoros')}
       <span aria-hidden="true" className={silencio ? 'text-brand-cream/65' : 'text-brand-green-soft'}>
-        {silencio ? 'No' : 'Sí'}
+        {silencio ? t('No', 'Off', 'Não') : t('Sí', 'On', 'Sim')}
       </span>
     </button>
   )

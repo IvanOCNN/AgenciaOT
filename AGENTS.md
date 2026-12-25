@@ -172,6 +172,7 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 **Parámetros de URL para desarrollo:**
 
 ```
+?idioma=en  fuerza la landing en inglés para esta visita. También es, pt y auto (src/idioma.ts)
 ?ajustar  cámara libre con el mouse, y en pantalla los números para `lugaresCuarto`, en `estudio.ts`;
           con &desde=x,y,z&hacia=x,y,z (metros de Blender) arranca ahí: ver-cerca.mjs
 ?debug    las medidas de la escena, sin tocar la cámara

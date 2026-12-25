@@ -1,4 +1,5 @@
 import { stack } from '../data/stack'
+import { t } from '../idioma'
 // Con `?url` el sprite sale con hash a /assets/, con caché inmutable, y no viaja en el JS.
 import sprite from '../data/stack.svg?url'
 
@@ -30,7 +31,7 @@ function Vuelta({ copia }: { copia?: boolean }) {
 export function TiraStack() {
   return (
     <section
-      aria-label="Con qué trabajamos"
+      aria-label={t('Con qué trabajamos', 'Our tech stack', 'Tecnologias que usamos')}
       className="-mx-[clamp(18px,4vw,48px)] mt-20 overflow-hidden border-y border-brand-hair py-10 [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)] sm:mt-32 sm:py-14 motion-reduce:[mask-image:none]"
     >
       <div

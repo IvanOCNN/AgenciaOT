@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { t } from '../idioma'
 import { projects } from '../data/projects'
 import { Carrusel, type ControlCarrusel } from './carrusel/Carrusel'
 import { VentanaProyecto } from './VentanaProyecto'
@@ -42,10 +43,10 @@ export function Presentacion() {
         <span className="text-brand-green-soft">{String(activo + 1).padStart(2, '0')}</span>
         {' / '}{String(projects.length).padStart(2, '0')}
       </span>
-      <button type="button" onClick={() => carrusel.current?.mover(-1)} aria-label="Proyecto anterior" className={flecha}>
+      <button type="button" onClick={() => carrusel.current?.mover(-1)} aria-label={t('Proyecto anterior', 'Previous project', 'Projeto anterior')} className={flecha}>
         ←
       </button>
-      <button type="button" onClick={() => carrusel.current?.mover(1)} aria-label="Proyecto siguiente" className={flecha}>
+      <button type="button" onClick={() => carrusel.current?.mover(1)} aria-label={t('Proyecto siguiente', 'Next project', 'Próximo projeto')} className={flecha}>
         →
       </button>
     </div>
@@ -54,7 +55,7 @@ export function Presentacion() {
   return (
     <div id="inicio" className="bg-black px-[clamp(18px,4vw,48px)] pb-14 sm:pb-24">
       <section id="proyectos" className="pt-14">
-        <h2 data-revela className="revela tipo-titulo">Lo que hicimos</h2>
+        <h2 data-revela className="revela tipo-titulo">{t('Lo que hicimos', 'Our work', 'Nossos projetos')}</h2>
 
         {/* A todo el ancho para que la lente doble la tira contra los bordes. */}
         <div className="-mx-[clamp(18px,4vw,48px)] mt-4 h-[min(84vw,30rem)] sm:h-[min(32vw,64vh,48rem)]">
@@ -66,7 +67,7 @@ export function Presentacion() {
             quieto={visible || conFoco || ampliada}
           />
         </div>
-        <p className="text-center tipo-rotulo text-brand-cream/55">Arrastrá para recorrer · Tocá para probar</p>
+        <p className="text-center tipo-rotulo text-brand-cream/55">{t('Arrastrá para recorrer · Tocá para probar', 'Drag to browse · Tap to try it out', 'Arraste para explorar · Toque para testar')}</p>
 
         <article
           ref={ficha}

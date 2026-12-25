@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { t } from '../idioma'
 import { Portada } from './Portada'
 import { Hero } from './Hero'
 import { Servicios } from './Servicios'
@@ -80,7 +81,7 @@ export function Sitio() {
   const textoPie = (
     <p className="flex items-center gap-2 tipo-rotulo text-brand-cream/50">
       <MarcaInicio pie />
-      Chaco y Corrientes, Argentina
+      {t('Chaco y Corrientes, Argentina', 'Chaco and Corrientes, Argentina', 'Chaco e Corrientes, Argentina')}
     </p>
   )
 
@@ -90,7 +91,7 @@ export function Sitio() {
         href="#contenido"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-brand-cream focus:px-5 focus:py-2 focus:font-mono focus:text-xs focus:uppercase focus:tracking-[0.2em] focus:text-brand-ink"
       >
-        Saltar a la información
+        {t('Saltar a la información', 'Skip to content', 'Ir para o conteúdo')}
       </a>
 
       <Barra seccion={seccion} />

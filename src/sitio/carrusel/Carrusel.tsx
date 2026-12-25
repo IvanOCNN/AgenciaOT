@@ -1,5 +1,6 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import type { Project } from '../../data/projects'
+import { t } from '../../idioma'
 import { haywebgl } from '../webgl'
 import { PROPORCION, anchoTarjeta, dibujarPortadas, portadaCompleta } from './portadas'
 import type { Motor } from './motor'
@@ -129,7 +130,7 @@ export function Carrusel({ obras, onActivo, onElegir, quieto = false, ref }: Pro
             }}
             className="block w-[80vw] flex-none snap-center sm:w-[min(33.3vw,760px)]"
           >
-            <img src={src} alt={`Ver ${obras[i].name}`} className="block w-full" />
+            <img src={src} alt={`${t('Ver', 'View', 'Ver')} ${obras[i].name}`} className="block w-full" />
           </button>
         ))}
       </div>
@@ -141,8 +142,12 @@ export function Carrusel({ obras, onActivo, onElegir, quieto = false, ref }: Pro
       ref={lienzo}
       tabIndex={0}
       role="group"
-      aria-roledescription="carrusel"
-      aria-label="Proyectos. Arrastrá o usá las flechas para recorrerlos y Enter para probar el del centro."
+      aria-roledescription={t('carrusel', 'carousel', 'carrossel')}
+      aria-label={t(
+        'Proyectos. Arrastrá o usá las flechas para recorrerlos y Enter para probar el del centro.',
+        'Projects. Drag or use the arrow keys to browse. Press Enter to try the project in the center.',
+        'Projetos. Arraste ou use as teclas de seta para navegar. Pressione Enter para testar o projeto do centro.',
+      )}
       className="block h-full w-full cursor-grab touch-pan-y outline-none select-none focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-brand-green-soft active:cursor-grabbing"
     />
   )

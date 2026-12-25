@@ -1,4 +1,5 @@
 import type { SVGProps } from 'react'
+import { t } from '../idioma'
 import { volverAlInicio } from './saltos'
 
 /**
@@ -17,7 +18,7 @@ export function MarcaInicio({ cerrarMenu, pie = false }: { cerrarMenu?: () => vo
   return (
     <a
       href="#estudio"
-      aria-label="OT Web · Volver al inicio del estudio"
+      aria-label={t('OT Web · Volver al inicio del estudio', 'OT Web · Back to the studio entrance', 'OT Web · Voltar ao início do estúdio')}
       onClick={(e) => {
         if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
         cerrarMenu?.()

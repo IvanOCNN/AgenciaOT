@@ -1,3 +1,4 @@
+import { t } from '../idioma'
 import { useSyncExternalStore } from 'react'
 import { actoVivo, escucharActo, publicarSeccion } from './seccionActiva'
 import { ID_MENU, escucharSinEscena, haySinEscena, saltarA } from './saltos'
@@ -8,9 +9,9 @@ import { Traducir } from './Traducir'
 import { irAAnclaMovil, useMenuMovil } from './navegacionMovil'
 
 const SECCIONES = [
-  { id: 'inicio', nombre: 'Inicio' },
-  { id: 'servicios', nombre: 'Servicios' },
-  { id: 'equipo', nombre: 'Equipo' },
+  { id: 'inicio', nombre: t('Inicio', 'Home', 'Início') },
+  { id: 'servicios', nombre: t('Servicios', 'Services', 'Serviços') },
+  { id: 'equipo', nombre: t('Equipo', 'Team', 'Equipe') },
 ]
 
 /**
@@ -48,7 +49,7 @@ export function Barra({ seccion }: { seccion: string }) {
             }}
           />
         ) : (
-          <nav aria-label="Secciones" className="pointer-events-auto flex justify-center gap-1">
+          <nav aria-label={t('Secciones', 'Sections', 'Seções')} className="pointer-events-auto flex justify-center gap-1">
             {SECCIONES.map((s) => (
               <button
                 key={s.id}
@@ -76,7 +77,7 @@ export function Barra({ seccion }: { seccion: string }) {
           href="#contacto"
           className={`hidden border border-brand-cream/20 px-2 py-2.5 tipo-cta text-brand-cream/70 hover:border-brand-green-soft hover:text-brand-green-soft min-[900px]:block min-[1120px]:px-4.5 ${costado}`}
         >
-          Contacto
+          {t('Contacto', 'Contact', 'Contato')}
         </a>
         <Musica />
       </div>

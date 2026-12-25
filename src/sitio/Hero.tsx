@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { t } from '../idioma'
 import { Marca } from './Marca'
 import { publicarSeccion } from './seccionActiva'
 import { trazar } from './trazado'
@@ -42,10 +43,10 @@ export function Hero() {
             id="titular"
             className="trazado-lleno font-display text-[10.4vw] font-extrabold uppercase leading-[0.86] tracking-[-0.025em] 2xl:text-[10rem]"
           >
-            <span className="block">Agencia de</span>
-            <span className="block pl-[12vw] sm:pl-[16vw]">desarrollo</span>
+            <span className="block">{t('Agencia de', 'Software', 'Agência de')}</span>
+            <span className="block pl-[12vw] sm:pl-[16vw]">{t('desarrollo', 'development', 'software')}</span>
             <span className="block">
-              de software
+              {t('de software', 'agency', 'sob medida')}
               <span aria-hidden="true" className="ml-[0.1em] inline-block size-[0.16em] bg-brand-green-soft" />
             </span>
           </h1>
@@ -59,7 +60,7 @@ export function Hero() {
           href="#estudio"
           className="w-fit tipo-texto text-brand-cream/70 underline underline-offset-4 transition-colors hover:text-brand-cream"
         >
-          Volvé al estudio ↑
+          {t('Volvé al estudio ↑', 'Back to the studio ↑', 'Voltar ao estúdio ↑')}
         </a>
         <a
           href="#proyectos"
@@ -71,7 +72,7 @@ export function Hero() {
           }}
           className="w-fit tipo-texto text-brand-cream/70 underline underline-offset-4 transition-colors hover:text-brand-cream"
         >
-          Ver lo que hicimos
+          {t('Ver lo que hicimos', 'See our work', 'Ver nossos projetos')}
         </a>
       </div>
 

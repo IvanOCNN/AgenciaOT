@@ -1,3 +1,4 @@
+import { t } from '../../idioma'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { disponible, objetos } from '../../data/objetos'
 import type { ObjetoInspeccionable } from '../../data/objetos'
@@ -45,7 +46,7 @@ export function MarcasInspeccion({ lugar, onIr, onVolver }: { lugar: Lugar; onIr
   if (lugar.id !== lugarEstante.id) return null
   return (
     <>
-      <ul aria-label="Objetos del estante" className="absolute inset-0">
+      <ul aria-label={t('Objetos del estante', 'Objects on the shelf', 'Objetos da estante')} className="absolute inset-0">
         {objetos
           .filter((o) => disponible(o, lugar))
           .map((o) => (
@@ -95,7 +96,7 @@ function SenalEstante({ onIr }: { onIr: () => void }) {
           onClick={onIr}
           className={`pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap px-2 py-1 text-brand-cream hover:text-brand-green-soft focus-visible:text-brand-green-soft sombra-rotulo ${LETRA} ${FOCO}`}
         >
-          [Ir al estante]
+          {t('[Ir al estante]', '[Go to shelf]', '[Ir à estante]')}
         </button>
       </div>
     </>
@@ -110,7 +111,7 @@ function MarcaObjeto({ objeto, lugar }: { objeto: ObjetoInspeccionable; lugar: s
     <li ref={nodo} data-ve="false" inert className={`pointer-events-none absolute left-0 top-0 z-20 ${APARECE}`}>
       <button
         type="button"
-        aria-label={`Mirar de cerca: ${objeto.nombre}`}
+        aria-label={`${t('Mirar de cerca:', 'Inspect:', 'Ver de perto:')} ${objeto.nombre}`}
         onFocus={() => pedir(objeto.id)}
         onClick={() => {
           pedir(objeto.id)
@@ -155,7 +156,7 @@ function Volver({ onVolver }: { onVolver: () => void }) {
       onClick={onVolver}
       className={`absolute bottom-6 left-6 z-20 flex pointer-coarse:hidden items-center gap-2 text-brand-cream/80 hover:text-brand-cream focus-visible:text-brand-cream ${LETRA} ${SOMBRA} ${FOCO}`}
     >
-      <span aria-hidden="true">◂</span> Volver al inicio <span aria-hidden="true" className="text-brand-cream/50">[Esc]</span>
+      <span aria-hidden="true">◂</span> {t('Volver al inicio', 'Back to home', 'Voltar ao início')} <span aria-hidden="true" className="text-brand-cream/50">[Esc]</span>
     </button>
   )
 }

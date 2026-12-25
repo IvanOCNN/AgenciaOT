@@ -1,3 +1,4 @@
+import { t } from '../idioma'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { publicarSeccion } from './seccionActiva'
 import { irAAnclaMovil } from './navegacionMovil'
@@ -92,7 +93,7 @@ export function MenuMovil({ secciones, rincones = [], actual, detalle, onElegir,
     <>
       <button
         type="button"
-        aria-label="Abrir menú"
+        aria-label={t('Abrir menú', 'Open menu', 'Abrir menu')}
         aria-haspopup="dialog"
         aria-expanded={abierto}
         aria-controls="menu-movil"
@@ -108,7 +109,7 @@ export function MenuMovil({ secciones, rincones = [], actual, detalle, onElegir,
       <dialog
         ref={ventana}
         id="menu-movil"
-        aria-label="Menú de navegación"
+        aria-label={t('Menú de navegación', 'Navigation menu', 'Menu de navegação')}
         onClose={() => {
           if (ventana.current?.open) return
           destrabar()
@@ -118,7 +119,7 @@ export function MenuMovil({ secciones, rincones = [], actual, detalle, onElegir,
       >
         <div className="sticky top-0 z-10 flex h-[var(--alto-barra)] shrink-0 items-center justify-between border-b border-brand-hair bg-black px-4">
           <MarcaInicio cerrarMenu={cerrar} />
-          <button type="button" aria-label="Cerrar menú" onClick={cerrar} className={`grid size-11 place-items-center text-brand-cream hover:text-brand-green-soft ${foco}`}>
+          <button type="button" aria-label={t('Cerrar menú', 'Close menu', 'Fechar menu')} onClick={cerrar} className={`grid size-11 place-items-center text-brand-cream hover:text-brand-green-soft ${foco}`}>
             <span aria-hidden="true" className="relative block size-6">
               <span className="absolute left-0 top-1/2 h-px w-6 rotate-45 bg-current" />
               <span className="absolute left-0 top-1/2 h-px w-6 -rotate-45 bg-current" />
@@ -126,7 +127,7 @@ export function MenuMovil({ secciones, rincones = [], actual, detalle, onElegir,
           </button>
         </div>
 
-        <nav aria-label="Secciones" onKeyDown={mover} className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-[clamp(20px,6vw,48px)] pb-[max(24px,env(safe-area-inset-bottom))] pt-[clamp(18px,4vh,44px)]">
+        <nav aria-label={t('Secciones', 'Sections', 'Seções')} onKeyDown={mover} className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-[clamp(20px,6vw,48px)] pb-[max(24px,env(safe-area-inset-bottom))] pt-[clamp(18px,4vh,44px)]">
           {detalle && <p aria-live="polite" className="sr-only">{detalle}</p>}
           <ul className="divide-y divide-brand-hair border-b border-brand-hair">
             {secciones.map(destino => opcion(destino, grande))}
@@ -143,7 +144,7 @@ export function MenuMovil({ secciones, rincones = [], actual, detalle, onElegir,
                 }}
                 className={`${grande} text-brand-cream`}
               >
-                Proyectos
+                {t('Proyectos', 'Projects', 'Projetos')}
               </a>
             </li>
             <li>
@@ -151,13 +152,13 @@ export function MenuMovil({ secciones, rincones = [], actual, detalle, onElegir,
                 e.preventDefault()
                 navegar(() => irAAnclaMovil('contacto'))
               }} className={`${grande} text-brand-cream`}>
-                Contacto
+                {t('Contacto', 'Contact', 'Contato')}
               </a>
             </li>
           </ul>
           {rincones.length > 0 && (
             <div className="mt-7">
-              <h2 id="rincones-movil" className="tipo-rotulo text-brand-cream/65">Rincones del estudio</h2>
+              <h2 id="rincones-movil" className="tipo-rotulo text-brand-cream/65">{t('Rincones del estudio', 'Around the studio', 'Cantos do estúdio')}</h2>
               <ul aria-labelledby="rincones-movil" className="mt-3 grid grid-cols-2 gap-2">
                 {rincones.map(destino => opcion(destino, chico))}
               </ul>
@@ -169,7 +170,7 @@ export function MenuMovil({ secciones, rincones = [], actual, detalle, onElegir,
               <a data-menu-opcion href={contact.whatsapp} target="_blank" rel="noopener noreferrer" onClick={cerrar} className={enlaceContacto}>
                 WhatsApp <span aria-hidden="true" className="text-brand-green-soft">↗</span>
               </a>
-              <a data-menu-opcion href={contact.gmail} target="_blank" rel="noopener noreferrer" onClick={cerrar} aria-label={`Escribir a ${contact.email} en Gmail`} className={enlaceContacto}>
+              <a data-menu-opcion href={contact.gmail} target="_blank" rel="noopener noreferrer" onClick={cerrar} aria-label={`${t('Escribir a', 'Email', 'Escrever para')} ${contact.email} ${t('en Gmail', 'via Gmail', 'no Gmail')}`} className={enlaceContacto}>
                 {contact.email} <span aria-hidden="true" className="text-brand-green-soft">↗</span>
               </a>
             </div>

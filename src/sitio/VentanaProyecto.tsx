@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Project } from '../data/projects'
+import { t } from '../idioma'
 import { caseStudies } from '../data/caseStudies'
 
 import { Recorrido } from './Recorrido'
@@ -61,10 +62,10 @@ export function VentanaProyecto({ obra, ampliada, onAmpliar, controles }: Props)
   const vista = paso.proyecto === obra.id ? paso.vista : caso.initial
   const [titulo, pista] = caso.screens[vista] ?? caso.screens[caso.initial]
   const partes = [
-    ['El problema', caso.problem],
-    ['Qué hicimos', caso.solution],
-    ['Por qué así', caso.why],
-    ['Con qué', obra.stack.join(' · ')],
+    [t('El problema', 'The challenge', 'O desafio'), caso.problem],
+    [t('Qué hicimos', 'What we built', 'O que desenvolvemos'), caso.solution],
+    [t('Por qué así', 'Why this approach', 'Por que fizemos assim'), caso.why],
+    [t('Con qué', 'Tech stack', 'Tecnologias'), obra.stack.join(' · ')],
   ]
 
   return (
@@ -74,11 +75,11 @@ export function VentanaProyecto({ obra, ampliada, onAmpliar, controles }: Props)
           <svg aria-hidden viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-4">
             <path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5" />
           </svg>
-          Ampliar demo
+          {t('Ampliar demo', 'Expand demo', 'Ampliar demo')}
         </button>
         {obra.url && (
           <a href={obra.url} target="_blank" rel="noopener noreferrer" className={`${accion} text-brand-green-soft`}>
-            Ver el sitio <span aria-hidden="true" className="text-base">↗</span>
+            {t('Ver el sitio', 'Visit site', 'Visitar site')} <span aria-hidden="true" className="text-base">↗</span>
           </a>
         )}
       </div>
@@ -87,10 +88,10 @@ export function VentanaProyecto({ obra, ampliada, onAmpliar, controles }: Props)
         <div
           ref={enPagina}
           role="region"
-          aria-label={`Demo interactiva de ${obra.name}`}
+          aria-label={t(`Demo interactiva de ${obra.name}`, `${obra.name} interactive demo`, `Demo interativa de ${obra.name}`)}
           className="min-h-64 min-w-0 [&_.overscroll-contain]:overscroll-y-auto"
         />
-        <aside aria-label="Sobre el proyecto" className="grid min-w-0 gap-5 sm:grid-cols-2 lg:grid-cols-1">
+        <aside aria-label={t('Sobre el proyecto', 'About the project', 'Sobre o projeto')} className="grid min-w-0 gap-5 sm:grid-cols-2 lg:grid-cols-1">
           <div aria-live="polite" aria-atomic="true" className="hidden border-l-2 border-brand-green-soft pl-4 md:block sm:col-span-2 lg:col-span-1">
             <p className="tipo-rotulo text-brand-green-soft">{titulo}</p>
             <p className="mt-2 tipo-texto text-brand-cream">{pista}</p>
@@ -106,7 +107,7 @@ export function VentanaProyecto({ obra, ampliada, onAmpliar, controles }: Props)
 
       <dialog
         ref={ventana}
-        aria-label={`Demo de ${obra.name}`}
+        aria-label={t(`Demo de ${obra.name}`, `${obra.name} demo`, `Demo de ${obra.name}`)}
         onClose={() => onAmpliar(false)}
         onClick={(e) => { if (e.target === e.currentTarget) onAmpliar(false) }}
         className="m-auto h-dvh max-h-dvh w-full max-w-none overscroll-contain bg-brand-ink text-brand-cream backdrop:bg-black/85 md:h-auto md:max-h-[96dvh] md:w-[min(92vw,80rem)] md:border md:border-brand-hair"
@@ -116,7 +117,7 @@ export function VentanaProyecto({ obra, ampliada, onAmpliar, controles }: Props)
             <span className="min-w-0 break-words tipo-rotulo" aria-live="polite">{obra.name}</span>
             <div className="ml-auto flex shrink-0 items-center gap-2 max-md:[&_[data-contador-proyecto]]:hidden md:gap-3">
               {controles}
-              <button type="button" onClick={() => onAmpliar(false)} aria-label="Cerrar demo" className="grid size-11 place-items-center border border-brand-hair hover:text-brand-green-soft">✕</button>
+              <button type="button" onClick={() => onAmpliar(false)} aria-label={t('Cerrar demo', 'Close demo', 'Fechar demo')} className="grid size-11 place-items-center border border-brand-hair hover:text-brand-green-soft">✕</button>
             </div>
           </div>
           <p aria-live="polite" className="hidden px-5 pb-3 tipo-texto md:block">{pista}</p>
