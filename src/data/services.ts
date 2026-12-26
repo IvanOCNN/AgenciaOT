@@ -128,7 +128,7 @@ const email = 'otempresa@otempresa.com'
 export const contact = {
   email,
   gmail: `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}`,
-  whatsapp: 'https://wa.me/5493624560824',
+  whatsapp: 'https://wa.me/5493624318297',
   linkedin: 'https://www.linkedin.com/company/ot-dev/',
   instagram: 'https://www.instagram.com/otdevr/',
 }
