@@ -41,7 +41,7 @@ export function htmlSinJs(intro: string): string {
     })
     .join('')
   const gente = equipo
-    .map((m) => `<h3>${esc(m.fullName)}</h3><small>${esc(m.subtitle)} · ${esc(m.role)}</small><p>${esc(m.bio)}</p>`)
+    .map((m) => `<h3>${esc(m.fullName)}</h3><small>${esc(m.subtitle)} · ${esc(m.role)}</small><p>${esc(m.bio)}</p><p>${esc(m.specialties.join(' · '))}</p>`)
     .join('')
   return [
     `<style>${ESTILO.trim()}</style>`,

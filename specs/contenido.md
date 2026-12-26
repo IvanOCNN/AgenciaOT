@@ -146,7 +146,7 @@ Todo el contenido vive en `src/data/`, sin lógica de presentación:
 
 | archivo | qué tiene |
 |---|---|
-| `team.ts` | los cuatro: nombre, rol, bio, formación, skills, acento, rutas de modelo |
+| `team.ts` | los cuatro: nombre, rol, bio, especialidades, skills, acento, rutas de modelo |
 | `projects.ts` | fichas: nombre, cliente, categoría, descripción, features, stack |
 | `caseStudies.ts` | el relato de cada proyecto: problema, solución, por qué |
 | `services.ts` | la oferta |
@@ -304,6 +304,8 @@ al borde de la captura ampliada.
 **Equipo y contacto** (2026-12-21). La presentación de los cuatro programadores
 se lee sólo en Quiénes somos. El timelapse es la vista del cowork y
 va después de las fotos y la terminal, antes de «Desde Argentina» y su mapa.
+**La ficha de cada uno dice su rol, qué hace y sus especialidades, no qué
+estudia** (Iván, 2026-12-26): con las carreras en curso quedaba poco profesional.
 **El sitio dice Argentina y no Chaco, Corrientes ni el NEA** (Iván, 2026-12-25):
 nombrar las provincias daba a entender que sólo trabajamos ahí. El
 video se reproduce en bucle mientras está a la vista, con su botón de pausa.

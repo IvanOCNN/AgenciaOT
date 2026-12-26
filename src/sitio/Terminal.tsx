@@ -63,9 +63,10 @@ function renglones(persona?: TeamMember): Renglon[] {
     { texto: '' },
     { texto: persona.name.toUpperCase(), clase: 'crt-nombre' },
     { texto: persona.role, clase: 'crt-fuerte' },
-    { texto: persona.education },
     { texto: '' },
     { texto: persona.bio },
+    { texto: '' },
+    { texto: `${t('ESPECIALIDADES', 'SPECIALTIES', 'ESPECIALIDADES')} · ${persona.specialties.join(' · ')}` },
     { texto: '' },
     ...(persona.skills?.length
       ? [{ texto: `STACK · ${persona.skills.join(' · ')}`, clase: 'crt-tenue' }]

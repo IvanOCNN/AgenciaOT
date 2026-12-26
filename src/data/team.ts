@@ -18,8 +18,8 @@ export interface TeamMember {
   subtitle: string
   role: string
   bio: string
-  /** Carrera y casa de estudios */
-  education: string
+  /** En qué se especializa. Lo que estudia cada uno no va: pedido de Iván, 2026-12-26. */
+  specialties: string[]
   location?: string
   skills?: string[]
   modelPath: string
@@ -95,13 +95,13 @@ export const equipo: TeamMember[] = [
     name: 'Ivan',
     fullName: 'Ivan O. Connor',
     subtitle: t('Fundador', 'Founder', 'Fundador'),
-    role: t('Full-Stack Developer', 'Full-Stack Developer', 'Desenvolvedor full-stack'),
+    role: t('Desarrollador full-stack · Producto', 'Full-stack developer · Product', 'Desenvolvedor full-stack · Produto'),
     bio: t(
-      'Técnico recibido. Arma el producto de punta a punta, del schema de la base al último detalle de la interfaz.',
-      'A qualified IT technician, he builds products end to end, from the database schema to the finest details of the interface.',
-      'Formado em informática, desenvolve o produto de ponta a ponta, do esquema do banco de dados aos últimos detalhes da interface.',
+      'Arma el producto de punta a punta, del esquema de la base de datos al último detalle de la interfaz.',
+      'Builds products end to end, from the database schema to the finest details of the interface.',
+      'Desenvolve o produto de ponta a ponta, do esquema do banco de dados aos últimos detalhes da interface.',
     ),
-    education: t('Técnico en Informática — UNNE (recibido)', 'IT Technician — UNNE (graduated)', 'Técnico em Informática — UNNE (concluído)'),
+    specialties: [t('Producto de punta a punta', 'End-to-end product', 'Produto de ponta a ponta'), 'Interfaces', t('Modelado de datos', 'Data modeling', 'Modelagem de dados')],
     location: 'Corrientes, Argentina',
     skills: ['Java 21', 'Spring Boot', 'React', 'TypeScript', 'PostgreSQL', 'Three.js'],
     // v3: Meshy desde una foto + auto-rig de Mixamo, 31.073 triángulos.
@@ -128,17 +128,13 @@ export const equipo: TeamMember[] = [
     name: 'Fabricio',
     fullName: 'Fabricio Thompson',
     subtitle: t('Fundador', 'Founder', 'Fundador'),
-    role: t('Full-Stack Developer', 'Full-Stack Developer', 'Desenvolvedor full-stack'),
+    role: t('Desarrollador full-stack · Backend y datos', 'Full-stack developer · Back end and data', 'Desenvolvedor full-stack · Back-end e dados'),
     bio: t(
-      'Backend y datos como base, full-stack en la práctica. Se ocupa de que lo que sale a producción se mantenga en pie.',
-      'With a background in back-end development and data, he works across the stack and keeps systems running reliably in production.',
-      'Com experiência em back-end e dados, trabalha em todas as camadas do sistema e cuida da estabilidade das aplicações em produção.',
+      'Trabaja en todas las capas del sistema, con el backend y los datos como base. Se ocupa de que lo que sale a producción se mantenga en pie.',
+      'Works across the stack, with back-end development and data at the core, and keeps systems running reliably in production.',
+      'Trabalha em todas as camadas do sistema, com back-end e dados como base, e cuida da estabilidade das aplicações em produção.',
     ),
-    education: t(
-      'Tecnicatura en Programación — UTN FRRE (en curso)',
-      'Programming degree — UTN FRRE (in progress)',
-      'Curso superior de Programação — UTN FRRE (em andamento)',
-    ),
+    specialties: [t('Backend', 'Back end', 'Back-end'), t('Bases de datos', 'Databases', 'Bancos de dados'), t('Estabilidad en producción', 'Production reliability', 'Estabilidade em produção')],
     location: 'Chaco, Argentina',
     skills: ['Java 21', 'Spring Boot', 'Node.js', 'PostgreSQL', 'Docker', 'React'],
     // Modelo nuevo: Rodin con Keep Quads + Mixamo Standard Skeleton (65).
@@ -168,17 +164,13 @@ export const equipo: TeamMember[] = [
     name: 'Joaquín',
     fullName: 'Joaquín Brocal',
     subtitle: t('Co-fundador', 'Co-founder', 'Cofundador'),
-    role: t('Full-Stack · DevOps', 'Full-Stack · DevOps', 'Full-stack · DevOps'),
+    role: t('Desarrollador full-stack · DevOps', 'Full-stack developer · DevOps', 'Desenvolvedor full-stack · DevOps'),
     bio: t(
-      'Cuarto año de Ingeniería en Sistemas. Su terreno es la infraestructura: CI/CD, contenedores y deploys que no se caen.',
-      'A fourth-year systems engineering student, he specializes in infrastructure, from CI/CD and containers to reliable deployments.',
-      'Está no quarto ano de Engenharia de Sistemas. Sua especialidade é infraestrutura, com foco em CI/CD, contêineres e implantações confiáveis.',
+      'Se ocupa de la infraestructura: que cada versión se pruebe, se publique y quede funcionando sin cortes.',
+      'Runs the infrastructure, making sure every release is tested, shipped and kept up and running.',
+      'Cuida da infraestrutura: que cada versão seja testada, publicada e continue funcionando sem interrupções.',
     ),
-    education: t(
-      'Ingeniería en Sistemas de Información — UTN FRRE (4.º año)',
-      'Information Systems Engineering — UTN FRRE (4th year)',
-      'Engenharia de Sistemas de Informação — UTN FRRE (4º ano)',
-    ),
+    specialties: [t('Infraestructura', 'Infrastructure', 'Infraestrutura'), 'CI/CD', t('Contenedores y deploys', 'Containers and deployments', 'Contêineres e implantações')],
     location: 'Chaco, Argentina',
     skills: ['Docker', 'CI/CD', 'Railway', 'Cloudflare', 'PostgreSQL', 'TypeScript'],
     // v3: Meshy desde una foto + auto-rig de Mixamo, 31.019 triángulos.
@@ -206,17 +198,13 @@ export const equipo: TeamMember[] = [
     name: 'Danilo',
     fullName: 'Danilo Agustín Benitez',
     subtitle: t('Co-fundador', 'Co-founder', 'Cofundador'),
-    role: t('Full-Stack Developer', 'Full-Stack Developer', 'Desenvolvedor full-stack'),
+    role: t('Desarrollador full-stack · Frontend y APIs', 'Full-stack developer · Front end and APIs', 'Desenvolvedor full-stack · Front-end e APIs'),
     bio: t(
-      'Suma en todo el recorrido del producto, de la API a la pantalla, mientras termina la tecnicatura.',
-      'While finishing his programming degree, he works on every part of the product, from the API to the user interface.',
-      'Enquanto conclui o curso de Programação, trabalha em todas as etapas do produto, da API à interface.',
+      'Trabaja en todo el recorrido del producto, de la API a la pantalla que usa el cliente.',
+      'Works on every part of the product, from the API to the screen the customer uses.',
+      'Trabalha em todas as etapas do produto, da API à tela que o cliente usa.',
     ),
-    education: t(
-      'Tecnicatura en Programación — UTN FRRE (en curso)',
-      'Programming degree — UTN FRRE (in progress)',
-      'Curso superior de Programação — UTN FRRE (em andamento)',
-    ),
+    specialties: [t('Frontend', 'Front end', 'Front-end'), 'APIs', t('Integración', 'Integration', 'Integração')],
     location: 'Chaco, Argentina',
     skills: ['React', 'TypeScript', 'Node.js', 'Java', 'PostgreSQL', 'Tailwind'],
     // v3: Meshy desde una foto + auto-rig de Mixamo, 30.998 triángulos.
