@@ -1,6 +1,6 @@
 import { projects } from '../data/projects'
 import { contact, proceso, services } from '../data/services'
-import { equipo } from '../data/team'
+import { team } from '../data/team'
 import { stack } from '../data/stack'
 
 /**
@@ -40,7 +40,7 @@ export function htmlSinJs(intro: string): string {
       return `<h3>${nombre}</h3><small>${esc(p.category)}</small><p>${esc(p.description)}</p><p>${esc(p.stack.join(' · '))}</p>`
     })
     .join('')
-  const gente = equipo
+  const gente = team
     .map((m) => `<h3>${esc(m.fullName)}</h3><small>${esc(m.subtitle)} · ${esc(m.role)}</small><p>${esc(m.bio)}</p><p>${esc(m.specialties.join(' · '))}</p>`)
     .join('')
   return [

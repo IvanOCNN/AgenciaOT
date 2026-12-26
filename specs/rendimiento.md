@@ -754,7 +754,7 @@ de latencia. Los hitos se miden mirando los píxeles, con `medir-hitos.mjs`.*
 **17,1 MB del deploy eran archivos que no pide nadie.** Los `.fbx` de Mixamo y
 Rodin seguían en `public/` después de que todo pasara a glTF, y Vite copia esa
 carpeta entera a `dist/`: más de la mitad del sitio publicado era fuente muerta.
-Están en `origen/modelos/`, que es donde va lo que no se sirve.
+Fueron a `origen/`, que es donde va lo que no se sirve, y el 2026-12-26 salieron del repo.
 
 **El lightmap de la cabaña llegaba último.** `cabana-luz.webp` son 476 KB y no
 lo pide nadie hasta que `<Cabin>` monta, o sea cuando la cabaña ya bajó y se

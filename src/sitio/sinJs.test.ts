@@ -2,7 +2,7 @@ import indexHtml from '../../index.html?raw'
 import { describe, expect, it } from 'vitest'
 import { projects } from '../data/projects'
 import { contact, services } from '../data/services'
-import { equipo } from '../data/team'
+import { team } from '../data/team'
 import { conSinJs, htmlSinJs } from './sinJs'
 
 describe('el sitio sin JavaScript', () => {
@@ -11,7 +11,7 @@ describe('el sitio sin JavaScript', () => {
   it('trae los servicios, los proyectos, el equipo y el correo', () => {
     for (const s of services) expect(html).toContain(s.title)
     for (const p of projects) expect(html).toContain(p.name)
-    for (const m of equipo) expect(html).toContain(m.fullName)
+    for (const m of team) expect(html).toContain(m.fullName)
     expect(html).toContain(`href="mailto:${contact.email}"`)
     expect(html).toContain(`href="${contact.whatsapp}"`)
     expect(html).toContain(`href="${contact.gmail.replaceAll('&', '&amp;')}"`)

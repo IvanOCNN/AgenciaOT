@@ -10,26 +10,18 @@ Las fotos retiradas del portfolio y del equipo se guardan fuera de `public/`
 para que no se copien al sitio. La demo de cada proyecto reemplazó la foto
 de la mano y el timelapse quedó como única vista del cowork.
 
-## `modelos/`
-
-Los originales de los muebles, antes de adelgazarlos con
-`scripts/adelgazar-objeto.mjs`. Se guardan porque el adelgazado no es
-reversible: sin ellos no se puede volver a correr con otros números.
-
 ## `texturas/`
 
 Los PNG de las texturas PS1 del estudio: son la fuente, y `texturas.py` sólo
 pinta las que faltan. Ver [`specs/escena.md`](../specs/escena.md#las-texturas-son-ps1).
 `posters.png` la arma `scripts/posters.mjs`.
 
-## `posters/`
-
-Las cuatro imágenes de artistas que mandó Fabri el 2026-12-18 para colgar:
-The Beatles, Michael Jackson, Nirvana y Justin Bieber. **Son de terceros**, lo
-único del estudio que no es propio. `scripts/posters.mjs` las recorta y las
-pasa a la lámina.
-
 ## Lo que había acá y ya no está
+
+`modelos/` (los FBX de Rodin, Meshy y Mixamo y los muebles comprados) y
+`posters/` (los originales de los cinco pósters de artistas) **no se pueden
+redistribuir**: no están en este repo ni en su historial. `posters.mjs`,
+`posters-sueltos.mjs` y los scripts de Mixamo los siguen nombrando.
 
 Las `texturas/` de los personajes, `accurig/`, `modelos/<quien>-v2/` y `modelos/poses/` eran material
 de los personajes. **Se sacaron los cuatro el 2026-09-21** para rehacer el

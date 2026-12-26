@@ -133,7 +133,7 @@ Fabri del 2026-12-20: grandes, nítidos, enmarcados y de frente.
 - **Abierto va de frente** y admite vueltas completas en ambos ejes. El dorso del marco también tiene geometría. En Gamer sólo queda el bucle de café y código centrado en la pared.
 - **Los datos son nuestros**: banda, año, medidas y marco, verificables; las
   notas, en nuestra voz. De los artistas no se copia ningún texto: las imágenes
-  son las que eligió Fabri (`origen/posters/`).
+  son las que eligió Fabri (los originales no están en este repo).
 - **Cuatro en la placa, como mucho** (`TOPE_PEDIDOS`, en `estado.ts`). Los
   pósters se tocan desde cualquier lugar, así que cambiar de lugar ya no los
   suelta: el cursor que pasa por los siete los pediría todos. Se queda con los

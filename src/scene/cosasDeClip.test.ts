@@ -3,7 +3,7 @@ import { Document, NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import { AnimationClip, AnimationMixer, Object3D, PropertyBinding, QuaternionKeyframeTrack, VectorKeyframeTrack } from 'three'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
-import { conGente, equipo, team, todasLasVersiones } from '../data/team'
+import { team } from '../data/team'
 import { CLIP_ALIASES, clipNameFromPath } from './clips'
 import { clipPropio, sinHuesosDeMas } from './clipsDePose'
 import { PREFIJO_DE_COSA, REEMPLAZA, cosaEnUso, cosasDeLasPistas, cosasDelGlb, modeloDeCosa, usarCosas } from './cosasDeClip'
@@ -149,7 +149,7 @@ const OBJETOS = new Set(Object.keys(import.meta.glob('/public/models/objetos/*')
 /** Los puestos donde no se lleva nada en la mano: se tipea. */
 const SIN_COSAS = new Set(['trabajar'])
 
-const PROPIOS = todasLasVersiones().flatMap((m) =>
+const PROPIOS = team.flatMap((m) =>
   Object.entries(m.clips ?? {}).map(([accion, ruta]) => ({ id: m.id, accion: accion as keyof typeof CLIP_ALIASES, ruta })),
 )
 
@@ -164,9 +164,7 @@ describe('los clips propios que declara el equipo', () => {
     }
   })
 
-  it('los cuerpos de antes no tienen: `?gente=v3` usa las poses compartidas', () => {
-    for (const m of conGente(equipo, 'v3')) expect(m.clips, m.id).toBeUndefined()
-    // Y los PS1 los reciben de `ps1.clips`.
+  it('los hay', () => {
     expect(PROPIOS.length).toBeGreaterThan(0)
   })
 

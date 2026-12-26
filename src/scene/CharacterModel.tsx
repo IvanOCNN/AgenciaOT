@@ -41,7 +41,6 @@ export type CharacterAction =
   | 'cafe'
   | 'viendo'
   | 'jugando'
-  | 'durmiendo'
 
 export interface CharacterModelProps {
   /**
@@ -343,35 +342,14 @@ const VELOCIDAD_POSE = 0.55
 /** Un clip propio trae sus tiempos puestos, a velocidad real: no se frena. */
 const VELOCIDAD_PROPIA = 1
 
-/**
- * Las poses que necesitan otra velocidad que la de todos, y por qué.
- *
- * **Un factor único no sirve porque los clips no duran lo mismo.** Medidos
- * sobre los `.glb` de `public/models/poses/`:
- *
- * ```
- * viendo     6,00 s      tipeando    5,00 s      durmiendo   0,87 s
- * cafe       5,00 s      jugando     5,00 s
- * ```
- *
- * `durmiendo`, la única de Mixamo que queda, es el caso: 0,87 segundos, que a
- * 0,55 se repiten cada **1,6 segundos**. Una persona dormida respira cada
- * cuatro o cinco, así que lo que se veía en el sillón no era alguien durmiendo
- * sino alguien jadeando. A 0,20 el ciclo queda en 4,4 s, que es un sueño
- * tranquilo.
- */
-const VELOCIDAD_POR_POSE: Partial<Record<CharacterAction, number>> = {
-  durmiendo: 0.2,
-}
-
 /** `?clip=12.6` clava los clips propios en ese segundo: una captura se compara con el render de Blender. */
 const CLIP_FIJO = (() => {
   const s = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('clip')
   return s !== null && s !== '' && Number.isFinite(Number(s)) ? Number(s) : null
 })()
 
-function acomodarPose(accion: AnimationAction, pose: CharacterAction, propio: boolean) {
-  const velocidad = propio ? VELOCIDAD_PROPIA : (VELOCIDAD_POR_POSE[pose] ?? VELOCIDAD_POSE)
+function acomodarPose(accion: AnimationAction, propio: boolean) {
+  const velocidad = propio ? VELOCIDAD_PROPIA : VELOCIDAD_POSE
   // Un clip propio va a su velocidad: el agua y el mate están medidos a ese ritmo.
   accion.setEffectiveTimeScale(propio ? velocidad : velocidad * (0.9 + Math.random() * 0.2))
 }
@@ -389,7 +367,6 @@ const POSES_DE_PUESTO: CharacterAction[] = [
   'cafe',
   'viendo',
   'jugando',
-  'durmiendo',
 ]
 
 /**
@@ -727,7 +704,7 @@ function Rig({
       animations[0]
     const current = mixer.clipAction(clip)
     const dePuesto = POSES_DE_PUESTO.includes(action)
-    if (dePuesto) acomodarPose(current, action, Boolean(propio))
+    if (dePuesto) acomodarPose(current, Boolean(propio))
     if (propio) repetirDesdeBucle(current)
 
     const inicio = dePuesto ? inicioDePose(current, Boolean(propio)) : 0

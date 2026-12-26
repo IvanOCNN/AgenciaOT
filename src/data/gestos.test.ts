@@ -3,7 +3,7 @@ import { NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import { MeshoptDecoder } from 'meshoptimizer'
 import { MathUtils, PropertyBinding, Quaternion, Vector3 } from 'three'
-import { equipo } from './team'
+import { team } from './team'
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
 
@@ -46,7 +46,7 @@ function velocidad(a: Quaternion, b: Quaternion, segundos: number) {
 }
 
 it('cubre todos los clips propios declarados', () => {
-  const rutas = equipo.flatMap((m) => Object.values(m.ps1?.clips ?? {}))
+  const rutas = team.flatMap((m) => Object.values(m.clips ?? {}))
   expect(limites.map((l) => l.ruta).sort()).toEqual(rutas.sort())
 })
 

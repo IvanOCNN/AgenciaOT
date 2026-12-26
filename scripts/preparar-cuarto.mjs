@@ -4,7 +4,6 @@
  * Blender (`scripts/propios/`): de `public/` no sale ninguno.
  *
  *   node scripts/preparar-cuarto.mjs
- *   node scripts/preparar-cuarto.mjs --v3    con los cuerpos de `?gente=v3`
  *
  * Es el paso previo de `armar-cuarto.py`. Los .glb de `public/` viajan
  * comprimidos para la web (Draco, meshopt, cuantización, KTX2) y Blender no
@@ -30,7 +29,7 @@ import { dequantize } from '@gltf-transform/functions'
 import draco3d from 'draco3d'
 import { MeshoptDecoder } from 'meshoptimizer'
 import sharp from 'sharp'
-import { ALTURA, conGente, equipo as base, todasLasVersiones } from '../src/data/team.ts'
+import { ALTURA, team as equipo } from '../src/data/team.ts'
 import { CLIP_ALIASES } from '../src/scene/clips.ts'
 import { REEMPLAZA, cosasDelGlb } from '../src/scene/cosasDeClip.ts'
 import { copiarPose, copiarPosePropia } from '../src/scene/poseParaBlender.ts'
@@ -102,7 +101,6 @@ const pose = async (ruta) => {
 /** Con este nombre le llega la pose a Blender: `pose-viendo.glb` es `viendo`. */
 const nombreDe = (ruta) => basename(ruta, '.glb').replace(/^pose-/, '')
 
-const equipo = conGente(base, process.argv.includes('--v3') ? 'v3' : null)
 /** Las poses propias de cada uno, por el nombre con que llegan a Blender. */
 const propiosDe = {}
 /** Lo suelto del cuarto que cada clip propio lleva él (`REEMPLAZA`), sin el `suelto_`: el chequeo no lo cuenta como mueble. */
@@ -154,5 +152,5 @@ writeFileSync(join(SALIDA, 'personajes', 'reemplaza.json'), JSON.stringify(reemp
 const alturas = Object.fromEntries(equipo.filter((m) => m.modelPath && !m.modelPending).map((m) => [m.id, m.altura ?? ALTURA]))
 writeFileSync(join(SALIDA, 'personajes', 'alturas.json'), JSON.stringify(alturas, null, 2))
 // Y todos los cuerpos que el sitio puede mostrar, para que no borre el ajuste del que hoy no se prepara.
-const vigentes = todasLasVersiones().filter((m) => m.modelPath && !m.modelPending).map((m) => m.modelPath)
+const vigentes = equipo.filter((m) => m.modelPath && !m.modelPending).map((m) => m.modelPath)
 writeFileSync(join(SALIDA, 'personajes', 'vigentes.json'), JSON.stringify(vigentes, null, 2))

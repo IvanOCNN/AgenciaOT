@@ -23,9 +23,9 @@ export interface TeamMember {
   location?: string
   skills?: string[]
   modelPath: string
-  /** Animaciones sueltas (FBX de Mixamo bajados "Without Skin"). */
+  /** Las poses compartidas. */
   clipPaths?: string[]
-  /** Los clips que son sólo de este cuerpo. Los v3 no tienen. */
+  /** Los clips que son sólo de este cuerpo. */
   clips?: ClipsPropios
   /**
    * Textura de color, en KTX2 para que llegue comprimida a la placa. Sale del
@@ -35,21 +35,13 @@ export interface TeamMember {
   /**
    * Mapa de normales, el que hornea `scripts/hornear-normales.py`.
    *
-   * Devuelve el relieve que la malla perdió al decimarse. Es opcional
-   * porque los modelos v2 no lo tienen: se agregó con los v3.
+   * Devuelve el relieve que la malla perdió al decimarse. Hoy no lo usa
+   * nadie: los PS1 llevan el volumen pintado.
    */
   normalPath?: string
   /** Mapa de rugosidad, el que entrega Rodin junto al albedo. */
   roughnessPath?: string
-  /**
-   * La versión PS1, rehecha a mano en Blender, la que se ve siempre; `?gente=v3` muestra la de antes.
-   * Ver specs/personajes.md, "El estilo PS1".
-   */
-  ps1?: { modelPath: string; texturePath: string; altura?: number; clips?: ClipsPropios }
-  /**
-   * Cuánto mide parado y calzado, en metros; sin dato, `ALTURA`. Los v3 van
-   * todos a 1,75; los de MPFB, a lo que mide cada uno más la suela.
-   */
+  /** Cuánto mide parado y calzado, en metros: lo suyo más la suela. Sin dato, `ALTURA`. */
   altura?: number
   /** true mientras el modelo 3D propio siga en producción */
   modelPending?: boolean
@@ -68,18 +60,16 @@ export interface TeamMember {
 export const ALTURA = 1.75
 
 /**
- * Las poses, las mismas para los cuatro: comparten los nombres de hueso de
- * Mixamo. El sufijo del archivo nombra el clip (ver `CLIP_ALIASES` en `clips.ts`).
+ * Las poses, las mismas para los cuatro: comparten los nombres de hueso. El
+ * sufijo del archivo nombra el clip (ver `CLIP_ALIASES` en `clips.ts`).
  *
- * Las cuatro de los puestos las hace `scripts/poses-mpfb.py`, a mano y en bucle
- * cerrado; `durmiendo` es de Mixamo. Cada una se baja y se espera antes de
- * revelar: si un puesto pide otra, `lugares.test.ts` avisa. Las de Mixamo que
- * ya no están —teléfono, sentado, recostado— quedan en el historial de git.
+ * Las hace `scripts/poses-mpfb.py`, a mano y en bucle cerrado. Cada una se
+ * baja y se espera antes de revelar: si un puesto pide otra,
+ * `lugares.test.ts` avisa.
  */
 const POSES = [
   // En la isla, tecleando.
   '/models/poses/pose-tipeando.glb',
-  '/models/poses/pose-durmiendo.glb',
   // En el sillón, mirando la tele con el mate.
   '/models/poses/pose-viendo.glb',
   // De pie en la espresso: la derecha en el portafiltro, la izquierda con la taza bajo el pico.
@@ -88,8 +78,8 @@ const POSES = [
   '/models/poses/pose-jugando.glb',
 ]
 
-/** Los cuatro con sus cuerpos de antes; el sitio usa `team`. */
-export const equipo: TeamMember[] = [
+/** Los cuatro, PS1 hechos a mano en Blender. Ver specs/personajes.md, "El estilo PS1". */
+export const team: TeamMember[] = [
   {
     id: 'ivan',
     name: 'Ivan',
@@ -104,19 +94,13 @@ export const equipo: TeamMember[] = [
     specialties: [t('Producto de punta a punta', 'End-to-end product', 'Produto de ponta a ponta'), 'Interfaces', t('Modelado de datos', 'Data modeling', 'Modelagem de dados')],
     location: 'Corrientes, Argentina',
     skills: ['Java 21', 'Spring Boot', 'React', 'TypeScript', 'PostgreSQL', 'Three.js'],
-    // v3: Meshy desde una foto + auto-rig de Mixamo, 31.073 triángulos.
-    // Ver specs/personajes.md, "Los v3 salen de Meshy".
-    modelPath: '/models/ivan-v3/ivan-idle.glb',
-    clipPaths: POSES,
-    texturePath: '/models/ivan-v3/ivan-textura.ktx2',
     // MPFB, como Fabricio: de la suela a la punta del pelo, 1,77 de cuerpo y 1,7 cm de suela.
-    ps1: {
-      modelPath: '/models/ivan-ps1/ivan-idle.glb',
-      texturePath: '/models/ivan-ps1/ivan-textura.ktx2',
-      altura: 1.801,
-      // El de la isla en el reparto fijo: tipea contra el escritorio de 74 cm.
-      clips: { trabajar: '/models/poses/ivan/pose-trabajar.glb' },
-    },
+    modelPath: '/models/ivan-ps1/ivan-idle.glb',
+    texturePath: '/models/ivan-ps1/ivan-textura.ktx2',
+    clipPaths: POSES,
+    altura: 1.801,
+    // El de la isla en el reparto fijo: tipea contra el escritorio de 74 cm.
+    clips: { trabajar: '/models/poses/ivan/pose-trabajar.glb' },
     photo: '/team/ivan.webp',
     socials: {
       github: 'https://github.com/IvanOCNN',
@@ -137,21 +121,15 @@ export const equipo: TeamMember[] = [
     specialties: [t('Backend', 'Back end', 'Back-end'), t('Bases de datos', 'Databases', 'Bancos de dados'), t('Estabilidad en producción', 'Production reliability', 'Estabilidade em produção')],
     location: 'Chaco, Argentina',
     skills: ['Java 21', 'Spring Boot', 'Node.js', 'PostgreSQL', 'Docker', 'React'],
-    // Modelo nuevo: Rodin con Keep Quads + Mixamo Standard Skeleton (65).
-    // 63.014 triangulos contra los 250.000 del anterior.
-    modelPath: '/models/fabricio-v2/fabricio-idle.glb',
-    clipPaths: POSES,
-    texturePath: '/models/fabricio-v2/fabricio-textura.ktx2',
     // De la suela a la punta del pelo, como sale de Blender: 1,75 de cuerpo, 1,7 cm de
     // suela y el pelo. Así el sitio no lo escala y las poses le quedan a medida.
-    ps1: {
-      modelPath: '/models/fabricio-ps1/fabricio-idle.glb',
-      texturePath: '/models/fabricio-ps1/fabricio-textura.ktx2',
-      altura: 1.799,
-      // En el sillón se ceba un mate: trae el mate, el termo y el chorro. En la cocina se hace
-      // un cortado, rodea la isla y lo toma sentado: trae el portafiltro, el pocillo y la lechera.
-      clips: { viendo: '/models/poses/fabricio/pose-viendo.glb', cafe: '/models/poses/fabricio/pose-cafe.glb' },
-    },
+    modelPath: '/models/fabricio-ps1/fabricio-idle.glb',
+    texturePath: '/models/fabricio-ps1/fabricio-textura.ktx2',
+    clipPaths: POSES,
+    altura: 1.799,
+    // En el sillón se ceba un mate: trae el mate, el termo y el chorro. En la cocina se hace
+    // un cortado, rodea la isla y lo toma sentado: trae el portafiltro, el pocillo y la lechera.
+    clips: { viendo: '/models/poses/fabricio/pose-viendo.glb', cafe: '/models/poses/fabricio/pose-cafe.glb' },
     photo: '/team/fabricio.webp',
     socials: {
       github: 'https://github.com/fabrithompson',
@@ -173,19 +151,13 @@ export const equipo: TeamMember[] = [
     specialties: [t('Infraestructura', 'Infrastructure', 'Infraestrutura'), 'CI/CD', t('Contenedores y deploys', 'Containers and deployments', 'Contêineres e implantações')],
     location: 'Chaco, Argentina',
     skills: ['Docker', 'CI/CD', 'Railway', 'Cloudflare', 'PostgreSQL', 'TypeScript'],
-    // v3: Meshy desde una foto + auto-rig de Mixamo, 31.019 triángulos.
-    // Ver specs/personajes.md, "Los v3 salen de Meshy".
-    modelPath: '/models/joaquin-v3/joaquin-idle.glb',
-    clipPaths: POSES,
-    texturePath: '/models/joaquin-v3/joaquin-textura.ktx2',
     // MPFB, como Fabricio: de la suela a la punta del pelo, 1,80 de cuerpo y 1,5 cm de ojota.
-    ps1: {
-      modelPath: '/models/joaquin-ps1/joaquin-idle.glb',
-      texturePath: '/models/joaquin-ps1/joaquin-textura.ktx2',
-      altura: 1.837,
-      // El del sillón en el reparto fijo: ceba y toma mate, como Fabricio.
-      clips: { viendo: '/models/poses/joaquin/pose-viendo.glb' },
-    },
+    modelPath: '/models/joaquin-ps1/joaquin-idle.glb',
+    texturePath: '/models/joaquin-ps1/joaquin-textura.ktx2',
+    clipPaths: POSES,
+    altura: 1.837,
+    // El del sillón en el reparto fijo: ceba y toma mate, como Fabricio.
+    clips: { viendo: '/models/poses/joaquin/pose-viendo.glb' },
     photo: '/team/joaquin.webp',
     socials: {
       github: 'https://github.com/JoaBrocal',
@@ -207,19 +179,13 @@ export const equipo: TeamMember[] = [
     specialties: [t('Frontend', 'Front end', 'Front-end'), 'APIs', t('Integración', 'Integration', 'Integração')],
     location: 'Chaco, Argentina',
     skills: ['React', 'TypeScript', 'Node.js', 'Java', 'PostgreSQL', 'Tailwind'],
-    // v3: Meshy desde una foto + auto-rig de Mixamo, 30.998 triángulos.
-    // Ver specs/personajes.md, "Los v3 salen de Meshy".
-    modelPath: '/models/nilo-v3/nilo-idle.glb',
-    clipPaths: POSES,
-    texturePath: '/models/nilo-v3/nilo-textura.ktx2',
     // MPFB, como Fabricio: de la suela a la punta del pelo, 1,73 de cuerpo y 1,7 cm de suela.
-    ps1: {
-      modelPath: '/models/nilo-ps1/nilo-idle.glb',
-      texturePath: '/models/nilo-ps1/nilo-textura.ktx2',
-      altura: 1.768,
-      // El de la PC gamer en el reparto fijo: la mano en el mouse, que viaja con el clip.
-      clips: { jugando: '/models/poses/nilo/pose-jugando.glb' },
-    },
+    modelPath: '/models/nilo-ps1/nilo-idle.glb',
+    texturePath: '/models/nilo-ps1/nilo-textura.ktx2',
+    clipPaths: POSES,
+    altura: 1.768,
+    // El de la PC gamer en el reparto fijo: la mano en el mouse, que viaja con el clip.
+    clips: { jugando: '/models/poses/nilo/pose-jugando.glb' },
     photo: '/team/nilo.webp',
     socials: {
       github: 'https://github.com/DaniloAgustinBenitez',
@@ -228,24 +194,3 @@ export const equipo: TeamMember[] = [
     accentColor: '#A855F7',
   },
 ]
-
-/** Quien tiene versión PS1 pasa a usarla; los demás quedan como están. */
-function aPs1(m: TeamMember): TeamMember {
-  if (!m.ps1) return m
-  // Sin normal ni rugosidad: el PS1 lleva el volumen pintado.
-  return { ...m, ...m.ps1, normalPath: undefined, roughnessPath: undefined }
-}
-
-/** El equipo según `?gente=`: los cuerpos PS1 donde los haya; con `v3`, los de antes. */
-export function conGente(lista: TeamMember[], gente: string | null): TeamMember[] {
-  return gente === 'v3' ? lista : lista.map(aPs1)
-}
-
-/** Cada cuerpo que el sitio puede mostrar, con las versiones PS1 aparte: para los tests. */
-export function todasLasVersiones(lista: TeamMember[] = equipo): TeamMember[] {
-  return [...lista, ...lista.filter((m) => m.ps1).map(aPs1)]
-}
-
-const gente = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('gente')
-
-export const team = conGente(equipo, gente)

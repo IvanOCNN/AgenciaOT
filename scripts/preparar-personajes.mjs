@@ -25,7 +25,6 @@ import { statSync } from 'node:fs'
 const ARCHIVOS = [
   'public/models/poses/pose-tipeando.glb',
   'public/models/poses/pose-cafe.glb',
-  'public/models/poses/pose-durmiendo.glb',
   'public/models/poses/pose-viendo.glb',
   'public/models/poses/pose-jugando.glb',
 ]

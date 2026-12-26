@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { projects } from './projects'
 import { caseStudies } from './caseStudies'
-import { conGente, team, todasLasVersiones } from './team'
+import { team } from './team'
 import { services, contact } from './services'
 
 /**
@@ -95,7 +95,7 @@ describe('equipo', () => {
   it('la textura de color de cada uno va en KTX2', () => {
     // Un WebP anda igual, pero sube descomprimido: 1,4 MB de placa por persona
     // contra 0,35, y el tope son 20. Se pasa con `scripts/texturas-gente-ktx2.mjs`.
-    const sinComprimir = todasLasVersiones().filter((m) => m.texturePath && !m.texturePath.endsWith('.ktx2'))
+    const sinComprimir = team.filter((m) => m.texturePath && !m.texturePath.endsWith('.ktx2'))
     expect(sinComprimir.map((m) => m.id)).toEqual([])
   })
 
@@ -109,7 +109,7 @@ describe('equipo', () => {
       import: 'default',
       eager: true,
     })
-    for (const m of todasLasVersiones()) {
+    for (const m of team) {
       if (!m.texturePath?.endsWith('.ktx2')) continue
       const base64 = archivos[`/public${m.texturePath}`].split(',')[1]
       const ktx = new DataView(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)).buffer)
@@ -122,7 +122,7 @@ describe('equipo', () => {
 
   it('cada archivo que nombra el equipo existe en public/', () => {
     // Una ruta rota no tira error: el integrante no aparece y listo.
-    const rutas = todasLasVersiones().flatMap((m) =>
+    const rutas = team.flatMap((m) =>
       [m.modelPath, m.texturePath, m.normalPath, m.roughnessPath, m.photo, ...(m.clipPaths ?? []), ...Object.values(m.clips ?? {})].filter(
         (r): r is string => Boolean(r),
       ),
@@ -157,11 +157,10 @@ describe('archivos que el HTML pide', () => {
   })
 })
 
-describe('la gente por omisión', () => {
-  it('son los PS1 donde los hay, y ?gente=v3 vuelve a los de antes', () => {
-    for (const m of team) if (m.ps1) expect(m.modelPath).toBe(m.ps1.modelPath)
-    expect(team.filter((m) => m.ps1)).toHaveLength(4)
-    expect(conGente(team, 'v3')).toBe(team)
+describe('la gente', () => {
+  it('son los cuatro PS1', () => {
+    expect(team.map((m) => m.modelPath)).toEqual(team.map((m) => `/models/${m.id}-ps1/${m.id}-idle.glb`))
+    expect(team).toHaveLength(4)
   })
 })
 

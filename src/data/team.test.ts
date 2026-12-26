@@ -6,10 +6,10 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import draco3d from 'draco3d'
 import { MeshoptDecoder } from 'meshoptimizer'
 import { PropertyBinding } from 'three'
-import { todasLasVersiones } from './team'
+import { team } from './team'
 
 const archivos = Object.keys(import.meta.glob('/public/**/*.glb')).map((ruta) => ruta.slice('/public'.length))
-const modelos = todasLasVersiones()
+const modelos = team
 const docs = new Map<string, Document>()
 
 beforeAll(async () => {
@@ -96,9 +96,7 @@ it.each(modelos)('$modelPath conserva el rig, los dedos y los pies en sus clips'
   const skin = nodos[0].getSkin()!
   const usados = huesosConPeso(p, skin)
   const articulaciones = new Set(skin.listJoints().map(n => PropertyBinding.sanitizeNodeName(n.getName())))
-  const ps1 = m.ps1?.modelPath === m.modelPath
-  const reducido = !ps1 && (m.id === 'joaquin' || m.id === 'nilo')
-  const dedos = reducido ? ['Index'] : ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']
+  const dedos = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']
   const requeridos = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head']
   for (const lado of ['Left', 'Right']) {
     for (const parte of ['Shoulder', 'Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot', 'ToeBase']) {
@@ -111,7 +109,7 @@ it.each(modelos)('$modelPath conserva el rig, los dedos y los pies en sus clips'
   const animados = new Set(usados)
   for (const hueso of requeridos) {
     const id = 'mixamorig' + hueso
-    const puntaRigida = ps1 && m.id === 'fabricio' && hueso.endsWith('ToeBase')
+    const puntaRigida = m.id === 'fabricio' && hueso.endsWith('ToeBase')
     expect(articulaciones.has(id), hueso).toBe(true)
     expect(usados.has(id), hueso).toBe(!puntaRigida)
     animados.add(id)

@@ -262,7 +262,7 @@ describe('lo que se lleva en la mano, en el sitio y en chequear-traspaso.py', ()
   })
 
   it('algo que el sitio no conoce se nota', () => {
-    const termo = { nombre: 'termo', pose: 'durmiendo', hueso: 'RightHand', centro: [0, 0.035, 0.01], medidas: [0.082, 0.3, 0.082], giro: [0, 0, 0, 1] }
+    const termo = { nombre: 'termo', pose: 'tipeando', hueso: 'RightHand', centro: [0, 0.035, 0.01], medidas: [0.082, 0.3, 0.082], giro: [0, 0, 0, 1] }
     expect(comparar([...todos(), termo])).toEqual([expect.stringMatching(/"termo".*el sitio no lo conoce/)])
   })
 })

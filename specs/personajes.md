@@ -7,7 +7,10 @@ verificado: se hizo entero para Fabricio y funcionó.
 > Blender sobre MPFB: `public/models/<nombre>-ps1/` (`<nombre>-idle.glb`,
 > `-textura.ktx2` y `-textura.webp`). Ver [El estilo PS1](#el-estilo-ps1-los-cuatro-rehechos-a-mano)
 > y [Los cuatro sobre MPFB](#los-cuatro-sobre-mpfb). Los de antes —`ivan-v3/`,
-> `joaquin-v3/`, `nilo-v3/` y `fabricio-v2/`— quedan detrás de `?gente=v3`.
+> `joaquin-v3/`, `nilo-v3/` y `fabricio-v2/`—, los clips de Mixamo y los PS1
+> anteriores a MPFB **se sacaron el 2026-12-26 del repo y de su historial**:
+> [Mixamo no deja repartir los archivos](#mixamo-se-usa-no-se-reparte). Lo que
+> más abajo los nombra es historia: `?gente=v3` y `--v3` ya no existen.
 > El recorrido de abajo, de las fotos a Rodin y Mixamo, es la historia de
 > cómo se llegó; ya no es el camino.
 
@@ -225,7 +228,7 @@ deformación, y el archivo suma nodos auxiliares. No es un problema.
 
 ---
 
-## Iván, Joaquín y Nilo v3, de Meshy (hoy `?gente=v3`)
+## Iván, Joaquín y Nilo v3, de Meshy (retirados)
 
 **Pedido de Fabricio el 2026-11-28**: "podés rigear nuevamente con los archivos
 de los chicos". Los tres salen de **una sola foto** cada uno, la de cuerpo
@@ -886,7 +889,7 @@ atraviesen objetos, ni a ellos mismos", y después "mejorar las proporciones,
 bugs, manos".
 
 > **Historia.** Esto es de los clips de Mixamo, antes de MPFB. `telefono` ya no
-> está; hoy las poses las hace `poses-mpfb.py`, y de Mixamo queda `durmiendo`.
+> está; hoy las poses las hace `poses-mpfb.py` y de Mixamo no queda ninguna.
 
 Las poses de `public/models/poses/` eran clips de Mixamo que compartían los
 cuatro. **Cada clip trae el esqueleto con que se bajó**: además del giro guarda
@@ -1147,7 +1150,6 @@ el empalme no lea antes del archivo ni llegue a la mitad del recorte.
   ellos arriba. Rehacerlo en Mixamo lo deja apoyar las manos en los muslos y
   teclear sin arrimarse 13,5 cm. Ver [Nilo en el sillón](#el-ajuste-un-giro-por-miembro-y-un-corrimiento-de-cadera).
 - Los pies de Nilo: ver [los pies juntos](#los-pies-juntos-en-la-foto-quedan-pegados-en-el-rig).
-- `durmiendo` no tiene ajuste ni chequeo: ningún puesto la usa.
 
 ---
 
@@ -1968,12 +1970,21 @@ la cara queda menos en sombra; en la isla, igual. Ahí la cara de Iván se ve
 pálida y fría con cualquier valor: es la luz del cuarto sobre la isla, no el
 material, y la maneja la pasada final.
 
-### Los PS1 son la omisión; `?gente=v3`, los de antes
+### Los PS1 son los únicos
 
-`team.ts` le da a quien tenga versión PS1 un campo `ps1` con su modelo y su
-textura. Desde el 2026-12-17 el sitio los usa en lugar de los v3 (lo decidió
-Fabri); `?gente=v3` vuelve a los de antes, y para Fabricio, a su v2. Los ajustes de pose van por `modelPath`, así que
-el PS1 tiene los suyos en `ajustes-de-pose.json`.
+Desde el 2026-12-17 el sitio los usa en lugar de los v3 (lo decidió Fabri).
+Hasta el 2026-12-26 `?gente=v3` mostraba los de antes. Los ajustes de pose van
+por `modelPath`, en `ajustes-de-pose.json`.
+
+### Mixamo se usa, no se reparte
+
+Adobe deja usar sus animaciones gratis en un proyecto, comercial o no, pero no
+distribuir los archivos sueltos. En un repo que se va a poder ver, un clip de
+Mixamo se baja suelto. Por eso no se versiona ninguno: ni en `public/`, ni en
+`origen/`, ni como acción adentro de un `.blend`, que fue donde aparecieron los
+últimos. Las poses se hacen a mano, con `poses-mpfb.py` y `secuencias-mpfb.py`.
+Que los huesos se llamen `mixamorig*` no trae nada de Mixamo: es el rig
+`mixamo` de MPFB, con esos nombres.
 
 ### Medido
 
@@ -2077,24 +2088,18 @@ El ajuste de poses: tres poses, nadie se atraviesa, `--comprobar` 0,00 mm con
 los cuatro cuerpos. El chequeo del cuarto con los cuatro PS1 en los cuatro
 puestos: nadie atraviesa nada.
 
-Para que el ajuste del PS1 no borre el del v3, `preparar-cuarto.mjs` escribe
+Para que ajustar a uno no borre el ajuste de otro, `preparar-cuarto.mjs` escribe
 también `vigentes.json` con todos los cuerpos que el sitio puede mostrar, y
 `ajustar-poses.py` conserva el de cada uno:
 
 ```
-node scripts/preparar-cuarto.mjs              # los PS1, la omisión
+node scripts/preparar-cuarto.mjs
 blender --background --factory-startup --python scripts/ajustar-poses.py -- ivan
 node scripts/preparar-cuarto.mjs
 blender --background --factory-startup --python scripts/ajustar-poses.py -- --comprobar
-node scripts/preparar-cuarto.mjs --v3         # para ajustar a los v3
 ```
 
-Con los PS1 preparados, `ajustar-poses.py` sin nombres ajusta sólo a ellos:
-la altura de las manos sale de la media de los cuatro que haya en
-`modelos.json`, y los v3 no se tienen que mover por eso.
-
-`?gente=antes` (la luz pareja de antes, en `luz.ts`) se ve con los PS1; no se
-combina con `?gente=v3`.
+`?gente=antes` muestra a la gente con la luz pareja de antes (`luz.ts`).
 
 El `.ktx2` de un PS1 va sin RDO y con la calidad UASTC más alta: la cara entera
 cabe en unos pocos cientos de píxeles y el RDO le corre los rasgos.
@@ -2499,8 +2504,7 @@ Por eso todos usan la raíz de Mixamo:
   malla se corrige para que en el mundo no se mueva nada. Un esqueleto que ya
   viene girado no se toca.
 
-Con eso las poses nuevas, `durmiendo` y los cuerpos de antes hablan de la misma
-cadera, y el sitio no tiene que hacer nada.
+Con eso las poses y los cuerpos hablan de la misma cadera, y el sitio no tiene que hacer nada.
 
 ### Lo que llevan en la mano
 
@@ -2738,7 +2742,7 @@ Desde el 2026-12-19 nadie se sortea: **el café es de Fabricio, la PC gamer de
 Nilo, el sillón de Joaquín y la isla de Iván** (`REPARTO_FIJO`, en
 `reparto.ts`). Cada uno tiene un clip hecho contra ese cuerpo y esos muebles,
 así que se ve bien desde cualquier cámara. Las poses compartidas siguen para
-`?reparto=`, que va primero y gana, y para `?gente=v3`.
+`?reparto=`, que va primero y gana.
 
 | quién | puesto | clip | segundos | cosas | lo más hundido |
 |---|---|---|---|---|---|
@@ -3364,8 +3368,7 @@ prueba no detecta la piel que atraviesa la ropa ni los cruces con los muebles.
 
 `clipsDePose.test.ts` compara el final de cada clip propio con su punto de
 vuelta, incluidos los objetos. Los cuatro bucles compartidos de MPFB cierran
-también. En `durmiendo`, de Mixamo y sin puesto, queda un salto de 1,29° en
-la cabeza entre la última clave y la primera.
+también.
 
 ### Lo que queda
 

@@ -18,8 +18,6 @@ export const CLIP_ALIASES: Record<CharacterAction, string[]> = {
   cafe: ['cafe', 'drinking', 'drink', 'tomando'],
   viendo: ['viendo', 'watching'],
   jugando: ['jugando', 'gaming'],
-  // La única de Mixamo que queda: el clip que deja `pasar-personajes.py` se llama así.
-  durmiendo: ['durmiendo', 'laying sleeping', 'sleeping', 'laying'],
 }
 
 /** Deriva el nombre del clip del sufijo del archivo: `ivan-walk.glb` → `walk`. */

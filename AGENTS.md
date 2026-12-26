@@ -40,8 +40,8 @@ Lo que hay hoy, en corto:
   [`contenido.md`](specs/contenido.md)).
 
 Desde el 2026-12-17 los cuatro
-son PS1, rehechos a mano en Blender al estilo de basement; los v3 de Iván, Joaquín y Nilo (de Meshy,
-riggeados en Mixamo) quedan detrás de `?gente=v3`. Desde ese mismo día el estudio 3D
+son PS1, rehechos a mano en Blender al estilo de basement; los de antes (de Rodin y Meshy, riggeados en
+Mixamo) se sacaron el 2026-12-26, del repo y del historial, porque su licencia no deja repartirlos. Desde ese mismo día el estudio 3D
 tiene el look PS1 —búfer chico, 15 bits con trama, luz en bandas— y la landing
 HTML queda con su estilo de siempre; `?sinps1` devuelve el render de basement: ver
 [`specs/escena.md`](specs/escena.md#el-look-es-ps1). Ver [`specs/personajes.md`](specs/personajes.md). Hasta el 2026-11-28 la portada era una cabaña A-frame comprada;
@@ -53,7 +53,7 @@ chequear que nadie atraviese un mueble están en
 muebles son propios —los once que eran de terceros se rehicieron en
 `scripts/propios/`—; desde el 2026-12-15 no hay modelos ni créditos de terceros.
 La única excepción son cinco pósters de artistas que eligió Fabri el
-2026-12-18 y el 2026-12-20: son imágenes de terceros (`origen/posters/`).
+2026-12-18 y el 2026-12-20: son imágenes de terceros; los originales no están en este repo.
 
 La referencia de calidad es [basement.studio](https://basement.studio). No para
 copiarla — el espacio es completamente distinto — sino como vara de qué nivel de
@@ -198,7 +198,6 @@ contra el nombre crudo marca como rotas anclas que andan perfecto.
 ?camaras=antes  las tres vistas de antes del 2026-12-17: 75°, 18 cm de paralaje, sin rincones
 ?medir      mide a la gente en px por metro; con #plano=… calibra un encuadre: ver specs/camaras.md
 ?gente=antes  la gente con la luz pareja de antes
-?gente=v3    Iván, Joaquín y Nilo v3, los de Meshy; la omisión son los PS1
 ?reparto=sillon:fabricio  quién va en cada puesto (cafe, gamer, sillon, isla); gana sobre el
           reparto fijo, y quien no tiene clip propio ahí usa la pose compartida
 ?clip=12.6   clava los clips propios en ese segundo, para comparar con el render de Blender
@@ -315,7 +314,7 @@ src/
     ruta/              RUTA 12, las carreras de la PC gamer: tocando el monitor o desde Gamer
 
   data/                contenido, sin lógica
-    team.ts            los cuatro: datos, rutas de modelo, clips, acentos; ?gente=
+    team.ts            los cuatro: datos, rutas de modelo, clips, acentos
     objetos.ts         lo que se puede inspeccionar y su ficha
     ajustes-de-pose.json  los giros de brazos y piernas y el corrimiento de
                        cadera de cada cuerpo en cada pose; lo escribe
@@ -336,8 +335,6 @@ public/
     poses/             las poses compartidas (pose-*.glb); en <nombre>/, los clips propios
     <nombre>-ps1/      el cuerpo PS1, hecho a mano en Blender, el que se ve siempre;
                        se rehace en la misma ruta, por eso caché de un día
-    <nombre>-v3/       el cuerpo de antes (`?gente=v3`; Fabricio, -v2/); un
-                       modelo rehecho va a la ruta siguiente, por la caché
     gato-ps1/          el gato: cuerpo, clips y textura (scripts/gato/)
   img/, team/, video/  las imágenes del sitio, las caras y el video del equipo
   fonts/, basis/, draco/   las fuentes y los decodificadores de KTX2 y Draco

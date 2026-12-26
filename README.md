@@ -104,7 +104,7 @@ public/models/
   escena/            el estudio, con la luz horneada adentro (cuarto.<hash>.glb)
   objetos/           lo que se mira de cerca y lo que la gente lleva en la mano
   poses/             las poses compartidas y los clips propios
-  <nombre>-ps1/      los cuatro, PS1; los de antes en -v3/ y fabricio-v2/
+  <nombre>-ps1/      los cuatro, PS1
   gato-ps1/          el gato
 ```
 

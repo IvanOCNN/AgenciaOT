@@ -126,7 +126,10 @@ Las poses compartidas y su ajuste:
 | `modelar-ps1.py`, `textura-ps1.py` | los PS1 a anillos desde el v3, y su textura |
 | `fabricio-en-t.py` | pasa el v2 de Fabricio a pose T, de referencia de forma |
 
-**Rodin, Meshy y Mixamo** (los v2 y v3, hoy detrás de `?gente=v3`)
+**Rodin, Meshy y Mixamo** (los v2 y v3, que ya no están)
+
+Quedan como referencia del recorrido, igual que `modelar-ps1.py` y
+`fabricio-en-t.py`: los `.fbx` que leen no están en este repo.
 
 | script | qué hace |
 |---|---|

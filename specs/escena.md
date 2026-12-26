@@ -359,11 +359,11 @@ duración:
 
 ```
 cafe      5,00 s      jugando     5,00 s      viendo      6,00 s
-tipeando  5,00 s      durmiendo   0,87 s  (Mixamo)
+tipeando  5,00 s
 ```
 
-Va en `VELOCIDAD_POR_POSE`, en `CharacterModel.tsx`, que lista sólo las
-excepciones.
+`durmiendo`, la última de Mixamo, se fue el 2026-12-26 y con ella la excepción:
+las cuatro corren a `VELOCIDAD_POSE`, en `CharacterModel.tsx`.
 
 Del 2026-12-12 al 2026-12-18 `tipeando` y `telefono` iban recortados
 ([los recortes](personajes.md#los-recortes)): `tipeando` dura 1,87 s y su
@@ -795,8 +795,8 @@ teclado suelto, que no se movió.
   - **Cinco son de artistas y son imágenes de terceros**: The Beatles, Michael
     Jackson, Nirvana, Justin Bieber y la tapa del primer disco de Soda Stereo.
     Los eligió y los mandó Fabri el 2026-12-18 (Soda, el 2026-12-20), sabiendo
-    que no son propias; los originales están en
-    `origen/posters/`. Es la única excepción a "todo propio": el de Bieber se
+    que no son propias; los originales no están en
+    este repo. Es la única excepción a "todo propio": el de Bieber se
     había ido el 2026-12-17 con el resto de lo que nombraba a terceros, y
     volvió por este pedido. Van recortados a 128 × 192 y en 24 colores con
     trama, con el negro levantado a 0,16: un póster de fondo negro en un rincón

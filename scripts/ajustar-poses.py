@@ -830,7 +830,7 @@ def main():
     with open(TABLA, encoding='utf-8') as f:
         tabla = {**json.load(f), **nuevas}
     # Sólo los modelos que el equipo usa hoy, y sólo los que necesitan algo. Un
-    # cuerpo con dos versiones (PS1 y `?gente=v3`) conserva el ajuste de las dos.
+    # cuerpo con dos versiones conserva el ajuste de las dos.
     vigentes = os.path.join(PERSONAJES, 'vigentes.json')
     usados = set(modelos.values())
     if os.path.exists(vigentes):

@@ -20,7 +20,7 @@ import { Box3, Mesh, Vector3 } from 'three'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import sharp from 'sharp'
 // Los cuerpos de antes: los .fbx de Mixamo son de los v3 y del v2.
-import { equipo as team } from '../src/data/team.ts'
+import { team } from '../src/data/team.ts'
 
 globalThis.document ??= { createElement: () => ({ getContext: () => null }) }
 
