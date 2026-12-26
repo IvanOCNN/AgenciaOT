@@ -1,4 +1,4 @@
-# OT Web
+# Agencia OT
 
 La landing y el portfolio de **OT Web**, estudio de software de Chaco y
 Corrientes, Argentina.
@@ -135,3 +135,10 @@ Y una lección que costó tiempo: **bajar polígonos no arregla el framerate**.
 Pasamos un personaje de 250.000 a 63.000 triángulos y los FPS subieron de 17,3 a
 19,1. El costo real estaba en `ContactShadows`, que redibujaba la escena entera
 en cada cuadro. Está todo en [`specs/rendimiento.md`](specs/rendimiento.md).
+
+---
+
+## Licencia
+
+Todos los derechos reservados: se puede leer el código, no reutilizarlo. Ver
+[`LICENSE`](LICENSE).
