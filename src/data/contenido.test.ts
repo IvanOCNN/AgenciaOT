@@ -74,6 +74,14 @@ describe('equipo', () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 
+  it('cada ficha dice rol y especialidades, y no qué estudia', () => {
+    for (const m of team) {
+      expect(m.role).toBeTruthy()
+      expect(m.specialties.length, `${m.id} sin especialidades`).toBeGreaterThan(1)
+      expect(`${m.role} ${m.bio} ${m.specialties.join(' ')}`).not.toMatch(/UNNE|UTN|carrera|tecnicatura|técnico|ingenier/i)
+    }
+  })
+
   it('quien tiene modelo tiene también textura y foto', () => {
     // Un FBX de Mixamo viene sin color: sin `texturePath` el integrante se
     // dibuja gris y parece un error de carga.
