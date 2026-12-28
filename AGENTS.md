@@ -249,6 +249,7 @@ src/
     Portada.tsx        la escena 3D, en su propio chunk
     Barra.tsx          la barra fija; al centro, el menú de lugares (por portal, `saltos.ts`)
     Hero.tsx, Presentacion.tsx, Servicios.tsx, Equipo.tsx, Contacto.tsx   las secciones
+    Pie.tsx            el pie: el logo y el enlace al repositorio público
     FichaProyecto.tsx, proyectoAbierto.ts   la página de cada proyecto y su dirección (#proyecto-<id>)
     ImagenesQueRotan.tsx   la imagen de la lista: con el mouse encima pasa una cada 3 s
     carrusel/          el carrusel de proyectos de antes: ya no se muestra
@@ -341,6 +342,7 @@ public/
 
 scripts/               Blender, publicación, verificación y medición: ver scripts/README.md
 origen/                las fuentes que no se publican: .blend, PNG, originales (origen/README.md)
+docs/                  las capturas del README
 blender/               lo que escriben los scripts (salida/) y las fotos de referencia; no se versiona
 ```
 

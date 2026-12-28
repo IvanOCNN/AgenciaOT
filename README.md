@@ -1,148 +1,167 @@
+<div align="center">
+
 # Agencia OT
 
-La landing y el portfolio de **OT Web**, estudio de software de Chaco y
-Corrientes, Argentina.
+**El sitio de OT Web, un estudio de software argentino.<br>La portada es nuestro estudio, en 3D, y se puede recorrer.**
 
-No es un sitio común. La portada es una escena 3D: **nuestro estudio de
-noche, con la ciudad y la lluvia afuera y los cuatro integrantes adentro
-trabajando**, en look PS1 y horneado en Blender. Anda un gato, hay objetos que
-se miran de cerca y dos juegos: el pool, tocando la mesa, y RUTA 12, tocando el
-monitor de la PC gamer. Al bajar, el contenido del sitio en HTML normal; sin
-JavaScript, una versión en texto.
+[**agenciaot.com**](https://agenciaot.com) · [Español](https://agenciaot.com/?idioma=es) · [English](https://agenciaot.com/?idioma=en) · [Português](https://agenciaot.com/?idioma=pt)
 
----
+[![CI](https://github.com/IvanOCNN/AgenciaOT/actions/workflows/ci.yml/badge.svg)](https://github.com/IvanOCNN/AgenciaOT/actions/workflows/ci.yml)
 
-## Empezar
+<a href="https://agenciaot.com"><img src="docs/portada.webp" alt="El estudio de noche: ventanales con lluvia, la mesa de trabajo, el sillón, el pool y un gato en el medio" width="100%"></a>
+
+</div>
+
+Es de noche y llueve. Los cuatro estamos adentro, cada uno en su puesto, y un
+gato da vueltas por el estudio. Desde el menú vas de un rincón a otro; al bajar
+aparece el resto del sitio, en HTML común: servicios, proyectos, equipo y
+contacto.
+
+## Qué podés hacer
+
+- **Recorrerlo.** Hay siete lugares: Inicio, Servicios, Equipo, Gamer, Pool, Cocina y Estante.
+- **Jugar al pool.** Tocá la mesa. Se juega de a dos o contra la compu, con física propia.
+- **Correr en RUTA 12.** Tocá el monitor de la PC gamer. Son carreras en pixel art, bajo la lluvia.
+- **Mirar las cosas de cerca.** La cafetera, el mate, los pósters y lo que hay en el estante tienen su ficha.
+- **Buscar al gato.** Camina, se sienta, se lame y duerme.
+
+| | |
+|:---:|:---:|
+| <img src="docs/equipo.webp" alt="La mesa de trabajo, con las pantallas prendidas y el termo"> | <img src="docs/gamer.webp" alt="El rincón gamer, con el gato al lado de la silla"> |
+| **Equipo** | **Gamer** |
+| <img src="docs/cocina.webp" alt="La cocina, con la isla de madera y alguien haciendo café"> | <img src="docs/servicios.webp" alt="El sillón junto al ventanal, con alguien tomando mate"> |
+| **Cocina** | **Servicios** |
+| <img src="docs/pool.webp" alt="El juego de pool visto desde arriba, antes del saque"> | <img src="docs/ruta.webp" alt="RUTA 12: un auto rojo de noche, bajo la lluvia"> |
+| **El pool** | **RUTA 12** |
+
+## Cómo está hecho
+
+**La escena se arma en Blender y se dibuja con three.js.** Los muebles los
+modelamos nosotros, y los personajes parten de MPFB, un generador de cuerpos
+libre. La luz va horneada en las texturas: el navegador no calcula sombras.
+
+**El look es de PlayStation 1.** Se dibuja a menos resolución que la pantalla,
+con colores de 15 bits, trama y vértices que se ajustan a la grilla. Es una
+pasada de shaders propia: [`ps1.ts`](src/scene/ps1.ts) y
+[`Post.tsx`](src/scene/Post.tsx).
+
+**La carga es parte del diseño.** Primero aparece el plano del estudio en
+líneas, y los cuadraditos lo van llenando de color a medida que está listo.
+
+<img src="docs/entrada.webp" alt="La entrada a mitad de camino: líneas blancas sobre negro que se llenan con el estudio en color" width="100%">
+
+**Casi todo lo que se mueve sale de código.** La lluvia en el vidrio, los autos,
+las ventanas de la ciudad, la tele y las pantallas de las computadoras.
+
+**También anda sin 3D.** Sin WebGL queda una portada plana, y sin JavaScript,
+una versión en texto que se escribe en cada build.
+
+### Los números
+
+Medido el 20 de diciembre de 2026 en una GTX 1050 Ti, una placa de 2016.
+
+| | |
+|---|---|
+| Cuadros por segundo, a 1600 × 900 | **60** |
+| Llamadas de dibujo por cuadro | **36** |
+| Triángulos por cuadro | **168.380** |
+| Memoria de video del estudio | **25,4 MB**, con un tope de 32 |
+
+Cómo se midió, y todo lo que probamos y no funcionó, está en
+[`specs/rendimiento.md`](specs/rendimiento.md). Una muestra: bajamos un personaje
+de 250.000 a 63.000 triángulos y apenas pasamos de 17 a 19 FPS. El problema era
+una sombra que redibujaba la escena entera en cada cuadro.
+
+### Con qué
+
+| | |
+|---|---|
+| Base | React 19 · TypeScript · Vite 8 |
+| 3D | three.js · React Three Fiber · drei |
+| Estilos | Tailwind CSS 4 |
+| Modelos | Blender · glTF · KTX2 |
+| Pruebas | Vitest · Playwright |
+| Publicación | Railway · Cloudflare |
+
+En producción son cinco dependencias: `react`, `react-dom`, `three`,
+`@react-three/fiber` y `@react-three/drei`.
+
+## Correrlo en tu máquina
+
+Hace falta [Node](https://nodejs.org) 24.19 o más nuevo y
+[pnpm](https://pnpm.io/installation) 11.
 
 ```bash
+git clone https://github.com/IvanOCNN/AgenciaOT.git
+cd AgenciaOT
 pnpm install
-pnpm run dev          # http://localhost:5173
+pnpm run dev        # http://localhost:5173
 ```
 
-Para trabajar la escena:
-
-```
-http://localhost:5173/?ajustar
-```
-
-Ese parámetro da control de cámara con el mouse y muestra en vivo los tres
-números —distancia, altura y giro— que hay que pegar en `lugaresCuarto`, en
-`src/scene/estudio.ts`, para dejar ese lugar donde lo pusiste. Es la forma de
-afinar un encuadre: a ojo, mirando, no estimando coordenadas.
-
-Con `?debug` en vez de `?ajustar` se ven las medidas reales de la escena sin
-tocar la cámara: dónde está el piso y el techo, el rango del espacio, y dónde
-quedó cada mueble. El resto de los parámetros de URL está en
-[`AGENTS.md`](AGENTS.md#comandos).
-
-```bash
-pnpm run build        # tsc -b && vite build
-pnpm run lint
-pnpm run test
-pnpm exec tsc -b --noEmit
-```
-
----
-
-## Cómo está armado el proyecto
-
-Trabajamos con **desarrollo guiado por especificación**: antes de escribir
-código se escribe qué tiene que pasar. Somos cuatro personas usando asistentes
-de IA distintos, y sin un lugar donde esté escrito el destino cada uno
-reconstruye el plan de memoria y termina yendo para otro lado.
-
-**Si venís a programar acá, empezá por [`AGENTS.md`](AGENTS.md).** Y si sos un
-agente de IA, ese archivo es obligatorio: tiene las reglas, los comandos, la
-estructura, los parámetros de URL y —sobre todo— la lista de cosas que ya
-probamos y no funcionaron.
-
-Las especificaciones viven en [`specs/`](specs/); la tabla completa está en
-[`specs/README.md`](specs/README.md). Los scripts de Blender, publicación y
-medición tienen su índice en [`scripts/README.md`](scripts/README.md).
-
-La regla: **si cambiás algo que una spec define, actualizá la spec en el mismo
-commit.** Una spec que miente hace más daño que no tener ninguna.
-
----
-
-## Stack
+Algunos parámetros para curiosear, que se suman a la dirección:
 
 | | |
 |---|---|
-| Base | Vite 8 · React 19 · TypeScript 6 (strict) |
-| 3D | three.js · react-three-fiber · drei |
-| Estilos | Tailwind CSS v4, configurado en `src/index.css` |
-| Assets | Blender 5.3 · gltf-transform · KTX2 |
-| Pruebas | Vitest · Playwright para ver y medir la escena |
-| Paquetes | **pnpm**, siempre |
-| Deploy | Vercel: ver [`specs/deploy.md`](specs/deploy.md) |
+| `?sinps1` | el mismo estudio sin el look de PlayStation |
+| `?entrada=0.5` | la carga, congelada a la mitad |
+| `?ajustar` | cámara libre con el mouse |
+| `?debug` | las medidas de la escena |
 
-Cinco dependencias de producción, a propósito: `react`, `react-dom`, `three`,
-`@react-three/fiber` y `@react-three/drei`. Antes eran once: se sacaron `clsx`,
-`framer-motion`, `gsap`, `lenis`, `lucide-react` y `tailwind-merge` cuando
-dejaron de usarse.
+La lista completa está en [`AGENTS.md`](AGENTS.md#comandos).
 
----
-
-## Estructura
-
-```
-AGENTS.md            reglas para quien programe acá, humano o IA; la estructura en detalle
-specs/               las especificaciones
-scripts/             Blender, publicación, verificación y medición (scripts/README.md)
-origen/              las fuentes que no se publican (origen/README.md)
-
-src/
-  App.tsx            monta el sitio
-  sitio/             el HTML: barra, secciones, carrusel, el sitio sin JS
-  scene/             todo lo 3D: el estudio, la cámara, la luz, la gente, el gato
-  juegos/            el pool y RUTA 12, que se cargan perezosos
-  data/              contenido, sin lógica de presentación
-    team.ts  projects.ts  caseStudies.ts  services.ts  objetos.ts
-
-public/models/
-  escena/            el estudio, con la luz horneada adentro (cuarto.<hash>.glb)
-  objetos/           lo que se mira de cerca y lo que la gente lleva en la mano
-  poses/             las poses compartidas y los clips propios
-  <nombre>-ps1/      los cuatro, PS1
-  gato-ps1/          el gato
-```
-
----
-
-## Estado
-
-**Andando:** el estudio en PS1, con la luz horneada, la entrada dibujada en
-líneas, la vida de afuera y de adentro, los cuatro en sus puestos, el gato, la
-inspección con su estante, las zonas tocables, el pool y RUTA 12.
-
-El detalle de cada cosa está en las specs, y la cola de trabajo en
-[`specs/pendientes.md`](specs/pendientes.md).
-
----
-
-## Un par de números
-
-Para que se entienda qué estamos cuidando. Las cifras al día, con su fecha, en
-[`specs/rendimiento.md`](specs/rendimiento.md).
+## Por dónde empezar a leer
 
 | | |
 |---|---|
-| Memoria de video, texturas y búferes | tope de 32 MB (`medir-vram.mjs`) |
-| El estudio publicado | unos 5,3 MB |
+| [`src/scene/`](src/scene/) | el estudio: cámara, luz, personajes, gato, lluvia |
+| [`src/juegos/`](src/juegos/) | el pool y RUTA 12 |
+| [`src/sitio/`](src/sitio/) | el HTML: la barra y las secciones |
+| [`src/data/`](src/data/) | los textos, los proyectos y el equipo |
+| [`scripts/`](scripts/README.md) | lo que se corre en Blender, y cómo se mide |
+| [`specs/`](specs/README.md) | qué tiene que hacer cada cosa, y por qué |
 
-Y una lección que costó tiempo: **bajar polígonos no arregla el framerate**.
-Pasamos un personaje de 250.000 a 63.000 triángulos y los FPS subieron de 17,3 a
-19,1. El costo real estaba en `ContactShadows`, que redibujaba la escena entera
-en cada cuadro. Está todo en [`specs/rendimiento.md`](specs/rendimiento.md).
+Trabajamos con especificaciones: primero se escribe qué tiene que pasar y
+después se programa. Si cambia el código, cambia la spec en el mismo commit.
+Las reglas para trabajar en el repo están en [`AGENTS.md`](AGENTS.md).
 
----
+## Quiénes somos
+
+| | |
+|---|---|
+| [Ivan O. Connor](https://github.com/IvanOCNN) | Full-stack · Producto |
+| [Fabricio Thompson](https://github.com/fabrithompson) | Full-stack · Backend y datos |
+| [Joaquín Brocal](https://github.com/JoaBrocal) | Full-stack · DevOps |
+| [Danilo Agustín Benitez](https://github.com/DaniloAgustinBenitez) | Full-stack · Frontend y APIs |
+
+Hacemos sistemas a medida, del problema a producción. Si tenés uno en mente,
+escribinos a [otempresa@otempresa.com](mailto:otempresa@otempresa.com) o por
+[WhatsApp](https://wa.me/5493624318297).
 
 ## Licencia
 
-Todos los derechos reservados: se puede leer el código, no reutilizarlo. Ver
-[`LICENSE`](LICENSE).
+Todos los derechos reservados. Podés leer el código, pero no copiarlo ni usarlo
+en otro proyecto sin permiso: ver [`LICENSE`](LICENSE). Las bibliotecas, las
+tipografías, los pósters y el resto del material de terceros son de sus autores.
 
-Helvena, la tipografía de los títulos, es de Envato y su licencia no deja
-repartir el archivo: no está en este repo. Sin ella los títulos salen en
-Helvetica o Arial.
+La tipografía de los títulos del sitio no se puede redistribuir y no está acá:
+si lo corrés en tu máquina, los títulos salen en Helvetica o Arial.
+
+---
+
+<details>
+<summary><b>In English</b></summary>
+
+<br>
+
+This is the website of OT Web, a software studio from Argentina. The home page
+is our studio in 3D: you can walk around it, play pool, race in RUTA 12 and look
+at things up close. It is built with React, three.js and Blender, with baked
+lighting and a PlayStation 1 look, and it runs at 60 FPS on a GTX 1050 Ti.
+
+Visit it at [agenciaot.com](https://agenciaot.com/?idioma=en). To run it locally
+you need Node 24.19+ and pnpm 11: `pnpm install`, then `pnpm run dev`.
+
+All rights reserved: you may read the code, but not copy or reuse it without
+permission. See [`LICENSE`](LICENSE).
+
+</details>
