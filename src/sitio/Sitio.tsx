@@ -12,7 +12,7 @@ import { altoDelPanel } from './altoDelPanel'
 import { parpado } from './parpado'
 import { CIERRE, disolver } from './disolucion'
 import { Barra } from './Barra'
-import { MarcaInicio } from './Marca'
+import { Pie } from './Pie'
 import { Curva } from './Curva'
 
 /** `?ojo`: el cierre de antes, con los dos párpados, para comparar. */
@@ -75,12 +75,6 @@ export function Sitio() {
     { id: 'servicios', contenido: <Servicios /> },
     { id: 'equipo', contenido: <Equipo /> },
   ]
-
-  const pie = (
-    <div className="flex text-brand-cream/50">
-      <MarcaInicio pie />
-    </div>
-  )
 
   return (
     <>
@@ -152,12 +146,12 @@ export function Sitio() {
                 esto se despegaría antes. Es una copia invisible, así mide lo
                 mismo; el pie va afuera, para los lectores. */}
             <div inert aria-hidden="true" className="invisible px-5 pb-7 sm:px-7">
-              {pie}
+              <Pie />
             </div>
           </div>
         </main>
 
-        <footer className="absolute inset-x-0 bottom-0 z-30 bg-black px-5 pb-7 sm:px-7">{pie}</footer>
+        <footer className="absolute inset-x-0 bottom-0 z-30 bg-black px-5 pb-7 sm:px-7"><Pie /></footer>
         </div>
       </div>
 

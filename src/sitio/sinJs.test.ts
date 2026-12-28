@@ -14,6 +14,7 @@ describe('el sitio sin JavaScript', () => {
     for (const m of team) expect(html).toContain(m.fullName)
     expect(html).toContain(`href="mailto:${contact.email}"`)
     expect(html).toContain(`href="${contact.whatsapp}"`)
+    expect(html).toContain(`href="${contact.repositorio}"`)
     expect(html).toContain(`href="${contact.gmail.replaceAll('&', '&amp;')}"`)
   })
 

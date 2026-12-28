@@ -131,4 +131,6 @@ export const contact = {
   whatsapp: 'https://wa.me/5493624318297',
   linkedin: 'https://www.linkedin.com/company/ot-dev/',
   instagram: 'https://www.instagram.com/otdevr/',
+  /** El código del sitio, a la vista de cualquiera. */
+  repositorio: 'https://github.com/IvanOCNN/AgenciaOT',
 }

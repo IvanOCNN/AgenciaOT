@@ -52,7 +52,7 @@ export function htmlSinJs(intro: string): string {
     `<h2>Lo que hicimos</h2>${obras}`,
     `<h2>Quiénes somos</h2>${gente}`,
     `<h2>Hablemos</h2><p><a href="${enlace(contact.whatsapp)}">WhatsApp</a> · <a href="${enlace(contact.gmail)}">Escribir en Gmail</a> · <a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a></p>`,
-    `<p><a href="${enlace(contact.linkedin)}" rel="noopener">LinkedIn</a> · <a href="${enlace(contact.instagram)}" rel="noopener">Instagram</a></p>`,
+    `<p><a href="${enlace(contact.linkedin)}" rel="noopener">LinkedIn</a> · <a href="${enlace(contact.instagram)}" rel="noopener">Instagram</a> · <a href="${enlace(contact.repositorio)}" rel="noopener">Repositorio</a></p>`,
     `<p class="aviso">La portada es una escena 3D del estudio y necesita JavaScript.</p>`,
     `</main>`,
   ].join('\n')
