@@ -193,6 +193,9 @@ PR #26.*
 | Titulares, números y el hero | **Helvena**, variable 400–900, de Envato Elements |
 | Todo lo demás | **JetBrains Mono**: bajadas, listas, rótulos y botones |
 
+**El archivo de Helvena no está en este repo**: su licencia no deja repartirlo.
+Acá tampoco están su `@font-face` ni su `preload`; lo que sigue es lo del sitio.
+
 Las dos van **servidas por nosotros**, en `public/fonts/`, con `font-display:
 swap`. Helvena lleva además un `preload` en el `index.html` porque es la del
 titular de la portada: sin él, el primer cuadro sale en la fallback y salta.

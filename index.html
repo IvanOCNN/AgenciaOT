@@ -70,27 +70,6 @@
     <link rel="preload" href="/draco/draco_decoder.wasm" as="fetch" type="application/wasm" crossorigin />
 
     <!--
-      La display va antes que nada: es el titular de la portada, pesa 40 KB y
-      sin esto el navegador recién la pide después de bajar y parsear el CSS,
-      con lo que el primer cuadro sale en la fallback y salta al cambiar.
-
-      Es Helvena desde que el hero dejó Cook Conthic. Antes se precargaron Bebas
-      y Cook Conthic, y las dos quedaron bajándose sin usarse: si cambia la
-      fuente del titular, cambia esta línea.
-
-      `crossorigin` es obligatorio aunque el archivo sea nuestro: las fuentes se
-      piden en modo CORS, y sin el atributo el preload no coincide con el pedido
-      real y el archivo se baja dos veces.
-    -->
-    <link
-      rel="preload"
-      href="/fonts/helvena/helvena-variable.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-
-    <!--
       El cuerpo del sitio. Antes venía de un `@import` al CDN de Google, que es
       serial —había que bajar y parsear el CSS para recién ahí enterarse de que
       faltaba una hoja más— y de paso le pasaba la IP de cada visitante a un

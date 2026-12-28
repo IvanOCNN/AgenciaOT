@@ -142,3 +142,7 @@ en cada cuadro. Está todo en [`specs/rendimiento.md`](specs/rendimiento.md).
 
 Todos los derechos reservados: se puede leer el código, no reutilizarlo. Ver
 [`LICENSE`](LICENSE).
+
+Helvena, la tipografía de los títulos, es de Envato y su licencia no deja
+repartir el archivo: no está en este repo. Sin ella los títulos salen en
+Helvetica o Arial.

@@ -63,3 +63,6 @@ public/models/escena/cuarto-?.glb
 
 .vercel
 .env*
+
+# Helvena, de Envato: se puede usar, no repartir.
+public/fonts/helvena/

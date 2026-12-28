@@ -2,17 +2,8 @@
    todo el cuerpo. */
 @import "tailwindcss";
 
-/* Helvena, de Envato Elements con licencia de uso comercial. Servida por
-   nosotros para no depender de un tercero en el primer pintado. Del bundle sólo
-   entra el .woff2 —los .otf de escritorio no tienen por qué quedar públicos— y va
-   la variable, que a 40 KB pesa menos que los pesos sueltos que usamos. */
-@font-face {
-  font-family: "Helvena";
-  src: url("/fonts/helvena/helvena-variable.woff2") format("woff2-variations");
-  font-weight: 400 900;
-  font-style: normal;
-  font-display: swap;
-}
+/* Helvena es de Envato y su licencia no deja repartir el archivo: en este repo
+   no está, y los títulos salen con la que sigue en `--font-display`. */
 
 /* JetBrains Mono, la tipografía de todo el cuerpo del sitio. También servida
    por nosotros, por el mismo argumento que la de arriba y por dos razones
