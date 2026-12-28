@@ -54,8 +54,10 @@ En Inicio, Contacto sigue al recorrido en el flujo normal para que no tape
 los botones de navegación al mover el foco. En Servicios y Equipo el panel
 se clava hasta el final de `<main>`. El `<footer>` va afuera, para que
 un lector de pantalla lo tome como pie del sitio, y `main` termina con una copia
-invisible del pie, que mide lo mismo. El pie es sólo el logo. Igual que el de
-la barra, lleva al inicio del estudio y conserva el nombre accesible.
+invisible del pie, que mide lo mismo. El pie (`sitio/Pie.tsx`) es el logo y, a
+la derecha, **Repositorio**: el enlace a AgenciaOT, la copia pública del código
+(2026-12-28; antes era sólo el logo). El logo, igual que el de la barra, lleva
+al inicio del estudio y conserva el nombre accesible.
 En la portada plana y en la versión sin JavaScript también se muestra el
 símbolo y se conserva el nombre accesible en el título.
 El pie va encima, pegado abajo de `#estudio`. Sin la copia el panel se
